@@ -1,0 +1,1 @@
+target_sources(elfreader PRIVATE elfreader.cpp)
