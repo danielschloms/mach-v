@@ -1,21 +1,112 @@
-#include <cstdlib>
+#include <cstdint>
 #include <decoder/decoder.hpp>
 #include <print>
+
+// --- Private globals, enums, structs ---
+
+// Opcodes
+
+static constexpr auto LOAD = 0b0000011;
+static constexpr auto STORE = 0b0100011;
+static constexpr auto MADD = 0b1000011;
+static constexpr auto BRANCH = 0b1100011;
+
+static constexpr auto LOAD_FP = 0b0000111;
+static constexpr auto STORE_FP = 0b0100111;
+static constexpr auto MSUB = 0b1000111;
+static constexpr auto JALR = 0b1100111;
+
+static constexpr auto CUSTOM_0 = 0b0001011;
+static constexpr auto CUSTOM_1 = 0b0101011;
+static constexpr auto NMSUB = 0b1001011;
+
+static constexpr auto MISC_MEM = 0b0001111;
+static constexpr auto AMO = 0b0101111;
+static constexpr auto NMADD = 0b1001111;
+static constexpr auto JAL = 0b1101111;
+
+static constexpr auto OP_IMM = 0b0010011;
+static constexpr auto OP = 0b0110011;
+static constexpr auto OP_FP = 0b1010011;
+static constexpr auto SYSTEM = 0b1110011;
+
+static constexpr auto AUIPC = 0b0010111;
+static constexpr auto LUI = 0b0110111;
+
+static constexpr auto OP_IMM_32 = 0b0011011;
+static constexpr auto OP_32 = 0b0111011;
+static constexpr auto CUSTOM_2_OR_RV128 = 0b1011011;
+static constexpr auto CUSTOM_3_OR_RV128 = 0b1111011;
 
 // --- Private function declarations ---
 
 inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
     -> uint32_t;
 
-auto get_uncompressed_instruction_format(uint32_t opcode) -> char;
+inline constexpr auto extract_bits(uint32_t value, unsigned const low_bit,
+                                   unsigned const width) -> uint32_t;
+
+auto decode_I_instruction(uint32_t instruction) -> void;
+auto decode_R_instruction(uint32_t instruction) -> void;
+auto decode_U_instruction(uint32_t instruction) -> void;
 
 // --- Public function definitions ---
 
-auto decode(uint32_t instruction) -> void {
-  static constexpr auto opcode_width_uncompressed = 7;
-  static constexpr auto opcode_width_compressed = 2;
+auto decode(uint32_t const instruction) -> void {
 
-  auto opcode = instruction & ones_mask(0, opcode_width_uncompressed);
+  /*
+  R : [] [14..12: funct3] [11..7: rd] [6..0: Opcode]
+  I : [31..20: imm[11..0]] []
+  S
+  B
+  U
+  J
+  */
+
+  auto const opcode = instruction & ones_mask(0, 7);
+  auto const is_compressed = (opcode & 0b11) == 0b11;
+
+  uint32_t const rs1 = extract_bits(instruction, 15, 5);
+  uint32_t const rs2 = extract_bits(instruction, 20, 5);
+  uint32_t const rd = extract_bits(instruction, 7, 5);
+
+  switch (opcode) {
+  // I-Format
+  case OP_IMM:
+    break;
+  // U-Format
+  case LUI:
+  case AUIPC:
+    break;
+  // Not implemented
+  case LOAD:
+  case STORE:
+  case MADD:
+  case BRANCH:
+  case LOAD_FP:
+  case STORE_FP:
+  case MSUB:
+  case JALR:
+  case CUSTOM_0:
+  case CUSTOM_1:
+  case NMSUB:
+  case MISC_MEM:
+  case AMO:
+  case NMADD:
+  case JAL:
+  case OP:
+  case OP_FP:
+  case SYSTEM:
+  case OP_IMM_32:
+  case OP_32:
+  case CUSTOM_2_OR_RV128:
+  case CUSTOM_3_OR_RV128:
+    std::println("Not implemented");
+    break;
+  default:
+    std::println("Illegal Instruction: Invalid Opcode");
+    break;
+  }
 }
 
 // --- Private function definitions ---
@@ -25,27 +116,7 @@ inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
   return ((1 << width) - 1) << low_bit;
 }
 
-auto get_uncompressed_instruction_format(uint32_t opcode) -> char {
-    /*
-        
-    R : [] [14..12: funct3] [11..7: rd] [6..0: Opcode]
-    I : [31..20: imm[11..0]] []
-    S
-    B
-    U
-    J
-    */
-
-    /*
-    */
-    static constexpr auto OP_OP = 0b0110011;
-    static constexpr auto OP_IMM = 0b0010011;
-    switch (opcode) {
-        // R-Format
-        case OP_OP:
-        break;
-        // I-Format
-        case OP_IMM:
-    }
-    return 0;
+inline constexpr auto extract_bits(uint32_t const value, unsigned const low_bit,
+                                   unsigned const width) -> uint32_t {
+  return (value >> low_bit) & ((1 << width) - 1);
 }
