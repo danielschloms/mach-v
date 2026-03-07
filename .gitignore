@@ -1,0 +1,8 @@
+.cache
+build
+dumps
+.clangd
+
+# Third Party Libraries
+ELFIO
+
