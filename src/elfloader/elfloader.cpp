@@ -1,9 +1,13 @@
+#include <cstring>
 #include <elfio/elfio.hpp>
 #include <elfio/elfio_dump.hpp>
 #include <filesystem>
 #include <iostream>
+#include <print>
+#include <sys/mman.h>
 
-auto load_elf(std::filesystem::path elf_path) -> bool {
+auto load_elf(std::filesystem::path const elf_path, uint8_t *const memory,
+              unsigned system_memory_size) -> uint64_t {
 
   // Create an elfio reader
   ELFIO::elfio reader;
@@ -11,7 +15,7 @@ auto load_elf(std::filesystem::path elf_path) -> bool {
   // Load ELF data
   if (!reader.load(elf_path)) {
     std::cout << "Can't find or process ELF file " << elf_path << std::endl;
-    return false;
+    return -1;
   }
 
   ELFIO::dump::header(std::cout, reader);
@@ -36,26 +40,32 @@ auto load_elf(std::filesystem::path elf_path) -> bool {
   std::cout << "Number of segments: " << n_segments << std::endl;
   for (int i = 0; i < n_segments; ++i) {
     const ELFIO::segment *pseg = reader.segments[i];
-    std::cout << std::format("[{}]", i) << " | "
-              << ELFIO::dump::str_segment_flag(pseg->get_flags()) << " | "
-              << std::format("VA: 0x{:0>8x} | ", pseg->get_virtual_address())
-              << std::format("Memsize: 0x{:0>8x}", pseg->get_memory_size())
-              << " | Type: ";
 
-    // pseg->is_offset_initialized
-
+    auto virtual_address = pseg->get_virtual_address();
+    auto memory_size = pseg->get_memory_size();
     auto segment_type = pseg->get_type();
-    static constexpr auto PT_RISCV_ATTRIBUTES = 0x70000003;
-    if (segment_type == PT_RISCV_ATTRIBUTES) {
-      std::cout << "PT_RISCV_ATTRIBUTES\n";
-    } else {
-      std::cout << ELFIO::dump::str_segment_type(pseg->get_type()) << "\n";
-    }
+    auto file_size = pseg->get_file_size();
+    auto pad_bytes = memory_size - file_size;
+    auto flags = pseg->get_flags();
 
-    // Access to segments's data
-    const char *p = reader.segments[i]->get_data();
-    // std::cout << "Segdata " << i << ": " << p << "\n";
+    // std::cout << std::format("[{}]", i) << " | "
+    // << ELFIO::dump::str_segment_flag(pseg->get_flags()) << " | "
+    // << std::format("VA: 0x{:0>8x} | ", virtual_address)
+    // << std::format("Memsize: 0x{:0>8x}", memory_size) << " | Type: ";
+
+    static constexpr auto PT_RISCV_ATTRIBUTES = 0x70000003;
+    if (segment_type == ELFIO::PT_LOAD) {
+      if (virtual_address + memory_size > system_memory_size) {
+        std::println("Memory too small");
+        return -1;
+      }
+      std::println("Loading {} segment ({} B) to 0x{:0>8x}",
+                   ELFIO::dump::str_segment_flag(flags), memory_size,
+                   virtual_address);
+      const char *segment_data = pseg->get_data();
+      std::memcpy(memory + virtual_address, segment_data, file_size);
+    }
   }
 
-  return true;
+  return reader.get_entry();
 }

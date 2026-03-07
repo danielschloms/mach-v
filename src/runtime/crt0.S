@@ -18,6 +18,7 @@
   .text
   .global _start
   .type   _start, @function
+  .align 4
 _start:
   # Initialize global pointer
 .option push

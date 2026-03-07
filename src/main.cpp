@@ -28,13 +28,13 @@ THE SOFTWARE.
 #include <filesystem>
 #include <iostream>
 #include <math.h>
+#include <print>
 #include <vector>
 
 using namespace ELFIO;
 
-constexpr auto ram_size = 128000;
-constexpr auto rom_size = 128000;
-auto memory = std::array<uint8_t, ram_size + rom_size>{0};
+constexpr auto ram_size = 0x40000;
+auto memory = std::array<uint8_t, ram_size>{0};
 
 void test_instruction_block_idea() {
   using InstructionBlock =
@@ -50,7 +50,11 @@ int main(int argc, char **argv) {
   }
 
   auto elf_path = std::filesystem::path(argv[1]);
-  load_elf(elf_path);
+  auto entry = load_elf(elf_path, memory.data(), memory.size());
+  if (entry == -1) {
+    std::println("Womp Womp");
+    return 1;
+  }
 
   return 0;
 }
