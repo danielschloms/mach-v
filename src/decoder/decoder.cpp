@@ -1,8 +1,11 @@
+#include <array>
 #include <cstdint>
 #include <decoder/decoder.hpp>
 #include <print>
 
 // --- Private globals, enums, structs ---
+
+auto registers = std::array<uint32_t, 32>{0};
 
 // Opcodes
 
@@ -66,21 +69,38 @@ auto decode(uint32_t const instruction) -> void {
   auto const opcode = instruction & ones_mask(0, 7);
   auto const is_compressed = (opcode & 0b11) == 0b11;
 
-  uint32_t const rs1 = extract_bits(instruction, 15, 5);
-  uint32_t const rs2 = extract_bits(instruction, 20, 5);
-  uint32_t const rd = extract_bits(instruction, 7, 5);
+  static constexpr auto rd_low_bit = 7;
+  static constexpr auto rs1_low_bit = 15;
+  static constexpr auto rs2_low_bit = 20;
+  static constexpr auto register_index_width = 5;
+
+  uint32_t const rd =
+      extract_bits(instruction, rd_low_bit, register_index_width);
+  uint32_t const rs1 =
+      extract_bits(instruction, rs1_low_bit, register_index_width);
+  uint32_t const rs2 =
+      extract_bits(instruction, rs2_low_bit, register_index_width);
 
   switch (opcode) {
   // I-Format
   case OP_IMM:
+  case LOAD:
     break;
+
   // U-Format
   case LUI:
   case AUIPC:
     break;
-  // Not implemented
-  case LOAD:
+
+  // R-Format:
+  case OP:
+    break;
+
+  // S-Format:
   case STORE:
+    break;
+
+  // Not implemented
   case MADD:
   case BRANCH:
   case LOAD_FP:
@@ -94,7 +114,6 @@ auto decode(uint32_t const instruction) -> void {
   case AMO:
   case NMADD:
   case JAL:
-  case OP:
   case OP_FP:
   case SYSTEM:
   case OP_IMM_32:
@@ -103,6 +122,7 @@ auto decode(uint32_t const instruction) -> void {
   case CUSTOM_3_OR_RV128:
     std::println("Not implemented");
     break;
+
   default:
     std::println("Illegal Instruction: Invalid Opcode");
     break;
