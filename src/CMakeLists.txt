@@ -4,8 +4,14 @@ target_include_directories(toy-v PRIVATE ${ELFIO_DIR})
 add_library(elfloader STATIC)
 target_include_directories(elfloader PRIVATE ${ELFIO_DIR})
 
+add_library(decoder STATIC)
+
 include_directories(${INCLUDE_DIR})
 
 add_subdirectory(elfloader)
+add_subdirectory(decoder)
 
-target_link_libraries(toy-v elfloader)
+target_link_libraries(toy-v PRIVATE 
+  elfloader
+  decoder
+)

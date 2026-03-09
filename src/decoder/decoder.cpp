@@ -66,6 +66,9 @@ auto decode(uint32_t const instruction) -> void {
   J
   */
 
+  // TODO: recognize compressed instructions
+  std::print("0x{:0>8x} ", instruction);
+
   auto const opcode = instruction & ones_mask(0, 7);
   auto const is_compressed = (opcode & 0b11) == 0b11;
 
@@ -85,19 +88,24 @@ auto decode(uint32_t const instruction) -> void {
   // I-Format
   case OP_IMM:
   case LOAD:
+    std::println("I: rd: {}", rd);
     break;
 
   // U-Format
   case LUI:
   case AUIPC:
+    std::println("lui/auipc");
     break;
 
   // R-Format:
   case OP:
+    // auto r_op = 0;
+    std::println("R: rd: {}, rs1: {}, rs2: {}", rd, rs1, rs2);
     break;
 
   // S-Format:
   case STORE:
+    std::println("store");
     break;
 
   // Not implemented

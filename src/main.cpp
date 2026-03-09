@@ -32,6 +32,8 @@ THE SOFTWARE.
 #include <vector>
 
 using namespace ELFIO;
+using Instruction = uint32_t;
+static constexpr auto n_instruction_bytes = sizeof(Instruction);
 
 constexpr auto ram_size = 0x40000;
 auto memory = std::array<uint8_t, ram_size>{0};
@@ -50,10 +52,24 @@ int main(int argc, char **argv) {
   }
 
   auto elf_path = std::filesystem::path(argv[1]);
-  auto entry = load_elf(elf_path, memory.data(), memory.size());
-  if (entry == -1) {
+  auto pc = load_elf(elf_path, memory.data(), memory.size());
+  if (pc == -1) {
     std::println("Womp Womp");
     return 1;
+  }
+
+  std::println("Entry: {:0>8x}", pc);
+  auto run = true;
+  while (pc <= memory.size() - n_instruction_bytes) {
+    // Fetch instruction
+    Instruction instruction = 0;
+    std::memcpy(&instruction, memory.data() + pc, n_instruction_bytes);
+    if (instruction == 0x30200073) {
+      std::println("MRET");
+      break;
+    }
+    decode(instruction);
+    pc += n_instruction_bytes;
   }
 
   return 0;

@@ -18,6 +18,7 @@
   .text
   .global _start
   .type   _start, @function
+  .align 2
 _start:
   # Initialize global pointer
 .option push
@@ -65,5 +66,6 @@ _start:
   addi    a2, a2, __SIZEOF_POINTER__
   add     a2, a2, a1                 # a2 = envp
   call    main
-  tail    exit
+  ; tail    exit
+  mret
   .size  _start, .-_start
