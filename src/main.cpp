@@ -20,15 +20,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 */
 #include <cstdint>
+#include <cstdio>
 #include <decoder/decoder.hpp>
 #include <decoder/instructions.hpp>
 #include <elfio/elfio.hpp>
 #include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
-#include <iostream>
-#include <math.h>
-#include <print>
 #include <vector>
 
 using namespace ELFIO;
@@ -47,25 +45,25 @@ void test_instruction_block_idea() {
 
 int main(int argc, char **argv) {
   if (argc != 2) {
-    std::cout << "Usage: tutorial <elf_file>" << std::endl;
+    std::printf("Usage: tutorial <elf_file>\n");
     return 1;
   }
 
   auto elf_path = std::filesystem::path(argv[1]);
   auto pc = load_elf(elf_path, memory.data(), memory.size());
-  if (pc == -1) {
-    std::println("Womp Womp");
+  if (pc == static_cast<uint64_t>(-1)) {
+    std::cout << "Womp Womp";
     return 1;
   }
 
-  std::println("Entry: {:0>8x}", pc);
-  auto run = true;
+  std::printf("Entry: 0x%08lx\n", pc);
+  // auto run = true;
   while (pc <= memory.size() - n_instruction_bytes) {
     // Fetch instruction
     Instruction instruction = 0;
     std::memcpy(&instruction, memory.data() + pc, n_instruction_bytes);
     if (instruction == 0x30200073) {
-      std::println("MRET");
+      std::printf("MRET\n");
       break;
     }
     decode(instruction);

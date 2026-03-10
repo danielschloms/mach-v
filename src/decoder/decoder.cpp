@@ -1,7 +1,7 @@
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <decoder/decoder.hpp>
-#include <print>
 
 // --- Private globals, enums, structs ---
 
@@ -41,6 +41,11 @@ static constexpr auto OP_32 = 0b0111011;
 static constexpr auto CUSTOM_2_OR_RV128 = 0b1011011;
 static constexpr auto CUSTOM_3_OR_RV128 = 0b1111011;
 
+// Compressed opcode map
+static constexpr auto C0 = 0b00;
+static constexpr auto C1 = 0b01;
+static constexpr auto C2 = 0b10;
+
 // --- Private function declarations ---
 
 inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
@@ -55,7 +60,7 @@ auto decode_U_instruction(uint32_t instruction) -> void;
 
 // --- Public function definitions ---
 
-auto decode(uint32_t const instruction) -> void {
+auto decode(uint32_t const instruction) -> int64_t {
 
   /*
   R : [] [14..12: funct3] [11..7: rd] [6..0: Opcode]
@@ -67,10 +72,12 @@ auto decode(uint32_t const instruction) -> void {
   */
 
   // TODO: recognize compressed instructions
-  std::print("0x{:0>8x} ", instruction);
+  // std::print("0x{:0>8x} ", instruction);
+  std::printf("0x%08x: ", instruction);
 
   auto const opcode = instruction & ones_mask(0, 7);
-  auto const is_compressed = (opcode & 0b11) == 0b11;
+  auto const compressed_opcode = instruction & 0b11;
+  [[maybe_unused]] auto const is_compressed = (opcode & 0b11) == 0b11;
 
   static constexpr auto rd_low_bit = 7;
   static constexpr auto rs1_low_bit = 15;
@@ -84,28 +91,47 @@ auto decode(uint32_t const instruction) -> void {
   uint32_t const rs2 =
       extract_bits(instruction, rs2_low_bit, register_index_width);
 
+  // Check compressed opcode first
+  switch (compressed_opcode) {
+  case C0:
+  case C1:
+  case C2:
+  // case CR:
+  // case CI:
+  // case CSS:
+  // case CIW:
+  // case CL:
+  // case CS:
+  // case CA:
+  // case CB:
+  // case CJ:
+  default:
+    // Uncompressed, do nothing
+    break;
+  }
+
   switch (opcode) {
   // I-Format
   case OP_IMM:
   case LOAD:
-    std::println("I: rd: {}", rd);
+    std::printf("I: rd: %u\n", rd);
     break;
 
   // U-Format
   case LUI:
   case AUIPC:
-    std::println("lui/auipc");
+    std::printf("lui/auipc\n");
     break;
 
   // R-Format:
   case OP:
     // auto r_op = 0;
-    std::println("R: rd: {}, rs1: {}, rs2: {}", rd, rs1, rs2);
+    std::printf("R: rd: %u, rs1: %u, rs2: %u\n", rd, rs1, rs2);
     break;
 
   // S-Format:
   case STORE:
-    std::println("store");
+    std::printf("store\n");
     break;
 
   // Not implemented
@@ -128,12 +154,13 @@ auto decode(uint32_t const instruction) -> void {
   case OP_32:
   case CUSTOM_2_OR_RV128:
   case CUSTOM_3_OR_RV128:
-    std::println("Not implemented");
+    std::printf("Not implemented\n");
+    return 4;
     break;
 
   default:
-    std::println("Illegal Instruction: Invalid Opcode");
-    break;
+    std::printf("Illegal Instruction: Invalid Opcode\n");
+    return break;
   }
 }
 
