@@ -13,4 +13,6 @@ set(INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include)
 set(THIRDPARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
 set(ELFIO_DIR ${THIRDPARTY_DIR}/ELFIO)
 
+add_compile_options(-Wall -Wextra -pedantic -Werror)
+
 add_subdirectory(src)
