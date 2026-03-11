@@ -29,7 +29,6 @@ THE SOFTWARE.
 #include <filesystem>
 #include <vector>
 
-using namespace ELFIO;
 using Instruction = uint32_t;
 static constexpr auto n_instruction_bytes = sizeof(Instruction);
 
@@ -57,17 +56,16 @@ int main(int argc, char **argv) {
   }
 
   std::printf("Entry: 0x%08lx\n", pc);
-  // auto run = true;
+  static constexpr uint32_t mret = 0x30200073;
   while (pc <= memory.size() - n_instruction_bytes) {
     // Fetch instruction
     Instruction instruction = 0;
     std::memcpy(&instruction, memory.data() + pc, n_instruction_bytes);
-    if (instruction == 0x30200073) {
+    if (instruction == mret) {
       std::printf("MRET\n");
       break;
     }
-    decode(instruction);
-    pc += n_instruction_bytes;
+    pc += decode(instruction);
   }
 
   return 0;

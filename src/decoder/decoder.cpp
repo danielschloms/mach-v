@@ -1,6 +1,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <decoder/decoder.hpp>
 
 // --- Private globals, enums, structs ---
@@ -46,6 +47,11 @@ static constexpr auto C0 = 0b00;
 static constexpr auto C1 = 0b01;
 static constexpr auto C2 = 0b10;
 
+// Compressed funct3 map
+// C0
+static constexpr auto C0_LW = 0b010;
+static constexpr auto C0_SW = 0b110;
+static constexpr auto C0_ADDI4SPN = 0b000;
 // --- Private function declarations ---
 
 inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
@@ -73,16 +79,26 @@ auto decode(uint32_t const instruction) -> int64_t {
 
   // TODO: recognize compressed instructions
   // std::print("0x{:0>8x} ", instruction);
-  std::printf("0x%08x: ", instruction);
 
   auto const opcode = instruction & ones_mask(0, 7);
   auto const compressed_opcode = instruction & 0b11;
-  [[maybe_unused]] auto const is_compressed = (opcode & 0b11) == 0b11;
+  auto const is_compressed = (opcode & 0b11) != 0b11;
+  auto const compressed_instruction = extract_bits(instruction, 0, 16);
+
+  if (is_compressed) {
+    std::printf("C! 0x%04x: ", compressed_instruction);
+  } else {
+
+    std::printf("0x%08x: ", instruction);
+  }
 
   static constexpr auto rd_low_bit = 7;
   static constexpr auto rs1_low_bit = 15;
   static constexpr auto rs2_low_bit = 20;
   static constexpr auto register_index_width = 5;
+
+  static constexpr auto n_compressed_instruction_bytes = 2;
+  static constexpr auto n_regular_instruction_bytes = 4;
 
   uint32_t const rd =
       extract_bits(instruction, rd_low_bit, register_index_width);
@@ -91,11 +107,44 @@ auto decode(uint32_t const instruction) -> int64_t {
   uint32_t const rs2 =
       extract_bits(instruction, rs2_low_bit, register_index_width);
 
+  uint32_t const imm20 = extract_bits(instruction, 12, 20);
+  uint8_t const compressed_funct3 = extract_bits(instruction, 13, 3);
+
+  // Upper: 12 .. 10, lower: 6 .. 5
+  uint32_t const CL_CS_imm5 =
+      extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
+  uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
   // Check compressed opcode first
+
+  // Short rd/rs2 and rd/rs1 in CIW, CL, and CS compressed instruction formats
+  uint8_t const rd_rs2_p = extract_bits(instruction, 2, 3);
+  uint8_t const rd_rs1_p = extract_bits(instruction, 7, 3);
   switch (compressed_opcode) {
   case C0:
+    switch (compressed_funct3) {
+    case C0_LW:
+      std::printf("c.lw: rd' = %2u, rs1' = %2u, imm = %04x\n", rd_rs2_p,
+                  rd_rs1_p, CL_CS_imm5);
+      break;
+    case C0_SW:
+      std::printf("c.sw: rs2' = %2u, rs1' = %2u, imm = %04x\n", rd_rs2_p,
+                  rd_rs1_p, CL_CS_imm5);
+      break;
+    case C0_ADDI4SPN:
+      std::printf("c.addi4spn: rd' = %2u, imm8 = %04x\n", rd_rs2_p,
+                  CIW_imm8 << 2);
+      break;
+    default:
+      std::printf("C0 Instruction\n");
+      break;
+    }
+    break;
   case C1:
+    std::printf("C1 Instruction\n");
+    break;
   case C2:
+    std::printf("C2 Instruction\n");
+    break;
   // case CR:
   // case CI:
   // case CSS:
@@ -110,6 +159,10 @@ auto decode(uint32_t const instruction) -> int64_t {
     break;
   }
 
+  if (is_compressed) {
+    return n_compressed_instruction_bytes;
+  }
+
   switch (opcode) {
   // I-Format
   case OP_IMM:
@@ -119,19 +172,25 @@ auto decode(uint32_t const instruction) -> int64_t {
 
   // U-Format
   case LUI:
+    std::printf("lui: rd = %2u, imm = %08x\n", rd, imm20 << 12);
+    break;
   case AUIPC:
-    std::printf("lui/auipc\n");
+    std::printf("auipc: rd = %2u, imm = %08x\n", rd, imm20 << 12);
     break;
 
   // R-Format:
   case OP:
     // auto r_op = 0;
-    std::printf("R: rd: %u, rs1: %u, rs2: %u\n", rd, rs1, rs2);
+    std::printf("R: rd = %2u, rs1 = %2u, rs2 = %2u\n", rd, rs1, rs2);
     break;
 
   // S-Format:
   case STORE:
     std::printf("store\n");
+    break;
+
+  case JAL:
+    std::printf("jal\n");
     break;
 
   // Not implemented
@@ -147,7 +206,6 @@ auto decode(uint32_t const instruction) -> int64_t {
   case MISC_MEM:
   case AMO:
   case NMADD:
-  case JAL:
   case OP_FP:
   case SYSTEM:
   case OP_IMM_32:
@@ -155,13 +213,14 @@ auto decode(uint32_t const instruction) -> int64_t {
   case CUSTOM_2_OR_RV128:
   case CUSTOM_3_OR_RV128:
     std::printf("Not implemented\n");
-    return 4;
     break;
 
   default:
     std::printf("Illegal Instruction: Invalid Opcode\n");
-    return break;
+    exit(EXIT_FAILURE);
+    break;
   }
+  return n_regular_instruction_bytes;
 }
 
 // --- Private function definitions ---
