@@ -86,10 +86,9 @@ auto decode(uint32_t const instruction) -> int64_t {
   auto const compressed_instruction = extract_bits(instruction, 0, 16);
 
   if (is_compressed) {
-    std::printf("C! 0x%04x: ", compressed_instruction);
+    std::printf("0x%04x:         ", compressed_instruction);
   } else {
-
-    std::printf("0x%08x: ", instruction);
+    std::printf("0x%08x:     ", instruction);
   }
 
   static constexpr auto rd_low_bit = 7;
@@ -113,26 +112,36 @@ auto decode(uint32_t const instruction) -> int64_t {
   // Upper: 12 .. 10, lower: 6 .. 5
   uint32_t const CL_CS_imm5 =
       extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
-  uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
-  // Check compressed opcode first
 
+  // Wiring: [5:4|9:6|2|3]
+  uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
+  uint32_t const CIW_imm_value = (extract_bits(CIW_imm8, 0, 1) << 3) |
+                                 (extract_bits(CIW_imm8, 1, 1) << 2) |
+                                 (extract_bits(CIW_imm8, 2, 4) << 6) |
+                                 (extract_bits(CIW_imm8, 6, 2) << 4);
+
+  // Check compressed opcode first
+  // rd', rs1', rs2' only cover x8 - x15
+  static constexpr auto compressed_register_offset = 8;
   // Short rd/rs2 and rd/rs1 in CIW, CL, and CS compressed instruction formats
-  uint8_t const rd_rs2_p = extract_bits(instruction, 2, 3);
-  uint8_t const rd_rs1_p = extract_bits(instruction, 7, 3);
+  uint8_t const rd_rs2_p =
+      extract_bits(instruction, 2, 3) + compressed_register_offset;
+  uint8_t const rd_rs1_p =
+      extract_bits(instruction, 7, 3) + compressed_register_offset;
   switch (compressed_opcode) {
   case C0:
     switch (compressed_funct3) {
     case C0_LW:
-      std::printf("c.lw: rd' = %2u, rs1' = %2u, imm = %04x\n", rd_rs2_p,
+      std::printf("c.lw: rd' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p,
                   rd_rs1_p, CL_CS_imm5);
       break;
     case C0_SW:
-      std::printf("c.sw: rs2' = %2u, rs1' = %2u, imm = %04x\n", rd_rs2_p,
+      std::printf("c.sw: rs2' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p,
                   rd_rs1_p, CL_CS_imm5);
       break;
     case C0_ADDI4SPN:
-      std::printf("c.addi4spn: rd' = %2u, imm8 = %04x\n", rd_rs2_p,
-                  CIW_imm8 << 2);
+      std::printf("c.addi4spn: rd' = x%2u, imm8 = %04u\n", rd_rs2_p,
+                  CIW_imm_value);
       break;
     default:
       std::printf("C0 Instruction\n");
