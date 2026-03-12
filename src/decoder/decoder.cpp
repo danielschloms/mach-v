@@ -60,6 +60,8 @@ inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
 inline constexpr auto extract_bits(uint32_t value, unsigned const low_bit,
                                    unsigned const width) -> uint32_t;
 
+inline constexpr auto get_CIW_imm_value(uint32_t const instruction) -> uint32_t;
+
 auto decode_I_instruction(uint32_t instruction) -> void;
 auto decode_R_instruction(uint32_t instruction) -> void;
 auto decode_U_instruction(uint32_t instruction) -> void;
@@ -113,12 +115,7 @@ auto decode(uint32_t const instruction) -> int64_t {
   uint32_t const CL_CS_imm5 =
       extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
 
-  // Wiring: [5:4|9:6|2|3]
-  uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
-  uint32_t const CIW_imm_value = (extract_bits(CIW_imm8, 0, 1) << 3) |
-                                 (extract_bits(CIW_imm8, 1, 1) << 2) |
-                                 (extract_bits(CIW_imm8, 2, 4) << 6) |
-                                 (extract_bits(CIW_imm8, 6, 2) << 4);
+  auto const CIW_imm_value = get_CIW_imm_value(instruction);
 
   // Check compressed opcode first
   // rd', rs1', rs2' only cover x8 - x15
@@ -242,4 +239,13 @@ inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
 inline constexpr auto extract_bits(uint32_t const value, unsigned const low_bit,
                                    unsigned const width) -> uint32_t {
   return (value >> low_bit) & ((1 << width) - 1);
+}
+inline constexpr auto get_CIW_imm_value(uint32_t const instruction)
+    -> uint32_t {
+  uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
+  // Wiring: [5:4|9:6|2|3]
+  return (extract_bits(CIW_imm8, 0, 1) << 3) |
+         (extract_bits(CIW_imm8, 1, 1) << 2) |
+         (extract_bits(CIW_imm8, 2, 4) << 6) |
+         (extract_bits(CIW_imm8, 6, 2) << 4);
 }
