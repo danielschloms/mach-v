@@ -8,6 +8,17 @@
 
 auto registers = std::array<uint32_t, 32>{0};
 
+static constexpr auto rd_low_bit = 7;
+static constexpr auto rs1_low_bit = 15;
+static constexpr auto rs2_low_bit = 20;
+static constexpr auto register_index_width = 5;
+static constexpr auto funct3_low_bit = 12;
+static constexpr auto funct3_width = 3;
+static constexpr auto funct7_low_bit = 25;
+static constexpr auto funct7_width = 7;
+static constexpr auto compressed_funct3_low_bit = 13;
+static constexpr auto compressed_funct3_width = 3;
+
 // Opcodes
 
 static constexpr auto LOAD = 0b0000011;
@@ -42,6 +53,22 @@ static constexpr auto OP_32 = 0b0111011;
 static constexpr auto CUSTOM_2_OR_RV128 = 0b1011011;
 static constexpr auto CUSTOM_3_OR_RV128 = 0b1111011;
 
+// funct3 - OP
+static constexpr auto funct3_add_sub = 0x0;
+static constexpr auto funct3_xor = 0x4;
+static constexpr auto funct3_or = 0x6;
+static constexpr auto funct3_and = 0x7;
+static constexpr auto funct3_sll = 0x1;
+static constexpr auto funct3_srl_sra = 0x5;
+static constexpr auto funct3_slt = 0x2;
+static constexpr auto funct3_sltu = 0x3;
+
+// funct7 - OP
+static constexpr auto funct7_add = 0x00;
+static constexpr auto funct7_sub = 0x20;
+static constexpr auto funct7_srl = 0x00;
+static constexpr auto funct7_sra = 0x20;
+
 // Compressed opcode map
 static constexpr auto C0 = 0b00;
 static constexpr auto C1 = 0b01;
@@ -62,13 +89,15 @@ inline constexpr auto extract_bits(uint32_t value, unsigned const low_bit,
 
 inline constexpr auto get_CIW_imm_value(uint32_t const instruction) -> uint32_t;
 
+inline constexpr auto decode_OP(uint32_t instruction) -> void;
+
 auto decode_I_instruction(uint32_t instruction) -> void;
 auto decode_R_instruction(uint32_t instruction) -> void;
 auto decode_U_instruction(uint32_t instruction) -> void;
 
 // --- Public function definitions ---
 
-auto decode(uint32_t const instruction) -> int64_t {
+auto decode(uint32_t const instruction, uint64_t pc) -> uint64_t {
 
   /*
   R : [] [14..12: funct3] [11..7: rd] [6..0: Opcode]
@@ -93,11 +122,6 @@ auto decode(uint32_t const instruction) -> int64_t {
     std::printf("0x%08x:     ", instruction);
   }
 
-  static constexpr auto rd_low_bit = 7;
-  static constexpr auto rs1_low_bit = 15;
-  static constexpr auto rs2_low_bit = 20;
-  static constexpr auto register_index_width = 5;
-
   static constexpr auto n_compressed_instruction_bytes = 2;
   static constexpr auto n_regular_instruction_bytes = 4;
 
@@ -108,7 +132,7 @@ auto decode(uint32_t const instruction) -> int64_t {
   uint32_t const rs2 =
       extract_bits(instruction, rs2_low_bit, register_index_width);
 
-  uint32_t const imm20 = extract_bits(instruction, 12, 20);
+  uint32_t const U_format_immediate = extract_bits(instruction, 12, 20) << 12;
   uint8_t const compressed_funct3 = extract_bits(instruction, 13, 3);
 
   // Upper: 12 .. 10, lower: 6 .. 5
@@ -129,7 +153,7 @@ auto decode(uint32_t const instruction) -> int64_t {
   case C0:
     switch (compressed_funct3) {
     case C0_LW:
-      std::printf("c.lw: rd' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p,
+      std::printf("c.lw: rd' = x%u, rs1' = x%u, imm = %04x\n", rd_rs2_p,
                   rd_rs1_p, CL_CS_imm5);
       break;
     case C0_SW:
@@ -173,26 +197,28 @@ auto decode(uint32_t const instruction) -> int64_t {
   // I-Format
   case OP_IMM:
   case LOAD:
-    std::printf("I: rd: %u\n", rd);
+    std::printf("I: rd: x%u\n", rd);
     break;
 
   // U-Format
   case LUI:
-    std::printf("lui: rd = %2u, imm = %08x\n", rd, imm20 << 12);
+    std::printf("lui: rd = x%u, imm = %u\n", rd, U_format_immediate << 12);
     break;
   case AUIPC:
-    std::printf("auipc: rd = %2u, imm = %08x\n", rd, imm20 << 12);
+    std::printf("auipc: rd = x%u, imm = %u\n", rd, U_format_immediate << 12);
+    registers[rd] = pc + (U_format_immediate << 12);
     break;
 
   // R-Format:
   case OP:
     // auto r_op = 0;
-    std::printf("R: rd = %2u, rs1 = %2u, rs2 = %2u\n", rd, rs1, rs2);
+    // decode_OP();
     break;
 
   // S-Format:
   case STORE:
     std::printf("store\n");
+    // decode_STORE();
     break;
 
   case JAL:
@@ -240,6 +266,7 @@ inline constexpr auto extract_bits(uint32_t const value, unsigned const low_bit,
                                    unsigned const width) -> uint32_t {
   return (value >> low_bit) & ((1 << width) - 1);
 }
+
 inline constexpr auto get_CIW_imm_value(uint32_t const instruction)
     -> uint32_t {
   uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
@@ -248,4 +275,56 @@ inline constexpr auto get_CIW_imm_value(uint32_t const instruction)
          (extract_bits(CIW_imm8, 1, 1) << 2) |
          (extract_bits(CIW_imm8, 2, 4) << 6) |
          (extract_bits(CIW_imm8, 6, 2) << 4);
+}
+
+inline constexpr auto decode_OP(uint32_t instruction) -> void {
+  uint32_t const rd =
+      extract_bits(instruction, rd_low_bit, register_index_width);
+  uint32_t const rs1 =
+      extract_bits(instruction, rs1_low_bit, register_index_width);
+  uint32_t const rs2 =
+      extract_bits(instruction, rs2_low_bit, register_index_width);
+
+  uint32_t const funct3 =
+      extract_bits(instruction, funct3_low_bit, funct3_width);
+  uint32_t const funct7 =
+      extract_bits(instruction, funct7_low_bit, funct7_width);
+
+  switch (funct3) {
+  case funct3_add_sub:
+    break;
+  case funct3_xor:
+    std::printf("xor ");
+    break;
+  case funct3_or:
+    std::printf("or ");
+    break;
+  case funct3_and:
+    std::printf("and ");
+    break;
+  case funct3_sll:
+    std::printf("sll ");
+    break;
+    // TODO: Finish
+  case funct3_srl_sra:
+    switch (funct7) {
+    case funct7_add:
+      break;
+    default:
+      std::printf("Illegal OP funct7\n");
+      break;
+    }
+    break;
+  case funct3_slt:
+    std::printf("slt ");
+    break;
+  case funct3_sltu:
+    std::printf("sltu ");
+    break;
+  default:
+    std::printf("Invalid OP funct3\n");
+    exit(EXIT_FAILURE);
+    break;
+  }
+  std::printf("x%u, x%u, x%u\n", rd, rs1, rs2);
 }

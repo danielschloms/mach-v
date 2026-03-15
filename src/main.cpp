@@ -51,7 +51,7 @@ int main(int argc, char **argv) {
   auto elf_path = std::filesystem::path(argv[1]);
   auto pc = load_elf(elf_path, memory.data(), memory.size());
   if (pc == static_cast<uint64_t>(-1)) {
-    std::cout << "Womp Womp";
+    std::printf("Womp Womp\n");
     return 1;
   }
 
@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
       std::printf("MRET\n");
       break;
     }
-    pc += decode(instruction);
+    pc += decode(instruction, pc);
   }
 
   return 0;

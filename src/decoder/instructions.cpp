@@ -1,6 +1,5 @@
 #include <cstdint>
 #include <decoder/decoder.hpp>
-#include <sys/types.h>
 
 namespace Instructions {
 // R-Format
