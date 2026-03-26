@@ -90,6 +90,7 @@ inline constexpr auto extract_bits(uint32_t value, unsigned const low_bit,
 inline constexpr auto get_CIW_imm_value(uint32_t const instruction) -> uint32_t;
 
 inline constexpr auto decode_OP(uint32_t instruction) -> void;
+inline constexpr auto decode_OP_IMM(uint32_t instruction) -> void;
 
 auto decode_I_instruction(uint32_t instruction) -> void;
 auto decode_R_instruction(uint32_t instruction) -> void;
@@ -97,7 +98,7 @@ auto decode_U_instruction(uint32_t instruction) -> void;
 
 // --- Public function definitions ---
 
-auto decode(uint32_t const instruction, uint64_t pc) -> uint64_t {
+auto decode(Instruction const instruction, uint64_t pc) -> uint64_t {
 
   /*
   R : [] [14..12: funct3] [11..7: rd] [6..0: Opcode]
@@ -127,11 +128,11 @@ auto decode(uint32_t const instruction, uint64_t pc) -> uint64_t {
 
   uint32_t const rd =
       extract_bits(instruction, rd_low_bit, register_index_width);
-  uint32_t const rs1 =
-      extract_bits(instruction, rs1_low_bit, register_index_width);
-  uint32_t const rs2 =
-      extract_bits(instruction, rs2_low_bit, register_index_width);
-
+  // uint32_t const rs1 =
+  //     extract_bits(instruction, rs1_low_bit, register_index_width);
+  // uint32_t const rs2 =
+  //     extract_bits(instruction, rs2_low_bit, register_index_width);
+  //
   uint32_t const U_format_immediate = extract_bits(instruction, 12, 20) << 12;
   uint8_t const compressed_funct3 = extract_bits(instruction, 13, 3);
 
@@ -190,12 +191,14 @@ auto decode(uint32_t const instruction, uint64_t pc) -> uint64_t {
   }
 
   if (is_compressed) {
-    return n_compressed_instruction_bytes;
+    return pc + n_compressed_instruction_bytes;
   }
 
   switch (opcode) {
   // I-Format
   case OP_IMM:
+    decode_OP_IMM(instruction);
+    break;
   case LOAD:
     std::printf("I: rd: x%u\n", rd);
     break;
@@ -212,7 +215,7 @@ auto decode(uint32_t const instruction, uint64_t pc) -> uint64_t {
   // R-Format:
   case OP:
     // auto r_op = 0;
-    // decode_OP();
+    decode_OP(instruction);
     break;
 
   // S-Format:
@@ -252,7 +255,7 @@ auto decode(uint32_t const instruction, uint64_t pc) -> uint64_t {
     exit(EXIT_FAILURE);
     break;
   }
-  return n_regular_instruction_bytes;
+  return pc + n_regular_instruction_bytes;
 }
 
 // --- Private function definitions ---
@@ -327,4 +330,69 @@ inline constexpr auto decode_OP(uint32_t instruction) -> void {
     break;
   }
   std::printf("x%u, x%u, x%u\n", rd, rs1, rs2);
+}
+
+inline constexpr uint64_t sign_extend(uint64_t value, size_t width) {
+  auto const shift = (sizeof(value) << 3) - width;
+  return static_cast<int64_t>(value << shift) >> shift;
+}
+
+inline constexpr auto decode_OP_IMM(uint32_t instruction) -> void {
+  uint32_t const rd =
+      extract_bits(instruction, rd_low_bit, register_index_width);
+  uint32_t const rs1 =
+      extract_bits(instruction, rs1_low_bit, register_index_width);
+  uint32_t const imm12 = extract_bits(instruction, 20, 12);
+  uint32_t const simm12 = sign_extend(imm12, 12);
+
+  uint32_t const funct3 =
+      extract_bits(instruction, funct3_low_bit, funct3_width);
+
+  uint32_t shamt = extract_bits(imm12, 0, 5);
+  uint32_t shdiff = extract_bits(imm12, 5, 7);
+  static constexpr uint32_t shdiff_srl = 0x00;
+  static constexpr uint32_t shdiff_sra = 0x20;
+
+  switch (funct3) {
+  case funct3_add_sub:
+    std::printf("addi ");
+    break;
+  case funct3_xor:
+    std::printf("xori ");
+    break;
+  case funct3_or:
+    std::printf("ori ");
+    break;
+  case funct3_and:
+    std::printf("andi ");
+    break;
+  case funct3_sll:
+    std::printf("slli ");
+    break;
+  case funct3_srl_sra:
+    switch (shdiff) {
+    case shdiff_srl:
+      std::printf("srl ");
+      break;
+    case shdiff_sra:
+      std::printf("sra ");
+      break;
+    default:
+      std::printf("Illegal OP_IMM funct7\n");
+      break;
+    }
+    break;
+  case funct3_slt:
+    std::printf("slti ");
+    break;
+  case funct3_sltu:
+    std::printf("sltiu ");
+    break;
+  default:
+    std::printf("Invalid OP_IMM funct3\n");
+    exit(EXIT_FAILURE);
+    break;
+  }
+
+  std::printf("x%u, x%u, %i\n", rd, rs1, simm12);
 }

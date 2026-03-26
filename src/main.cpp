@@ -29,7 +29,6 @@ THE SOFTWARE.
 #include <filesystem>
 #include <vector>
 
-using Instruction = uint32_t;
 static constexpr auto n_instruction_bytes = sizeof(Instruction);
 
 constexpr auto ram_size = 0x40000;
@@ -60,12 +59,12 @@ int main(int argc, char **argv) {
   while (pc <= memory.size() - n_instruction_bytes) {
     // Fetch instruction
     Instruction instruction = 0;
-    std::memcpy(&instruction, memory.data() + pc, n_instruction_bytes);
+    std::memcpy(&instruction, memory.data() + pc, sizeof(Instruction));
     if (instruction == mret) {
       std::printf("MRET\n");
       break;
     }
-    pc += decode(instruction, pc);
+    pc = decode(instruction, pc);
   }
 
   return 0;
