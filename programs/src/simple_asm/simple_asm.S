@@ -5,40 +5,13 @@
 	.attribute stack_align, 16
 	.text
 	.align	1
-	.globl	main
-	.type	main, @function
-main:
-	addi	sp,sp,-32
-	sd	ra,24(sp)
-	sd	s0,16(sp)
-	addi	s0,sp,32
-	sw	zero,-20(s0)
-	sw	zero,-24(s0)
-	j	.L2
-.L3:
-	lw	a5,-24(s0)
-	mv	a4,a5
-	mv	a5,a4
-	slliw	a5,a5,1
-	addw	a5,a5,a4
-	sext.w	a5,a5
-	lw	a4,-20(s0)
-	addw	a5,a4,a5
-	sw	a5,-20(s0)
-	lw	a5,-24(s0)
-	addiw	a5,a5,1
-	sw	a5,-24(s0)
-.L2:
-	lw	a5,-24(s0)
-	sext.w	a4,a5
-	li	a5,99
-	ble	a4,a5,.L3
-	lw	a5,-20(s0)
-	mv	a0,a5
-	ld	ra,24(sp)
-	ld	s0,16(sp)
-	addi	sp,sp,32
-	jr	ra
-	.size	main, .-main
+	.global _start
+  .type   _start, @function
+_start:
+	addi t0, zero, 1
+	addi t1, zero, 1
+	add t2, t0, t1
+	mret
+	.size	_start, .-_start
 	.ident	"GCC: (g5115c7e44) 15.2.0"
 	.section	.note.GNU-stack,"",@progbits

@@ -1,4 +1,5 @@
 #include <decoder/decoder.hpp>
+#include <libgccjit.h>
 
 auto add(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
     -> void;

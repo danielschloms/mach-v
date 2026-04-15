@@ -4,4 +4,5 @@ int main() {
     value = value + i * 3;
   }
   // printf("Hello\n");
+  return 0;
 }
