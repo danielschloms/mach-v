@@ -7,4 +7,4 @@ PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build"
 cmake -S $PROGRAMS_DIR -B $PROGRAMS_BUILD_DIR
 cmake --build $PROGRAMS_BUILD_DIR
 
-riscv64-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple > $PROGRAMS_DIR/dumps/simple.dump
+# riscv32-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple > $PROGRAMS_DIR/dumps/simple.dump

@@ -11,6 +11,8 @@ include_directories(${INCLUDE_DIR})
 add_subdirectory(elfloader)
 add_subdirectory(decoder)
 
+target_link_libraries(decoder PRIVATE gccjit)
+
 target_link_libraries(toy-v PRIVATE 
   elfloader
   decoder
