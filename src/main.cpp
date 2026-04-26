@@ -61,9 +61,7 @@ int main(int argc, char **argv) {
   auto instruction_block_vector = std::vector<InstructionBlock>{};
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
 
-  size_t maxi = 100;
-  size_t i = 0;
-  while (cpu.pc <= memory.size() - n_instruction_bytes && i++ < maxi) {
+  while (cpu.pc <= memory.size() - n_instruction_bytes) {
     // Fetch instruction
     Instruction instruction = 0;
     std::memcpy(&instruction, memory.data() + cpu.pc, sizeof(Instruction));
@@ -75,21 +73,28 @@ int main(int argc, char **argv) {
     if (pc_func_map.contains(cpu.pc)) {
       // If instruction block function is found in map, call it, set the PC to
       // the next PC after the block, and continue
-      std::printf("Map hit!\n");
+      // std::printf("Map hit!\n");
       auto const light_block = pc_func_map[cpu.pc];
       light_block.f(cpu.pc);
       cpu.pc = light_block.next_pc;
       continue;
     }
 
+    auto block_found = false;
     for (auto &&block : instruction_block_vector) {
       // Check the instruction block vector
       if (block.contains(cpu.pc)) {
-        std::printf("Block found!\n");
+        // std::printf("Block found!\n");
+        // This PC was used as a branch target, good chance it is used again
+        // so add it to a map
+        pc_func_map[cpu.pc] = {.next_pc = block.next_pc, .f = block.f};
         block.f(cpu.pc);
         cpu.pc = block.next_pc;
-        std::printf("Next PC %lx\n", cpu.pc);
+        block_found = true;
+        break;
       }
+    }
+    if (block_found) {
       continue;
     }
 

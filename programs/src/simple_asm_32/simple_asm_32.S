@@ -9,9 +9,13 @@
 	.option      norvc
 _start:
 	addi         t0, zero, 1
-	addi         t1, zero, 2
+	addi         t1, zero, 0
 	addi         t2, zero, 2
+	addi         t3, zero, -1
+	addi         t4, zero, -1
 loop:
+	srli         t3, t3, 2
+	srai         t4, t4, 1
 	add          t1, t1, t0
 	add          t1, t1, t0
 	add          t1, t1, t0

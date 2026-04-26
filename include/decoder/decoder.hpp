@@ -49,12 +49,6 @@ struct JIT {
     jit_jump_block = gcc_jit_function_new_block(jit_function, "jump_block");
   }
 
-  ~JIT() {
-    if (jit_context) {
-      gcc_jit_context_release(jit_context);
-    }
-  }
-
   auto compile() -> BlockFunction {
     // JIT.done is set if conditional branch / JALR was hit
     // Then we compile the context
@@ -102,38 +96,14 @@ struct JIT {
   bool done = false;
 };
 
+auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+
 auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
                    uint32_t const rs2, uint32_t const rd, uint64_t const pc,
-                   JIT &jit, gcc_jit_binary_op const op) -> void;
+                   JIT &jit, gcc_jit_binary_op const op,
+                   bool const arith_shift = false) -> void;
 
-auto add(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto sub(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto logical_xor(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-                 uint32_t rd) -> void;
-
-auto logical_or(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-                uint32_t rd) -> void;
-
-auto logical_and(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-                 uint32_t rd) -> void;
-
-auto sll(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto srl(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto sra(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto slt(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto sltu(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
-    -> void;
-
-auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto jit_imm_binary_op(RegisterFile &registers, uint32_t const rs1,
+                       uint32_t const imm, uint32_t const rd, uint64_t const pc,
+                       JIT &jit, gcc_jit_binary_op const op,
+                       bool const arith_shift = false) -> void;
