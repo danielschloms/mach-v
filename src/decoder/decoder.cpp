@@ -1,4 +1,3 @@
-#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -81,8 +80,8 @@ static constexpr auto C0_SW = 0b110;
 static constexpr auto C0_ADDI4SPN = 0b000;
 // --- Private function declarations ---
 
-inline constexpr auto ones_mask(unsigned const low_bit,
-                                unsigned const width) -> uint32_t;
+inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
+    -> uint32_t;
 
 inline constexpr auto extract_bits(uint32_t value, unsigned const low_bit,
                                    unsigned const width) -> uint32_t;
@@ -92,11 +91,11 @@ inline constexpr auto get_CIW_imm_value(uint32_t const instruction) -> uint32_t;
 inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
                                 JIT &jit) -> void;
 
-inline constexpr auto decode_OP_IMM(CPU &cpu,
-                                    Instruction const instruction) -> void;
+inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction)
+    -> void;
 
-inline constexpr auto decode_BRANCH(CPU &cpu,
-                                    Instruction const instruction) -> void;
+inline constexpr auto decode_BRANCH(CPU &cpu, Instruction const instruction)
+    -> void;
 
 // --- Public function definitions ---
 
@@ -233,6 +232,10 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   // Not implemented
   case BRANCH:
+    if (jit.initialized) {
+      jit.done = true;
+      jit.next_pc = cpu.pc;
+    }
     decode_BRANCH(cpu, instruction);
     return;
   case MADD:
@@ -266,8 +269,8 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
 // --- Private function definitions ---
 
-inline constexpr auto ones_mask(unsigned const low_bit,
-                                unsigned const width) -> uint32_t {
+inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
+    -> uint32_t {
   return ((1 << width) - 1) << low_bit;
 }
 
@@ -276,8 +279,8 @@ inline constexpr auto extract_bits(uint32_t const value, unsigned const low_bit,
   return (value >> low_bit) & ((1 << width) - 1);
 }
 
-inline constexpr auto
-get_CIW_imm_value(uint32_t const instruction) -> uint32_t {
+inline constexpr auto get_CIW_imm_value(uint32_t const instruction)
+    -> uint32_t {
   uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
   // Wiring: [5:4|9:6|2|3]
   return (extract_bits(CIW_imm8, 0, 1) << 3) |
@@ -286,8 +289,8 @@ get_CIW_imm_value(uint32_t const instruction) -> uint32_t {
          (extract_bits(CIW_imm8, 6, 2) << 4);
 }
 
-inline constexpr auto decode_OP(CPU &cpu, uint32_t const instruction,
-                                JIT &jit) -> void {
+inline constexpr auto decode_OP(CPU &cpu, uint32_t const instruction, JIT &jit)
+    -> void {
   uint32_t const rd =
       extract_bits(instruction, rd_low_bit, register_index_width);
   if (rd == 0) {
@@ -311,7 +314,7 @@ inline constexpr auto decode_OP(CPU &cpu, uint32_t const instruction,
       std::printf("add ");
       jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                     GCC_JIT_BINARY_OP_PLUS);
-      // registers[rd] = registers[rs1] + registers[rs2];
+      cpu.registers[rd] = cpu.registers[rs1] + cpu.registers[rs2];
       break;
     case funct7_sub:
       std::printf("sub ");
@@ -445,8 +448,8 @@ inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction instruction) -> void {
   std::printf("x%u, x%u, %i -> %u\n", rd, rs1, simm12, cpu.registers[rd]);
 }
 
-inline constexpr auto decode_BRANCH(CPU &cpu,
-                                    uint32_t const instruction) -> void {
+inline constexpr auto decode_BRANCH(CPU &cpu, uint32_t const instruction)
+    -> void {
   uint32_t const rs1 =
       extract_bits(instruction, rs1_low_bit, register_index_width);
   uint32_t const rs2 =
@@ -496,7 +499,7 @@ inline constexpr auto decode_BRANCH(CPU &cpu,
     break;
   }
 
-  std::printf("x%u, x%u, %x, taken %u\n", rs1, rs2, simm, take_branch);
+  std::printf("x%u, x%u, %lx, taken %u\n", rs1, rs2, simm, take_branch);
   cpu.pc = take_branch ? cpu.pc + simm : cpu.pc + 4;
   std::printf("tgt: %lx\n", cpu.pc);
 }

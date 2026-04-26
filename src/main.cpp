@@ -29,9 +29,8 @@ THE SOFTWARE.
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <libgccjit.h>
-#include <string>
-
-using BlockFunction = void (*)(uint64_t);
+#include <unordered_map>
+#include <vector>
 
 static constexpr auto n_instruction_bytes = sizeof(Instruction);
 
@@ -54,10 +53,17 @@ int main(int argc, char **argv) {
   std::printf("Entry: 0x%08lx\n", entry);
   static constexpr uint32_t mret = 0x30200073;
 
-  auto test_jit = JIT(0, 0);
-  auto cpu = CPU(entry);
+  auto test_jit = JIT(0);
 
-  while (cpu.pc <= memory.size() - n_instruction_bytes) {
+  size_t jit_index = 0;
+  auto cpu = CPU(entry);
+  auto current_jit = JIT(jit_index);
+  auto instruction_block_vector = std::vector<InstructionBlock>{};
+  auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
+
+  size_t maxi = 100;
+  size_t i = 0;
+  while (cpu.pc <= memory.size() - n_instruction_bytes && i++ < maxi) {
     // Fetch instruction
     Instruction instruction = 0;
     std::memcpy(&instruction, memory.data() + cpu.pc, sizeof(Instruction));
@@ -65,33 +71,42 @@ int main(int argc, char **argv) {
       std::printf("MRET\n");
       break;
     }
-    decode(cpu, instruction, test_jit);
+
+    if (pc_func_map.contains(cpu.pc)) {
+      // If instruction block function is found in map, call it, set the PC to
+      // the next PC after the block, and continue
+      std::printf("Map hit!\n");
+      auto const light_block = pc_func_map[cpu.pc];
+      light_block.f(cpu.pc);
+      cpu.pc = light_block.next_pc;
+      continue;
+    }
+
+    for (auto &&block : instruction_block_vector) {
+      // Check the instruction block vector
+      if (block.contains(cpu.pc)) {
+        std::printf("Block found!\n");
+        block.f(cpu.pc);
+        cpu.pc = block.next_pc;
+        std::printf("Next PC %lx\n", cpu.pc);
+      }
+      continue;
+    }
+
+    // No block found? Decode
+    decode(cpu, instruction, current_jit);
+
+    if (current_jit.done) {
+
+      instruction_block_vector.push_back({.first_pc = current_jit.first_pc,
+                                          .last_pc = current_jit.last_pc,
+                                          .next_pc = current_jit.next_pc,
+                                          .f = current_jit.compile()});
+
+      // Create new JIT context
+      current_jit = JIT(++jit_index);
+    }
   }
-
-  for (size_t i_blk = 0; i_blk < test_jit.block_vector.size() - 1; ++i_blk) {
-    // Each block (except the last one) targets the next block
-    gcc_jit_block_end_with_jump(test_jit.block_vector[i_blk], NULL,
-                                test_jit.block_vector[i_blk + 1]);
-  }
-  // Last block ends with void return
-  gcc_jit_block_end_with_void_return(
-      test_jit.block_vector[test_jit.block_vector.size() - 1], NULL);
-
-  // Jump block ends witch switch
-  gcc_jit_block_end_with_switch(
-      test_jit.jit_jump_block, NULL, gcc_jit_param_as_rvalue(test_jit.pc_param),
-      test_jit.block_vector[0], test_jit.case_vector.size(),
-      test_jit.case_vector.data());
-
-  auto block_result = gcc_jit_context_compile(test_jit.jit_context);
-  if (!block_result) {
-    std::printf("JIT-Compilation Error!\n");
-    exit(EXIT_FAILURE);
-  }
-  auto block_fun_0 = reinterpret_cast<BlockFunction>(
-      gcc_jit_result_get_code(block_result, "block_fun_0"));
-
-  block_fun_0(0);
 
   for (size_t i = 0; i < cpu.registers.size(); ++i) {
     std::printf("X[%lu] = %u\n", i, cpu.registers[i]);

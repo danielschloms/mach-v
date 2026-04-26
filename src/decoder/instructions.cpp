@@ -1,7 +1,6 @@
 #include <cstdint>
 #include <decoder/decoder.hpp>
 #include <libgccjit.h>
-#include <regex>
 
 // R-Format
 auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
@@ -9,6 +8,14 @@ auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
                    JIT &jit, gcc_jit_binary_op const op) -> void {
 
   std::printf("(JIT) ");
+
+  // If this is the first instruction of the JIT context, initialize it and set
+  // first PC to this PC
+  if (!jit.initialized) {
+    //   jit.first_pc |= (!jit.initialized) * pc;
+    jit.first_pc = pc;
+    jit.initialized = true;
+  }
 
   // Update last pc
   jit.last_pc = pc;
@@ -61,12 +68,12 @@ auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
       gcc_jit_context_new_case(jit.jit_context, jit_pc, jit_pc, jit_block));
 }
 
-auto add(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-         uint32_t rd) -> void {
+auto add(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = registers[rs1] + registers[rs2];
 }
-auto sub(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-         uint32_t rd) -> void {
+auto sub(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = registers[rs1] - registers[rs2];
 }
 auto logical_xor(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
@@ -81,24 +88,24 @@ auto logical_and(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
                  uint32_t rd) -> void {
   registers[rd] = registers[rs1] & registers[rs2];
 }
-auto sll(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-         uint32_t rd) -> void {
+auto sll(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = registers[rs1] << registers[rs2];
 }
-auto srl(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-         uint32_t rd) -> void {
+auto srl(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = registers[rs1] >> registers[rs2];
 }
-auto sra(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-         uint32_t rd) -> void {
+auto sra(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = static_cast<int32_t>(registers[rs1]) >> registers[rs2];
 }
-auto slt(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-         uint32_t rd) -> void {
+auto slt(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = static_cast<int32_t>(registers[rs1]) <
                   static_cast<int32_t>(registers[rs2]);
 }
-auto sltu(RegisterFile &registers, uint32_t rs1, uint32_t rs2,
-          uint32_t rd) -> void {
+auto sltu(RegisterFile &registers, uint32_t rs1, uint32_t rs2, uint32_t rd)
+    -> void {
   registers[rd] = registers[rs1] < registers[rs2];
 }

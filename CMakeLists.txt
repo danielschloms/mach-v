@@ -5,7 +5,7 @@ project(
 )
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS On)
-set(CMAKE_CXX_COMPILER g++-14)
+set(CMAKE_CXX_COMPILER g++)
 set(CMAKE_CXX_STANDARD 23)
 
 add_subdirectory(thirdparty)
