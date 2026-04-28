@@ -13,6 +13,7 @@ _start:
 	addi         t2, zero, 2
 	addi         t3, zero, -1
 	addi         t4, zero, -1
+	la           x11, __ram
 loop:
 	srli         t3, t3, 2
 	srai         t4, t4, 1
@@ -21,8 +22,14 @@ loop:
 	add          t1, t1, t0
 	add          t1, t1, t0
 	add          t1, t1, t0
+	slt          x30, x28, x29
+	sltu         x31, x28, x29
+	addi         x12, x12, 13
+	sw           x12, 0(x11)
+	lw           x10, 0(x11)                                                                                                                                                                                           #
 	addi         t2, t2, -1
 	bnez         t2, loop
+
 	mret
 	.size        _start, .-_start
 .ident "GCC:

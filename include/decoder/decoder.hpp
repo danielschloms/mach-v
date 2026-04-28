@@ -11,7 +11,6 @@
 using RVRegister = uint32_t;
 using Instruction = uint32_t;
 using RegisterFile = std::array<RVRegister, 32>;
-
 using BlockFunction = void (*)(uint64_t);
 
 struct LightBlock {
@@ -28,9 +27,16 @@ struct InstructionBlock {
 };
 
 struct CPU {
-  CPU(uint64_t entry) { pc = entry; }
+  CPU(uint64_t entry, uint8_t *memory_in, size_t memory_size_in) {
+    pc = entry;
+    memory = memory_in;
+    memory_size = memory_size_in;
+  }
+  CPU() = delete;
   RegisterFile registers{0};
   uint64_t pc = 0;
+  uint8_t *memory = nullptr;
+  size_t memory_size = 0;
 };
 
 struct JIT {
@@ -107,3 +113,18 @@ auto jit_imm_binary_op(RegisterFile &registers, uint32_t const rs1,
                        uint32_t const imm, uint32_t const rd, uint64_t const pc,
                        JIT &jit, gcc_jit_binary_op const op,
                        bool const arith_shift = false) -> void;
+
+auto jit_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
+                       uint32_t const rs2, uint32_t const rd, uint64_t const pc,
+                       JIT &jit, gcc_jit_comparison const cmp_op,
+                       bool const is_signed) -> void;
+
+auto jit_imm_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
+                           uint32_t const imm, uint32_t const rd,
+                           uint64_t const pc, JIT &jit,
+                           gcc_jit_comparison const cmp_op,
+                           bool const is_signed) -> void;
+
+auto jit_load(RegisterFile &registers, uint8_t *const memory, uint32_t const rd,
+              uint32_t const address, size_t const n_bytes, uint64_t const pc,
+              JIT &jit) -> void;

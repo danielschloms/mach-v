@@ -12,7 +12,7 @@
 
 /* https://github.com/openhwgroup/cv32e40p/blob/8f98c4ac6daa8dce9cd5a456c70cecbd106a8b5e/example_tb/core/custom/link.ld */
 
-OUTPUT_FORMAT("elf64-littleriscv", "elf64-littleriscv", "elf64-littleriscv")
+OUTPUT_FORMAT("elf32-littleriscv", "elf32-littleriscv", "elf32-littleriscv")
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 
@@ -325,17 +325,11 @@ SECTIONS
    PROVIDE(__heap_end = .);
   } >ram
 
-
-  /* stack: we should consider putting this further to the top of the address
-    space */
-  .stack         : ALIGN(16) /* this is a requirement of the ABI(?) */
-  {
-   PROVIDE(__stack_start = .);
-   . = __stack_size;
-   PROVIDE(_sp = .);
-   PROVIDE(__stack_end = .);
-  } >ram
-
+  /* stack pointer starts at the top of the ram */
+  __stack = ORIGIN(ram) + LENGTH(ram);
+  .stack : {
+    ASSERT ((__stack > (_end + __heap_size + __stack_size)), "Error: RAM too small for heap and stack");
+  }
 
   /* Stabs debugging sections.  */
   .stab          0 : { *(.stab) }
