@@ -4,6 +4,7 @@
 #include <cstring>
 #include <decoder/decoder.hpp>
 #include <decoder/decoder_util.hpp>
+#include <decoder/riscv.hpp>
 #include <libgccjit.h>
 
 // --- Private globals, enums, structs ---
@@ -89,12 +90,15 @@ static constexpr auto C0_SW = 0b110;
 static constexpr auto C0_ADDI4SPN = 0b000;
 
 // C1
-static constexpr auto C1_ADDI = 0b000;
-static constexpr auto C1_NOP = 0b000;
+// J, JAL: offset[11|4|9:8|10|6|7|3:1|5]
+static constexpr auto C1_ADDI_NOP = 0b000;
 static constexpr auto C1_JAL = 0b001;
 static constexpr auto C1_LI = 0b010;
-static constexpr auto C1_LUI = 0b011;
-static constexpr auto C1_ADDI16SP = 0b011;
+
+// rd != {0, 2}
+// static constexpr auto C1_LUI = 0b011;
+// rd == 2
+static constexpr auto C1_ADDI16SP_LUI = 0b011;
 static constexpr auto C1_SRLI = 0b100;
 static constexpr auto C1_SRAI = 0b100;
 static constexpr auto C1_ANDI = 0b100;
@@ -286,6 +290,9 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
       extract_bits(instruction, 2, 3) + compressed_register_offset;
   uint8_t const rd_rs1_p =
       extract_bits(instruction, 7, 3) + compressed_register_offset;
+
+  auto const rd_rs1 = extract_rd(instruction);
+
   switch (compressed_opcode) {
   case C0:
     switch (compressed_funct3) {
@@ -307,6 +314,43 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
     }
     break;
   case C1:
+    switch (compressed_funct3) {
+    case C1_ADDI_NOP:
+      break;
+    case C1_JAL:
+      break;
+    case C1_LI:
+      break;
+    case C1_ADDI16SP_LUI:
+      if (rd_rs1 == zero) {
+        // Illegal instruction
+      } else if (rd_rs1 == sp) {
+        // ADDI16SP
+      } else {
+        // LUI
+      }
+      break;
+      // case C1_SRLI:
+      //   break;
+      // case C1_SRAI:
+      //   break;
+      // case C1_ANDI:
+      //   break;
+      // case C1_AND:
+      //   break;
+      // case C1_OR:
+      //   break;
+      // case C1_XOR:
+      //   break;
+      // case C1_SUB:
+      //   break;
+      // case C1_J:
+      //   break;
+      // case C1_BEQZ:
+      //   break;
+      // case C1_BNEZ:
+      //   break;
+    }
     std::printf("C1 Instruction\n");
     break;
   case C2:
