@@ -88,6 +88,24 @@ static constexpr auto C0_LW = 0b010;
 static constexpr auto C0_SW = 0b110;
 static constexpr auto C0_ADDI4SPN = 0b000;
 
+// C1
+static constexpr auto C1_ADDI = 0b000;
+static constexpr auto C1_NOP = 0b000;
+static constexpr auto C1_JAL = 0b001;
+static constexpr auto C1_LI = 0b010;
+static constexpr auto C1_LUI = 0b011;
+static constexpr auto C1_ADDI16SP = 0b011;
+static constexpr auto C1_SRLI = 0b100;
+static constexpr auto C1_SRAI = 0b100;
+static constexpr auto C1_ANDI = 0b100;
+static constexpr auto C1_AND = 0b100;
+static constexpr auto C1_OR = 0b100;
+static constexpr auto C1_XOR = 0b100;
+static constexpr auto C1_SUB = 0b100;
+static constexpr auto C1_J = 0b101;
+static constexpr auto C1_BEQZ = 0b110;
+static constexpr auto C1_BNEZ = 0b111;
+
 // Convenience suffixes
 inline constexpr uint32_t operator""_u32(unsigned long long val) {
   return static_cast<uint32_t>(val);
@@ -107,9 +125,12 @@ inline constexpr int64_t operator""_i64(unsigned long long val) {
 
 // --- Private function declarations ---
 
-inline constexpr auto get_CIW_imm_value(uint32_t const instruction) -> uint32_t;
+inline constexpr auto get_CIW_imm_value(Instruction const instruction)
+    -> uint32_t;
 
-/** */
+inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
+                                        JIT &jit) -> void;
+
 inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
                                 JIT &jit) -> void;
 
@@ -142,69 +163,12 @@ inline constexpr auto decode_STORE(CPU &cpu, Instruction const instruction,
 auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
-  auto const compressed_opcode = instruction & 0b11;
   auto const is_compressed = (opcode & 0b11) != 0b11;
   // auto const compressed_instruction = extract_bits(instruction, 0, 16);
 
   std::printf("0x%08lx    ", cpu.pc);
 
   static constexpr auto n_compressed_instruction_bytes = 2;
-
-  uint8_t const compressed_funct3 = extract_bits(instruction, 13, 3);
-
-  // Upper: 12 .. 10, lower: 6 .. 5
-  uint32_t const CL_CS_imm5 =
-      extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
-
-  auto const CIW_imm_value = get_CIW_imm_value(instruction);
-
-  // Check compressed opcode first
-  // rd', rs1', rs2' only cover x8 - x15
-  static constexpr auto compressed_register_offset = 8;
-  // Short rd/rs2 and rd/rs1 in CIW, CL, and CS compressed instruction formats
-  uint8_t const rd_rs2_p =
-      extract_bits(instruction, 2, 3) + compressed_register_offset;
-  uint8_t const rd_rs1_p =
-      extract_bits(instruction, 7, 3) + compressed_register_offset;
-  switch (compressed_opcode) {
-  case C0:
-    switch (compressed_funct3) {
-    case C0_LW:
-      std::printf("c.lw: rd' = x%u, rs1' = x%u, imm = %04x\n", rd_rs2_p,
-                  rd_rs1_p, CL_CS_imm5);
-      break;
-    case C0_SW:
-      std::printf("c.sw: rs2' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p,
-                  rd_rs1_p, CL_CS_imm5);
-      break;
-    case C0_ADDI4SPN:
-      std::printf("c.addi4spn: rd' = x%2u, imm8 = %04u\n", rd_rs2_p,
-                  CIW_imm_value);
-      break;
-    default:
-      std::printf("C0 Instruction\n");
-      break;
-    }
-    break;
-  case C1:
-    std::printf("C1 Instruction\n");
-    break;
-  case C2:
-    std::printf("C2 Instruction\n");
-    break;
-  // case CR:
-  // case CI:
-  // case CSS:
-  // case CIW:
-  // case CL:
-  // case CS:
-  // case CA:
-  // case CB:
-  // case CJ:
-  default:
-    // Uncompressed, do nothing
-    break;
-  }
 
   if (is_compressed) {
     exit(EXIT_FAILURE);
@@ -302,8 +266,69 @@ inline constexpr auto get_CIW_imm_value(uint32_t const instruction)
          (extract_bits(CIW_imm8, 6, 2) << 4);
 }
 
-inline constexpr auto decode_OP(CPU &cpu, uint32_t const instruction, JIT &jit)
-    -> void {
+inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
+                                        JIT &jit) -> void {
+
+  auto const compressed_opcode = instruction & 0b11;
+  auto const compressed_funct3 = extract_bits(instruction, 13, 3);
+
+  // Upper: 12 .. 10, lower: 6 .. 5
+  uint32_t const CL_CS_imm5 =
+      extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
+
+  auto const CIW_imm_value = get_CIW_imm_value(instruction);
+
+  // Check compressed opcode first
+  // rd', rs1', rs2' only cover x8 - x15
+  static constexpr auto compressed_register_offset = 8;
+  // Short rd/rs2 and rd/rs1 in CIW, CL, and CS compressed instruction formats
+  uint8_t const rd_rs2_p =
+      extract_bits(instruction, 2, 3) + compressed_register_offset;
+  uint8_t const rd_rs1_p =
+      extract_bits(instruction, 7, 3) + compressed_register_offset;
+  switch (compressed_opcode) {
+  case C0:
+    switch (compressed_funct3) {
+    case C0_LW:
+      std::printf("c.lw: rd' = x%u, rs1' = x%u, imm = %04x\n", rd_rs2_p,
+                  rd_rs1_p, CL_CS_imm5);
+      break;
+    case C0_SW:
+      std::printf("c.sw: rs2' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p,
+                  rd_rs1_p, CL_CS_imm5);
+      break;
+    case C0_ADDI4SPN:
+      std::printf("c.addi4spn: rd' = x%2u, imm8 = %04u\n", rd_rs2_p,
+                  CIW_imm_value);
+      break;
+    default:
+      std::printf("C0 Instruction\n");
+      break;
+    }
+    break;
+  case C1:
+    std::printf("C1 Instruction\n");
+    break;
+  case C2:
+    std::printf("C2 Instruction\n");
+    break;
+  // case CR:
+  // case CI:
+  // case CSS:
+  // case CIW:
+  // case CL:
+  // case CS:
+  // case CA:
+  // case CB:
+  // case CJ:
+  default:
+    // Uncompressed, do nothing
+    break;
+  }
+}
+
+inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
+                                JIT &jit) -> void {
   uint32_t const rd =
       extract_bits(instruction, rd_low_bit, register_index_width);
   if (rd == 0) {
