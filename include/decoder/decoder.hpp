@@ -14,6 +14,7 @@ using RegisterFile = std::array<RVRegister, 32>;
 using BlockFunction = void (*)(uint64_t);
 
 struct LightBlock {
+  uint64_t n_instructions = 0;
   uint64_t next_pc = 0;
   BlockFunction f = nullptr;
 };
@@ -22,6 +23,7 @@ struct InstructionBlock {
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
   uint64_t next_pc = 0;
+  uint64_t n_instructions = 0;
   BlockFunction f = nullptr;
   bool contains(uint64_t pc) { return (first_pc <= pc) && (pc <= last_pc); }
 };
@@ -45,6 +47,8 @@ struct JIT {
   JIT(size_t index) {
     jit_name = std::string("bf_") + std::to_string(index);
     jit_context = gcc_jit_context_acquire();
+    gcc_jit_context_set_int_option(jit_context,
+                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
     auto *void_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_VOID);
     auto *ulong_type =
         gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
@@ -91,6 +95,7 @@ struct JIT {
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
   uint64_t next_pc = 0;
+  uint64_t n_instructions = 0;
   gcc_jit_param *pc_param = nullptr;
   gcc_jit_context *jit_context = nullptr;
   gcc_jit_function *jit_function = nullptr;
@@ -125,6 +130,14 @@ auto jit_imm_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
                            gcc_jit_comparison const cmp_op,
                            bool const is_signed) -> void;
 
+auto jit_static_assignment(RegisterFile &registers, uint32_t const rd,
+                           uint32_t const value, uint64_t const pc,
+                           JIT &jit) -> void;
+
 auto jit_load(RegisterFile &registers, uint8_t *const memory, uint32_t const rd,
               uint32_t const address, size_t const n_bytes, uint64_t const pc,
               JIT &jit) -> void;
+
+auto jit_store(RegisterFile &registers, uint8_t *const memory,
+               uint32_t const rs2, uint32_t const address, size_t const n_bytes,
+               uint64_t const pc, JIT &jit) -> void;
