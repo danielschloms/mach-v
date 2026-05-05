@@ -18,21 +18,17 @@ static constexpr auto n_instruction_bytes = sizeof(Instruction);
 static constexpr auto ram_size = 0x400000;
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
+// --- Private function declarations ---
+
+auto print_registers(CPU const &cpu) -> void;
+
+// --- main ---
+
 int main(int argc, char **argv) {
 
-  if (argc < 2 || argc > 3) {
-    std::printf("Usage: toy-v <elf_file> [-i]\n");
+  if (argc != 2) {
+    std::printf("Usage: toy-v <elf_file>\n");
     return 1;
-  }
-
-  auto interpreted = false;
-  if (argc == 3) {
-    if (std::string(argv[2]) == "-i") {
-      std::printf("Interpreting only\n");
-      interpreted = true;
-    } else {
-      std::printf("Illegal option\n");
-    }
   }
 
   auto elf_path = std::filesystem::path(argv[1]);
@@ -51,13 +47,13 @@ int main(int argc, char **argv) {
   auto instruction_block_vector = std::vector<InstructionBlock>{};
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
 
-  uint64_t n_instructions = 0;
+  size_t n_instructions = 0;
 
   auto const start = std::chrono::steady_clock::now();
 
   double comptime = 0.0f;
-
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
+
     // Fetch instruction
     Instruction instruction = 0;
     std::memcpy(&instruction, memory.data() + cpu.pc, sizeof(Instruction));
@@ -66,73 +62,70 @@ int main(int argc, char **argv) {
       break;
     }
 
-    if (!interpreted) {
-      if (pc_func_map.contains(cpu.pc)) {
-        // If instruction block function is found in map, call it, set the
-        // PC to the next PC after the block, and continue std::printf("Map
-        // hit!\n");
-        auto const light_block = pc_func_map[cpu.pc];
-        light_block.f(cpu.pc);
-        cpu.pc = light_block.next_pc;
-        n_instructions += light_block.n_instructions;
-        continue;
-      }
+#ifndef INTERPRETED
+    if (pc_func_map.contains(cpu.pc)) {
+      // If instruction block function is found in map, call it, set the
+      // PC to the next PC after the block, and continue
+      auto const light_block = pc_func_map[cpu.pc];
+      light_block.f(cpu.pc);
+      cpu.pc = light_block.next_pc;
+      n_instructions += light_block.n_instructions;
+      continue;
+    }
 
-      auto block_found = false;
-      for (auto &&block : instruction_block_vector) {
-        // Check the instruction block vector
-        if (block.contains(cpu.pc)) {
-          // std::printf("Block found!\n");
-          // This PC was used as a branch target, good chance it is used
-          // again so add it to a map
-          pc_func_map[cpu.pc] = {.n_instructions = block.n_instructions,
-                                 .next_pc = block.next_pc,
-                                 .f = block.f};
-          block.f(cpu.pc);
-          cpu.pc = block.next_pc;
-          n_instructions += block.n_instructions;
-          block_found = true;
-          break;
-        }
-      }
-      if (block_found) {
-        continue;
+    auto block_found = false;
+    for (auto &&block : instruction_block_vector) {
+      // Check the instruction block vector
+      if (block.contains(cpu.pc)) {
+        // This PC was used as a branch target, good chance it is used
+        // again so add it to a map
+        pc_func_map[cpu.pc] = {.n_instructions = block.n_instructions,
+                               .next_pc = block.next_pc,
+                               .f = block.f};
+        block.f(cpu.pc);
+        cpu.pc = block.next_pc;
+        n_instructions += block.n_instructions;
+        block_found = true;
+        break;
       }
     }
+    if (block_found) {
+      continue;
+    }
+#endif
 
     // No block found? Decode
     n_instructions++;
     decode(cpu, instruction, current_jit);
 
-    if (!interpreted) {
-      if (current_jit.done) {
+#ifndef INTERPRETED
+    if (current_jit.done) {
 
-        auto cstart = std::chrono::steady_clock::now();
-        instruction_block_vector.push_back(
-            {.first_pc = current_jit.first_pc,
-             .last_pc = current_jit.last_pc,
-             .next_pc = current_jit.next_pc,
-             .n_instructions = current_jit.n_instructions,
-             .f = current_jit.compile()});
-        auto cstop = std::chrono::steady_clock::now();
-        comptime += std::chrono::duration<double>{cstop - cstart}.count();
+      auto cstart = std::chrono::steady_clock::now();
+      instruction_block_vector.push_back(
+          {.first_pc = current_jit.first_pc,
+           .last_pc = current_jit.last_pc,
+           .next_pc = current_jit.next_pc,
+           .n_instructions = current_jit.n_instructions,
+           .f = current_jit.compile()});
+      auto cstop = std::chrono::steady_clock::now();
+      comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
-        // Create new JIT context
-        current_jit = JIT(++jit_index);
-      }
+      // Create new JIT context
+      current_jit = JIT(++jit_index);
     }
+#endif
   }
 
   auto const stop = std::chrono::steady_clock::now();
   const std::chrono::duration<double> elapsed{stop - start};
   auto const elapsed_f = elapsed.count();
 
-  for (size_t i = 0; i < cpu.registers.size(); ++i) {
-    std::printf("X[%lu] = %u\n", i, cpu.registers[i]);
-  }
+  print_registers(cpu);
 
-  std::printf("Executed %lu instructions in %.4f s\n", n_instructions,
-              elapsed_f);
+  std::printf("Executed %lu instructions in %.4f s (%.4f Million)\n",
+              n_instructions, elapsed_f,
+              static_cast<double>(n_instructions) / 1000000);
 
   std::printf("Compilation time: %.4f s\n", comptime);
   std::printf("Simulation time: %.4f s\n", elapsed_f - comptime);
@@ -147,4 +140,10 @@ int main(int argc, char **argv) {
   std::printf("%.4f SIM MIPS\n", mips_sim);
 
   return 0;
+}
+
+auto print_registers(CPU const &cpu) -> void {
+  for (size_t i = 0; i < cpu.registers.size(); ++i) {
+    std::printf("X[%lu] = %u\n", i, cpu.registers[i]);
+  }
 }

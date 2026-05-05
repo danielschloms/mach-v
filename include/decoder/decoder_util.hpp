@@ -1,23 +1,30 @@
 #pragma once
 
-#include "decoder/decoder.hpp"
+#include "decoder/riscv.hpp"
+#include <cstddef>
 #include <cstdint>
+#include <decoder/decoder.hpp>
+#include <utility/utility.hpp>
 
-inline constexpr auto extract_bits(uint32_t const value, unsigned const low_bit,
+inline constexpr auto extract_bits(size_t const value, unsigned const low_bit,
                                    unsigned const width) -> uint32_t {
   return (value >> low_bit) & ((1 << width) - 1);
 }
 
-inline constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
-    -> uint32_t {
+inline constexpr auto ones_mask(unsigned const low_bit,
+                                unsigned const width) -> uint32_t {
   return ((1 << width) - 1) << low_bit;
 }
 
-inline constexpr auto extract_opcode(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_opcode(Instruction const instruction) -> uint8_t {
   return instruction & ones_mask(0, 7);
 }
 
-inline constexpr auto extract_imm_J(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_imm_I(Instruction const instruction) -> uint32_t {
+  return extract_bits(instruction, 20, 12);
+}
+
+inline constexpr auto extract_imm_J(Instruction const instruction) -> uint32_t {
   uint32_t const imm_20 = extract_bits(instruction, 31, 1);
   uint32_t const imm_19_12 = extract_bits(instruction, 12, 8);
   uint32_t const imm_11 = extract_bits(instruction, 20, 1);
@@ -25,24 +32,50 @@ inline constexpr auto extract_imm_J(Instruction instruction) -> uint32_t {
   return (imm_10_1 << 1) | (imm_11 << 11) | (imm_19_12 << 12) | (imm_20 << 20);
 }
 
-inline constexpr auto extract_imm_S(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_imm_S(Instruction const instruction) -> uint32_t {
   uint32_t const imm_4_0 = extract_bits(instruction, 7, 5);
   uint32_t const imm_11_5 = extract_bits(instruction, 25, 7);
   return imm_4_0 | (imm_11_5 << 5);
 }
 
-inline constexpr auto extract_funct3(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_imm_B(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_10_5 = extract_bits(instruction, 25, 6);
+  uint32_t const imm_4_1 = extract_bits(instruction, 8, 4);
+  uint32_t const imm_11 = extract_bits(instruction, 7, 1);
+  uint32_t const imm_12 = extract_bits(instruction, 31, 1);
+  return (imm_4_1 << 1) | (imm_10_5 << 5) | (imm_11 << 11) | (imm_12 << 12);
+}
+
+inline constexpr auto
+extract_imm_CIW(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_3 = extract_bits(instruction, 5, 1);
+  uint32_t const imm_2 = extract_bits(instruction, 6, 1);
+  uint32_t const imm_9_6 = extract_bits(instruction, 7, 4);
+  uint32_t const imm_5_4 = extract_bits(instruction, 11, 2);
+  return (imm_2 << 2) | (imm_3 << 3) | (imm_5_4 << 4) | (imm_9_6 << 6);
+}
+
+inline constexpr auto
+extract_funct3(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 12, 3);
 }
 
-inline constexpr auto extract_rd(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_rd(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 7, 5);
 }
 
-inline constexpr auto extract_rs1(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_rs1(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 15, 5);
 }
 
-inline constexpr auto extract_rs2(Instruction instruction) -> uint32_t {
+inline constexpr auto extract_rs2(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 20, 5);
+}
+
+inline constexpr auto extract_rs1_p(Instruction const instruction) -> uint32_t {
+  return extract_bits(instruction, 7, 3) + 8;
+}
+
+inline constexpr auto extract_rd_rs2_p(Instruction const instruction) -> uint32_t {
+  return extract_bits(instruction, 2, 3) + 8;
 }

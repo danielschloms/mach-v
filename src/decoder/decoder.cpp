@@ -6,6 +6,7 @@
 #include <decoder/decoder_util.hpp>
 #include <decoder/riscv.hpp>
 #include <libgccjit.h>
+#include <utility/utility.hpp>
 
 // --- Private globals, enums, structs ---
 
@@ -110,23 +111,6 @@ static constexpr auto C1_J = 0b101;
 static constexpr auto C1_BEQZ = 0b110;
 static constexpr auto C1_BNEZ = 0b111;
 
-// Convenience suffixes
-inline constexpr uint32_t operator""_u32(unsigned long long val) {
-  return static_cast<uint32_t>(val);
-}
-
-inline constexpr uint64_t operator""_u64(unsigned long long val) {
-  return static_cast<uint64_t>(val);
-}
-
-inline constexpr int32_t operator""_i32(unsigned long long val) {
-  return static_cast<int32_t>(val);
-}
-
-inline constexpr int64_t operator""_i64(unsigned long long val) {
-  return static_cast<int64_t>(val);
-}
-
 // --- Private function declarations ---
 
 inline constexpr auto
@@ -172,7 +156,7 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   auto const is_compressed = (opcode & 0b11) != 0b11;
   // auto const compressed_instruction = extract_bits(instruction, 0, 16);
 
-  // std::printf("0x%08lx    ", cpu.pc);
+  CPRINT("0x%08lx    ", cpu.pc);
 
   static constexpr auto n_compressed_instruction_bytes = 2;
 
@@ -247,12 +231,12 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   case OP_32:
   case CUSTOM_2_OR_RV128:
   case CUSTOM_3_OR_RV128:
-    // std::printf("Not implemented\n");
+    CPRINT("Not implemented\n");
     cpu.pc += 4;
     return;
 
   default:
-    // std::printf("Illegal Instruction: Invalid Opcode\n");
+    CPRINT("Illegal Instruction: Invalid Opcode\n");
     exit(EXIT_FAILURE);
     break;
   }
@@ -261,16 +245,6 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 }
 
 // --- Private function definitions ---
-
-inline constexpr auto
-get_CIW_imm_value(uint32_t const instruction) -> uint32_t {
-  uint32_t const CIW_imm8 = extract_bits(instruction, 5, 8);
-  // Wiring: [5:4|9:6|2|3]
-  return (extract_bits(CIW_imm8, 0, 1) << 3) |
-         (extract_bits(CIW_imm8, 1, 1) << 2) |
-         (extract_bits(CIW_imm8, 2, 4) << 6) |
-         (extract_bits(CIW_imm8, 6, 2) << 4);
-}
 
 inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
                                         JIT &jit) -> void {
@@ -282,16 +256,7 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
   uint32_t const CL_CS_imm5 =
       extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
 
-  auto const CIW_imm_value = get_CIW_imm_value(instruction);
-
   // Check compressed opcode first
-  // rd', rs1', rs2' only cover x8 - x15
-  static constexpr auto compressed_register_offset = 8;
-  // Short rd/rs2 and rd/rs1 in CIW, CL, and CS compressed instruction formats
-  uint8_t const rd_rs2_p =
-      extract_bits(instruction, 2, 3) + compressed_register_offset;
-  uint8_t const rd_rs1_p =
-      extract_bits(instruction, 7, 3) + compressed_register_offset;
 
   auto const rd_rs1 = extract_rd(instruction);
 
@@ -299,19 +264,18 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
   case C0:
     switch (compressed_funct3) {
     case C0_LW:
-      // std::printf("c.lw: rd' = x%u, rs1' = x%u, imm = %04x\n", rd_rs2_p,
-      // rd_rs1_p, CL_CS_imm5);
+      CPRINT("c.lw: rd' = x%u, rs1' = x%u, imm = %04x\n", rd_rs2_p, rd_rs1_p,
+             CL_CS_imm5);
       break;
     case C0_SW:
-      // std::printf("c.sw: rs2' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p,
-      // rd_rs1_p, CL_CS_imm5);
+      CPRINT("c.sw: rs2' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p, rd_rs1_p,
+             CL_CS_imm5);
       break;
     case C0_ADDI4SPN:
-      // std::printf("c.addi4spn: rd' = x%2u, imm8 = %04u\n", rd_rs2_p,
-      // CIW_imm_value);
+      CPRINT("c.addi4spn: rd' = x%2u, imm8 = %04u\n", rd_rs2_p, CIW_imm_value);
       break;
     default:
-      // std::printf("C0 Instruction\n");
+      CPRINT("C0 Instruction\n");
       break;
     }
     break;
@@ -353,10 +317,10 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
       // case C1_BNEZ:
       //   break;
     }
-    // std::printf("C1 Instruction\n");
+    CPRINT("C1 Instruction\n");
     break;
   case C2:
-    // std::printf("C2 Instruction\n");
+    CPRINT("C2 Instruction\n");
     break;
   // case CR:
   // case CI:
@@ -378,6 +342,7 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
   uint32_t const rd =
       extract_bits(instruction, rd_low_bit, register_index_width);
   if (rd == 0) {
+    cpu.pc += 4;
     return;
   }
 
@@ -395,42 +360,42 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
   case funct3_add_sub:
     switch (funct7) {
     case funct7_add:
-      // std::printf("add ");
+      CPRINT("add ");
       jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                     GCC_JIT_BINARY_OP_PLUS);
       cpu.registers[rd] = cpu.registers[rs1] + cpu.registers[rs2];
       break;
     case funct7_sub:
-      // std::printf("sub ");
+      CPRINT("sub ");
       jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                     GCC_JIT_BINARY_OP_MINUS);
       cpu.registers[rd] = cpu.registers[rs1] - cpu.registers[rs2];
       break;
     default:
-      // std::printf("Illegal funct7 (add_sub)\n");
+      CPRINT("Illegal funct7 (add_sub)\n");
       exit(EXIT_FAILURE);
     }
     break;
   case funct3_xor:
-    // std::printf("xor ");
+    CPRINT("xor ");
     jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                   GCC_JIT_BINARY_OP_BITWISE_XOR);
     cpu.registers[rd] = cpu.registers[rs1] ^ cpu.registers[rs2];
     break;
   case funct3_or:
-    // std::printf("or ");
+    CPRINT("or ");
     jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                   GCC_JIT_BINARY_OP_BITWISE_OR);
     cpu.registers[rd] = cpu.registers[rs1] | cpu.registers[rs2];
     break;
   case funct3_and:
-    // std::printf("and ");
+    CPRINT("and ");
     jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                   GCC_JIT_BINARY_OP_BITWISE_AND);
     cpu.registers[rd] = cpu.registers[rs1] & cpu.registers[rs2];
     break;
   case funct3_sll:
-    // std::printf("sll ");
+    CPRINT("sll ");
     jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                   GCC_JIT_BINARY_OP_LSHIFT);
     cpu.registers[rd] = cpu.registers[rs1] << cpu.registers[rs2];
@@ -438,43 +403,43 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
   case funct3_srl_sra:
     switch (funct7) {
     case funct7_srl:
-      // std::printf("srl ");
+      CPRINT("srl ");
       jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                     GCC_JIT_BINARY_OP_RSHIFT);
       cpu.registers[rd] = cpu.registers[rs1] >> cpu.registers[rs2];
       break;
     case funct7_sra:
-      // std::printf("sra ");
+      CPRINT("sra ");
       jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                     GCC_JIT_BINARY_OP_RSHIFT, true);
       cpu.registers[rd] =
           static_cast<int32_t>(cpu.registers[rs1]) >> cpu.registers[rs2];
       break;
     default:
-      // std::printf("Illegal OP funct7\n");
+      CPRINT("Illegal OP funct7\n");
       break;
     }
     break;
   case funct3_slt:
-    // std::printf("slt ");
+    CPRINT("slt ");
     jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                       GCC_JIT_COMPARISON_LT, true);
     cpu.registers[rd] = static_cast<int32_t>(cpu.registers[rs1]) <
                         static_cast<int32_t>(cpu.registers[rs2]);
     break;
   case funct3_sltu:
-    // std::printf("sltu ");
+    CPRINT("sltu ");
     jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                       GCC_JIT_COMPARISON_LT, false);
     cpu.registers[rd] = cpu.registers[rs1] < cpu.registers[rs2];
     break;
   default:
-    // std::printf("Invalid OP funct3\n");
+    CPRINT("Invalid OP funct3\n");
     exit(EXIT_FAILURE);
     break;
   }
   cpu.pc += 4;
-  // std::printf("x%u, x%u, x%u\n", rd, rs1, rs2);
+  CPRINT("x%u, x%u, x%u\n", rd, rs1, rs2);
 }
 
 inline constexpr uint64_t sign_extend(uint64_t value, size_t width) {
@@ -486,6 +451,10 @@ inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
                                     JIT &jit) -> void {
   uint32_t const rd =
       extract_bits(instruction, rd_low_bit, register_index_width);
+  if (rd == 0) {
+    cpu.pc += 4;
+    return;
+  }
   uint32_t const rs1 =
       extract_bits(instruction, rs1_low_bit, register_index_width);
   uint32_t const imm = extract_bits(instruction, 20, 12);
@@ -501,31 +470,31 @@ inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 
   switch (funct3) {
   case funct3_add_sub:
-    // std::printf("addi ");
+    CPRINT("addi ");
     jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
                       GCC_JIT_BINARY_OP_PLUS);
     cpu.registers[rd] = cpu.registers[rs1] + simm;
     break;
   case funct3_xor:
-    // std::printf("xori ");
+    CPRINT("xori ");
     jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
                       GCC_JIT_BINARY_OP_BITWISE_XOR);
     cpu.registers[rd] = cpu.registers[rs1] ^ simm;
     break;
   case funct3_or:
-    // std::printf("ori ");
+    CPRINT("ori ");
     jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
                       GCC_JIT_BINARY_OP_BITWISE_OR);
     cpu.registers[rd] = cpu.registers[rs1] | simm;
     break;
   case funct3_and:
-    // std::printf("andi ");
+    CPRINT("andi ");
     jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
                       GCC_JIT_BINARY_OP_BITWISE_AND);
     cpu.registers[rd] = cpu.registers[rs1] & simm;
     break;
   case funct3_sll:
-    // std::printf("slli ");
+    CPRINT("slli ");
     jit_imm_binary_op(cpu.registers, rs1, shamt, rd, cpu.pc, jit,
                       GCC_JIT_BINARY_OP_LSHIFT);
     cpu.registers[rd] = cpu.registers[rs1] << shamt;
@@ -533,59 +502,49 @@ inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   case funct3_srl_sra:
     switch (shdiff) {
     case shdiff_srl:
-      // std::printf("srli ");
+      CPRINT("srli ");
       jit_imm_binary_op(cpu.registers, rs1, shamt, rd, cpu.pc, jit,
                         GCC_JIT_BINARY_OP_RSHIFT);
       cpu.registers[rd] = cpu.registers[rs1] >> shamt;
       break;
     case shdiff_sra:
-      // std::printf("srai ");
+      CPRINT("srai ");
       jit_imm_binary_op(cpu.registers, rs1, shamt, rd, cpu.pc, jit,
                         GCC_JIT_BINARY_OP_RSHIFT, true);
       cpu.registers[rd] = static_cast<int32_t>(cpu.registers[rs1]) >> shamt;
       break;
     default:
-      // std::printf("Illegal OP_IMM funct7\n");
+      CPRINT("Illegal OP_IMM funct7\n");
       break;
     }
     break;
   case funct3_slt:
-    // std::printf("slti ");
+    CPRINT("slti ");
     jit_imm_binary_cmp_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
                           GCC_JIT_COMPARISON_LT, true);
     break;
   case funct3_sltu:
-    // std::printf("sltiu ");
+    CPRINT("sltiu ");
     jit_imm_binary_cmp_op(cpu.registers, rs1, imm, rd, cpu.pc, jit,
                           GCC_JIT_COMPARISON_LT, false);
     break;
   default:
-    // std::printf("Invalid OP_IMM funct3\n");
+    CPRINT("Invalid OP_IMM funct3\n");
     exit(EXIT_FAILURE);
     break;
   }
 
-  // std::printf("x%u, x%u, %li\n", rd, rs1, static_cast<int64_t>(simm));
+  CPRINT("x%u, x%u, %li\n", rd, rs1, static_cast<int64_t>(simm));
   cpu.pc += 4;
 }
 
 inline constexpr auto decode_BRANCH(CPU &cpu,
                                     uint32_t const instruction) -> void {
-  uint32_t const rs1 =
-      extract_bits(instruction, rs1_low_bit, register_index_width);
-  uint32_t const rs2 =
-      extract_bits(instruction, rs2_low_bit, register_index_width);
 
-  uint64_t const imm_10_5 = extract_bits(instruction, 25, 6);
-  uint64_t const imm_4_1 = extract_bits(instruction, 8, 4);
-  uint64_t const imm_11 = extract_bits(instruction, 7, 1);
-  uint64_t const imm_12 = extract_bits(instruction, 31, 1);
-  uint64_t const imm =
-      (imm_4_1 << 1) | (imm_10_5 << 5) | (imm_11 << 11) | (imm_12 << 12);
-  uint64_t const simm = sign_extend(imm, 13);
-
-  uint32_t const funct3 =
-      extract_bits(instruction, funct3_low_bit, funct3_width);
+  uint32_t const rs1 = extract_rs1(instruction);
+  uint32_t const rs2 = extract_rs2(instruction);
+  uint64_t const simm = sign_extend(extract_imm_B(instruction), imm_width_B);
+  uint32_t const funct3 = extract_funct3(instruction);
 
   static constexpr auto funct3_beq = 0x0;
   static constexpr auto funct3_bne = 0x1;
@@ -597,61 +556,60 @@ inline constexpr auto decode_BRANCH(CPU &cpu,
 
   switch (funct3) {
   case funct3_beq:
-    // std::printf("beq ");
+    CPRINT("beq ");
     take_branch = (cpu.registers[rs1] == cpu.registers[rs2]);
     break;
   case funct3_bne:
-    // std::printf("bne ");
+    CPRINT("bne ");
     take_branch = (cpu.registers[rs1] != cpu.registers[rs2]);
     break;
   case funct3_blt:
-    // std::printf("blt ");
+    CPRINT("blt ");
     take_branch = (static_cast<int32_t>(cpu.registers[rs1]) <
                    static_cast<int32_t>(cpu.registers[rs2]));
     break;
   case funct3_bge:
-    // std::printf("bge ");
+    CPRINT("bge ");
     take_branch = (static_cast<int32_t>(cpu.registers[rs1]) >=
                    static_cast<int32_t>(cpu.registers[rs2]));
     break;
   case funct3_bltu:
-    // std::printf("bltu ");
+    CPRINT("bltu ");
     take_branch = (cpu.registers[rs1] < cpu.registers[rs2]);
     break;
   case funct3_bgeu:
-    // std::printf("bgeu ");
+    CPRINT("bgeu ");
     take_branch = (cpu.registers[rs1] >= cpu.registers[rs2]);
     break;
 
   default:
-    // std::printf("Invalid BRANCH funct3\n");
+    CPRINT("Invalid BRANCH funct3\n");
     exit(EXIT_FAILURE);
     break;
   }
 
   cpu.pc = take_branch ? cpu.pc + simm : cpu.pc + 4;
-  // std::printf("x%u, x%u %s -> %lx\n", rs1, rs2,
-  // take_branch ? "taken" : "not taken", cpu.pc);
+  CPRINT("x%u, x%u %s -> %lx (simm %li)\n", rs1, rs2,
+         take_branch ? "taken" : "not taken", cpu.pc, simm);
 }
 
 inline constexpr auto decode_JAL(CPU &cpu,
                                  Instruction const instruction) -> void {
 
-  uint32_t const rd =
-      extract_bits(instruction, rd_low_bit, register_index_width);
+  uint32_t const rd = extract_rd(instruction);
   uint64_t const simm = sign_extend(extract_imm_J(instruction), imm_width_J);
 
-  // std::printf("jal x%u, %lx\n", rd, cpu.pc + simm);
-  cpu.registers[rd] = cpu.pc + 4;
+  CPRINT("jal x%u, %lx\n", rd, cpu.pc + simm);
+  if (rd != 0) {
+    cpu.registers[rd] = cpu.pc + 4;
+  }
   cpu.pc += simm;
 }
 
 inline constexpr auto decode_JALR(CPU &cpu,
                                   Instruction const instruction) -> void {
-  uint32_t const rd =
-      extract_bits(instruction, rd_low_bit, register_index_width);
-  uint32_t const rs1 =
-      extract_bits(instruction, rs1_low_bit, register_index_width);
+  uint32_t const rd = extract_rd(instruction);
+  uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const imm = extract_bits(instruction, 20, 12);
   uint64_t const simm = sign_extend(imm, 12);
 
@@ -660,12 +618,14 @@ inline constexpr auto decode_JALR(CPU &cpu,
   static constexpr auto funct3_jalr = 0x0;
   switch (funct3) {
   case funct3_jalr:
-    cpu.registers[rd] = cpu.pc + 4;
+    if (rd != 0) {
+      cpu.registers[rd] = cpu.pc + 4;
+    }
     cpu.pc = cpu.registers[rs1] + simm;
-    // std::printf("jalr x%u, x%u, %lx\n", rd, rs1, cpu.pc);
+    CPRINT("jalr x%u, x%u, %lx\n", rd, rs1, cpu.pc);
     break;
   default:
-    // std::printf("Illegal funct3 (JALR)\n");
+    CPRINT("Illegal funct3 (JALR)\n");
     exit(EXIT_FAILURE);
     break;
   }
@@ -677,7 +637,7 @@ inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
       extract_bits(instruction, rd_low_bit, register_index_width);
   uint32_t const imm = extract_bits(instruction, 12, imm_width_U) << 12;
   uint64_t const simm = sign_extend(imm, 32);
-  // std::printf("lui x%u, %li\n", rd, static_cast<int64_t>(simm) >> 12);
+  CPRINT("lui x%u, %li\n", rd, static_cast<int64_t>(simm) >> 12);
   jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit);
   cpu.registers[rd] = simm;
   cpu.pc += 4;
@@ -689,7 +649,7 @@ inline constexpr auto decode_AUIPC(CPU &cpu, Instruction const instruction,
       extract_bits(instruction, rd_low_bit, register_index_width);
   uint32_t const imm = extract_bits(instruction, 12, imm_width_U) << 12;
   uint64_t const simm = sign_extend(imm, 32);
-  // std::printf("auipc x%u, %li\n", rd, static_cast<int64_t>(simm) >> 12);
+  CPRINT("auipc x%u, %li\n", rd, static_cast<int64_t>(simm) >> 12);
   jit_static_assignment(cpu.registers, rd, cpu.pc + simm, cpu.pc, jit);
   cpu.registers[rd] = cpu.pc + simm;
   cpu.pc += 4;
@@ -713,50 +673,50 @@ inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
   auto const load_width = 1U << (funct3 & 0b11);
 
   if ((memory_address + load_width - 1) >= cpu.memory_size) {
-    // std::printf("Out of bounds memory access (load): 0x%lx\n",
-    // memory_address); exit(EXIT_FAILURE);
+    CPRINT("Out of bounds memory access (load): 0x%lx\n", memory_address);
+    exit(EXIT_FAILURE);
   }
 
   cpu.registers[rd] = 0;
 
   switch (funct3) {
   case funct3_lb:
-    // std::printf("lb ");
+    CPRINT("lb ");
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
     cpu.registers[rd] = sign_extend(cpu.registers[rd], 8);
     break;
   case funct3_lh:
-    // std::printf("lh ");
+    CPRINT("lh ");
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
     cpu.registers[rd] = sign_extend(cpu.registers[rd], 16);
     break;
   case funct3_lw:
-    // std::printf("lw ");
+    CPRINT("lw ");
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
     cpu.registers[rd] = sign_extend(cpu.registers[rd], 32);
     break;
   case funct3_lbu:
-    // std::printf("lbu ");
+    CPRINT("lbu ");
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
     break;
   case funct3_lhu:
-    // std::printf("lhu ");
+    CPRINT("lhu ");
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
     break;
   default:
-    // std::printf("Illegal funct3 (LOAD)\n");
+    CPRINT("Illegal funct3 (LOAD)\n");
     exit(EXIT_FAILURE);
   }
 
   jit_load(cpu.registers, cpu.memory, rd, memory_address, load_width, cpu.pc,
            jit);
 
-  // std::printf("x%u, %li(x%u)\n", rd, simm, rs1);
+  CPRINT("x%u, %li(x%u)\n", rd, simm, rs1);
   cpu.pc += 4;
 }
 
@@ -778,28 +738,28 @@ inline constexpr auto decode_STORE(CPU &cpu, Instruction const instruction,
   auto const store_width = 1U << (funct3 & 0b11);
 
   if ((memory_address + store_width - 1) >= cpu.memory_size) {
-    // std::printf("Out of bounds memory access (store)\n");
+    CPRINT("Out of bounds memory access (store)\n");
     // exit(EXIT_FAILURE);
   }
   switch (funct3) {
   case funct3_sb:
-    // std::printf("sb ");
+    CPRINT("sb ");
     std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2, 1);
     break;
   case funct3_sh:
-    // std::printf("sh ");
+    CPRINT("sh ");
     std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2, 2);
     break;
   case funct3_sw:
-    // std::printf("sw ");
+    CPRINT("sw ");
     std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2, 4);
     break;
   default:
-    // std::printf("Illegal funct3 (LOAD)\n");
+    CPRINT("Illegal funct3 (LOAD)\n");
     exit(EXIT_FAILURE);
   }
   jit_store(cpu.registers, cpu.memory, rs2, memory_address, store_width, cpu.pc,
             jit);
-  // std::printf("x%u, %li(x%u)\n", rs2, simm, rs1);
+  CPRINT("x%u, %li(x%u)\n", rs2, simm, rs1);
   cpu.pc += 4;
 }

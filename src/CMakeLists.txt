@@ -13,7 +13,13 @@ add_subdirectory(decoder)
 
 target_link_libraries(decoder PRIVATE gccjit)
 
-target_link_libraries(toy-v PRIVATE 
+target_link_libraries(toy-v PRIVATE
   elfloader
   decoder
 )
+
+set(PRINT_ASM Off CACHE BOOL "Print Assembly")
+
+if(PRINT_ASM)
+  target_compile_definitions(decoder PUBLIC PRINT_ASM)
+endif()
