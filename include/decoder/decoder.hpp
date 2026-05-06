@@ -47,8 +47,15 @@ struct JIT {
   JIT(size_t index) {
     jit_name = std::string("bf_") + std::to_string(index);
     jit_context = gcc_jit_context_acquire();
+    // Set optimization level to O3
     gcc_jit_context_set_int_option(jit_context,
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
+
+#ifdef NATIVE
+    // Set -march=native, -mtune=native
+    gcc_jit_context_add_driver_option(jit_context, "-march=native");
+    gcc_jit_context_add_driver_option(jit_context, "-mtune=native");
+#endif
     auto *void_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_VOID);
     auto *ulong_type =
         gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);

@@ -18,8 +18,22 @@ target_link_libraries(toy-v PRIVATE
   decoder
 )
 
-set(PRINT_ASM Off CACHE BOOL "Print Assembly")
+set(PRINT_ASM Off CACHE BOOL "Print assembly")
+set(INTERPRETED Off CACHE BOOL "Interpreted execution only")
+set(NO_BT_MAP Off CACHE BOOL "Don't use branch target map")
 
 if(PRINT_ASM)
   target_compile_definitions(decoder PUBLIC PRINT_ASM)
+endif()
+
+if(INTERPRETED)
+  target_compile_definitions(toy-v PUBLIC INTERPRETED)
+endif()
+
+if(NO_BT_MAP)
+  target_compile_definitions(toy-v PUBLIC NO_BT_MAP)
+endif()
+
+if(NATIVE)
+  target_compile_definitions(toy-v PUBLIC NATIVE)
 endif()

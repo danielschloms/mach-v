@@ -63,6 +63,7 @@ int main(int argc, char **argv) {
     }
 
 #ifndef INTERPRETED
+#ifndef NO_BT_MAP
     if (pc_func_map.contains(cpu.pc)) {
       // If instruction block function is found in map, call it, set the
       // PC to the next PC after the block, and continue
@@ -72,16 +73,19 @@ int main(int argc, char **argv) {
       n_instructions += light_block.n_instructions;
       continue;
     }
+#endif
 
     auto block_found = false;
     for (auto &&block : instruction_block_vector) {
       // Check the instruction block vector
       if (block.contains(cpu.pc)) {
+#ifndef NO_BT_MAP
         // This PC was used as a branch target, good chance it is used
         // again so add it to a map
         pc_func_map[cpu.pc] = {.n_instructions = block.n_instructions,
                                .next_pc = block.next_pc,
                                .f = block.f};
+#endif
         block.f(cpu.pc);
         cpu.pc = block.next_pc;
         n_instructions += block.n_instructions;

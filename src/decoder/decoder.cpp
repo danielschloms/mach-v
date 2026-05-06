@@ -214,7 +214,8 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
     // Branch sets PC already, so return early
     return;
 
-    // Not implemented
+  // Not implemented
+  case SYSTEM:
   case MADD:
   case LOAD_FP:
   case STORE_FP:
@@ -226,7 +227,6 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   case AMO:
   case NMADD:
   case OP_FP:
-  case SYSTEM:
   case OP_IMM_32:
   case OP_32:
   case CUSTOM_2_OR_RV128:
@@ -251,31 +251,19 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
 
   auto const compressed_opcode = instruction & 0b11;
   auto const compressed_funct3 = extract_bits(instruction, 13, 3);
-
-  // Upper: 12 .. 10, lower: 6 .. 5
-  uint32_t const CL_CS_imm5 =
-      extract_bits(instruction, 10, 3) << 2 | extract_bits(instruction, 5, 2);
-
-  // Check compressed opcode first
-
   auto const rd_rs1 = extract_rd(instruction);
 
   switch (compressed_opcode) {
   case C0:
+    CPRINT("C1 Instruction\n");
     switch (compressed_funct3) {
     case C0_LW:
-      CPRINT("c.lw: rd' = x%u, rs1' = x%u, imm = %04x\n", rd_rs2_p, rd_rs1_p,
-             CL_CS_imm5);
       break;
     case C0_SW:
-      CPRINT("c.sw: rs2' = x%2u, rs1' = x%2u, imm = %04x\n", rd_rs2_p, rd_rs1_p,
-             CL_CS_imm5);
       break;
     case C0_ADDI4SPN:
-      CPRINT("c.addi4spn: rd' = x%2u, imm8 = %04u\n", rd_rs2_p, CIW_imm_value);
       break;
     default:
-      CPRINT("C0 Instruction\n");
       break;
     }
     break;
