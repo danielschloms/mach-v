@@ -25,6 +25,7 @@ struct InstructionBlock {
   uint64_t next_pc = 0;
   uint64_t n_instructions = 0;
   BlockFunction f = nullptr;
+  std::vector<std::string> asm_strings{};
   bool contains(uint64_t pc) { return (first_pc <= pc) && (pc <= last_pc); }
 };
 
@@ -110,6 +111,10 @@ struct JIT {
   std::vector<gcc_jit_block *> block_vector{};
   std::vector<gcc_jit_case *> case_vector{};
 
+  // DEBUG
+  std::vector<std::string> asm_strings{};
+  //
+
   bool initialized = false;
   bool done = false;
 };
@@ -138,8 +143,8 @@ auto jit_imm_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
                            bool const is_signed) -> void;
 
 auto jit_static_assignment(RegisterFile &registers, uint32_t const rd,
-                           uint32_t const value, uint64_t const pc,
-                           JIT &jit) -> void;
+                           uint32_t const value, uint64_t const pc, JIT &jit)
+    -> void;
 
 auto jit_load(RegisterFile &registers, uint8_t *const memory, uint32_t const rd,
               uint32_t const address, size_t const n_bytes, uint64_t const pc,

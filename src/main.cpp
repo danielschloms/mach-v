@@ -47,12 +47,14 @@ int main(int argc, char **argv) {
   auto instruction_block_vector = std::vector<InstructionBlock>{};
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
 
+  size_t max_instr = 3000;
   size_t n_instructions = 0;
 
   auto const start = std::chrono::steady_clock::now();
 
   double comptime = 0.0f;
-  while (cpu.pc <= memory.size() - n_instruction_bytes) {
+  while (cpu.pc <= memory.size() - n_instruction_bytes &&
+         n_instructions < max_instr) {
 
     // Fetch instruction
     Instruction instruction = 0;
@@ -89,6 +91,9 @@ int main(int argc, char **argv) {
         block.f(cpu.pc);
         cpu.pc = block.next_pc;
         n_instructions += block.n_instructions;
+        for (auto &&str : block.asm_strings) {
+          std::printf("%s\n", str.c_str());
+        }
         block_found = true;
         break;
       }
@@ -111,7 +116,8 @@ int main(int argc, char **argv) {
            .last_pc = current_jit.last_pc,
            .next_pc = current_jit.next_pc,
            .n_instructions = current_jit.n_instructions,
-           .f = current_jit.compile()});
+           .f = current_jit.compile(),
+           .asm_strings = current_jit.asm_strings});
       auto cstop = std::chrono::steady_clock::now();
       comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
