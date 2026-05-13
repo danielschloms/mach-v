@@ -8,9 +8,27 @@
 #include <string>
 #include <vector>
 
+constexpr auto is_legal_vlen(unsigned vlen) {
+  static constexpr auto min_vlen = 64U;
+  static constexpr auto max_vlen = 1U << 16;
+  auto const is_power_of_2 = (vlen & (vlen - 1)) == 0;
+  return (vlen >= min_vlen && vlen <= max_vlen && is_power_of_2);
+}
+
+#ifdef VLEN
+static constexpr auto vlen = VLEN;
+#else
+// Use default VLEN of 1024
+static constexpr auto vlen = 1024;
+#endif
+
+static_assert(is_legal_vlen(vlen), "Illegal VLEN!");
+
 using RVRegister = uint32_t;
 using Instruction = uint32_t;
 using RegisterFile = std::array<RVRegister, 32>;
+using CSRFile = std::array<RVRegister, 4096>;
+using VectorField = std::array<uint8_t, (vlen >> 3) * 32>;
 using BlockFunction = void (*)(uint64_t);
 
 struct LightBlock {
@@ -30,19 +48,22 @@ struct InstructionBlock {
 };
 
 struct CPU {
+  uint64_t pc = 0;
+  uint8_t *memory = nullptr;
+  size_t memory_size = 0;
+  RegisterFile registers{0};
+  VectorField vector_field{0};
+  CSRFile csrs{0};
   CPU(uint64_t entry, uint8_t *memory_in, size_t memory_size_in) {
     pc = entry;
     memory = memory_in;
     memory_size = memory_size_in;
   }
   CPU() = delete;
-  RegisterFile registers{0};
-  uint64_t pc = 0;
-  uint8_t *memory = nullptr;
-  size_t memory_size = 0;
 };
 
 struct JIT {
+  // TODO: currently leaking context and result pointers!
   JIT() = delete;
   JIT(JIT &x) = delete;
   JIT(size_t index) {
@@ -95,7 +116,6 @@ struct JIT {
     auto f = reinterpret_cast<BlockFunction>(
         gcc_jit_result_get_code(block_result, jit_name.c_str()));
 
-    // gcc_jit_result_release(block_result);
     return f;
   }
 
@@ -143,8 +163,8 @@ auto jit_imm_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
                            bool const is_signed) -> void;
 
 auto jit_static_assignment(RegisterFile &registers, uint32_t const rd,
-                           uint32_t const value, uint64_t const pc, JIT &jit)
-    -> void;
+                           uint32_t const value, uint64_t const pc,
+                           JIT &jit) -> void;
 
 auto jit_load(RegisterFile &registers, uint8_t *const memory, uint32_t const rd,
               uint32_t const address, size_t const n_bytes, uint64_t const pc,

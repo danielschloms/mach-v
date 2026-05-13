@@ -12,22 +12,11 @@
 
 // --- Private globals, enums, structs ---
 
-static constexpr auto rd_low_bit = 7;
-static constexpr auto rs1_low_bit = 15;
-static constexpr auto rs2_low_bit = 20;
-static constexpr auto register_index_width = 5;
-static constexpr auto funct3_low_bit = 12;
-static constexpr auto funct3_width = 3;
-static constexpr auto funct7_low_bit = 25;
-static constexpr auto funct7_width = 7;
-static constexpr auto compressed_funct3_low_bit = 13;
-static constexpr auto compressed_funct3_width = 3;
-
 // Immediate widths
 static constexpr auto imm_width_I = 12;
 static constexpr auto imm_width_S = 12;
 static constexpr auto imm_width_B = 13;
-static constexpr auto imm_width_U = 20;
+static constexpr auto imm_width_U = 32;
 static constexpr auto imm_width_J = 21;
 
 // Opcodes
@@ -115,8 +104,8 @@ static constexpr auto C1_BNEZ = 0b111;
 
 // --- Private function declarations ---
 
-inline constexpr auto get_CIW_imm_value(Instruction const instruction)
-    -> uint32_t;
+inline constexpr auto
+get_CIW_imm_value(Instruction const instruction) -> uint32_t;
 
 inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
                                         JIT &jit) -> void;
@@ -127,14 +116,14 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
 inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
                                     JIT &jit) -> void;
 
-inline constexpr auto decode_BRANCH(CPU &cpu, Instruction const instruction)
-    -> void;
+inline constexpr auto decode_BRANCH(CPU &cpu,
+                                    Instruction const instruction) -> void;
 
-inline constexpr auto decode_JAL(CPU &cpu, Instruction const instruction)
-    -> void;
+inline constexpr auto decode_JAL(CPU &cpu,
+                                 Instruction const instruction) -> void;
 
-inline constexpr auto decode_JALR(CPU &cpu, Instruction const instruction)
-    -> void;
+inline constexpr auto decode_JALR(CPU &cpu,
+                                  Instruction const instruction) -> void;
 
 inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
                                  JIT &jit) -> void;
@@ -156,7 +145,6 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
-  // auto const compressed_instruction = extract_bits(instruction, 0, 16);
 
   CPRINT("0x%08lx    ", cpu.pc);
 
@@ -252,7 +240,7 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
                                         JIT &jit) -> void {
 
   auto const compressed_opcode = instruction & 0b11;
-  auto const compressed_funct3 = extract_bits(instruction, 13, 3);
+  auto const compressed_funct3 = extract_funct3_compressed(instruction);
   auto const rd_rs1 = extract_rd(instruction);
 
   switch (compressed_opcode) {
@@ -329,24 +317,19 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
 
 inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
                                 JIT &jit) -> void {
-  uint32_t const rd =
-      extract_bits(instruction, rd_low_bit, register_index_width);
+  uint32_t const rd = extract_rd(instruction);
   if (rd == 0) {
     cpu.pc += 4;
     return;
   }
 
-  uint32_t const rs1 =
-      extract_bits(instruction, rs1_low_bit, register_index_width);
-  uint32_t const rs2 =
-      extract_bits(instruction, rs2_low_bit, register_index_width);
+  uint32_t const rs1 = extract_rs1(instruction);
+  uint32_t const rs2 = extract_rs2(instruction);
 
-  uint32_t const funct3 =
-      extract_bits(instruction, funct3_low_bit, funct3_width);
-  uint32_t const funct7 =
-      extract_bits(instruction, funct7_low_bit, funct7_width);
+  uint32_t const funct3 = extract_funct3(instruction);
+  uint32_t const funct7 = extract_funct7(instruction);
 
-  auto func_str = "";
+  [[maybe_unused]] auto func_str = "";
 
   switch (funct3) {
   case funct3_add_sub:
@@ -431,8 +414,8 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
     break;
   }
 #ifdef PRINT_ASM
-  auto asm_string =
-      std::format("0x{:08x}    {} x{}, x{}, x{}", cpu.pc, func_str, rd, rs1, rs2);
+  auto asm_string = std::format("0x{:08x}    {} x{}, x{}, x{}", cpu.pc,
+                                func_str, rd, rs1, rs2);
   CPRINT("%s\n", asm_string.c_str());
   jit.asm_strings.push_back(asm_string);
 #endif
@@ -446,26 +429,23 @@ inline constexpr uint64_t sign_extend(uint64_t value, size_t width) {
 
 inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
                                     JIT &jit) -> void {
-  uint32_t const rd =
-      extract_bits(instruction, rd_low_bit, register_index_width);
+  uint32_t const rd = extract_rd(instruction);
   if (rd == 0) {
     cpu.pc += 4;
     return;
   }
-  uint32_t const rs1 =
-      extract_bits(instruction, rs1_low_bit, register_index_width);
-  uint32_t const imm = extract_bits(instruction, 20, 12);
-  uint32_t const simm = sign_extend(imm, 12);
+  uint32_t const rs1 = extract_rs1(instruction);
+  uint32_t const imm = extract_imm_I(instruction);
+  uint32_t const simm = sign_extend(imm, imm_width_I);
 
-  uint32_t const funct3 =
-      extract_bits(instruction, funct3_low_bit, funct3_width);
+  uint32_t const funct3 = extract_funct3(instruction);
 
   uint32_t const shamt = extract_bits(imm, 0, 5);
   uint32_t const shdiff = extract_bits(imm, 5, 7);
   static constexpr uint32_t shdiff_srl = 0x00;
   static constexpr uint32_t shdiff_sra = 0x20;
 
-  auto func_str = "";
+  [[maybe_unused]] auto func_str = "";
 
   switch (funct3) {
   case funct3_add_sub:
@@ -542,8 +522,8 @@ inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   cpu.pc += 4;
 }
 
-inline constexpr auto decode_BRANCH(CPU &cpu, uint32_t const instruction)
-    -> void {
+inline constexpr auto decode_BRANCH(CPU &cpu,
+                                    uint32_t const instruction) -> void {
 
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const rs2 = extract_rs2(instruction);
@@ -558,7 +538,7 @@ inline constexpr auto decode_BRANCH(CPU &cpu, uint32_t const instruction)
   static constexpr auto funct3_bgeu = 0x7;
   auto take_branch = false;
 
-  auto func_str = "";
+  [[maybe_unused]] auto func_str = "";
 
   switch (funct3) {
   case funct3_beq:
@@ -599,11 +579,12 @@ inline constexpr auto decode_BRANCH(CPU &cpu, uint32_t const instruction)
          take_branch ? "taken" : "not taken", cpu.pc, simm);
 }
 
-inline constexpr auto decode_JAL(CPU &cpu, Instruction const instruction)
-    -> void {
+inline constexpr auto decode_JAL(CPU &cpu,
+                                 Instruction const instruction) -> void {
 
   uint32_t const rd = extract_rd(instruction);
-  uint64_t const simm = sign_extend(extract_imm_J(instruction), imm_width_J);
+  uint32_t const imm = extract_imm_J(instruction);
+  uint64_t const simm = sign_extend(imm, imm_width_J);
 
   CPRINT("jal x%u, %lx\n", rd, cpu.pc + simm);
   if (rd != 0) {
@@ -612,12 +593,13 @@ inline constexpr auto decode_JAL(CPU &cpu, Instruction const instruction)
   cpu.pc += simm;
 }
 
-inline constexpr auto decode_JALR(CPU &cpu, Instruction const instruction)
-    -> void {
+inline constexpr auto decode_JALR(CPU &cpu,
+                                  Instruction const instruction) -> void {
+
   uint32_t const rd = extract_rd(instruction);
   uint32_t const rs1 = extract_rs1(instruction);
-  uint32_t const imm = extract_bits(instruction, 20, 12);
-  uint64_t const simm = sign_extend(imm, 12);
+  uint32_t const imm = extract_imm_I(instruction);
+  uint64_t const simm = sign_extend(imm, imm_width_I);
 
   auto const funct3 = extract_funct3(instruction);
 
@@ -639,17 +621,15 @@ inline constexpr auto decode_JALR(CPU &cpu, Instruction const instruction)
 
 inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
                                  JIT &jit) -> void {
-  uint32_t const rd =
-      extract_bits(instruction, rd_low_bit, register_index_width);
-  uint32_t const imm = extract_bits(instruction, 12, imm_width_U) << 12;
-  uint64_t const simm = sign_extend(imm, 32);
+  uint32_t const rd = extract_rd(instruction);
+  uint32_t const imm = extract_imm_U(instruction);
+  uint64_t const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   auto const asm_string = std::format("0x{:08x}    lui x{}, {}", cpu.pc, rd,
                                       static_cast<int64_t>(simm) >> 12);
   CPRINT("%s\n", asm_string.c_str());
   jit.asm_strings.push_back(asm_string);
 #endif
-  jit.asm_strings.push_back(asm_string);
   jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit);
   cpu.registers[rd] = simm;
   cpu.pc += 4;
@@ -657,10 +637,9 @@ inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 inline constexpr auto decode_AUIPC(CPU &cpu, Instruction const instruction,
                                    JIT &jit) -> void {
-  uint32_t const rd =
-      extract_bits(instruction, rd_low_bit, register_index_width);
-  uint32_t const imm = extract_bits(instruction, 12, imm_width_U) << 12;
-  uint64_t const simm = sign_extend(imm, 32);
+  uint32_t const rd = extract_rd(instruction);
+  uint32_t const imm = extract_imm_U(instruction);
+  uint64_t const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   auto const asm_string = std::format("0x{:08x}    auipc x{}, {}", cpu.pc, rd,
                                       static_cast<int64_t>(simm) >> 12);
@@ -676,8 +655,8 @@ inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
                                   JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
-  auto const imm = extract_bits(instruction, 20, 12);
-  auto const simm = sign_extend(imm, 12);
+  auto const imm = extract_imm_I(instruction);
+  auto const simm = sign_extend(imm, imm_width_I);
   auto const funct3 = extract_funct3(instruction);
 
   static constexpr auto funct3_lb = 0x0;
@@ -695,7 +674,7 @@ inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
   }
 
   cpu.registers[rd] = 0;
-  auto func_str = "";
+  [[maybe_unused]] auto func_str = "";
 
   switch (funct3) {
   case funct3_lb:
