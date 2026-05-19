@@ -20,6 +20,11 @@ inline constexpr auto extract_opcode(Instruction const instruction) -> uint8_t {
   return instruction & ones_mask(0, 7);
 }
 
+inline constexpr uint64_t sign_extend(uint64_t value, size_t width) {
+  auto const shift = (sizeof(value) << 3) - width;
+  return static_cast<int64_t>(value << shift) >> shift;
+}
+
 inline constexpr auto extract_imm_I(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 20, 12);
 }
@@ -57,6 +62,14 @@ extract_imm_CIW(Instruction const instruction) -> uint32_t {
   uint32_t const imm_9_6 = extract_bits(instruction, 7, 4);
   uint32_t const imm_5_4 = extract_bits(instruction, 11, 2);
   return (imm_2 << 2) | (imm_3 << 3) | (imm_5_4 << 4) | (imm_9_6 << 6);
+}
+
+inline constexpr auto
+extract_imm_CL(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_6 = extract_bits(instruction, 5, 1);
+  uint32_t const imm_2 = extract_bits(instruction, 6, 1);
+  uint32_t const imm_5_3 = extract_bits(instruction, 10, 3);
+  return (imm_2 << 2) | (imm_5_3 << 3) | (imm_6 << 6);
 }
 
 inline constexpr auto

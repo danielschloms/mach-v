@@ -1,3 +1,4 @@
+#include "utility/utility.hpp"
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -18,9 +19,13 @@ static constexpr auto n_instruction_bytes = sizeof(Instruction);
 static constexpr auto ram_size = 0x400000;
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
+// --- Debug stuff ---
+size_t running_block_id = 0;
+
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
+auto print_block_info(InstructionBlock &block) -> void;
 
 // --- main ---
 
@@ -47,14 +52,12 @@ int main(int argc, char **argv) {
   auto instruction_block_vector = std::vector<InstructionBlock>{};
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
 
-  size_t max_instr = 3000;
   size_t n_instructions = 0;
 
   auto const start = std::chrono::steady_clock::now();
 
   double comptime = 0.0f;
-  while (cpu.pc <= memory.size() - n_instruction_bytes &&
-         n_instructions < max_instr) {
+  while (cpu.pc <= memory.size() - n_instruction_bytes) {
 
     // Fetch instruction
     Instruction instruction = 0;
@@ -92,7 +95,7 @@ int main(int argc, char **argv) {
         cpu.pc = block.next_pc;
         n_instructions += block.n_instructions;
         for (auto &&str : block.asm_strings) {
-          std::printf("%s\n", str.c_str());
+          CPRINT("%s\n", str.c_str());
         }
         block_found = true;
         break;
@@ -109,10 +112,12 @@ int main(int argc, char **argv) {
 
 #ifndef INTERPRETED
     if (current_jit.done) {
-
+      CPRINT("Create block: %lu - %lu, ID %lu\n", current_jit.first_pc,
+             current_jit.last_pc, running_block_id);
       auto cstart = std::chrono::steady_clock::now();
       instruction_block_vector.push_back(
-          {.first_pc = current_jit.first_pc,
+          {.id = running_block_id,
+           .first_pc = current_jit.first_pc,
            .last_pc = current_jit.last_pc,
            .next_pc = current_jit.next_pc,
            .n_instructions = current_jit.n_instructions,
@@ -123,6 +128,8 @@ int main(int argc, char **argv) {
 
       // Create new JIT context
       current_jit = JIT(++jit_index);
+
+      running_block_id++;
     }
 #endif
   }
@@ -136,17 +143,17 @@ int main(int argc, char **argv) {
   std::printf("Executed %lu instructions in %.4f s (%.4f Million)\n",
               n_instructions, elapsed_f,
               static_cast<double>(n_instructions) / 1000000);
-
+  std::printf("Compiled %lu blocks\n", running_block_id);
   std::printf("Compilation time: %.4f s\n", comptime);
   std::printf("Simulation time: %.4f s\n", elapsed_f - comptime);
 
-  auto const mips =
+  auto const mips_raw =
       (static_cast<double>(n_instructions) / 1000000.0f) / elapsed_f;
 
   auto const mips_sim = (static_cast<double>(n_instructions) / 1000000.0f) /
                         (elapsed_f - comptime);
 
-  std::printf("%.4f MIPS\n", mips);
+  std::printf("%.4f MIPS\n", mips_raw);
   std::printf("%.4f SIM MIPS\n", mips_sim);
 
   return 0;
@@ -156,4 +163,11 @@ auto print_registers(CPU const &cpu) -> void {
   for (size_t i = 0; i < cpu.registers.size(); ++i) {
     std::printf("X[%lu] = %u\n", i, cpu.registers[i]);
   }
+}
+
+auto print_block_info(InstructionBlock &block) -> void {
+  CPRINT("Block ID: %lu\nPC Range: %08lx - %08lx\nNext PC:%08lx\n# "
+         "Instructions: %lu\n",
+         block.id, block.first_pc, block.last_pc, block.next_pc,
+         block.n_instructions);
 }

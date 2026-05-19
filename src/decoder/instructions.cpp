@@ -12,6 +12,21 @@ inline constexpr auto prelude(JIT &jit, uint64_t pc,
 
 // --- Public function definitions ---
 
+auto jit_nop(uint64_t const pc, JIT &jit) -> void {
+  // This exists solely as a jump target
+  // Create a new block
+  auto *jit_block = prelude(jit, pc, "nop");
+  auto *unsigned_long_type =
+      gcc_jit_context_get_type(jit.jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
+  auto *jit_pc = gcc_jit_context_new_rvalue_from_long(jit.jit_context,
+                                                      unsigned_long_type, pc);
+
+  // Push to vector of blocks/cases
+  jit.block_vector.push_back(jit_block);
+  jit.case_vector.push_back(
+      gcc_jit_context_new_case(jit.jit_context, jit_pc, jit_pc, jit_block));
+}
+
 auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
                    uint32_t const rs2, uint32_t const rd, uint64_t const pc,
                    JIT &jit, gcc_jit_binary_op const op,
@@ -19,14 +34,17 @@ auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
 
   // Create a new block
   auto *jit_block = prelude(jit, pc, "bin");
+  auto *unsigned_long_type =
+      gcc_jit_context_get_type(jit.jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
+  auto *jit_pc = gcc_jit_context_new_rvalue_from_long(jit.jit_context,
+                                                      unsigned_long_type, pc);
   auto *reg_type = gcc_jit_context_get_type(jit.jit_context, JIT_REG_TYPE);
   auto *reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
 
   // Get required types
   auto *unsigned_type =
       gcc_jit_context_get_type(jit.jit_context, GCC_JIT_TYPE_UNSIGNED_INT);
-  auto *unsigned_long_type =
-      gcc_jit_context_get_type(jit.jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
+
   auto *int_type = gcc_jit_context_get_type(jit.jit_context, GCC_JIT_TYPE_INT);
 
   // Create rvalues for register pointer, register indices, and PC
@@ -39,8 +57,6 @@ auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
       gcc_jit_context_new_rvalue_from_int(jit.jit_context, unsigned_type, rs2);
   auto *jit_rd =
       gcc_jit_context_new_rvalue_from_int(jit.jit_context, unsigned_type, rd);
-  auto *jit_pc = gcc_jit_context_new_rvalue_from_long(jit.jit_context,
-                                                      unsigned_long_type, pc);
 
   // Create lvalues for register
   auto *jit_rs1_lval = gcc_jit_context_new_array_access(

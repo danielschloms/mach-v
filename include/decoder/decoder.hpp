@@ -38,6 +38,7 @@ struct LightBlock {
 };
 
 struct InstructionBlock {
+  size_t id = 0;
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
   uint64_t next_pc = 0;
@@ -86,6 +87,16 @@ struct JIT {
         jit_context, NULL, GCC_JIT_FUNCTION_EXPORTED, void_type,
         jit_name.c_str(), 1, &pc_param, 0);
     jit_jump_block = gcc_jit_function_new_block(jit_function, "jump_block");
+
+    // JIT printf
+    gcc_jit_type *const_char_ptr_type =
+        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_CONST_CHAR_PTR);
+    gcc_jit_param *param_format = gcc_jit_context_new_param(
+        jit_context, NULL, const_char_ptr_type, "format");
+    jit_printf = gcc_jit_context_new_function(
+        jit_context, NULL, GCC_JIT_FUNCTION_IMPORTED,
+        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT), "printf", 1,
+        &param_format, 1);
   }
 
   auto compile() -> BlockFunction {
@@ -119,6 +130,8 @@ struct JIT {
     return f;
   }
 
+  bool initialized = false;
+  bool done = false;
   std::string jit_name = "";
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
@@ -130,16 +143,15 @@ struct JIT {
   gcc_jit_block *jit_jump_block = nullptr;
   std::vector<gcc_jit_block *> block_vector{};
   std::vector<gcc_jit_case *> case_vector{};
+  [[maybe_unused]] gcc_jit_function *jit_printf = nullptr;
 
   // DEBUG
   std::vector<std::string> asm_strings{};
-  //
-
-  bool initialized = false;
-  bool done = false;
 };
 
 auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+
+auto jit_nop(uint64_t const pc, JIT &jit) -> void;
 
 auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
                    uint32_t const rs2, uint32_t const rd, uint64_t const pc,

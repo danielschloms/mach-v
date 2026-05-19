@@ -12,47 +12,8 @@
 
 // --- Private globals, enums, structs ---
 
-// Immediate widths
-static constexpr auto imm_width_I = 12;
-static constexpr auto imm_width_S = 12;
-static constexpr auto imm_width_B = 13;
-static constexpr auto imm_width_U = 32;
-static constexpr auto imm_width_J = 21;
-
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
-
-static constexpr auto LOAD = 0b0000011;
-static constexpr auto STORE = 0b0100011;
-static constexpr auto MADD = 0b1000011;
-static constexpr auto BRANCH = 0b1100011;
-
-static constexpr auto LOAD_FP = 0b0000111;
-static constexpr auto STORE_FP = 0b0100111;
-static constexpr auto MSUB = 0b1000111;
-static constexpr auto JALR = 0b1100111;
-
-static constexpr auto CUSTOM_0 = 0b0001011;
-static constexpr auto CUSTOM_1 = 0b0101011;
-static constexpr auto NMSUB = 0b1001011;
-
-static constexpr auto MISC_MEM = 0b0001111;
-static constexpr auto AMO = 0b0101111;
-static constexpr auto NMADD = 0b1001111;
-static constexpr auto JAL = 0b1101111;
-
-static constexpr auto OP_IMM = 0b0010011;
-static constexpr auto OP = 0b0110011;
-static constexpr auto OP_FP = 0b1010011;
-static constexpr auto SYSTEM = 0b1110011;
-
-static constexpr auto AUIPC = 0b0010111;
-static constexpr auto LUI = 0b0110111;
-
-static constexpr auto OP_IMM_32 = 0b0011011;
-static constexpr auto OP_32 = 0b0111011;
-static constexpr auto CUSTOM_2_OR_RV128 = 0b1011011;
-static constexpr auto CUSTOM_3_OR_RV128 = 0b1111011;
 
 // funct3 - OP
 static constexpr auto funct3_add_sub = 0x0;
@@ -245,10 +206,14 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
 
   switch (compressed_opcode) {
   case C0:
-    CPRINT("C1 Instruction\n");
     switch (compressed_funct3) {
     case C0_LW:
-      break;
+      jit_load(cpu.registers, cpu.memory, extract_rd_rs2_p(instruction),
+               cpu.registers[extract_rs1_p(instruction)] +
+                   sign_extend(extract_imm_CL(instruction), imm_width_CL),
+               width_word, cpu.pc, jit);
+      cpu.pc += 2;
+      return;
     case C0_SW:
       break;
     case C0_ADDI4SPN:
@@ -318,11 +283,10 @@ inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
 inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
                                 JIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
-  if (rd == 0) {
-    cpu.pc += 4;
+  if (rd == zero) {
+    jit_nop(cpu.pc, jit);
     return;
   }
-
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const rs2 = extract_rs2(instruction);
 
@@ -420,11 +384,6 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
   jit.asm_strings.push_back(asm_string);
 #endif
   cpu.pc += 4;
-}
-
-inline constexpr uint64_t sign_extend(uint64_t value, size_t width) {
-  auto const shift = (sizeof(value) << 3) - width;
-  return static_cast<int64_t>(value << shift) >> shift;
 }
 
 inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
@@ -681,19 +640,19 @@ inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
     func_str = "lb";
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
-    cpu.registers[rd] = sign_extend(cpu.registers[rd], 8);
+    cpu.registers[rd] = sign_extend(cpu.registers[rd], width_byte);
     break;
   case funct3_lh:
     func_str = "lh";
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
-    cpu.registers[rd] = sign_extend(cpu.registers[rd], 16);
+    cpu.registers[rd] = sign_extend(cpu.registers[rd], width_hword);
     break;
   case funct3_lw:
     func_str = "lw";
     std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
                 load_width);
-    cpu.registers[rd] = sign_extend(cpu.registers[rd], 32);
+    cpu.registers[rd] = sign_extend(cpu.registers[rd], width_word);
     break;
   case funct3_lbu:
     func_str = "lbu";
