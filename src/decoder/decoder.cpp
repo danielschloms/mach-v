@@ -10,7 +10,7 @@
 #include <string>
 #include <utility/utility.hpp>
 
-// --- Private globals, enums, structs ---
+// --- Private globals ---
 
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
@@ -31,74 +31,25 @@ static constexpr auto funct7_sub = 0x20;
 static constexpr auto funct7_srl = 0x00;
 static constexpr auto funct7_sra = 0x20;
 
-// Compressed opcode map
-static constexpr auto C0 = 0b00;
-static constexpr auto C1 = 0b01;
-static constexpr auto C2 = 0b10;
-
-// Compressed funct3 map
-// C0
-static constexpr auto C0_LW = 0b010;
-static constexpr auto C0_SW = 0b110;
-static constexpr auto C0_ADDI4SPN = 0b000;
-
-// C1
-// J, JAL: offset[11|4|9:8|10|6|7|3:1|5]
-static constexpr auto C1_ADDI_NOP = 0b000;
-static constexpr auto C1_JAL = 0b001;
-static constexpr auto C1_LI = 0b010;
-
-// rd != {0, 2}
-// static constexpr auto C1_LUI = 0b011;
-// rd == 2
-static constexpr auto C1_ADDI16SP_LUI = 0b011;
-static constexpr auto C1_SRLI = 0b100;
-static constexpr auto C1_SRAI = 0b100;
-static constexpr auto C1_ANDI = 0b100;
-static constexpr auto C1_AND = 0b100;
-static constexpr auto C1_OR = 0b100;
-static constexpr auto C1_XOR = 0b100;
-static constexpr auto C1_SUB = 0b100;
-static constexpr auto C1_J = 0b101;
-static constexpr auto C1_BEQZ = 0b110;
-static constexpr auto C1_BNEZ = 0b111;
-
 // --- Private function declarations ---
 
-inline constexpr auto
-get_CIW_imm_value(Instruction const instruction) -> uint32_t;
+auto decode_OP(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
-inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
-                                        JIT &jit) -> void;
+auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
-inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
-                                JIT &jit) -> void;
+auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void;
 
-inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
-                                    JIT &jit) -> void;
+auto decode_JAL(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
-inline constexpr auto decode_BRANCH(CPU &cpu,
-                                    Instruction const instruction) -> void;
+auto decode_JALR(CPU &cpu, Instruction const instruction) -> void;
 
-inline constexpr auto decode_JAL(CPU &cpu,
-                                 Instruction const instruction) -> void;
+auto decode_LUI(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
-inline constexpr auto decode_JALR(CPU &cpu,
-                                  Instruction const instruction) -> void;
+auto decode_AUIPC(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
-inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
-                                 JIT &jit) -> void;
+auto decode_LOAD(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
-inline constexpr auto decode_AUIPC(CPU &cpu, Instruction const instruction,
-                                   JIT &jit) -> void;
-
-inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
-                                  JIT &jit) -> void;
-
-inline constexpr auto decode_STORE(CPU &cpu, Instruction const instruction,
-                                   JIT &jit) -> void;
-
-inline constexpr auto disas(Instruction const instruction) -> void;
+auto decode_STORE(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
 
 // --- Public function definitions ---
 
@@ -117,53 +68,31 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
     return;
   }
 
+#define DECODE_CASE(opcode, func)                                              \
+  case opcode:                                                                 \
+    func(cpu, instruction, jit);                                               \
+    return;
+
+#define DECODE_CASE_NEW_IBLOCK(opcode, func)                                   \
+  case opcode:                                                                 \
+    if (jit.initialized) {                                                     \
+      jit.done = true;                                                         \
+      jit.next_pc = cpu.pc;                                                    \
+    }                                                                          \
+    func(cpu, instruction);                                                    \
+    return;
+
   switch (opcode) {
-  case OP:
-    decode_OP(cpu, instruction, jit);
-    return;
+    DECODE_CASE(OP, decode_OP)
+    DECODE_CASE(OP_IMM, decode_OP_IMM)
+    DECODE_CASE(LOAD, decode_LOAD)
+    DECODE_CASE(STORE, decode_STORE)
+    DECODE_CASE(LUI, decode_LUI)
+    DECODE_CASE(AUIPC, decode_AUIPC)
+    DECODE_CASE(JAL, decode_JAL)
 
-  case OP_IMM:
-    decode_OP_IMM(cpu, instruction, jit);
-    return;
-
-  case LOAD:
-    decode_LOAD(cpu, instruction, jit);
-    return;
-
-  case STORE:
-    decode_STORE(cpu, instruction, jit);
-    return;
-
-  case LUI:
-    decode_LUI(cpu, instruction, jit);
-    break;
-
-  case AUIPC:
-    decode_AUIPC(cpu, instruction, jit);
-    return;
-
-  case JAL:
-    decode_JAL(cpu, instruction);
-    // JAL sets PC already, so return early
-    return;
-
-  case JALR:
-    if (jit.initialized) {
-      jit.done = true;
-      jit.next_pc = cpu.pc;
-    }
-    decode_JALR(cpu, instruction);
-    // JALR sets PC already, so return early
-    return;
-
-  case BRANCH:
-    if (jit.initialized) {
-      jit.done = true;
-      jit.next_pc = cpu.pc;
-    }
-    decode_BRANCH(cpu, instruction);
-    // Branch sets PC already, so return early
-    return;
+    DECODE_CASE_NEW_IBLOCK(JALR, decode_JALR)
+    DECODE_CASE_NEW_IBLOCK(BRANCH, decode_BRANCH)
 
   // Not implemented
   case SYSTEM:
@@ -197,91 +126,7 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
 // --- Private function definitions ---
 
-inline constexpr auto decode_compressed(CPU &cpu, Instruction const instruction,
-                                        JIT &jit) -> void {
-
-  auto const compressed_opcode = instruction & 0b11;
-  auto const compressed_funct3 = extract_funct3_compressed(instruction);
-  auto const rd_rs1 = extract_rd(instruction);
-
-  switch (compressed_opcode) {
-  case C0:
-    switch (compressed_funct3) {
-    case C0_LW:
-      jit_load(cpu.registers, cpu.memory, extract_rd_rs2_p(instruction),
-               cpu.registers[extract_rs1_p(instruction)] +
-                   sign_extend(extract_imm_CL(instruction), imm_width_CL),
-               width_word, cpu.pc, jit);
-      cpu.pc += 2;
-      return;
-    case C0_SW:
-      break;
-    case C0_ADDI4SPN:
-      break;
-    default:
-      break;
-    }
-    break;
-  case C1:
-    switch (compressed_funct3) {
-    case C1_ADDI_NOP:
-      break;
-    case C1_JAL:
-      break;
-    case C1_LI:
-      break;
-    case C1_ADDI16SP_LUI:
-      if (rd_rs1 == zero) {
-        // Illegal instruction
-      } else if (rd_rs1 == sp) {
-        // ADDI16SP
-      } else {
-        // LUI
-      }
-      break;
-      // case C1_SRLI:
-      //   break;
-      // case C1_SRAI:
-      //   break;
-      // case C1_ANDI:
-      //   break;
-      // case C1_AND:
-      //   break;
-      // case C1_OR:
-      //   break;
-      // case C1_XOR:
-      //   break;
-      // case C1_SUB:
-      //   break;
-      // case C1_J:
-      //   break;
-      // case C1_BEQZ:
-      //   break;
-      // case C1_BNEZ:
-      //   break;
-    }
-    CPRINT("C1 Instruction\n");
-    break;
-  case C2:
-    CPRINT("C2 Instruction\n");
-    break;
-  // case CR:
-  // case CI:
-  // case CSS:
-  // case CIW:
-  // case CL:
-  // case CS:
-  // case CA:
-  // case CB:
-  // case CJ:
-  default:
-    // Uncompressed, do nothing
-    break;
-  }
-}
-
-inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
-                                JIT &jit) -> void {
+auto decode_OP(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   if (rd == zero) {
     jit_nop(cpu.pc, jit);
@@ -386,8 +231,7 @@ inline constexpr auto decode_OP(CPU &cpu, Instruction const instruction,
   cpu.pc += 4;
 }
 
-inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
-                                    JIT &jit) -> void {
+auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   if (rd == 0) {
     cpu.pc += 4;
@@ -481,8 +325,7 @@ inline constexpr auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   cpu.pc += 4;
 }
 
-inline constexpr auto decode_BRANCH(CPU &cpu,
-                                    uint32_t const instruction) -> void {
+auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
 
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const rs2 = extract_rs2(instruction);
@@ -538,8 +381,7 @@ inline constexpr auto decode_BRANCH(CPU &cpu,
          take_branch ? "taken" : "not taken", cpu.pc, simm);
 }
 
-inline constexpr auto decode_JAL(CPU &cpu,
-                                 Instruction const instruction) -> void {
+auto decode_JAL(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_J(instruction);
@@ -548,12 +390,14 @@ inline constexpr auto decode_JAL(CPU &cpu,
   CPRINT("jal x%u, %lx\n", rd, cpu.pc + simm);
   if (rd != 0) {
     cpu.registers[rd] = cpu.pc + 4;
+    jit_static_assignment(cpu.registers, rd, cpu.pc + 4, cpu.pc, jit);
+  } else {
+    jit_nop(cpu.pc, jit);
   }
   cpu.pc += simm;
 }
 
-inline constexpr auto decode_JALR(CPU &cpu,
-                                  Instruction const instruction) -> void {
+auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
 
   uint32_t const rd = extract_rd(instruction);
   uint32_t const rs1 = extract_rs1(instruction);
@@ -578,8 +422,7 @@ inline constexpr auto decode_JALR(CPU &cpu,
   }
 }
 
-inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
-                                 JIT &jit) -> void {
+auto decode_LUI(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_U(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_U);
@@ -594,8 +437,7 @@ inline constexpr auto decode_LUI(CPU &cpu, Instruction const instruction,
   cpu.pc += 4;
 }
 
-inline constexpr auto decode_AUIPC(CPU &cpu, Instruction const instruction,
-                                   JIT &jit) -> void {
+auto decode_AUIPC(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_U(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_U);
@@ -610,8 +452,7 @@ inline constexpr auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   cpu.pc += 4;
 }
 
-inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
-                                  JIT &jit) -> void {
+auto decode_LOAD(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
   auto const imm = extract_imm_I(instruction);
@@ -682,8 +523,7 @@ inline constexpr auto decode_LOAD(CPU &cpu, Instruction const instruction,
   cpu.pc += 4;
 }
 
-inline constexpr auto decode_STORE(CPU &cpu, Instruction const instruction,
-                                   JIT &jit) -> void {
+auto decode_STORE(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   auto const funct3 = extract_funct3(instruction);
   auto const rs1 = extract_rs1(instruction);

@@ -19,13 +19,12 @@ static constexpr auto n_instruction_bytes = sizeof(Instruction);
 static constexpr auto ram_size = 0x400000;
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
-// --- Debug stuff ---
 size_t running_block_id = 0;
 
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
-auto print_block_info(InstructionBlock &block) -> void;
+auto print_block_info(InstructionBlock const &block) -> void;
 
 // --- main ---
 
@@ -94,9 +93,6 @@ int main(int argc, char **argv) {
         block.f(cpu.pc);
         cpu.pc = block.next_pc;
         n_instructions += block.n_instructions;
-        for (auto &&str : block.asm_strings) {
-          CPRINT("%s\n", str.c_str());
-        }
         block_found = true;
         break;
       }
@@ -128,7 +124,6 @@ int main(int argc, char **argv) {
 
       // Create new JIT context
       current_jit = JIT(++jit_index);
-
       running_block_id++;
     }
 #endif
@@ -159,15 +154,17 @@ int main(int argc, char **argv) {
   return 0;
 }
 
+// --- Private function definitions
+
 auto print_registers(CPU const &cpu) -> void {
   for (size_t i = 0; i < cpu.registers.size(); ++i) {
     std::printf("X[%lu] = %u\n", i, cpu.registers[i]);
   }
 }
 
-auto print_block_info(InstructionBlock &block) -> void {
-  CPRINT("Block ID: %lu\nPC Range: %08lx - %08lx\nNext PC:%08lx\n# "
-         "Instructions: %lu\n",
-         block.id, block.first_pc, block.last_pc, block.next_pc,
-         block.n_instructions);
+auto print_block_info(InstructionBlock const &block) -> void {
+  std::printf("Block ID: %lu\nPC Range: %08lx - %08lx\nNext PC:%08lx\n# "
+              "Instructions: %lu\n",
+              block.id, block.first_pc, block.last_pc, block.next_pc,
+              block.n_instructions);
 }
