@@ -106,10 +106,21 @@ extract_imm_CL(Instruction const instruction) -> uint32_t {
 }
 
 inline constexpr auto
-extract_imm_CI(Instruction const instruction) -> uint32_t {
+extract_imm_CI_CB_arith(Instruction const instruction) -> uint32_t {
   uint32_t const imm_4_0 = extract_bits(instruction, 2, 5);
   uint32_t const imm_5 = extract_bits(instruction, 12, 1);
   return imm_4_0 | (imm_5 << 5);
+}
+
+inline constexpr auto
+extract_imm_CI_ADDI16SP(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_5 = extract_bits(instruction, 2, 1);
+  uint32_t const imm_8_7 = extract_bits(instruction, 3, 2);
+  uint32_t const imm_6 = extract_bits(instruction, 5, 1);
+  uint32_t const imm_4 = extract_bits(instruction, 6, 1);
+  uint32_t const imm_9 = extract_bits(instruction, 12, 1);
+  return (imm_4 << 4) | (imm_5 << 5) | (imm_6 << 6) | (imm_8_7 << 7) |
+         (imm_9 << 9);
 }
 
 inline constexpr auto extract_rs1_p(Instruction const instruction) -> uint32_t {
@@ -119,4 +130,9 @@ inline constexpr auto extract_rs1_p(Instruction const instruction) -> uint32_t {
 inline constexpr auto
 extract_rd_rs2_p(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 2, 3) + 8;
+}
+
+inline constexpr auto
+extract_funct2_CB_arith(Instruction const instruction) -> uint32_t {
+  return extract_bits(instruction, 10, 2);
 }

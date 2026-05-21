@@ -1,13 +1,16 @@
+#include "jit/c_gccjit.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <decoder/decoder.hpp>
+#include <decoder/decoder_compressed.hpp>
 #include <decoder/decoder_util.hpp>
 #include <decoder/riscv.hpp>
 #include <format>
 #include <libgccjit.h>
 #include <string>
+#include <string_view>
 #include <utility/utility.hpp>
 
 // --- Private globals ---
@@ -33,38 +36,37 @@ static constexpr auto funct7_sra = 0x20;
 
 // --- Private function declarations ---
 
-auto decode_OP(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void;
 
-auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
+                   C_GCCJIT &jit) -> void;
 
 auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void;
 
-auto decode_JAL(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_JAL(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void;
 
 auto decode_JALR(CPU &cpu, Instruction const instruction) -> void;
 
-auto decode_LUI(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_LUI(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void;
 
-auto decode_AUIPC(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_AUIPC(CPU &cpu, Instruction const instruction,
+                  C_GCCJIT &jit) -> void;
 
-auto decode_LOAD(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_LOAD(CPU &cpu, Instruction const instruction,
+                 C_GCCJIT &jit) -> void;
 
-auto decode_STORE(CPU &cpu, Instruction const instruction, JIT &jit) -> void;
+auto decode_STORE(CPU &cpu, Instruction const instruction,
+                  C_GCCJIT &jit) -> void;
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
 
-  CPRINT("0x%08lx    ", cpu.pc);
-
-  static constexpr auto n_compressed_instruction_bytes = 2;
-
   if (is_compressed) {
-    exit(EXIT_FAILURE);
-    cpu.pc += n_compressed_instruction_bytes;
+    decode_compressed(cpu, instruction, jit);
     return;
   }
 
@@ -117,21 +119,18 @@ auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   default:
     CPRINT("Illegal Instruction: Invalid Opcode\n");
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
     break;
   }
-
-  return;
 }
 
 // --- Private function definitions ---
 
-auto decode_OP(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
-  if (rd == zero) {
-    jit_nop(cpu.pc, jit);
-    return;
-  }
+
+  // Maybe provide a fast path for nop when not printing ASM
+
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const rs2 = extract_rs2(instruction);
 
@@ -139,63 +138,59 @@ auto decode_OP(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   uint32_t const funct7 = extract_funct7(instruction);
 
   [[maybe_unused]] auto func_str = "";
+  bool is_cmp_op = false;
+  bool is_signed = false;
+  bool arith_shift = false;
+  gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
   switch (funct3) {
   case funct3_add_sub:
     switch (funct7) {
     case funct7_add:
       func_str = "add";
-      jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                    GCC_JIT_BINARY_OP_PLUS);
       cpu.registers[rd] = cpu.registers[rs1] + cpu.registers[rs2];
       break;
     case funct7_sub:
       func_str = "sub";
-      jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                    GCC_JIT_BINARY_OP_MINUS);
+      bin_op = GCC_JIT_BINARY_OP_MINUS;
       cpu.registers[rd] = cpu.registers[rs1] - cpu.registers[rs2];
       break;
     default:
       CPRINT("Illegal funct7 (add_sub)\n");
-      exit(EXIT_FAILURE);
+      std::exit(EXIT_FAILURE);
     }
     break;
   case funct3_xor:
     func_str = "xor";
-    jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                  GCC_JIT_BINARY_OP_BITWISE_XOR);
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
     cpu.registers[rd] = cpu.registers[rs1] ^ cpu.registers[rs2];
     break;
   case funct3_or:
     func_str = "or";
-    jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                  GCC_JIT_BINARY_OP_BITWISE_OR);
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
     cpu.registers[rd] = cpu.registers[rs1] | cpu.registers[rs2];
     break;
   case funct3_and:
     func_str = "and";
-    jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                  GCC_JIT_BINARY_OP_BITWISE_AND);
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
     cpu.registers[rd] = cpu.registers[rs1] & cpu.registers[rs2];
     break;
   case funct3_sll:
     func_str = "sll";
-    jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                  GCC_JIT_BINARY_OP_LSHIFT);
+    bin_op = GCC_JIT_BINARY_OP_LSHIFT;
     cpu.registers[rd] = cpu.registers[rs1] << cpu.registers[rs2];
     break;
   case funct3_srl_sra:
     switch (funct7) {
     case funct7_srl:
       func_str = "srl";
-      jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                    GCC_JIT_BINARY_OP_RSHIFT);
+      bin_op = GCC_JIT_BINARY_OP_RSHIFT;
       cpu.registers[rd] = cpu.registers[rs1] >> cpu.registers[rs2];
       break;
     case funct7_sra:
       func_str = "sra";
-      jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                    GCC_JIT_BINARY_OP_RSHIFT, true);
+      bin_op = GCC_JIT_BINARY_OP_RSHIFT;
+      arith_shift = true;
       cpu.registers[rd] =
           static_cast<int32_t>(cpu.registers[rs1]) >> cpu.registers[rs2];
       break;
@@ -206,32 +201,49 @@ auto decode_OP(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
     break;
   case funct3_slt:
     func_str = "slt";
-    jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                      GCC_JIT_COMPARISON_LT, true);
+    is_cmp_op = true;
+    is_signed = true;
     cpu.registers[rd] = static_cast<int32_t>(cpu.registers[rs1]) <
                         static_cast<int32_t>(cpu.registers[rs2]);
     break;
   case funct3_sltu:
     func_str = "sltu";
-    jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                      GCC_JIT_COMPARISON_LT, false);
+    is_cmp_op = true;
     cpu.registers[rd] = cpu.registers[rs1] < cpu.registers[rs2];
     break;
   default:
     CPRINT("Invalid OP funct3\n");
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
     break;
   }
+
 #ifdef PRINT_ASM
-  auto asm_string = std::format("0x{:08x}    {} x{}, x{}, x{}", cpu.pc,
-                                func_str, rd, rs1, rs2);
-  CPRINT("%s\n", asm_string.c_str());
-  jit.asm_strings.push_back(asm_string);
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, x{}\n", cpu.pc,
+                  instruction, func_str, rd, rs1, rs2);
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
 #endif
+
+  if (rd == zero) {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+    cpu.pc += 4;
+    return;
+  }
+
+  if (is_cmp_op) {
+    jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
+                      GCC_JIT_COMPARISON_LT, is_signed, asm_string.c_str());
+  } else {
+    jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit, bin_op, arith_shift,
+                  asm_string.c_str());
+  }
   cpu.pc += 4;
 }
 
-auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
+                   C_GCCJIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   if (rd == 0) {
     cpu.pc += 4;
@@ -239,7 +251,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   }
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const imm = extract_imm_I(instruction);
-  uint32_t const simm = sign_extend(imm, imm_width_I);
+  uint64_t const simm = sign_extend(imm, imm_width_I);
 
   uint32_t const funct3 = extract_funct3(instruction);
 
@@ -249,50 +261,46 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   static constexpr uint32_t shdiff_sra = 0x20;
 
   [[maybe_unused]] auto func_str = "";
+  bool is_cmp_op = false;
+  bool is_signed = false;
+  bool arith_shift = false;
+  gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
   switch (funct3) {
   case funct3_add_sub:
     func_str = "addi";
-    jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
-                      GCC_JIT_BINARY_OP_PLUS);
     cpu.registers[rd] = cpu.registers[rs1] + simm;
     break;
   case funct3_xor:
     func_str = "xori";
-    jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
-                      GCC_JIT_BINARY_OP_BITWISE_XOR);
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
     cpu.registers[rd] = cpu.registers[rs1] ^ simm;
     break;
   case funct3_or:
     func_str = "ori";
-    jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
-                      GCC_JIT_BINARY_OP_BITWISE_OR);
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
     cpu.registers[rd] = cpu.registers[rs1] | simm;
     break;
   case funct3_and:
     func_str = "andi";
-    jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
-                      GCC_JIT_BINARY_OP_BITWISE_AND);
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
     cpu.registers[rd] = cpu.registers[rs1] & simm;
     break;
   case funct3_sll:
     func_str = "slli";
-    jit_imm_binary_op(cpu.registers, rs1, shamt, rd, cpu.pc, jit,
-                      GCC_JIT_BINARY_OP_LSHIFT);
+    bin_op = GCC_JIT_BINARY_OP_LSHIFT;
     cpu.registers[rd] = cpu.registers[rs1] << shamt;
     break;
   case funct3_srl_sra:
+    bin_op = GCC_JIT_BINARY_OP_RSHIFT;
     switch (shdiff) {
     case shdiff_srl:
       func_str = "srli";
-      jit_imm_binary_op(cpu.registers, rs1, shamt, rd, cpu.pc, jit,
-                        GCC_JIT_BINARY_OP_RSHIFT);
       cpu.registers[rd] = cpu.registers[rs1] >> shamt;
       break;
     case shdiff_sra:
       func_str = "srai";
-      jit_imm_binary_op(cpu.registers, rs1, shamt, rd, cpu.pc, jit,
-                        GCC_JIT_BINARY_OP_RSHIFT, true);
+      arith_shift = true;
       cpu.registers[rd] = static_cast<int32_t>(cpu.registers[rs1]) >> shamt;
       break;
     default:
@@ -302,26 +310,40 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
     break;
   case funct3_slt:
     func_str = "slti";
-    jit_imm_binary_cmp_op(cpu.registers, rs1, simm, rd, cpu.pc, jit,
-                          GCC_JIT_COMPARISON_LT, true);
+    is_cmp_op = true;
+    is_signed = true;
     break;
   case funct3_sltu:
     func_str = "sltiu";
-    jit_imm_binary_cmp_op(cpu.registers, rs1, imm, rd, cpu.pc, jit,
-                          GCC_JIT_COMPARISON_LT, false);
+    is_cmp_op = true;
     break;
   default:
     CPRINT("Invalid OP_IMM funct3\n");
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
     break;
   }
 
 #ifdef PRINT_ASM
-  auto asm_string = std::format("0x{:08x}    {} x{}, x{}, {}", cpu.pc, func_str,
-                                rd, rs1, static_cast<int64_t>(simm));
-  CPRINT("%s\n", asm_string.c_str());
-  jit.asm_strings.push_back(asm_string);
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, {}\n", cpu.pc,
+                  instruction, func_str, rd, rs1, static_cast<int64_t>(simm));
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
 #endif
+
+  if (rd == zero) {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+    cpu.pc += 4;
+    return;
+  }
+  if (is_cmp_op) {
+    jit_imm_binary_cmp_op(cpu.registers, rs1, imm, rd, cpu.pc, jit,
+                          GCC_JIT_COMPARISON_LT, is_signed, asm_string.c_str());
+  } else {
+    jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit, bin_op,
+                      arith_shift, asm_string.c_str());
+  }
   cpu.pc += 4;
 }
 
@@ -372,27 +394,39 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
 
   default:
     CPRINT("Invalid BRANCH funct3\n");
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
     break;
   }
 
+#ifdef PRINT_ASM
+  std::printf("0x%08lx    0x%08x    %s x%u, x%u <0x%lx> \n", cpu.pc,
+              instruction, func_str, rs1, rs2, cpu.pc + simm);
+#endif
   cpu.pc = take_branch ? cpu.pc + simm : cpu.pc + 4;
-  CPRINT("%s x%u, x%u %s -> 0x%lx (simm %li)\n", func_str, rs1, rs2,
-         take_branch ? "taken" : "not taken", cpu.pc, simm);
 }
 
-auto decode_JAL(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode_JAL(CPU &cpu, Instruction const instruction,
+                C_GCCJIT &jit) -> void {
 
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_J(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_J);
 
-  CPRINT("jal x%u, %lx\n", rd, cpu.pc + simm);
+#ifdef PRINT_ASM
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    jal {}, 0x{:08x} (PC + {})\n",
+                  cpu.pc, instruction, rd, cpu.pc + simm, simm);
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
+#endif
+
   if (rd != 0) {
     cpu.registers[rd] = cpu.pc + 4;
-    jit_static_assignment(cpu.registers, rd, cpu.pc + 4, cpu.pc, jit);
+    jit_static_assignment(cpu.registers, rd, cpu.pc + 4, cpu.pc, jit,
+                          asm_string.c_str());
   } else {
-    jit_nop(cpu.pc, jit);
+    jit_nop(cpu.pc, jit, asm_string.c_str());
   }
   cpu.pc += simm;
 }
@@ -412,47 +446,68 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
     if (rd != 0) {
       cpu.registers[rd] = cpu.pc + 4;
     }
+    CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <%lx>\n", cpu.pc, instruction,
+           rd, rs1, cpu.registers[rs1] + simm);
     cpu.pc = cpu.registers[rs1] + simm;
-    CPRINT("jalr x%u, x%u, %lx\n", rd, rs1, cpu.pc);
     break;
   default:
-    CPRINT("Illegal funct3 (JALR)\n");
-    exit(EXIT_FAILURE);
+    std::printf("Illegal funct3 (JALR)\n");
+    std::exit(EXIT_FAILURE);
     break;
   }
 }
 
-auto decode_LUI(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode_LUI(CPU &cpu, Instruction const instruction,
+                C_GCCJIT &jit) -> void {
+  uint32_t const rd = extract_rd(instruction);
+  uint32_t const imm = extract_imm_U(instruction);
+  uint64_t const simm = sign_extend(imm, imm_width_U);
+
+#ifdef PRINT_ASM
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    lui x{}, {}\n", cpu.pc, instruction,
+                  rd, static_cast<int64_t>(simm) >> 12);
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
+#endif
+
+  if (rd != zero) {
+    jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit,
+                          asm_string.c_str());
+    cpu.registers[rd] = simm;
+  } else {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+  }
+  cpu.pc += 4;
+}
+
+auto decode_AUIPC(CPU &cpu, Instruction const instruction,
+                  C_GCCJIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_U(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
-  auto const asm_string = std::format("0x{:08x}    lui x{}, {}", cpu.pc, rd,
-                                      static_cast<int64_t>(simm) >> 12);
-  CPRINT("%s\n", asm_string.c_str());
-  jit.asm_strings.push_back(asm_string);
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    auipc x{}, {}\n", cpu.pc,
+                  instruction, rd, static_cast<int64_t>(simm) >> 12);
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
 #endif
-  jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit);
-  cpu.registers[rd] = simm;
+
+  if (rd != zero) {
+    jit_static_assignment(cpu.registers, rd, cpu.pc + simm, cpu.pc, jit,
+                          asm_string.c_str());
+    cpu.registers[rd] = cpu.pc + simm;
+  } else {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+  }
   cpu.pc += 4;
 }
 
-auto decode_AUIPC(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
-  uint32_t const rd = extract_rd(instruction);
-  uint32_t const imm = extract_imm_U(instruction);
-  uint64_t const simm = sign_extend(imm, imm_width_U);
-#ifdef PRINT_ASM
-  auto const asm_string = std::format("0x{:08x}    auipc x{}, {}", cpu.pc, rd,
-                                      static_cast<int64_t>(simm) >> 12);
-  CPRINT("%s\n", asm_string.c_str());
-  jit.asm_strings.push_back(asm_string);
-#endif
-  jit_static_assignment(cpu.registers, rd, cpu.pc + simm, cpu.pc, jit);
-  cpu.registers[rd] = cpu.pc + simm;
-  cpu.pc += 4;
-}
-
-auto decode_LOAD(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode_LOAD(CPU &cpu, Instruction const instruction,
+                 C_GCCJIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
   auto const imm = extract_imm_I(instruction);
@@ -470,10 +525,9 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
 
   if ((memory_address + load_width - 1) >= cpu.memory_size) {
     CPRINT("Out of bounds memory access (load): 0x%lx\n", memory_address);
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
   }
 
-  cpu.registers[rd] = 0;
   [[maybe_unused]] auto func_str = "";
 
   switch (funct3) {
@@ -507,23 +561,30 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
     break;
   default:
     CPRINT("Illegal funct3 (LOAD)\n");
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
   }
 
 #ifdef PRINT_ASM
-  auto asm_string = std::format("0x{:08x}    {} x{}, {}(x{})", cpu.pc, func_str,
-                                rd, simm, rs1);
-  CPRINT("%s\n", asm_string.c_str());
-  jit.asm_strings.push_back(asm_string);
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
+                  instruction, func_str, rd, simm, rs1);
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
 #endif
 
-  jit_load(cpu.registers, cpu.memory, rd, memory_address, load_width, cpu.pc,
-           jit);
+  if (rd != zero) {
+    jit_load(cpu.registers, cpu.memory, rd, memory_address, load_width, cpu.pc,
+             jit, asm_string.c_str());
+  } else {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+  }
 
   cpu.pc += 4;
 }
 
-auto decode_STORE(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
+auto decode_STORE(CPU &cpu, Instruction const instruction,
+                  C_GCCJIT &jit) -> void {
 
   auto const funct3 = extract_funct3(instruction);
   auto const rs1 = extract_rs1(instruction);
@@ -539,29 +600,40 @@ auto decode_STORE(CPU &cpu, Instruction const instruction, JIT &jit) -> void {
   auto const memory_address = cpu.registers[rs1] + simm;
   auto const store_width = 1U << (funct3 & 0b11);
 
+  [[maybe_unused]] auto func_str = "";
+
   if ((memory_address + store_width - 1) >= cpu.memory_size) {
     CPRINT("Out of bounds memory access (store)\n");
     // exit(EXIT_FAILURE);
   }
   switch (funct3) {
   case funct3_sb:
-    CPRINT("sb ");
+    func_str = "sb";
     std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2, 1);
     break;
   case funct3_sh:
-    CPRINT("sh ");
+    func_str = "sh";
     std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2, 2);
     break;
   case funct3_sw:
-    CPRINT("sw ");
+    func_str = "sw";
     std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2, 4);
     break;
   default:
     CPRINT("Illegal funct3 (LOAD)\n");
-    exit(EXIT_FAILURE);
+    std::exit(EXIT_FAILURE);
   }
+
+#ifdef PRINT_ASM
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
+                  instruction, func_str, rs2, simm, rs1);
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
+#endif
+
   jit_store(cpu.registers, cpu.memory, rs2, memory_address, store_width, cpu.pc,
-            jit);
-  CPRINT("x%u, %li(x%u)\n", rs2, simm, rs1);
+            jit, asm_string.c_str());
   cpu.pc += 4;
 }

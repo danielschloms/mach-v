@@ -1,3 +1,1 @@
-target_sources(decoder PRIVATE decoder.cpp instructions.cpp)
-
-target_link_libraries(decoder PRIVATE gccjit)
+target_sources(decoder PRIVATE decoder.cpp decoder_compressed.cpp)

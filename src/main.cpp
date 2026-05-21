@@ -1,17 +1,16 @@
-#include "utility/utility.hpp"
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
+#include <cstring>
 #include <decoder/decoder.hpp>
-#include <elfio/elfio.hpp>
-#include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
-#include <libgccjit.h>
+#include <jit/c_gccjit.hpp>
+#include <jit/jit.hpp>
 #include <stdalign.h>
 #include <unordered_map>
+#include <utility/utility.hpp>
 #include <vector>
 
 static constexpr auto n_instruction_bytes = sizeof(Instruction);
@@ -29,7 +28,6 @@ auto print_block_info(InstructionBlock const &block) -> void;
 // --- main ---
 
 int main(int argc, char **argv) {
-
   if (argc != 2) {
     std::printf("Usage: toy-v <elf_file>\n");
     return 1;
@@ -47,7 +45,7 @@ int main(int argc, char **argv) {
 
   size_t jit_index = 0;
   auto cpu = CPU(entry, memory.data(), memory.size());
-  auto current_jit = JIT(jit_index);
+  auto current_jit = C_GCCJIT(jit_index);
   auto instruction_block_vector = std::vector<InstructionBlock>{};
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
 
@@ -105,11 +103,10 @@ int main(int argc, char **argv) {
     // No block found? Decode
     n_instructions++;
     decode(cpu, instruction, current_jit);
+    cpu.registers[zero] = 0;
 
 #ifndef INTERPRETED
     if (current_jit.done) {
-      CPRINT("Create block: %lu - %lu, ID %lu\n", current_jit.first_pc,
-             current_jit.last_pc, running_block_id);
       auto cstart = std::chrono::steady_clock::now();
       instruction_block_vector.push_back(
           {.id = running_block_id,
@@ -117,13 +114,12 @@ int main(int argc, char **argv) {
            .last_pc = current_jit.last_pc,
            .next_pc = current_jit.next_pc,
            .n_instructions = current_jit.n_instructions,
-           .f = current_jit.compile(),
-           .asm_strings = current_jit.asm_strings});
+           .f = current_jit.compile()});
       auto cstop = std::chrono::steady_clock::now();
       comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
       // Create new JIT context
-      current_jit = JIT(++jit_index);
+      current_jit = C_GCCJIT(++jit_index);
       running_block_id++;
     }
 #endif
