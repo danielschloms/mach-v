@@ -6,6 +6,7 @@
 #include <decoder/riscv.hpp>
 #include <format>
 #include <jit/c_gccjit.hpp>
+#include <libgccjit.h>
 #include <type_traits>
 
 // --- Private globals ---
@@ -35,9 +36,7 @@ static constexpr auto C2_SWSP = 0b110;
 // static constexpr auto C1_LUI = 0b011;
 // rd == 2
 static constexpr auto C1_ADDI16SP_LUI = 0b011;
-static constexpr auto C1_SRLI = 0b100;
-static constexpr auto C1_SRAI = 0b100;
-static constexpr auto C1_ANDI = 0b100;
+static constexpr auto C1_SRLI_SRAI_ANDI = 0b100;
 static constexpr auto C1_AND = 0b100;
 static constexpr auto C1_OR = 0b100;
 static constexpr auto C1_XOR = 0b100;
@@ -59,8 +58,8 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
                                  [[maybe_unused]] char const *func_str) -> void;
 
 inline constexpr auto
-decode_compressed_addi(CPU &cpu, Instruction const instruction, C_GCCJIT &jit,
-                       unsigned const rd, unsigned const rs1,
+decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
+                       C_GCCJIT &jit, unsigned const rd, unsigned const rs1,
                        uint32_t const simm,
                        [[maybe_unused]] char const *func_str) -> void;
 
@@ -134,13 +133,9 @@ auto decode_compressed(CPU &cpu, Instruction const instruction,
         decode_compressed_lui(cpu, instruction, jit);
       }
       return;
-    case C1_SRLI:
+    case C1_SRLI_SRAI_ANDI:
       decode_CB_arith(cpu, instruction, jit);
       break;
-    // case C1_SRAI:
-    //   break;
-    // case C1_ANDI:
-    //   break;
     // case C1_AND:
     //   break;
     // case C1_OR:
@@ -240,8 +235,8 @@ decode_compressed_sw(CPU &cpu, Instruction const instruction, C_GCCJIT &jit,
 }
 
 inline constexpr auto
-decode_compressed_addi(CPU &cpu, Instruction const instruction, C_GCCJIT &jit,
-                       unsigned const rd, unsigned const rs1,
+decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
+                       C_GCCJIT &jit, unsigned const rd, unsigned const rs1,
                        uint32_t const simm,
                        [[maybe_unused]] char const *func_str) -> void {
 
@@ -292,7 +287,8 @@ inline constexpr auto decode_compressed_lui(CPU &cpu,
 
 inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
                                       C_GCCJIT &jit) -> void {
-  uint32_t const rd_p = extract_rd_rs2_p(instruction);
+  uint32_t const rd = extract_rd_rs2_p(instruction);
+  // TODO: RV32: shamt MSB must be 0 (width of 5)
   uint32_t const imm = extract_imm_CI_CB_arith(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_CI_CB_arith);
   auto const funct2 = extract_funct2_CB_arith(instruction);
@@ -301,6 +297,9 @@ inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
   static constexpr auto funct2_srai = 0b01;
   static constexpr auto funct2_andi = 0b10;
 
+  gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_RSHIFT;
+  auto arith_shift = false;
+
   [[maybe_unused]] auto func_str = "";
   switch (funct2) {
   case funct2_srli:
@@ -308,29 +307,33 @@ inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
     break;
   case funct2_srai:
     func_str = "srai";
+    arith_shift = true;
     break;
   case funct2_andi:
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
     func_str = "andi";
     break;
   default:
     break;
   }
 
-// #ifdef PRINT_ASM
-//   auto const asm_string =
-//       std::format("0x{:08x}    0x{:04x}    c.lui x{}, {}\n", cpu.pc,
-//                   instruction, rd_p, static_cast<int64_t>(simm) >> 12);
-//   std::printf("%s", asm_string.c_str());
-// #else
-//   auto const asm_string = std::string("");
-// #endif
+#ifdef PRINT_ASM
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:04x}    c.{} x{}, x{}, {}\n", cpu.pc,
+                  instruction, func_str, rd, rd, static_cast<int64_t>(simm));
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
+#endif
 
-//   if (rd != zero) {
-//     jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit,
-//                           asm_string.c_str());
-//     cpu.registers[rd] = simm;
-//   } else {
-//     jit_nop(cpu.pc, jit, asm_string.c_str());
-//   }
+  if (rd == zero) {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+    cpu.pc += 2;
+    return;
+  }
+
+  jit_imm_binary_op(cpu.registers, rd, simm, rd, cpu.pc, jit, bin_op,
+                    arith_shift, asm_string.c_str());
+
   cpu.pc += 2;
 }

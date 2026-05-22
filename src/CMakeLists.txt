@@ -30,6 +30,7 @@ endif()
 
 if(INTERPRETED)
   target_compile_definitions(toy-v PUBLIC INTERPRETED)
+  target_compile_definitions(decoder PUBLIC INTERPRETED)
 endif()
 
 if(NO_BT_MAP)

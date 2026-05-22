@@ -36,31 +36,38 @@ static constexpr auto funct7_sra = 0x20;
 
 // --- Private function declarations ---
 
-auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void;
+// These are JIT-compiled
+
+auto decode_OP(CPU &cpu, Instruction const instruction,
+               [[maybe_unused]] C_GCCJIT &jit) -> void;
 
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
-                   C_GCCJIT &jit) -> void;
+                   [[maybe_unused]] C_GCCJIT &jit) -> void;
 
-auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void;
+auto decode_LUI(CPU &cpu, Instruction const instruction,
+                [[maybe_unused]] C_GCCJIT &jit) -> void;
 
-auto decode_JAL(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void;
+auto decode_AUIPC(CPU &cpu, Instruction const instruction,
+                  [[maybe_unused]] C_GCCJIT &jit) -> void;
+
+auto decode_LOAD(CPU &cpu, Instruction const instruction,
+                 [[maybe_unused]] C_GCCJIT &jit) -> void;
+
+auto decode_STORE(CPU &cpu, Instruction const instruction,
+                  [[maybe_unused]] C_GCCJIT &jit) -> void;
+
+// These are not JIT-compiled, finish the current JIT-Block, and start a new one
+
+auto decode_JAL(CPU &cpu, Instruction const instruction) -> void;
 
 auto decode_JALR(CPU &cpu, Instruction const instruction) -> void;
 
-auto decode_LUI(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void;
-
-auto decode_AUIPC(CPU &cpu, Instruction const instruction,
-                  C_GCCJIT &jit) -> void;
-
-auto decode_LOAD(CPU &cpu, Instruction const instruction,
-                 C_GCCJIT &jit) -> void;
-
-auto decode_STORE(CPU &cpu, Instruction const instruction,
-                  C_GCCJIT &jit) -> void;
+auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void;
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
+auto decode(CPU &cpu, Instruction const instruction,
+            [[maybe_unused]] C_GCCJIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -91,8 +98,8 @@ auto decode(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
     DECODE_CASE(STORE, decode_STORE)
     DECODE_CASE(LUI, decode_LUI)
     DECODE_CASE(AUIPC, decode_AUIPC)
-    DECODE_CASE(JAL, decode_JAL)
 
+    DECODE_CASE_NEW_IBLOCK(JAL, decode_JAL)
     DECODE_CASE_NEW_IBLOCK(JALR, decode_JALR)
     DECODE_CASE_NEW_IBLOCK(BRANCH, decode_BRANCH)
 
@@ -126,7 +133,8 @@ auto decode(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
 
 // --- Private function definitions ---
 
-auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
+auto decode_OP(CPU &cpu, Instruction const instruction,
+               [[maybe_unused]] C_GCCJIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
 
   // Maybe provide a fast path for nop when not printing ASM
@@ -138,10 +146,10 @@ auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
   uint32_t const funct7 = extract_funct7(instruction);
 
   [[maybe_unused]] auto func_str = "";
-  bool is_cmp_op = false;
-  bool is_signed = false;
-  bool arith_shift = false;
-  gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
+  [[maybe_unused]] bool is_cmp_op = false;
+  [[maybe_unused]] bool is_signed = false;
+  [[maybe_unused]] bool arith_shift = false;
+  [[maybe_unused]] gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
   switch (funct3) {
   case funct3_add_sub:
@@ -226,12 +234,12 @@ auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
   auto const asm_string = std::string("");
 #endif
 
+#ifndef INTERPRETED
   if (rd == zero) {
     jit_nop(cpu.pc, jit, asm_string.c_str());
     cpu.pc += 4;
     return;
   }
-
   if (is_cmp_op) {
     jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
                       GCC_JIT_COMPARISON_LT, is_signed, asm_string.c_str());
@@ -239,16 +247,15 @@ auto decode_OP(CPU &cpu, Instruction const instruction, C_GCCJIT &jit) -> void {
     jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit, bin_op, arith_shift,
                   asm_string.c_str());
   }
+#endif
+
   cpu.pc += 4;
 }
 
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
-                   C_GCCJIT &jit) -> void {
+                   [[maybe_unused]] C_GCCJIT &jit) -> void {
+
   uint32_t const rd = extract_rd(instruction);
-  if (rd == 0) {
-    cpu.pc += 4;
-    return;
-  }
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const imm = extract_imm_I(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_I);
@@ -261,10 +268,10 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   static constexpr uint32_t shdiff_sra = 0x20;
 
   [[maybe_unused]] auto func_str = "";
-  bool is_cmp_op = false;
-  bool is_signed = false;
-  bool arith_shift = false;
-  gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
+  [[maybe_unused]] bool is_cmp_op = false;
+  [[maybe_unused]] bool is_signed = false;
+  [[maybe_unused]] bool arith_shift = false;
+  [[maybe_unused]] gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
   switch (funct3) {
   case funct3_add_sub:
@@ -332,6 +339,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
+#ifndef INTERPRETED
   if (rd == zero) {
     jit_nop(cpu.pc, jit, asm_string.c_str());
     cpu.pc += 4;
@@ -344,6 +352,8 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit, bin_op,
                       arith_shift, asm_string.c_str());
   }
+#endif
+
   cpu.pc += 4;
 }
 
@@ -405,8 +415,7 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
   cpu.pc = take_branch ? cpu.pc + simm : cpu.pc + 4;
 }
 
-auto decode_JAL(CPU &cpu, Instruction const instruction,
-                C_GCCJIT &jit) -> void {
+auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
 
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_J(instruction);
@@ -421,13 +430,7 @@ auto decode_JAL(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
-  if (rd != 0) {
-    cpu.registers[rd] = cpu.pc + 4;
-    jit_static_assignment(cpu.registers, rd, cpu.pc + 4, cpu.pc, jit,
-                          asm_string.c_str());
-  } else {
-    jit_nop(cpu.pc, jit, asm_string.c_str());
-  }
+  cpu.registers[rd] = cpu.pc + 4;
   cpu.pc += simm;
 }
 
@@ -443,11 +446,9 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   static constexpr auto funct3_jalr = 0x0;
   switch (funct3) {
   case funct3_jalr:
-    if (rd != 0) {
-      cpu.registers[rd] = cpu.pc + 4;
-    }
     CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <%lx>\n", cpu.pc, instruction,
            rd, rs1, cpu.registers[rs1] + simm);
+    cpu.registers[rd] = cpu.pc + 4;
     cpu.pc = cpu.registers[rs1] + simm;
     break;
   default:
@@ -458,7 +459,7 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
 }
 
 auto decode_LUI(CPU &cpu, Instruction const instruction,
-                C_GCCJIT &jit) -> void {
+                [[maybe_unused]] C_GCCJIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_U(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_U);
@@ -472,18 +473,21 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
+#ifndef INTERPRETED
   if (rd != zero) {
     jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit,
                           asm_string.c_str());
-    cpu.registers[rd] = simm;
   } else {
     jit_nop(cpu.pc, jit, asm_string.c_str());
   }
+#endif
+
+  cpu.registers[rd] = simm;
   cpu.pc += 4;
 }
 
 auto decode_AUIPC(CPU &cpu, Instruction const instruction,
-                  C_GCCJIT &jit) -> void {
+                  [[maybe_unused]] C_GCCJIT &jit) -> void {
   uint32_t const rd = extract_rd(instruction);
   uint32_t const imm = extract_imm_U(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_U);
@@ -507,7 +511,7 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_LOAD(CPU &cpu, Instruction const instruction,
-                 C_GCCJIT &jit) -> void {
+                 [[maybe_unused]] C_GCCJIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
   auto const imm = extract_imm_I(instruction);
@@ -584,7 +588,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_STORE(CPU &cpu, Instruction const instruction,
-                  C_GCCJIT &jit) -> void {
+                  [[maybe_unused]] C_GCCJIT &jit) -> void {
 
   auto const funct3 = extract_funct3(instruction);
   auto const rs1 = extract_rs1(instruction);

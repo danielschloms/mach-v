@@ -54,11 +54,13 @@ int main(int argc, char **argv) {
   auto const start = std::chrono::steady_clock::now();
 
   double comptime = 0.0f;
+
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
 
-    // Fetch instruction
+    // Fetch instructions
     Instruction instruction = 0;
     std::memcpy(&instruction, memory.data() + cpu.pc, sizeof(Instruction));
+
     if (instruction == mret) {
       std::printf("MRET\n");
       break;
