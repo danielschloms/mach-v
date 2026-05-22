@@ -37,6 +37,7 @@ static constexpr auto C2_SWSP = 0b110;
 // rd == 2
 static constexpr auto C1_ADDI16SP_LUI = 0b011;
 static constexpr auto C1_SRLI_SRAI_ANDI = 0b100;
+static constexpr auto C1_CB_CS = 0b100;
 static constexpr auto C1_AND = 0b100;
 static constexpr auto C1_OR = 0b100;
 static constexpr auto C1_XOR = 0b100;
@@ -70,6 +71,9 @@ inline constexpr auto decode_compressed_lui(CPU &cpu,
 inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
                                       C_GCCJIT &jit) -> void;
 
+inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
+                                      C_GCCJIT &jit) -> void;
+
 // --- Public function definitions
 
 auto decode_compressed(CPU &cpu, Instruction const instruction,
@@ -83,11 +87,11 @@ auto decode_compressed(CPU &cpu, Instruction const instruction,
   case C0:
     switch (compressed_funct3) {
     case C0_LW:
-      decode_compressed_lw(cpu, instruction, jit, extract_rs1_p(instruction),
+      decode_compressed_lw(cpu, instruction, jit, extract_rd_rs1_p(instruction),
                            extract_rd_rs2_p(instruction), "c.lw");
       return;
     case C0_SW:
-      decode_compressed_sw(cpu, instruction, jit, extract_rs1_p(instruction),
+      decode_compressed_sw(cpu, instruction, jit, extract_rd_rs1_p(instruction),
                            extract_rd_rs2_p(instruction), "c.sw");
       return;
     case C0_ADDI4SPN:
@@ -133,8 +137,12 @@ auto decode_compressed(CPU &cpu, Instruction const instruction,
         decode_compressed_lui(cpu, instruction, jit);
       }
       return;
-    case C1_SRLI_SRAI_ANDI:
-      decode_CB_arith(cpu, instruction, jit);
+    case C1_CB_CS:
+      if (extract_funct2_CB_arith(instruction) == 0b11) {
+        decode_CS_arith(cpu, instruction, jit);
+      } else {
+        decode_CB_arith(cpu, instruction, jit);
+      }
       break;
     // case C1_AND:
     //   break;
@@ -287,6 +295,7 @@ inline constexpr auto decode_compressed_lui(CPU &cpu,
 
 inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
                                       C_GCCJIT &jit) -> void {
+
   uint32_t const rd = extract_rd_rs2_p(instruction);
   // TODO: RV32: shamt MSB must be 0 (width of 5)
   uint32_t const imm = extract_imm_CI_CB_arith(instruction);
@@ -312,6 +321,62 @@ inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
   case funct2_andi:
     bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
     func_str = "andi";
+    break;
+  default:
+    break;
+  }
+
+#ifdef PRINT_ASM
+  auto const asm_string =
+      std::format("0x{:08x}    0x{:04x}    c.{} x{}, x{}, {}\n", cpu.pc,
+                  instruction, func_str, rd, rd, static_cast<int64_t>(simm));
+  std::printf("%s", asm_string.c_str());
+#else
+  auto const asm_string = std::string("");
+#endif
+
+  if (rd == zero) {
+    jit_nop(cpu.pc, jit, asm_string.c_str());
+    cpu.pc += 2;
+    return;
+  }
+
+  jit_imm_binary_op(cpu.registers, rd, simm, rd, cpu.pc, jit, bin_op,
+                    arith_shift, asm_string.c_str());
+
+  cpu.pc += 2;
+}
+
+inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
+                                      C_GCCJIT &jit) -> void {
+
+  uint32_t const rd = extract_rd_rs1_p(instruction);
+  uint32_t const rs2 = extract_rd_rs2_p(instruction);
+  auto const funct2 = extract_funct2_CS_arith(instruction);
+
+  static constexpr auto funct2_sub = 0b00;
+  static constexpr auto funct2_xor = 0b01;
+  static constexpr auto funct2_or = 0b10;
+  static constexpr auto funct2_and = 0b11;
+
+  gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_MINUS;
+
+  [[maybe_unused]] auto func_str = "";
+  switch (funct2) {
+  case funct2_sub:
+    func_str = "sub";
+    break;
+  case funct2_xor:
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
+    func_str = "xor";
+    break;
+  case funct2_or:
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
+    func_str = "or";
+    break;
+  case funct2_and:
+    bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
+    func_str = "and";
     break;
   default:
     break;
