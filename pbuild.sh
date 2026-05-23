@@ -41,6 +41,6 @@ CMAKE_OPTS+=" -DRISCV_ARCH=${ARCH}"
 CMAKE_OPTS+=" -DRISCV_ABI=${ABI}"
 
 cmake -S $PROGRAMS_DIR -B $PROGRAMS_BUILD_DIR $CMAKE_OPTS
-cmake --build $PROGRAMS_BUILD_DIR
+cmake --build $PROGRAMS_BUILD_DIR --clean-first
 
 riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple >$PROGRAMS_DIR/dumps/simple.dump

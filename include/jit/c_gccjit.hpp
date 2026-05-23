@@ -40,6 +40,13 @@ struct JITParent {
     gcc_jit_context_set_int_option(context,
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
+#ifdef NATIVE
+    // Set -march=native, -mtune=native
+    gcc_jit_context_add_driver_option(jit_context, "-march=native");
+    gcc_jit_context_add_driver_option(jit_context, "-mtune=native");
+    // gcc_jit_context_add_driver_option(jit_context, "-Ofast");
+#endif
+
     // Create necessary types
     void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
     uchar_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_CHAR);
@@ -74,22 +81,6 @@ struct JITParent {
 
 struct C_GCCJIT {
 
-  // Types
-  //   gcc_jit_type *void_type = nullptr;
-  //   gcc_jit_type *uchar_type = nullptr;
-  //   gcc_jit_type *ushort_type = nullptr;
-  //   gcc_jit_type *int_type = nullptr;
-  //   gcc_jit_type *uint_type = nullptr;
-  //   gcc_jit_type *ulong_type = nullptr;
-
-  //   gcc_jit_type *const_char_ptr_type = nullptr;
-  //   gcc_jit_type *reg_type = nullptr;
-
-  //   gcc_jit_type *reg_ptr_type = nullptr;
-  //   gcc_jit_type *uint_ptr_type = nullptr;
-  //   gcc_jit_type *uchar_ptr_type = nullptr;
-  //   gcc_jit_type *ushort_ptr_type = nullptr;
-
   JITParent *parent = nullptr;
 
   // TODO: currently leaking context and result pointers!
@@ -97,38 +88,8 @@ struct C_GCCJIT {
   C_GCCJIT(C_GCCJIT &x) = delete;
   C_GCCJIT(size_t index, JITParent *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)) {
-    // jit_context = gcc_jit_context_acquire();
+
     jit_context = gcc_jit_context_new_child_context(parent->context);
-    // Set optimization level to O3
-    // gcc_jit_context_set_int_option(jit_context,
-    //                                GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
-
-#ifdef NATIVE
-    // Set -march=native, -mtune=native
-    gcc_jit_context_add_driver_option(jit_context, "-march=native");
-    gcc_jit_context_add_driver_option(jit_context, "-mtune=native");
-    // gcc_jit_context_add_driver_option(jit_context, "-Ofast");
-#endif
-    // // Create necessary types
-    // void_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_VOID);
-    // uchar_type =
-    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_CHAR);
-    // ushort_type =
-    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_SHORT);
-    // int_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT);
-    // uint_type =
-    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_INT);
-    // ulong_type =
-    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
-    // const_char_ptr_type =
-    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_CONST_CHAR_PTR);
-    // reg_type = gcc_jit_context_get_type(jit_context, JIT_REG_TYPE);
-
-    // // Pointer types
-    // reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
-    // uint_ptr_type = gcc_jit_type_get_pointer(uint_type);
-    // uchar_ptr_type = gcc_jit_type_get_pointer(uchar_type);
-    // ushort_ptr_type = gcc_jit_type_get_pointer(ushort_type);
 
     // Create instruction block function
     pc_param =
@@ -137,14 +98,6 @@ struct C_GCCJIT {
         jit_context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->void_type,
         name.c_str(), 1, &pc_param, 0);
     jit_jump_block = gcc_jit_function_new_block(jit_function, "jump_block");
-
-    // Optionally import printf
-    // gcc_jit_param *param_format = gcc_jit_context_new_param(
-    //     jit_context, NULL, parent->const_char_ptr_type, "format");
-    // jit_printf = gcc_jit_context_new_function(
-    //     jit_context, NULL, GCC_JIT_FUNCTION_IMPORTED,
-    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT), "printf", 1,
-    //     &param_format, 1);
   }
 
   auto compile() -> BlockFunction {
@@ -195,7 +148,6 @@ struct C_GCCJIT {
   std::vector<gcc_jit_block *> block_vector{};
   std::vector<gcc_jit_case *> case_vector{};
 
-  [[maybe_unused]] gcc_jit_function *jit_printf = nullptr;
   std::vector<std::string> asm_strings;
 };
 

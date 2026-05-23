@@ -24,6 +24,7 @@ size_t running_block_id = 0;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
 auto instruction_block_vector = std::vector<InstructionBlock>{};
+auto jit_parent = JITParent();
 
 // --- Private function declarations ---
 
@@ -55,7 +56,7 @@ int main(int argc, char **argv) {
 
   size_t n_instructions = 0;
 
-  auto current_jit = C_GCCJIT(jit_index);
+  auto current_jit = C_GCCJIT(jit_index, &jit_parent);
 
   auto const start = std::chrono::steady_clock::now();
 
@@ -144,8 +145,8 @@ int main(int argc, char **argv) {
   print_registers(cpu);
 
   std::printf("Executed %lu instructions in %.4f s (%.4f Million)\n",
-              n_instructions, elapsed_f,
-              static_cast<double>(n_instructions) / 1000000);
+              cpu.instruction_count, elapsed_f,
+              static_cast<double>(cpu.instruction_count) / 1000000);
   std::printf("Compiled %lu blocks\n", running_block_id);
   std::printf("Compilation time: %.4f s\n", comptime);
   std::printf("Simulation time: %.4f s\n", elapsed_f - comptime);
@@ -170,10 +171,11 @@ int main(int argc, char **argv) {
   std::printf("Total compiled blocks executed: %lu\n", total_block_executions);
 
   auto const mips_raw =
-      (static_cast<double>(n_instructions) / 1000000.0f) / elapsed_f;
+      (static_cast<double>(cpu.instruction_count) / 1000000.0f) / elapsed_f;
 
-  auto const mips_sim = (static_cast<double>(n_instructions) / 1000000.0f) /
-                        (elapsed_f - comptime);
+  auto const mips_sim =
+      (static_cast<double>(cpu.instruction_count) / 1000000.0f) /
+      (elapsed_f - comptime);
 
   std::printf("%.4f MIPS\n", mips_raw);
   std::printf("%.4f SIM MIPS\n", mips_sim);
@@ -211,7 +213,7 @@ inline constexpr auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain,
   comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
   // Create new JIT context
-  jit = C_GCCJIT(++jit_index);
+  jit = C_GCCJIT(++jit_index, &jit_parent);
   running_block_id++;
 
   // Debug/statistics
