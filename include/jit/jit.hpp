@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 using BlockFunction = void (*)(uint64_t);
 
@@ -18,6 +20,8 @@ struct InstructionBlock {
   uint64_t next_pc = 0;
   uint64_t n_instructions = 0;
   BlockFunction f = nullptr;
+  std::vector<std::string> asm_strings;
+  InstructionBlock *chain = nullptr;
   inline constexpr auto contains(uint64_t const pc) -> bool {
     return (first_pc <= pc) && (pc <= last_pc);
   }

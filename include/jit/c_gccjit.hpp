@@ -11,9 +11,7 @@
 
 using BlockFunction = void (*)(uint64_t);
 
-struct C_GCCJIT {
-
-  // Types
+struct JITParent {
   gcc_jit_type *void_type = nullptr;
   gcc_jit_type *uchar_type = nullptr;
   gcc_jit_type *ushort_type = nullptr;
@@ -25,21 +23,85 @@ struct C_GCCJIT {
   gcc_jit_type *reg_type = nullptr;
 
   gcc_jit_type *reg_ptr_type = nullptr;
-  gcc_jit_type *uint_ptr_type = nullptr;
   gcc_jit_type *uchar_ptr_type = nullptr;
   gcc_jit_type *ushort_ptr_type = nullptr;
+  gcc_jit_type *uint_ptr_type = nullptr;
+  gcc_jit_type *ulong_ptr_type = nullptr;
 
-  // Common pointers
-  gcc_jit_rvalue *reg_ptr = nullptr;
+  gcc_jit_context *context = nullptr;
+  gcc_jit_function *jit_printf = nullptr;
+  gcc_jit_result *result = nullptr;
+
+  JITParent() {
+    // Create new parent context
+    context = gcc_jit_context_acquire();
+
+    // Set O3 optimization level
+    gcc_jit_context_set_int_option(context,
+                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
+
+    // Create necessary types
+    void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
+    uchar_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_CHAR);
+    ushort_type =
+        gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
+    int_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT);
+    uint_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_INT);
+    ulong_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_LONG);
+    const_char_ptr_type =
+        gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR);
+    reg_type = gcc_jit_context_get_type(context, JIT_REG_TYPE);
+
+    // Pointer types
+    reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
+    uint_ptr_type = gcc_jit_type_get_pointer(uint_type);
+    uchar_ptr_type = gcc_jit_type_get_pointer(uchar_type);
+    ushort_ptr_type = gcc_jit_type_get_pointer(ushort_type);
+    ulong_ptr_type = gcc_jit_type_get_pointer(ulong_type);
+
+    // Printf
+    gcc_jit_param *param_format =
+        gcc_jit_context_new_param(context, NULL, const_char_ptr_type, "format");
+    jit_printf = gcc_jit_context_new_function(
+        context, NULL, GCC_JIT_FUNCTION_IMPORTED,
+        gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT), "printf", 1,
+        &param_format, 1);
+
+    // Compile, so children can use it
+    result = gcc_jit_context_compile(context);
+  }
+};
+
+struct C_GCCJIT {
+
+  // Types
+  //   gcc_jit_type *void_type = nullptr;
+  //   gcc_jit_type *uchar_type = nullptr;
+  //   gcc_jit_type *ushort_type = nullptr;
+  //   gcc_jit_type *int_type = nullptr;
+  //   gcc_jit_type *uint_type = nullptr;
+  //   gcc_jit_type *ulong_type = nullptr;
+
+  //   gcc_jit_type *const_char_ptr_type = nullptr;
+  //   gcc_jit_type *reg_type = nullptr;
+
+  //   gcc_jit_type *reg_ptr_type = nullptr;
+  //   gcc_jit_type *uint_ptr_type = nullptr;
+  //   gcc_jit_type *uchar_ptr_type = nullptr;
+  //   gcc_jit_type *ushort_ptr_type = nullptr;
+
+  JITParent *parent = nullptr;
 
   // TODO: currently leaking context and result pointers!
   C_GCCJIT() = delete;
   C_GCCJIT(C_GCCJIT &x) = delete;
-  C_GCCJIT(size_t index) : name(std::string("bf_") + std::to_string(index)) {
-    jit_context = gcc_jit_context_acquire();
+  C_GCCJIT(size_t index, JITParent *parent)
+      : parent(parent), name(std::string("bf_") + std::to_string(index)) {
+    // jit_context = gcc_jit_context_acquire();
+    jit_context = gcc_jit_context_new_child_context(parent->context);
     // Set optimization level to O3
-    gcc_jit_context_set_int_option(jit_context,
-                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
+    // gcc_jit_context_set_int_option(jit_context,
+    //                                GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
 #ifdef NATIVE
     // Set -march=native, -mtune=native
@@ -47,41 +109,42 @@ struct C_GCCJIT {
     gcc_jit_context_add_driver_option(jit_context, "-mtune=native");
     // gcc_jit_context_add_driver_option(jit_context, "-Ofast");
 #endif
-    // Create necessary types
-    void_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_VOID);
-    uchar_type =
-        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_CHAR);
-    ushort_type =
-        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_SHORT);
-    int_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT);
-    uint_type =
-        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_INT);
-    ulong_type =
-        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
-    const_char_ptr_type =
-        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_CONST_CHAR_PTR);
-    reg_type = gcc_jit_context_get_type(jit_context, JIT_REG_TYPE);
+    // // Create necessary types
+    // void_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_VOID);
+    // uchar_type =
+    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_CHAR);
+    // ushort_type =
+    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_SHORT);
+    // int_type = gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT);
+    // uint_type =
+    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_INT);
+    // ulong_type =
+    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_UNSIGNED_LONG);
+    // const_char_ptr_type =
+    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_CONST_CHAR_PTR);
+    // reg_type = gcc_jit_context_get_type(jit_context, JIT_REG_TYPE);
 
-    // Pointer types
-    reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
-    uint_ptr_type = gcc_jit_type_get_pointer(uint_type);
-    uchar_ptr_type = gcc_jit_type_get_pointer(uchar_type);
-    ushort_ptr_type = gcc_jit_type_get_pointer(ushort_type);
+    // // Pointer types
+    // reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
+    // uint_ptr_type = gcc_jit_type_get_pointer(uint_type);
+    // uchar_ptr_type = gcc_jit_type_get_pointer(uchar_type);
+    // ushort_ptr_type = gcc_jit_type_get_pointer(ushort_type);
 
     // Create instruction block function
-    pc_param = gcc_jit_context_new_param(jit_context, NULL, ulong_type, "PC");
+    pc_param =
+        gcc_jit_context_new_param(jit_context, NULL, parent->ulong_type, "PC");
     jit_function = gcc_jit_context_new_function(
-        jit_context, NULL, GCC_JIT_FUNCTION_EXPORTED, void_type, name.c_str(),
-        1, &pc_param, 0);
+        jit_context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->void_type,
+        name.c_str(), 1, &pc_param, 0);
     jit_jump_block = gcc_jit_function_new_block(jit_function, "jump_block");
 
     // Optionally import printf
-    gcc_jit_param *param_format = gcc_jit_context_new_param(
-        jit_context, NULL, const_char_ptr_type, "format");
-    jit_printf = gcc_jit_context_new_function(
-        jit_context, NULL, GCC_JIT_FUNCTION_IMPORTED,
-        gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT), "printf", 1,
-        &param_format, 1);
+    // gcc_jit_param *param_format = gcc_jit_context_new_param(
+    //     jit_context, NULL, parent->const_char_ptr_type, "format");
+    // jit_printf = gcc_jit_context_new_function(
+    //     jit_context, NULL, GCC_JIT_FUNCTION_IMPORTED,
+    //     gcc_jit_context_get_type(jit_context, GCC_JIT_TYPE_INT), "printf", 1,
+    //     &param_format, 1);
   }
 
   auto compile() -> BlockFunction {
@@ -133,41 +196,40 @@ struct C_GCCJIT {
   std::vector<gcc_jit_case *> case_vector{};
 
   [[maybe_unused]] gcc_jit_function *jit_printf = nullptr;
+  std::vector<std::string> asm_strings;
 };
 
-auto jit_nop(uint64_t const pc, C_GCCJIT &jit, char const *asm_string) -> void;
+auto jit_nop(C_GCCJIT &jit, CPU &cpu, char const *asm_string) -> void;
 
-auto jit_binary_op(RegisterFile &registers, uint32_t const rs1,
-                   uint32_t const rs2, uint32_t const rd, uint64_t const pc,
-                   C_GCCJIT &jit, gcc_jit_binary_op const op,
-                   bool const arith_shift, char const *asm_string) -> void;
+auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                   uint32_t const rs2, uint32_t const rd,
+                   gcc_jit_binary_op const op, bool const arith_shift,
+                   char const *asm_string) -> void;
 
-auto jit_imm_binary_op(RegisterFile &registers, uint32_t const rs1,
-                       uint32_t const imm, uint32_t const rd, uint64_t const pc,
-                       C_GCCJIT &jit, gcc_jit_binary_op const op,
-                       bool const arith_shift, char const *asm_string) -> void;
+auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                       uint32_t const imm, uint32_t const rd,
+                       gcc_jit_binary_op const op, bool const arith_shift,
+                       char const *asm_string) -> void;
 
-auto jit_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
-                       uint32_t const rs2, uint32_t const rd, uint64_t const pc,
-                       C_GCCJIT &jit, gcc_jit_comparison const cmp_op,
-                       bool const is_signed, char const *asm_string) -> void;
+auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                       uint32_t const rs2, uint32_t const rd,
+                       gcc_jit_comparison const cmp_op, bool const is_signed,
+                       char const *asm_string) -> void;
 
-auto jit_imm_binary_cmp_op(RegisterFile &registers, uint32_t const rs1,
+auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
-                           uint64_t const pc, C_GCCJIT &jit,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed,
-                           char const *asm_string) -> void;
+                           bool const is_signed, char const *asm_string)
+    -> void;
 
-auto jit_static_assignment(RegisterFile &registers, uint32_t const rd,
-                           uint32_t const value, uint64_t const pc,
-                           C_GCCJIT &jit, char const *asm_string) -> void;
+auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
+                           uint32_t const value, char const *asm_string)
+    -> void;
 
-auto jit_load(RegisterFile &registers, uint8_t *const memory, uint32_t const rd,
-              uint32_t const address, size_t const n_bytes, uint64_t const pc,
-              C_GCCJIT &jit, char const *asm_string) -> void;
+auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
+              uint32_t const address, size_t const n_bytes,
+              char const *asm_string) -> void;
 
-auto jit_store(RegisterFile &registers, uint8_t *const memory,
-               uint32_t const rs2, uint32_t const address, size_t const n_bytes,
-               uint64_t const pc, C_GCCJIT &jit,
+auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2,
+               uint32_t const address, size_t const n_bytes,
                char const *asm_string) -> void;

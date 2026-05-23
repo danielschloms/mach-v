@@ -1,6 +1,6 @@
 #pragma once
 
-#include <bitset>
+#include <array>
 #include <cstdint>
 #include <libgccjit.h>
 #include <utility/utility.hpp>
@@ -74,7 +74,7 @@ static constexpr auto OP_32 = 0b0111011;
 static constexpr auto CUSTOM_2_OR_RV128 = 0b1011011;
 static constexpr auto CUSTOM_3_OR_RV128 = 0b1111011;
 
-// Register names
+// ABI names
 static constexpr auto zero = 0;
 static constexpr auto ra = 1;
 static constexpr auto sp = 2;
@@ -108,3 +108,9 @@ static constexpr auto t3 = 28;
 static constexpr auto t4 = 29;
 static constexpr auto t5 = 30;
 static constexpr auto t6 = 31;
+
+// ABI names table
+static constexpr auto abi_name_table = std::to_array(
+    {"zero", "ra", "sp", "gp", "tp", "t0",  "t1",  "t2", "s0", "fp", "s1",
+     "a0",   "a1", "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3", "s4",
+     "s5",   "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"});

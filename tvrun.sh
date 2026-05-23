@@ -4,7 +4,7 @@ PROJECT_ROOT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && 
 EXE="$PROJECT_ROOT_DIR/build/src/toy-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src"
-TARGET="simple_asm_32"
+TARGET="simple_asm"
 
 while [[ $# -gt 0 ]]; do
   case $1 in

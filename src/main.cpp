@@ -18,12 +18,19 @@ static constexpr auto n_instruction_bytes = sizeof(Instruction);
 static constexpr auto ram_size = 0x400000;
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
+// --- Private globals ---
+double comptime = 0.0f;
 size_t running_block_id = 0;
+size_t jit_index = 0;
+auto n_block_executions = std::vector<size_t>{0};
+auto instruction_block_vector = std::vector<InstructionBlock>{};
 
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
+inline constexpr auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain,
+                                  uint64_t const next_pc) -> void;
 
 // --- main ---
 
@@ -43,19 +50,20 @@ int main(int argc, char **argv) {
   std::printf("Entry: 0x%08lx\n", entry);
   static constexpr uint32_t mret = 0x30200073;
 
-  size_t jit_index = 0;
   auto cpu = CPU(entry, memory.data(), memory.size());
-  auto current_jit = C_GCCJIT(jit_index);
-  auto instruction_block_vector = std::vector<InstructionBlock>{};
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
 
   size_t n_instructions = 0;
 
+  auto current_jit = C_GCCJIT(jit_index);
+
   auto const start = std::chrono::steady_clock::now();
 
-  double comptime = 0.0f;
-
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
+    if (n_instructions > 600) {
+      std::printf("IBRK\n");
+      break;
+    }
 
     // Fetch instructions
     Instruction instruction = 0;
@@ -90,9 +98,24 @@ int main(int argc, char **argv) {
                                .next_pc = block.next_pc,
                                .f = block.f};
 #endif
-        block.f(cpu.pc);
-        cpu.pc = block.next_pc;
-        n_instructions += block.n_instructions;
+        // If a block is currently being built, finish it and directly chain it
+        // to this block
+        if (current_jit.initialized) {
+          compile_jit(current_jit, &block, cpu.pc);
+        }
+
+        auto *cur_block = &block;
+        while (cur_block) {
+
+          cur_block->f(cpu.pc);
+          cpu.pc = cur_block->next_pc;
+
+          // Debug/statistics
+          n_block_executions[cur_block->id]++;
+
+          cur_block = cur_block->chain;
+        }
+
         block_found = true;
         break;
       }
@@ -103,26 +126,13 @@ int main(int argc, char **argv) {
 #endif
 
     // No block found? Decode
-    n_instructions++;
+    cpu.instruction_count++;
     decode(cpu, instruction, current_jit);
     cpu.registers[zero] = 0;
 
 #ifndef INTERPRETED
     if (current_jit.done) {
-      auto cstart = std::chrono::steady_clock::now();
-      instruction_block_vector.push_back(
-          {.id = running_block_id,
-           .first_pc = current_jit.first_pc,
-           .last_pc = current_jit.last_pc,
-           .next_pc = current_jit.next_pc,
-           .n_instructions = current_jit.n_instructions,
-           .f = current_jit.compile()});
-      auto cstop = std::chrono::steady_clock::now();
-      comptime += std::chrono::duration<double>{cstop - cstart}.count();
-
-      // Create new JIT context
-      current_jit = C_GCCJIT(++jit_index);
-      running_block_id++;
+      compile_jit(current_jit, nullptr, current_jit.next_pc);
     }
 #endif
   }
@@ -139,6 +149,25 @@ int main(int argc, char **argv) {
   std::printf("Compiled %lu blocks\n", running_block_id);
   std::printf("Compilation time: %.4f s\n", comptime);
   std::printf("Simulation time: %.4f s\n", elapsed_f - comptime);
+
+  std::printf("Compiled block executions:\n");
+  size_t total_block_executions = 0;
+  for (size_t i = 0; i < n_block_executions.size(); ++i) {
+    if (n_block_executions[i] == 0) {
+      continue;
+    }
+    auto const block = instruction_block_vector[i];
+    auto const n_i = block.n_instructions;
+    auto const n_e = n_block_executions[i];
+    std::printf("\tID %lu: %lu (%lu instructions per block, %lu total)\n", i,
+                n_e, n_i, n_i * n_e);
+    total_block_executions += n_block_executions[i];
+    for (auto &&instr : block.asm_strings) {
+      std::printf("\t%s", instr.c_str());
+    }
+    std::printf("\tNext: %lx\n", block.next_pc);
+  }
+  std::printf("Total compiled blocks executed: %lu\n", total_block_executions);
 
   auto const mips_raw =
       (static_cast<double>(n_instructions) / 1000000.0f) / elapsed_f;
@@ -165,4 +194,28 @@ auto print_block_info(InstructionBlock const &block) -> void {
               "Instructions: %lu\n",
               block.id, block.first_pc, block.last_pc, block.next_pc,
               block.n_instructions);
+}
+
+inline constexpr auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain,
+                                  uint64_t next_pc) -> void {
+  auto cstart = std::chrono::steady_clock::now();
+  InstructionBlock block = {.id = running_block_id,
+                            .first_pc = jit.first_pc,
+                            .last_pc = jit.last_pc,
+                            .next_pc = next_pc,
+                            .n_instructions = jit.n_instructions,
+                            .f = jit.compile(),
+                            .asm_strings = jit.asm_strings,
+                            .chain = chain};
+  auto cstop = std::chrono::steady_clock::now();
+  comptime += std::chrono::duration<double>{cstop - cstart}.count();
+
+  // Create new JIT context
+  jit = C_GCCJIT(++jit_index);
+  running_block_id++;
+
+  // Debug/statistics
+  n_block_executions.push_back(0);
+
+  instruction_block_vector.push_back(block);
 }

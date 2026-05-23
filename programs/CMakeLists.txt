@@ -14,7 +14,7 @@ set(CMAKE_CXX_COMPILER ${RISCV_GCC_PREFIX}g++)
 set(CMAKE_ASM_COMPILER ${RISCV_GCC_PREFIX}gcc)
 
 set(CRT_DIR ${PROJECT_SOURCE_DIR}/runtime)
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffreestanding -nostartfiles -march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffreestanding -nostartfiles -march=${RISCV_ARCH} -mabi=${RISCV_ABI} -O0")
 set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -ffreestanding -nostartfiles -march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
 set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} -ffreestanding -nostartfiles -march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
 set(LDSCRIPT "${PROJECT_SOURCE_DIR}/runtime/tum_link.ld")

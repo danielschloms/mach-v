@@ -84,10 +84,8 @@ auto decode(CPU &cpu, Instruction const instruction,
 
 #define DECODE_CASE_NEW_IBLOCK(opcode, func)                                   \
   case opcode:                                                                 \
-    if (jit.initialized) {                                                     \
-      jit.done = true;                                                         \
-      jit.next_pc = cpu.pc;                                                    \
-    }                                                                          \
+    jit.done = jit.initialized;                                                \
+    jit.next_pc = cpu.pc;                                                      \
     func(cpu, instruction);                                                    \
     return;
 
@@ -236,15 +234,15 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd == zero) {
-    jit_nop(cpu.pc, jit, asm_string.c_str());
+    jit_nop(jit, cpu, asm_string.c_str());
     cpu.pc += 4;
     return;
   }
   if (is_cmp_op) {
-    jit_binary_cmp_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit,
-                      GCC_JIT_COMPARISON_LT, is_signed, asm_string.c_str());
+    jit_binary_cmp_op(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, is_signed,
+                      asm_string.c_str());
   } else {
-    jit_binary_op(cpu.registers, rs1, rs2, rd, cpu.pc, jit, bin_op, arith_shift,
+    jit_binary_op(jit, cpu, rs1, rs2, rd, bin_op, arith_shift,
                   asm_string.c_str());
   }
 #endif
@@ -341,16 +339,16 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd == zero) {
-    jit_nop(cpu.pc, jit, asm_string.c_str());
+    jit_nop(jit, cpu, asm_string.c_str());
     cpu.pc += 4;
     return;
   }
   if (is_cmp_op) {
-    jit_imm_binary_cmp_op(cpu.registers, rs1, imm, rd, cpu.pc, jit,
-                          GCC_JIT_COMPARISON_LT, is_signed, asm_string.c_str());
+    jit_imm_binary_cmp_op(jit, cpu, rs1, imm, rd, GCC_JIT_COMPARISON_LT,
+                          is_signed, asm_string.c_str());
   } else {
-    jit_imm_binary_op(cpu.registers, rs1, simm, rd, cpu.pc, jit, bin_op,
-                      arith_shift, asm_string.c_str());
+    jit_imm_binary_op(jit, cpu, rs1, simm, rd, bin_op, arith_shift,
+                      asm_string.c_str());
   }
 #endif
 
@@ -422,9 +420,9 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
   uint64_t const simm = sign_extend(imm, imm_width_J);
 
 #ifdef PRINT_ASM
-  auto const asm_string =
-      std::format("0x{:08x}    0x{:08x}    jal {}, 0x{:08x} (PC + {})\n",
-                  cpu.pc, instruction, rd, cpu.pc + simm, simm);
+  auto const asm_string = std::format(
+      "0x{:08x}    0x{:08x}    jal x{}, <0x{:08x}> (PC + {})\n", cpu.pc,
+      instruction, rd, cpu.pc + simm, static_cast<int64_t>(simm));
   std::printf("%s", asm_string.c_str());
 #else
   auto const asm_string = std::string("");
@@ -467,7 +465,7 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    lui x{}, {}\n", cpu.pc, instruction,
-                  rd, static_cast<int64_t>(simm) >> 12);
+                  rd, static_cast<int64_t>(simm));
   std::printf("%s", asm_string.c_str());
 #else
   auto const asm_string = std::string("");
@@ -475,10 +473,9 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(cpu.registers, rd, simm, cpu.pc, jit,
-                          asm_string.c_str());
+    jit_static_assignment(jit, cpu, rd, simm, asm_string.c_str());
   } else {
-    jit_nop(cpu.pc, jit, asm_string.c_str());
+    jit_nop(jit, cpu, asm_string.c_str());
   }
 #endif
 
@@ -501,11 +498,10 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 #endif
 
   if (rd != zero) {
-    jit_static_assignment(cpu.registers, rd, cpu.pc + simm, cpu.pc, jit,
-                          asm_string.c_str());
+    jit_static_assignment(jit, cpu, rd, cpu.pc + simm, asm_string.c_str());
     cpu.registers[rd] = cpu.pc + simm;
   } else {
-    jit_nop(cpu.pc, jit, asm_string.c_str());
+    jit_nop(jit, cpu, asm_string.c_str());
   }
   cpu.pc += 4;
 }
@@ -571,17 +567,16 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
-                  instruction, func_str, rd, simm, rs1);
+                  instruction, func_str, rd, static_cast<int64_t>(simm), rs1);
   std::printf("%s", asm_string.c_str());
 #else
   auto const asm_string = std::string("");
 #endif
 
   if (rd != zero) {
-    jit_load(cpu.registers, cpu.memory, rd, memory_address, load_width, cpu.pc,
-             jit, asm_string.c_str());
+    jit_load(jit, cpu, rd, memory_address, load_width, asm_string.c_str());
   } else {
-    jit_nop(cpu.pc, jit, asm_string.c_str());
+    jit_nop(jit, cpu, asm_string.c_str());
   }
 
   cpu.pc += 4;
@@ -631,13 +626,12 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
-                  instruction, func_str, rs2, simm, rs1);
+                  instruction, func_str, rs2, static_cast<int64_t>(simm), rs1);
   std::printf("%s", asm_string.c_str());
 #else
   auto const asm_string = std::string("");
 #endif
 
-  jit_store(cpu.registers, cpu.memory, rs2, memory_address, store_width, cpu.pc,
-            jit, asm_string.c_str());
+  jit_store(jit, cpu, rs2, memory_address, store_width, asm_string.c_str());
   cpu.pc += 4;
 }

@@ -27,6 +27,7 @@ using VectorField = std::array<uint8_t, (vlen >> 3) * 32>;
 
 struct CPU {
   uint64_t pc = 0;
+  uint64_t instruction_count = 0;
   uint8_t *memory = nullptr;
   size_t memory_size = 0;
   RegisterFile registers{0};
