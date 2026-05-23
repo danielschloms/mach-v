@@ -33,13 +33,10 @@ static constexpr auto C2_SWSP = 0b110;
 
 // rd != {0, 2}
 // static constexpr auto C1_LUI = 0b011;
-// rd == 2
+// rd == 2: addi16sp
 static constexpr auto C1_ADDI16SP_LUI = 0b011;
+// and, or, xor, sub
 static constexpr auto C1_CB_CS = 0b100;
-static constexpr auto C1_AND = 0b100;
-static constexpr auto C1_OR = 0b100;
-static constexpr auto C1_XOR = 0b100;
-static constexpr auto C1_SUB = 0b100;
 static constexpr auto C1_J = 0b101;
 static constexpr auto C1_BEQZ = 0b110;
 static constexpr auto C1_BNEZ = 0b111;

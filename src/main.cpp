@@ -42,29 +42,21 @@ int main(int argc, char **argv) {
   }
 
   auto elf_path = std::filesystem::path(argv[1]);
-  auto entry = load_elf(elf_path, memory.data(), memory.size());
+  auto const entry = load_elf(elf_path, memory.data(), memory.size());
   if (entry == static_cast<uint64_t>(-1)) {
     std::printf("Womp Womp\n");
     return 1;
   }
 
   std::printf("Entry: 0x%08lx\n", entry);
-  static constexpr uint32_t mret = 0x30200073;
+  static constexpr Instruction mret = 0x30200073;
 
   auto cpu = CPU(entry, memory.data(), memory.size());
   auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
-
-  size_t n_instructions = 0;
-
   auto current_jit = C_GCCJIT(jit_index, &jit_parent);
-
   auto const start = std::chrono::steady_clock::now();
 
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
-    if (n_instructions > 600) {
-      std::printf("IBRK\n");
-      break;
-    }
 
     // Fetch instructions
     Instruction instruction = 0;
