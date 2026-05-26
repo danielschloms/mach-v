@@ -368,36 +368,36 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
   static constexpr auto funct3_bge = 0x5;
   static constexpr auto funct3_bltu = 0x6;
   static constexpr auto funct3_bgeu = 0x7;
-  auto take_branch = false;
+  auto taken = false;
 
   [[maybe_unused]] auto func_str = "";
 
   switch (funct3) {
   case funct3_beq:
     func_str = "beq";
-    take_branch = (cpu.registers[rs1] == cpu.registers[rs2]);
+    taken = (cpu.registers[rs1] == cpu.registers[rs2]);
     break;
   case funct3_bne:
     func_str = "bne";
-    take_branch = (cpu.registers[rs1] != cpu.registers[rs2]);
+    taken = (cpu.registers[rs1] != cpu.registers[rs2]);
     break;
   case funct3_blt:
     func_str = "blt";
-    take_branch = (static_cast<int32_t>(cpu.registers[rs1]) <
+    taken = (static_cast<int32_t>(cpu.registers[rs1]) <
                    static_cast<int32_t>(cpu.registers[rs2]));
     break;
   case funct3_bge:
     func_str = "bge";
-    take_branch = (static_cast<int32_t>(cpu.registers[rs1]) >=
+    taken = (static_cast<int32_t>(cpu.registers[rs1]) >=
                    static_cast<int32_t>(cpu.registers[rs2]));
     break;
   case funct3_bltu:
     func_str = "bltu";
-    take_branch = (cpu.registers[rs1] < cpu.registers[rs2]);
+    taken = (cpu.registers[rs1] < cpu.registers[rs2]);
     break;
   case funct3_bgeu:
     func_str = "bgeu";
-    take_branch = (cpu.registers[rs1] >= cpu.registers[rs2]);
+    taken = (cpu.registers[rs1] >= cpu.registers[rs2]);
     break;
 
   default:
@@ -410,7 +410,7 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
   std::printf("0x%08lx    0x%08x    %s x%u, x%u <0x%lx> \n", cpu.pc,
               instruction, func_str, rs1, rs2, cpu.pc + simm);
 #endif
-  cpu.pc = take_branch ? cpu.pc + simm : cpu.pc + 4;
+  cpu.pc += (taken * simm) | (!taken * 4);
 }
 
 auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
@@ -444,7 +444,7 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   static constexpr auto funct3_jalr = 0x0;
   switch (funct3) {
   case funct3_jalr:
-    CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <%lx>\n", cpu.pc, instruction,
+    CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <0x%lx>\n", cpu.pc, instruction,
            rd, rs1, cpu.registers[rs1] + simm);
 
     cpu.pc = cpu.registers[rs1] + simm;
