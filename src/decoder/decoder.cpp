@@ -438,7 +438,7 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const imm = extract_imm_I(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_I);
-
+  auto const link_pc = cpu.pc + 4;
   auto const funct3 = extract_funct3(instruction);
 
   static constexpr auto funct3_jalr = 0x0;
@@ -446,8 +446,9 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   case funct3_jalr:
     CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <%lx>\n", cpu.pc, instruction,
            rd, rs1, cpu.registers[rs1] + simm);
-    cpu.registers[rd] = cpu.pc + 4;
+
     cpu.pc = cpu.registers[rs1] + simm;
+    cpu.registers[rd] = link_pc;
     break;
   default:
     std::printf("Illegal funct3 (JALR)\n");

@@ -173,8 +173,8 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const signed_op, char const *asm_string)
-    -> void {
+                           bool const signed_op,
+                           char const *asm_string) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
@@ -219,8 +219,8 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value, char const *asm_string)
-    -> void {
+                           uint32_t const value,
+                           char const *asm_string) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
@@ -364,8 +364,8 @@ auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2,
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, uint64_t pc, char const *name)
-    -> gcc_jit_block * {
+inline constexpr auto prelude(C_GCCJIT &jit, uint64_t pc,
+                              char const *name) -> gcc_jit_block * {
   // If this is the first instruction of the C_GCCJIT context, initialize it and
   // set first PC to this PC
   jit.first_pc |= (!jit.initialized) * pc;
@@ -379,10 +379,9 @@ inline constexpr auto prelude(C_GCCJIT &jit, uint64_t pc, char const *name)
   return gcc_jit_function_new_block(jit.jit_function, name);
 }
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
-                               gcc_jit_block *const block,
-                               [[maybe_unused]] char const *asm_string)
-    -> void {
+inline constexpr auto
+postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *const block,
+         [[maybe_unused]] char const *asm_string) -> void {
   auto *pc_rval = gcc_jit_context_new_rvalue_from_long(
       jit.jit_context, jit.parent->ulong_type, cpu.pc);
 #ifdef PRINT_ASM

@@ -30,6 +30,7 @@ static constexpr auto C1_LI = 0b010;
 // C2
 static constexpr auto C2_LWSP = 0b010;
 static constexpr auto C2_SWSP = 0b110;
+static constexpr auto C2_CR = 0b100;
 
 // rd != {0, 2}
 // static constexpr auto C1_LUI = 0b011;
@@ -69,10 +70,13 @@ inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
 inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
                                       C_GCCJIT &jit) -> void;
 
+inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
+                                C_GCCJIT &jit) -> void;
+
 // --- Public function definitions
 
-auto decode_compressed(CPU &cpu, Instruction const instruction, C_GCCJIT &jit)
-    -> void {
+auto decode_compressed(CPU &cpu, Instruction const instruction,
+                       C_GCCJIT &jit) -> void {
 
   auto const compressed_opcode = instruction & 0b11;
   auto const compressed_funct3 = extract_funct3_compressed(instruction);
@@ -139,14 +143,6 @@ auto decode_compressed(CPU &cpu, Instruction const instruction, C_GCCJIT &jit)
         decode_CB_arith(cpu, instruction, jit);
       }
       break;
-    // case C1_AND:
-    //   break;
-    // case C1_OR:
-    //   break;
-    // case C1_XOR:
-    //   break;
-    // case C1_SUB:
-    //   break;
     // case C1_J:
     //   break;
     // case C1_BEQZ:
@@ -171,8 +167,11 @@ auto decode_compressed(CPU &cpu, Instruction const instruction, C_GCCJIT &jit)
       decode_compressed_sw(cpu, instruction, jit, extract_rd_rs2_p(instruction),
                            sp, "c.swsp");
       return;
+    case C2_CR:
+      decode_CR(cpu, instruction, jit);
+      return;
     default:
-      std::printf("Illegal compressed funct3 C2\n");
+      std::printf("Illegal compressed funct3 C2 (0x%x)\n", compressed_funct3);
       std::exit(EXIT_FAILURE);
       break;
     }
@@ -184,10 +183,10 @@ auto decode_compressed(CPU &cpu, Instruction const instruction, C_GCCJIT &jit)
 
 // --- Private function definitions ---
 
-inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
-                                 C_GCCJIT &jit, unsigned rs1, unsigned rd,
-                                 [[maybe_unused]] char const *func_str)
-    -> void {
+inline auto
+decode_compressed_lw(CPU &cpu, Instruction const instruction, C_GCCJIT &jit,
+                     unsigned rs1, unsigned rd,
+                     [[maybe_unused]] char const *func_str) -> void {
 
   auto const simm = sign_extend(extract_imm_CL(instruction), imm_width_CL);
   auto const memory_address = cpu.registers[rs1] + simm;
@@ -211,11 +210,10 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
   cpu.pc += 2;
 }
 
-inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
-                                 C_GCCJIT &jit, unsigned read_reg,
-                                 unsigned mem_reg,
-                                 [[maybe_unused]] char const *func_str)
-    -> void {
+inline auto
+decode_compressed_sw(CPU &cpu, Instruction const instruction, C_GCCJIT &jit,
+                     unsigned read_reg, unsigned mem_reg,
+                     [[maybe_unused]] char const *func_str) -> void {
   // Compressed version switches rs1/rs2 for c.sw and c.swsp, so call rename
   // registers to read_reg, mem_reg
   auto const simm = sign_extend(extract_imm_CL(instruction), imm_width_CL);
@@ -244,7 +242,7 @@ decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
 
 #ifdef PRINT_ASM
   auto const asm_string = std::format(
-      "0x{:08x}    0x{:04x}    {} x{}, x{}, {}\n", cpu.pc, instruction & 0xFFFF,
+      "0x{:08x}    0x{:04x}        {} x{}, x{}, {}\n", cpu.pc, instruction & 0xFFFF,
       func_str, rd, rs1, static_cast<int32_t>(simm));
   std::printf("%s", asm_string.c_str());
 #else
@@ -393,4 +391,42 @@ inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
   jit_binary_op(jit, cpu, rd, rs2, rd, bin_op, false, asm_string.c_str());
 
   cpu.pc += 2;
+}
+
+inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
+                                C_GCCJIT &jit) -> void {
+  auto const rd_rs1 = extract_rd(instruction);
+  auto const rs2 = extract_rs2_compressed(instruction);
+  auto const funct4_bit = extract_bits(instruction, 12, 1);
+  if (rd_rs1 != zero && rs2 != zero) {
+    // ADD/MV
+    // If funct4_bit == 0: add rd, x0, rs2
+    // Otherwise add rd, rd, rs2
+    auto const asm_string =
+        funct4_bit ? std::format("0x{:08x}    0x{:04x}    c.add {}, {}, {}\n",
+                                 cpu.pc, instruction, rd_rs1, rd_rs1, rs2)
+                   : std::format("0x{:08x}    0x{:04x}    c.mv {}, {}\n",
+                                 cpu.pc, instruction, rd_rs1, rs2);
+    cpu.registers[rd_rs1] =
+        (cpu.registers[rd_rs1 * funct4_bit]) + cpu.registers[rs2];
+    jit_binary_op(jit, cpu, rd_rs1 * funct4_bit, rs2, rd_rs1,
+                  GCC_JIT_BINARY_OP_PLUS, false, asm_string.c_str());
+  } else if (rd_rs1 != zero) {
+// JR/JALR
+#ifdef PRINT_ASM
+    auto const asm_string =
+        funct4_bit ? std::format("0x{:08x}    0x{:04x}    c.jalr {}, {}, 0",
+                                 cpu.pc, instruction, ra, rd_rs1)
+                   : std::format("0x{:08x}    0x{:04x}    c.jr {}, {}", cpu.pc,
+                                 instruction, rd_rs1, rs2);
+    std::printf("%s\n", asm_string.c_str());
+#endif
+    jit.done = jit.initialized;
+    auto const link_pc = cpu.pc + 4;
+    cpu.pc = cpu.registers[rd_rs1];
+    cpu.registers[ra * funct4_bit] = link_pc;
+
+  } else {
+    // EBREAK
+  }
 }

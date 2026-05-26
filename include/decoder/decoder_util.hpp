@@ -122,13 +122,19 @@ extract_imm_CI_ADDI16SP(Instruction const instruction) -> uint32_t {
          (imm_9 << 9);
 }
 
-inline constexpr auto extract_rd_rs1_p(Instruction const instruction) -> uint32_t {
+inline constexpr auto
+extract_rd_rs1_p(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 7, 3) + 8;
 }
 
 inline constexpr auto
 extract_rd_rs2_p(Instruction const instruction) -> uint32_t {
   return extract_bits(instruction, 2, 3) + 8;
+}
+
+inline constexpr auto
+extract_rs2_compressed(Instruction const instruction) -> uint32_t {
+  return extract_bits(instruction, 2, 5);
 }
 
 inline constexpr auto

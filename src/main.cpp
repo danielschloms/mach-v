@@ -30,7 +30,7 @@ auto jit_parent = JITParent();
 
 auto print_registers(CPU const &cpu) -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
-inline constexpr auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain,
+inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain,
                                   uint64_t const next_pc) -> void;
 
 // --- main ---
@@ -190,7 +190,7 @@ auto print_block_info(InstructionBlock const &block) -> void {
               block.n_instructions);
 }
 
-inline constexpr auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain,
+inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain,
                                   uint64_t next_pc) -> void {
   auto cstart = std::chrono::steady_clock::now();
   InstructionBlock block = {.id = running_block_id,
