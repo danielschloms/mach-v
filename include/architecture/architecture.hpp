@@ -1,8 +1,10 @@
 #pragma once
 
+#include "decoder/riscv.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 
 constexpr auto is_legal_vlen(unsigned vlen) {
   static constexpr auto min_vlen = 64U;
@@ -39,4 +41,13 @@ struct CPU {
     memory_size = memory_size_in;
   }
   CPU() = delete;
+  inline constexpr auto regread(size_t reg) -> reg_t {
+    std::printf("R { 0x%x | %u | %i } <- x%lu\n", registers[reg],
+                registers[reg], registers[reg], reg);
+    return registers[reg];
+  }
+  inline constexpr auto regwrite(size_t reg, reg_t value) -> void {
+    std::printf("W { 0x%x | %u | %i } -> x%lu\n", value, value, value, reg);
+    registers[reg] = value;
+  }
 };

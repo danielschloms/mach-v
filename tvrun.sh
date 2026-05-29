@@ -14,7 +14,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -i)
-      OPTIONS="$OPTIONS -i"
+      EXE="$EXE-interpreted"
       shift
       ;;
     -*|--*)

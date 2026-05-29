@@ -1,9 +1,11 @@
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <decoder/decoder.hpp>
+#include <decoder/riscv.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <jit/c_gccjit.hpp>
@@ -29,9 +31,11 @@ auto jit_parent = JITParent();
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
+auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
+    -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
 inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain,
-                                  uint64_t const next_pc) -> void;
+                        uint64_t const next_pc) -> void;
 
 // --- main ---
 
@@ -68,29 +72,10 @@ int main(int argc, char **argv) {
     }
 
 #ifndef INTERPRETED
-#ifndef NO_BT_MAP
-    if (pc_func_map.contains(cpu.pc)) {
-      // If instruction block function is found in map, call it, set the
-      // PC to the next PC after the block, and continue
-      auto const light_block = pc_func_map[cpu.pc];
-      light_block.f(cpu.pc);
-      cpu.pc = light_block.next_pc;
-      n_instructions += light_block.n_instructions;
-      continue;
-    }
-#endif
-
     auto block_found = false;
     for (auto &&block : instruction_block_vector) {
       // Check the instruction block vector
       if (block.contains(cpu.pc)) {
-#ifndef NO_BT_MAP
-        // This PC was used as a branch target, good chance it is used
-        // again so add it to a map
-        pc_func_map[cpu.pc] = {.n_instructions = block.n_instructions,
-                               .next_pc = block.next_pc,
-                               .f = block.f};
-#endif
         // If a block is currently being built, finish it and directly chain it
         // to this block
         if (current_jit.initialized) {
@@ -121,6 +106,7 @@ int main(int argc, char **argv) {
     // No block found? Decode
     cpu.instruction_count++;
     decode(cpu, instruction, current_jit);
+    std::printf("----------\n");
     cpu.registers[zero] = 0;
 
 #ifndef INTERPRETED
@@ -179,7 +165,18 @@ int main(int argc, char **argv) {
 
 auto print_registers(CPU const &cpu) -> void {
   for (size_t i = 0; i < cpu.registers.size(); ++i) {
-    std::printf("X[%lu] = %u\n", i, cpu.registers[i]);
+    std::printf("X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
+                cpu.registers[i], cpu.registers[i],
+                static_cast<int32_t>(cpu.registers[i]));
+  }
+}
+
+auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
+    -> void {
+  for (size_t i = min; i <= std::min(cpu.registers.size() - 1, max); ++i) {
+    std::printf("    X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
+                cpu.registers[i], cpu.registers[i],
+                static_cast<int32_t>(cpu.registers[i]));
   }
 }
 
@@ -191,7 +188,7 @@ auto print_block_info(InstructionBlock const &block) -> void {
 }
 
 inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain,
-                                  uint64_t next_pc) -> void {
+                        uint64_t next_pc) -> void {
   auto cstart = std::chrono::steady_clock::now();
   InstructionBlock block = {.id = running_block_id,
                             .first_pc = jit.first_pc,

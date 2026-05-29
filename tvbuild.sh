@@ -19,14 +19,6 @@ while [[ $# -gt 0 ]]; do
             PRINT_ASM="On"
             shift
             ;;
-        -i)
-            INTERPRETED="On"
-            shift
-            ;;
-        -nbtm)
-            NO_BT_MAP="On"
-            shift
-            ;;
         --native)
             NATIVE="On"
             shift
@@ -39,8 +31,6 @@ done
 
 CMAKE_ARGS="-DPRINT_ASM=${PRINT_ASM}"
 CMAKE_ARGS+=" -DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
-CMAKE_ARGS+=" -DINTERPRETED=${INTERPRETED}"
-CMAKE_ARGS+=" -DNO_BT_MAP=${NO_BT_MAP}"
 CMAKE_ARGS+=" -DNATIVE=${NATIVE}"
 
 cmake -S $PROJECT_ROOT_DIR -B $BUILD_DIR $CMAKE_ARGS

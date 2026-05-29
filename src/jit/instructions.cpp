@@ -271,11 +271,11 @@ auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
   switch (n_bytes) {
   case 1:
     break;
-  case 2:
+  case bytes_hword:
     jit_mem_val_ptr = gcc_jit_context_new_bitcast(
         jit.jit_context, NULL, jit_mem_val_ptr, jit.parent->ushort_ptr_type);
     break;
-  case 4:
+  case bytes_word:
     jit_mem_val_ptr = gcc_jit_context_new_bitcast(
         jit.jit_context, NULL, jit_mem_val_ptr, jit.parent->uint_ptr_type);
     break;

@@ -43,6 +43,11 @@ static constexpr auto width_word = 32;
 static constexpr auto width_dword = 64;
 static constexpr auto width_qword = 128;
 
+static constexpr auto bytes_hword = 2;
+static constexpr auto bytes_word = 4;
+static constexpr auto bytes_dword = 8;
+static constexpr auto bytes_qword = 16;
+
 // Opcodes
 static constexpr auto LOAD = 0b0000011;
 static constexpr auto STORE = 0b0100011;
@@ -113,6 +118,6 @@ static constexpr auto t6 = 31;
 
 // ABI names table
 static constexpr auto abi_name_table = std::to_array(
-    {"zero", "ra", "sp", "gp", "tp", "t0",  "t1",  "t2", "s0", "fp", "s1",
-     "a0",   "a1", "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3", "s4",
-     "s5",   "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"});
+    {"zero", "ra", "sp", "gp", "tp",  "t0",  "t1", "t2", "s0/fp", "s1", "a0",
+     "a1",   "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3",    "s4", "s5",
+     "s6",   "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5",    "t6"});
