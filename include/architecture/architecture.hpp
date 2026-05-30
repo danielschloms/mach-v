@@ -1,10 +1,14 @@
 #pragma once
 
-#include "decoder/riscv.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <decoder/riscv.hpp>
+#include <string>
+#include <utility/utility.hpp>
+#include <vector>
 
 constexpr auto is_legal_vlen(unsigned vlen) {
   static constexpr auto min_vlen = 64U;
@@ -41,13 +45,45 @@ struct CPU {
     memory_size = memory_size_in;
   }
   CPU() = delete;
-  inline constexpr auto regread(size_t reg) -> reg_t {
-    std::printf("R { 0x%x | %u | %i } <- x%lu\n", registers[reg],
+  inline constexpr auto read_reg(size_t reg) -> reg_t {
+    std::printf("R REG { 0x%x | %u | %i } <- x%lu\n", registers[reg],
                 registers[reg], registers[reg], reg);
     return registers[reg];
   }
-  inline constexpr auto regwrite(size_t reg, reg_t value) -> void {
-    std::printf("W { 0x%x | %u | %i } -> x%lu\n", value, value, value, reg);
+  inline constexpr auto write_reg(size_t reg, reg_t value) -> void {
+    std::printf("W REG { 0x%x | %u | %i } -> x%lu\n", value, value, value, reg);
     registers[reg] = value;
+  }
+
+  inline constexpr auto read_pc() -> uint64_t {
+    std::printf("R PC 0x%lx\n", pc);
+    return pc;
+  }
+
+  inline constexpr auto write_pc_abs(uint64_t value) -> void {
+    pc = value;
+    std::printf("W ABS PC 0x%lx\n", pc);
+  }
+
+  inline constexpr auto write_pc_rel(uint64_t offset) -> void {
+    pc += offset;
+    std::printf("W REL PC 0x%lx\n", pc);
+  }
+
+  inline auto read_mem(uint64_t const address, size_t const n_bytes,
+                       bool const is_signed) -> reg_t {
+    reg_t value = 0;
+    std::memcpy(&value, memory + address, n_bytes);
+    value = is_signed ? sign_extend(value, n_bytes << 3) : value;
+    std::printf("R MEM { %x | %u | %i } <- M[%lx]\n", value, value, value,
+                address);
+    return value;
+  }
+
+  inline auto write_mem(uint64_t const address, reg_t const value,
+                        size_t const n_bytes) -> void {
+    std::printf("W MEM { %x | %u | %i } -> M[%lx]\n", value, value, value,
+                address);
+    std::memcpy(memory + address, &value, n_bytes);
   }
 };

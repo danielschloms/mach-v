@@ -1,4 +1,5 @@
-add_executable(simple simple/simple.c ${CRT_DIR}/tum_crt0.S)
+add_executable(simple simple/simple.c)
+target_link_libraries(simple PUBLIC crt0)
 add_executable(simple_asm simple_asm/simple_asm.S)
 
 target_link_options(simple PRIVATE "-T${LDSCRIPT}")

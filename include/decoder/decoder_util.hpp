@@ -21,11 +21,6 @@ inline constexpr auto extract_opcode(Instruction const instruction) -> uint8_t {
   return instruction & ones_mask(0, 7);
 }
 
-inline constexpr auto sign_extend(uint64_t value, size_t width) -> uint64_t {
-  auto const shift = (sizeof(value) << 3) - width;
-  return static_cast<int64_t>(value << shift) >> shift;
-}
-
 // --- Specific field extraction ---
 
 inline constexpr auto extract_imm_I(Instruction const instruction) -> uint32_t {

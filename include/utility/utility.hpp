@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 
@@ -8,6 +9,11 @@
 #else
 #define CPRINT(...)
 #endif
+
+inline constexpr auto sign_extend(uint64_t value, size_t width) -> uint64_t {
+  auto const shift = (sizeof(value) << 3) - width;
+  return static_cast<int64_t>(value << shift) >> shift;
+}
 
 // Convenience suffixes
 inline constexpr uint32_t operator""_u32(unsigned long long val) {

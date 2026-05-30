@@ -34,6 +34,7 @@ static constexpr auto imm_width_CIW = 10;
 static constexpr auto imm_width_CL = 7;
 static constexpr auto imm_width_CJ = 12;
 static constexpr auto imm_width_CI_CB_arith = 6;
+static constexpr auto imm_width_ADDI16SP = 10;
 static constexpr auto imm_width_CB_branch = 9;
 
 // Data width

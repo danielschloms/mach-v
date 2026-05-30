@@ -1,4 +1,5 @@
 #include "jit/c_gccjit.hpp"
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -118,7 +119,7 @@ auto decode(CPU &cpu, Instruction const instruction,
   case CUSTOM_2_OR_RV128:
   case CUSTOM_3_OR_RV128:
     CPRINT("Not implemented\n");
-    cpu.pc += 4;
+    cpu.write_pc_rel(4);
     return;
 
   default:
@@ -153,12 +154,12 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
     switch (funct7) {
     case funct7_add:
       func_str = "add";
-      cpu.regwrite(rd, cpu.regread(rs1) + cpu.regread(rs2));
+      cpu.write_reg(rd, cpu.read_reg(rs1) + cpu.read_reg(rs2));
       break;
     case funct7_sub:
       func_str = "sub";
       bin_op = GCC_JIT_BINARY_OP_MINUS;
-      cpu.regwrite(rd, cpu.regread(rs1) - cpu.regread(rs2));
+      cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
       break;
     default:
       CPRINT("Illegal funct7 (add_sub)\n");
@@ -168,36 +169,36 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   case funct3_xor:
     func_str = "xor";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
-    cpu.regwrite(rd, cpu.regread(rs1) ^ cpu.regread(rs2));
+    cpu.write_reg(rd, cpu.read_reg(rs1) ^ cpu.read_reg(rs2));
     break;
   case funct3_or:
     func_str = "or";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
-    cpu.regwrite(rd, cpu.regread(rs1) | cpu.regread(rs2));
+    cpu.write_reg(rd, cpu.read_reg(rs1) | cpu.read_reg(rs2));
     break;
   case funct3_and:
     func_str = "and";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
-    cpu.regwrite(rd, cpu.regread(rs1) & cpu.regread(rs2));
+    cpu.write_reg(rd, cpu.read_reg(rs1) & cpu.read_reg(rs2));
     break;
   case funct3_sll:
     func_str = "sll";
     bin_op = GCC_JIT_BINARY_OP_LSHIFT;
-    cpu.regwrite(rd, cpu.regread(rs1) << cpu.regread(rs2));
+    cpu.write_reg(rd, cpu.read_reg(rs1) << cpu.read_reg(rs2));
     break;
   case funct3_srl_sra:
     switch (funct7) {
     case funct7_srl:
       func_str = "srl";
       bin_op = GCC_JIT_BINARY_OP_RSHIFT;
-      cpu.regwrite(rd, cpu.regread(rs1) >> cpu.regread(rs2));
+      cpu.write_reg(rd, cpu.read_reg(rs1) >> cpu.read_reg(rs2));
       break;
     case funct7_sra:
       func_str = "sra";
       bin_op = GCC_JIT_BINARY_OP_RSHIFT;
       arith_shift = true;
-      cpu.regwrite(rd,
-                   static_cast<int32_t>(cpu.regread(rs1)) >> cpu.regread(rs2));
+      cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) >>
+                            cpu.read_reg(rs2));
       break;
     default:
       CPRINT("Illegal OP funct7\n");
@@ -208,13 +209,13 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
     func_str = "slt";
     is_cmp_op = true;
     is_signed = true;
-    cpu.regwrite(rd, static_cast<int32_t>(cpu.regread(rs1)) <
-                         static_cast<int32_t>(cpu.regread(rs2)));
+    cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) <
+                          static_cast<int32_t>(cpu.read_reg(rs2)));
     break;
   case funct3_sltu:
     func_str = "sltu";
     is_cmp_op = true;
-    cpu.regwrite(rd, cpu.regread(rs1) < cpu.regread(rs2));
+    cpu.write_reg(rd, cpu.read_reg(rs1) < cpu.read_reg(rs2));
     break;
   default:
     CPRINT("Invalid OP funct3\n");
@@ -234,7 +235,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
 #ifndef INTERPRETED
   if (rd == zero) {
     jit_nop(jit, cpu, asm_string.c_str());
-    cpu.pc += 4;
+    cpu.write_pc_rel(4);
     return;
   }
   if (is_cmp_op) {
@@ -246,7 +247,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   }
 #endif
 
-  cpu.pc += 4;
+  cpu.write_pc_rel(4);
 }
 
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
@@ -273,39 +274,39 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   switch (funct3) {
   case funct3_add_sub:
     func_str = "addi";
-    cpu.regwrite(rd, cpu.regread(rs1) + simm);
+    cpu.write_reg(rd, cpu.read_reg(rs1) + simm);
     break;
   case funct3_xor:
     func_str = "xori";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
-    cpu.regwrite(rd, cpu.regread(rs1) ^ simm);
+    cpu.write_reg(rd, cpu.read_reg(rs1) ^ simm);
     break;
   case funct3_or:
     func_str = "ori";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
-    cpu.regwrite(rd, cpu.regread(rs1) | simm);
+    cpu.write_reg(rd, cpu.read_reg(rs1) | simm);
     break;
   case funct3_and:
     func_str = "andi";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
-    cpu.regwrite(rd, cpu.regread(rs1) & simm);
+    cpu.write_reg(rd, cpu.read_reg(rs1) & simm);
     break;
   case funct3_sll:
     func_str = "slli";
     bin_op = GCC_JIT_BINARY_OP_LSHIFT;
-    cpu.regwrite(rd, cpu.regread(rs1) << shamt);
+    cpu.write_reg(rd, cpu.read_reg(rs1) << shamt);
     break;
   case funct3_srl_sra:
     bin_op = GCC_JIT_BINARY_OP_RSHIFT;
     switch (shdiff) {
     case shdiff_srl:
       func_str = "srli";
-      cpu.regwrite(rd, cpu.regread(rs1) >> shamt);
+      cpu.write_reg(rd, cpu.read_reg(rs1) >> shamt);
       break;
     case shdiff_sra:
       func_str = "srai";
       arith_shift = true;
-      cpu.regwrite(rd, static_cast<int32_t>(cpu.regread(rs1)) >> shamt);
+      cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) >> shamt);
       break;
     default:
       CPRINT("Illegal OP_IMM funct7\n");
@@ -339,7 +340,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 #ifndef INTERPRETED
   if (rd == zero) {
     jit_nop(jit, cpu, asm_string.c_str());
-    cpu.pc += 4;
+    cpu.write_pc_rel(4);
     return;
   }
   if (is_cmp_op) {
@@ -351,7 +352,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   }
 #endif
 
-  cpu.pc += 4;
+  cpu.write_pc_rel(4);
 }
 
 auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
@@ -374,29 +375,29 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
   switch (funct3) {
   case funct3_beq:
     func_str = "beq";
-    taken = (cpu.regread(rs1) == cpu.regread(rs2));
+    taken = (cpu.read_reg(rs1) == cpu.read_reg(rs2));
     break;
   case funct3_bne:
     func_str = "bne";
-    taken = (cpu.regread(rs1) != cpu.regread(rs2));
+    taken = (cpu.read_reg(rs1) != cpu.read_reg(rs2));
     break;
   case funct3_blt:
     func_str = "blt";
-    taken = (static_cast<int32_t>(cpu.regread(rs1)) <
-             static_cast<int32_t>(cpu.regread(rs2)));
+    taken = (static_cast<int32_t>(cpu.read_reg(rs1)) <
+             static_cast<int32_t>(cpu.read_reg(rs2)));
     break;
   case funct3_bge:
     func_str = "bge";
-    taken = (static_cast<int32_t>(cpu.regread(rs1)) >=
-             static_cast<int32_t>(cpu.regread(rs2)));
+    taken = (static_cast<int32_t>(cpu.read_reg(rs1)) >=
+             static_cast<int32_t>(cpu.read_reg(rs2)));
     break;
   case funct3_bltu:
     func_str = "bltu";
-    taken = (cpu.regread(rs1) < cpu.regread(rs2));
+    taken = (cpu.read_reg(rs1) < cpu.read_reg(rs2));
     break;
   case funct3_bgeu:
     func_str = "bgeu";
-    taken = (cpu.regread(rs1) >= cpu.regread(rs2));
+    taken = (cpu.read_reg(rs1) >= cpu.read_reg(rs2));
     break;
 
   default:
@@ -409,7 +410,8 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
   std::printf("0x%08lx    0x%08x    %s x%u, x%u <0x%lx> \n", cpu.pc,
               instruction, func_str, rs1, rs2, cpu.pc + simm);
 #endif
-  cpu.pc += (taken * simm) | (!taken * 4);
+
+  cpu.write_pc_rel((taken * simm) | (!taken * 4));
 }
 
 auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
@@ -427,8 +429,8 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
   auto const asm_string = std::string("");
 #endif
 
-  cpu.regwrite(rd, cpu.pc + 4);
-  cpu.pc += simm;
+  cpu.write_reg(rd, cpu.read_pc() + 4);
+  cpu.write_pc_rel(simm);
 }
 
 auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
@@ -437,14 +439,14 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   uint32_t const rs1 = extract_rs1(instruction);
   uint32_t const imm = extract_imm_I(instruction);
   uint64_t const simm = sign_extend(imm, imm_width_I);
-  auto const link_pc = cpu.pc + 4;
+  auto const link_pc = cpu.read_pc() + 4;
   auto const funct3 = extract_funct3(instruction);
 
   static constexpr auto funct3_jalr = 0x0;
   switch (funct3) {
   case funct3_jalr:
-    cpu.pc = cpu.regread(rs1) + simm;
-    cpu.regwrite(rd, link_pc);
+    cpu.write_pc_abs(cpu.read_reg(rs1) + simm);
+    cpu.write_reg(rd, link_pc);
     CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <0x%lx>\n", link_pc - 4,
            instruction, rd, rs1, cpu.pc);
     break;
@@ -477,8 +479,8 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
   }
 #endif
 
-  cpu.regwrite(rd, simm);
-  cpu.pc += 4;
+  cpu.write_reg(rd, simm);
+  cpu.write_pc_rel(4);
 
   CPRINT("%s", asm_string.c_str());
 }
@@ -505,8 +507,8 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   }
 #endif
 
-  cpu.regwrite(rd, cpu.pc + simm);
-  cpu.pc += 4;
+  cpu.write_reg(rd, cpu.read_pc() + simm);
+  cpu.write_pc_rel(4);
 }
 
 auto decode_LOAD(CPU &cpu, Instruction const instruction,
@@ -523,7 +525,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   static constexpr auto funct3_lbu = 0x4;
   static constexpr auto funct3_lhu = 0x5;
 
-  auto const memory_address = cpu.regread(rs1) + simm;
+  auto const memory_address = cpu.read_reg(rs1) + simm;
   auto const n_load_bytes = 1U << (funct3 & 0b11);
 
   if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
@@ -532,35 +534,23 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   }
 
   [[maybe_unused]] auto func_str = "";
+  bool const is_signed = funct3 >> 2;
 
   switch (funct3) {
   case funct3_lb:
     func_str = "lb";
-    std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
-                n_load_bytes);
-    cpu.registers[rd] = sign_extend(cpu.registers[rd], width_byte);
     break;
   case funct3_lh:
     func_str = "lh";
-    std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
-                n_load_bytes);
-    cpu.registers[rd] = sign_extend(cpu.registers[rd], width_hword);
     break;
   case funct3_lw:
     func_str = "lw";
-    std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
-                n_load_bytes);
-    cpu.registers[rd] = sign_extend(cpu.registers[rd], width_word);
     break;
   case funct3_lbu:
     func_str = "lbu";
-    std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
-                n_load_bytes);
     break;
   case funct3_lhu:
     func_str = "lhu";
-    std::memcpy(cpu.registers.data() + rd, cpu.memory + memory_address,
-                n_load_bytes);
     break;
   default:
     CPRINT("Illegal funct3 (LOAD)\n");
@@ -576,13 +566,16 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
+#ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, memory_address, n_load_bytes, asm_string.c_str());
   } else {
     jit_nop(jit, cpu, asm_string.c_str());
   }
+#endif
 
-  cpu.pc += 4;
+  cpu.write_reg(rd, cpu.read_mem(memory_address, n_load_bytes, is_signed));
+  cpu.write_pc_rel(4);
 }
 
 auto decode_STORE(CPU &cpu, Instruction const instruction,
@@ -599,7 +592,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   auto const imm = extract_imm_S(instruction);
   auto const simm = sign_extend(imm, imm_width_S);
 
-  auto const memory_address = cpu.regread(rs1) + simm;
+  auto const memory_address = cpu.read_reg(rs1) + simm;
   auto const n_store_bytes = 1U << (funct3 & 0b11);
 
   [[maybe_unused]] auto func_str = "";
@@ -623,9 +616,6 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
     std::exit(EXIT_FAILURE);
   }
 
-  std::memcpy(cpu.memory + memory_address, cpu.registers.data() + rs2,
-              n_store_bytes);
-
 #ifdef PRINT_ASM
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
@@ -635,6 +625,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
+  cpu.write_mem(memory_address, cpu.read_reg(rs2), n_store_bytes);
   jit_store(jit, cpu, rs2, memory_address, n_store_bytes, asm_string.c_str());
-  cpu.pc += 4;
+  cpu.write_pc_rel(4);
 }

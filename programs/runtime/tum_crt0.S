@@ -106,6 +106,8 @@ _start:
 
 # end_simulation_loop:
 #  tail    exit
+__atexit:
+  ret
 
 .p2align 2 # align on 4-byte boundary
 _trap_vector:
