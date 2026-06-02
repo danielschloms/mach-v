@@ -197,8 +197,7 @@ auto decode_compressed(CPU &cpu, Instruction const instruction,
       decode_compressed_slli(cpu, instruction & 0xFFFF, jit);
       return;
     case C2_LWSP:
-      decode_compressed_lwsp(cpu, instruction, jit,
-                             extract_rd(instruction));
+      decode_compressed_lwsp(cpu, instruction, jit, extract_rd(instruction));
       return;
     case C2_SWSP:
       decode_compressed_swsp(cpu, instruction, jit,
@@ -240,7 +239,7 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
   if ((memory_address + bytes_word - 1) > cpu.memory_size) {
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
                 "(compressed load)\n",
-                memory_address, reg_val, simm);
+                memory_address, static_cast<uint64_t>(reg_val), simm);
     std::exit(EXIT_FAILURE);
   }
 
@@ -277,7 +276,7 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
   if ((memory_address + bytes_word - 1) > cpu.memory_size) {
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
                 "(compressed lwsp)\n",
-                memory_address, reg_val, simm);
+                memory_address, static_cast<uint64_t>(reg_val), simm);
     std::exit(EXIT_FAILURE);
   }
 
@@ -297,7 +296,8 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
                                  [[maybe_unused]] C_GCCJIT &jit,
                                  unsigned read_reg, unsigned mem_reg) -> void {
   auto const simm = sign_extend(extract_imm_CS(instruction), imm_width_CS);
-  auto const memory_address = cpu.read_reg(mem_reg) + simm;
+  auto const reg_val = cpu.read_reg(mem_reg);
+  auto const memory_address = reg_val + simm;
 
   cpu.write_mem(memory_address, cpu.read_reg(read_reg), bytes_word);
 
@@ -310,6 +310,13 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
+  if ((memory_address + bytes_word - 1) > cpu.memory_size) {
+    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
+                "(compressed store)\n",
+                memory_address, static_cast<uint64_t>(reg_val), simm);
+    std::exit(EXIT_FAILURE);
+  }
+
 #ifndef INTERPRETED
   jit_store(jit, cpu, read_reg, memory_address, bytes_word, asm_string.c_str());
 #endif
@@ -321,7 +328,8 @@ inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
                                    unsigned read_reg) -> void {
   auto const simm =
       sign_extend(extract_imm_CSS_SWSP(instruction), imm_width_CSS_SWSP);
-  auto const memory_address = cpu.read_reg(sp) + simm;
+  auto const reg_val = cpu.read_reg(sp);
+  auto const memory_address = reg_val + simm;
 
   cpu.write_mem(memory_address, cpu.read_reg(read_reg), bytes_word);
 
@@ -333,6 +341,13 @@ inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
 #else
   auto const asm_string = std::string("");
 #endif
+
+  if ((memory_address + bytes_word - 1) > cpu.memory_size) {
+    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
+                "(compressed swsp)\n",
+                memory_address, static_cast<uint64_t>(reg_val), simm);
+    std::exit(EXIT_FAILURE);
+  }
 
 #ifndef INTERPRETED
   jit_store(jit, cpu, read_reg, memory_address, 4, asm_string.c_str());

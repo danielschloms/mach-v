@@ -317,12 +317,13 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     func_str = "slti";
     is_cmp_op = true;
     is_signed = true;
-    cpu.write_reg(rd, cpu.read_reg(rs1) < simm);
+    cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) <
+                          static_cast<int32_t>(simm));
     break;
   case funct3_sltu:
     func_str = "sltiu";
     is_cmp_op = true;
-    cpu.write_reg(rd, cpu.read_reg(rs1) << shamt);
+    cpu.write_reg(rd, cpu.read_reg(rs1) < simm);
     break;
   default:
     CPRINT("Invalid OP_IMM funct3\n");
@@ -568,7 +569,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
     std::printf(
         "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
-        memory_address, reg_val, simm);
+        memory_address, static_cast<uint64_t>(reg_val), simm);
     std::exit(EXIT_FAILURE);
   }
 
@@ -631,11 +632,13 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   if ((memory_address + n_store_bytes - 1) > cpu.memory_size) {
     std::printf(
         "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
-        memory_address, reg_val, simm);
+        memory_address, static_cast<uint64_t>(reg_val), simm);
     std::exit(EXIT_FAILURE);
   }
 
   cpu.write_mem(memory_address, cpu.read_reg(rs2), n_store_bytes);
+#ifndef INTERPRETED
   jit_store(jit, cpu, rs2, memory_address, n_store_bytes, asm_string.c_str());
+#endif
   cpu.write_pc_rel(4);
 }
