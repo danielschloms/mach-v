@@ -259,11 +259,11 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   uint64_t const simm = sign_extend(imm, imm_width_I);
 
   uint32_t const funct3 = extract_funct3(instruction);
+  uint32_t const funct7 = extract_funct7(instruction);
 
-  uint32_t const shamt = extract_bits(imm, 0, 5);
-  uint32_t const shdiff = extract_bits(imm, 5, 7);
-  static constexpr uint32_t shdiff_srl = 0x00;
-  static constexpr uint32_t shdiff_sra = 0x20;
+  uint32_t const shamt = 0 | extract_bits(imm, 0, 5);
+  static constexpr uint32_t funct7_srl = 0x00;
+  static constexpr uint32_t funct7_sra = 0x20;
 
   [[maybe_unused]] auto func_str = "";
   [[maybe_unused]] bool is_cmp_op = false;
@@ -298,12 +298,12 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     break;
   case funct3_srl_sra:
     bin_op = GCC_JIT_BINARY_OP_RSHIFT;
-    switch (shdiff) {
-    case shdiff_srl:
+    switch (funct7) {
+    case funct7_srl:
       func_str = "srli";
       cpu.write_reg(rd, cpu.read_reg(rs1) >> shamt);
       break;
-    case shdiff_sra:
+    case funct7_sra:
       func_str = "srai";
       arith_shift = true;
       cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) >> shamt);
@@ -317,10 +317,12 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     func_str = "slti";
     is_cmp_op = true;
     is_signed = true;
+    cpu.write_reg(rd, cpu.read_reg(rs1) < simm);
     break;
   case funct3_sltu:
     func_str = "sltiu";
     is_cmp_op = true;
+    cpu.write_reg(rd, cpu.read_reg(rs1) << shamt);
     break;
   default:
     CPRINT("Invalid OP_IMM funct3\n");
@@ -329,9 +331,10 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
+  uint64_t const print_imm = arith_shift ? shamt : static_cast<int64_t>(simm);
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, {}\n", cpu.pc,
-                  instruction, func_str, rd, rs1, static_cast<int64_t>(simm));
+                  instruction, func_str, rd, rs1, print_imm);
   std::printf("%s", asm_string.c_str());
 #else
   auto const asm_string = std::string("");
@@ -525,13 +528,9 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   static constexpr auto funct3_lbu = 0x4;
   static constexpr auto funct3_lhu = 0x5;
 
-  auto const memory_address = cpu.read_reg(rs1) + simm;
+  auto const reg_val = cpu.read_reg(rs1);
+  auto const memory_address = reg_val + simm;
   auto const n_load_bytes = 1U << (funct3 & 0b11);
-
-  if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
-    CPRINT("Out of bounds memory access (load): 0x%lx\n", memory_address);
-    std::exit(EXIT_FAILURE);
-  }
 
   [[maybe_unused]] auto func_str = "";
   bool const is_signed = funct3 >> 2;
@@ -566,6 +565,13 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   auto const asm_string = std::string("");
 #endif
 
+  if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
+    std::printf(
+        "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
+        memory_address, reg_val, simm);
+    std::exit(EXIT_FAILURE);
+  }
+
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, memory_address, n_load_bytes, asm_string.c_str());
@@ -592,15 +598,12 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   auto const imm = extract_imm_S(instruction);
   auto const simm = sign_extend(imm, imm_width_S);
 
-  auto const memory_address = cpu.read_reg(rs1) + simm;
+  auto const reg_val = cpu.read_reg(rs1);
+  auto const memory_address = reg_val + simm;
   auto const n_store_bytes = 1U << (funct3 & 0b11);
 
   [[maybe_unused]] auto func_str = "";
 
-  if ((memory_address + n_store_bytes - 1) > cpu.memory_size) {
-    std::printf("Out of bounds memory access (store)\n");
-    std::exit(EXIT_FAILURE);
-  }
   switch (funct3) {
   case funct3_sb:
     func_str = "sb";
@@ -624,6 +627,13 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
 #else
   auto const asm_string = std::string("");
 #endif
+
+  if ((memory_address + n_store_bytes - 1) > cpu.memory_size) {
+    std::printf(
+        "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
+        memory_address, reg_val, simm);
+    std::exit(EXIT_FAILURE);
+  }
 
   cpu.write_mem(memory_address, cpu.read_reg(rs2), n_store_bytes);
   jit_store(jit, cpu, rs2, memory_address, n_store_bytes, asm_string.c_str());

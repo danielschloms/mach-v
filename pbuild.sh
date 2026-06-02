@@ -3,7 +3,7 @@
 PROJECT_ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build"
-GCC_WIDTH="32"
+GCC_WIDTH="64"
 ARCH="rv32i"
 ABI="ilp32"
 

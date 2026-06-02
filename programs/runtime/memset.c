@@ -1,8 +1,10 @@
 #include <stddef.h>
 #include <stdint.h>
 #undef memset
-void memset(char *s, char c, size_t n) {
+void *memset(void *s, int c, size_t n) {
+  unsigned char *p = (unsigned char *)s;
   for (size_t i = 0; i < n; i++) {
-    s[i] = c;
+    p[i] = (unsigned char)c;
   }
+  return s;
 }

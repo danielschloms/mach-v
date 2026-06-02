@@ -14,11 +14,17 @@ set(CMAKE_CXX_COMPILER ${RISCV_GCC_PREFIX}g++)
 set(CMAKE_ASM_COMPILER ${RISCV_GCC_PREFIX}gcc)
 
 set(CRT_DIR ${PROJECT_SOURCE_DIR}/runtime)
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffreestanding -march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
-set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -ffreestanding -march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
-set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} -ffreestanding -march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -nostdlib")
-set(LDSCRIPT "${PROJECT_SOURCE_DIR}/runtime/bm_link.ld")
+
+set (BM_COMPILER_FLAGS "-ffreestanding")
+set (BM_LINKER_FLAGS "-lc -nostdlib")
+set (ARCH_ABI_FLAGS "-march=${RISCV_ARCH} -mabi=${RISCV_ABI}")
+
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${BM_COMPILER_FLAGS} ${ARCH_ABI_FLAGS}")
+set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} ${BM_COMPILER_FLAGS} ${ARCH_ABI_FLAGS}")
+set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${BM_COMPILER_FLAGS} ${ARCH_ABI_FLAGS}")
+
+set(LDSCRIPT "${CRT_DIR}/tum_link.ld")
+set(CMAKE_EXE_LINKER_FLAGS "-nostdlib -T${LDSCRIPT}")
 
 add_subdirectory(runtime)
 add_subdirectory(src)

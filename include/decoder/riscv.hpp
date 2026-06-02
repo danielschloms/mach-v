@@ -8,16 +8,16 @@
 #ifdef RV64
 // RV64
 static constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UNSIGNED_LONG;
-static constexpr auto JIT_SIGNED_TYPE = GCC_JIT_TYPE_LONG;
+static constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_LONG;
 using reg_t = uint64_t;
-using signed_t = int64_t;
+using signed_reg_t = int64_t;
 
 #else
 // RV32
 static constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UNSIGNED_INT;
-static constexpr auto JIT_SIGNED_TYPE = GCC_JIT_TYPE_INT;
+static constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT;
 using reg_t = uint32_t;
-using signed_t = int32_t;
+using signed_reg_t = int32_t;
 #endif
 
 inline constexpr reg_t operator""_reg(unsigned long long val) {
@@ -31,10 +31,17 @@ static constexpr auto imm_width_B = 13;
 static constexpr auto imm_width_U = 32;
 static constexpr auto imm_width_J = 21;
 static constexpr auto imm_width_CIW = 10;
+
+// Load/Store
 static constexpr auto imm_width_CL = 7;
+static constexpr auto imm_width_CI_LWSP = 8;
+static constexpr auto imm_width_CS = 7;
+static constexpr auto imm_width_CSS_SWSP = 8;
+
 static constexpr auto imm_width_CJ = 12;
 static constexpr auto imm_width_CI_CB_arith = 6;
-static constexpr auto imm_width_ADDI16SP = 10;
+static constexpr auto imm_width_CI_ADDI16SP = 10;
+static constexpr auto imm_width_CI_LUI = 18;
 static constexpr auto imm_width_CB_branch = 9;
 
 // Data width

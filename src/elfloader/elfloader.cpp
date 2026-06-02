@@ -1,3 +1,5 @@
+// #include "elfio/elfio_symbols.hpp"
+#include "elfio/elf_types.hpp"
 #include <cstdio>
 #include <elfio/elfio.hpp>
 #include <elfio/elfio_dump.hpp>
@@ -25,7 +27,30 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *const memory,
               ELFIO::dump::str_endian(reader.get_encoding()).c_str());
 
   // Print ELF file sections info
-  // ELFIO::Elf_Half n_sections = reader.sections.size();
+  auto const n_sections = reader.sections.size();
+  std::cout << "Number of sections: " << n_sections << std::endl;
+  for (int i = 0; i < n_sections; ++i) {
+    auto *psec = reader.sections[i];
+    std::cout << "  [" << i << "] " << psec->get_name() << "\t"
+              << psec->get_size() << std::endl;
+    // Access to section's data
+    if (psec->get_type() == ELFIO::SHT_SYMTAB) {
+      auto const symbol_accessor = ELFIO::symbol_section_accessor(reader, psec);
+      for (unsigned int j = 0; j < symbol_accessor.get_symbols_num(); ++j) {
+        std::string name;
+        ELFIO::Elf64_Addr value = 0;
+        ELFIO::Elf_Xword size;
+        unsigned char bind;
+        unsigned char type;
+        ELFIO::Elf_Half section_index;
+        unsigned char other;
+        symbol_accessor.get_symbol(j, name, value, size, bind, type,
+                                   section_index, other);
+        std::printf("%u: [] %s: 0x%lx\n", j, name.c_str(), value);
+      }
+    }
+    // const char* p = reader.sections[i]->get_data()
+  }
 
   // Print ELF file segments info
   ELFIO::Elf_Half n_segments = reader.segments.size();
@@ -33,12 +58,12 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *const memory,
   for (int i = 0; i < n_segments; ++i) {
     const ELFIO::segment *pseg = reader.segments[i];
 
-    auto virtual_address = pseg->get_virtual_address();
-    auto memory_size = pseg->get_memory_size();
-    auto segment_type = pseg->get_type();
-    auto file_size = pseg->get_file_size();
+    auto const virtual_address = pseg->get_virtual_address();
+    auto const memory_size = pseg->get_memory_size();
+    auto const segment_type = pseg->get_type();
+    auto const file_size = pseg->get_file_size();
+    auto const flags = pseg->get_flags();
     // auto pad_bytes = memory_size - file_size;
-    auto flags = pseg->get_flags();
 
     // std::cout << std::format("[{}]", i) << " | "
     // << ELFIO::dump::str_segment_flag(pseg->get_flags()) << " | "

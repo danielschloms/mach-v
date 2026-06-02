@@ -82,6 +82,39 @@ inline constexpr auto extract_rs2(Instruction const instruction) -> uint32_t {
 
 // --- Compressed specific ---
 
+// Load/Store
+inline constexpr auto
+extract_imm_CL(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_6 = extract_bits(instruction, 5, 1);
+  uint32_t const imm_2 = extract_bits(instruction, 6, 1);
+  uint32_t const imm_5_3 = extract_bits(instruction, 10, 3);
+  return (imm_2 << 2) | (imm_5_3 << 3) | (imm_6 << 6);
+}
+
+inline constexpr auto
+extract_imm_CI_LWSP(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_7_6 = extract_bits(instruction, 2, 2);
+  uint32_t const imm_4_2 = extract_bits(instruction, 4, 3);
+  uint32_t const imm_5 = extract_bits(instruction, 12, 1);
+  return (imm_7_6 << 6) | (imm_4_2 << 2) | (imm_5 << 5);
+}
+
+inline constexpr auto
+extract_imm_CSS_SWSP(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_7_6 = extract_bits(instruction, 7, 2);
+  uint32_t const imm_5_2 = extract_bits(instruction, 9, 4);
+  return (imm_7_6 << 6) | (imm_5_2 << 2);
+}
+
+inline constexpr auto
+extract_imm_CS(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_6 = extract_bits(instruction, 5, 1);
+  uint32_t const imm_2 = extract_bits(instruction, 6, 1);
+  uint32_t const imm_5_3 = extract_bits(instruction, 10, 3);
+
+  return (imm_6 << 6) | (imm_2 << 2) | (imm_5_3 << 3);
+}
+
 inline constexpr auto
 extract_imm_CIW(Instruction const instruction) -> uint32_t {
   uint32_t const imm_3 = extract_bits(instruction, 5, 1);
@@ -89,14 +122,6 @@ extract_imm_CIW(Instruction const instruction) -> uint32_t {
   uint32_t const imm_9_6 = extract_bits(instruction, 7, 4);
   uint32_t const imm_5_4 = extract_bits(instruction, 11, 2);
   return (imm_2 << 2) | (imm_3 << 3) | (imm_5_4 << 4) | (imm_9_6 << 6);
-}
-
-inline constexpr auto
-extract_imm_CL(Instruction const instruction) -> uint32_t {
-  uint32_t const imm_6 = extract_bits(instruction, 5, 1);
-  uint32_t const imm_2 = extract_bits(instruction, 6, 1);
-  uint32_t const imm_5_3 = extract_bits(instruction, 10, 3);
-  return (imm_2 << 2) | (imm_5_3 << 3) | (imm_6 << 6);
 }
 
 inline constexpr auto
@@ -140,6 +165,13 @@ extract_imm_CI_ADDI16SP(Instruction const instruction) -> uint32_t {
   uint32_t const imm_9 = extract_bits(instruction, 12, 1);
   return (imm_4 << 4) | (imm_5 << 5) | (imm_6 << 6) | (imm_8_7 << 7) |
          (imm_9 << 9);
+}
+
+inline constexpr auto
+extract_imm_CI_LUI(Instruction const instruction) -> uint32_t {
+  uint32_t const imm_16_12 = extract_bits(instruction, 2, 5);
+  uint32_t const imm_17 = extract_bits(instruction, 12, 1);
+  return (imm_16_12 << 12) | (imm_17 << 17);
 }
 
 inline constexpr auto
