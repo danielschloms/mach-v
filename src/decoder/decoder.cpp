@@ -149,16 +149,38 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   [[maybe_unused]] bool arith_shift = false;
   [[maybe_unused]] gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
+  static constexpr auto funct3_OP_add_sub_mul = 0x0;
+  static constexpr auto funct3_OP_xor = 0x4;
+  static constexpr auto funct3_OP_or = 0x6;
+  static constexpr auto funct3_OP_and = 0x7;
+  static constexpr auto funct3_OP_sll = 0x1;
+  static constexpr auto funct3_OP_srl_sra = 0x5;
+  static constexpr auto funct3_OP_slt = 0x2;
+  static constexpr auto funct3_OP_sltu = 0x3;
+
+  static constexpr auto funct7_OP_add = 0x00;
+  static constexpr auto funct7_OP_sub = 0x20;
+  static constexpr auto funct7_OP_srl = 0x00;
+  static constexpr auto funct7_OP_sra = 0x20;
+
+  // For all M extension instructions (mul(h|su|u), div(u), rem(u))
+  static constexpr auto funct7_OP_M_ext = 0x01;
+
   switch (funct3) {
-  case funct3_add_sub:
+  case funct3_OP_add_sub_mul:
     switch (funct7) {
-    case funct7_add:
+    case funct7_OP_add:
       func_str = "add";
       cpu.write_reg(rd, cpu.read_reg(rs1) + cpu.read_reg(rs2));
       break;
-    case funct7_sub:
+    case funct7_OP_sub:
       func_str = "sub";
       bin_op = GCC_JIT_BINARY_OP_MINUS;
+      cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
+      break;
+    case funct7_OP_M_ext:
+      func_str = "mul";
+      bin_op = GCC_JIT_BINARY_OP_MULT;
       cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
       break;
     default:
@@ -166,34 +188,34 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       std::exit(EXIT_FAILURE);
     }
     break;
-  case funct3_xor:
+  case funct3_OP_xor:
     func_str = "xor";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
     cpu.write_reg(rd, cpu.read_reg(rs1) ^ cpu.read_reg(rs2));
     break;
-  case funct3_or:
+  case funct3_OP_or:
     func_str = "or";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
     cpu.write_reg(rd, cpu.read_reg(rs1) | cpu.read_reg(rs2));
     break;
-  case funct3_and:
+  case funct3_OP_and:
     func_str = "and";
     bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
     cpu.write_reg(rd, cpu.read_reg(rs1) & cpu.read_reg(rs2));
     break;
-  case funct3_sll:
+  case funct3_OP_sll:
     func_str = "sll";
     bin_op = GCC_JIT_BINARY_OP_LSHIFT;
     cpu.write_reg(rd, cpu.read_reg(rs1) << cpu.read_reg(rs2));
     break;
-  case funct3_srl_sra:
+  case funct3_OP_srl_sra:
     switch (funct7) {
-    case funct7_srl:
+    case funct7_OP_srl:
       func_str = "srl";
       bin_op = GCC_JIT_BINARY_OP_RSHIFT;
       cpu.write_reg(rd, cpu.read_reg(rs1) >> cpu.read_reg(rs2));
       break;
-    case funct7_sra:
+    case funct7_OP_sra:
       func_str = "sra";
       bin_op = GCC_JIT_BINARY_OP_RSHIFT;
       arith_shift = true;
@@ -205,14 +227,14 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       break;
     }
     break;
-  case funct3_slt:
+  case funct3_OP_slt:
     func_str = "slt";
     is_cmp_op = true;
     is_signed = true;
     cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) <
                           static_cast<int32_t>(cpu.read_reg(rs2)));
     break;
-  case funct3_sltu:
+  case funct3_OP_sltu:
     func_str = "sltu";
     is_cmp_op = true;
     cpu.write_reg(rd, cpu.read_reg(rs1) < cpu.read_reg(rs2));

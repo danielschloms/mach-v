@@ -91,6 +91,7 @@ int main(int argc, char **argv) {
           // Debug/statistics
           n_block_executions[cur_block->id]++;
 
+          // Next block
           cur_block = cur_block->chain;
         }
 
@@ -106,7 +107,6 @@ int main(int argc, char **argv) {
     // No block found? Decode
     cpu.instruction_count++;
     decode(cpu, instruction, current_jit);
-    std::printf("----------\n");
     cpu.registers[zero] = 0;
 
 #ifndef INTERPRETED

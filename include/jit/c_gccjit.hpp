@@ -13,14 +13,15 @@ using BlockFunction = void (*)(uint64_t);
 
 struct JITParent {
   gcc_jit_type *void_type = nullptr;
-  gcc_jit_type *uchar_type = nullptr;
-  gcc_jit_type *ushort_type = nullptr;
+  gcc_jit_type *u8_type = nullptr;
+  gcc_jit_type *u16_type = nullptr;
   gcc_jit_type *int_type = nullptr;
   gcc_jit_type *uint_type = nullptr;
   gcc_jit_type *ulong_type = nullptr;
 
   gcc_jit_type *const_char_ptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
+  gcc_jit_type *signed_reg_type = nullptr;
 
   gcc_jit_type *reg_ptr_type = nullptr;
   gcc_jit_type *uchar_ptr_type = nullptr;
@@ -42,15 +43,15 @@ struct JITParent {
 
 #ifdef NATIVE
     // Set -march=native, -mtune=native
-    gcc_jit_context_add_driver_option(jit_context, "-march=native");
-    gcc_jit_context_add_driver_option(jit_context, "-mtune=native");
+    gcc_jit_context_add_driver_option(context, "-march=native");
+    gcc_jit_context_add_driver_option(context, "-mtune=native");
     // gcc_jit_context_add_driver_option(jit_context, "-Ofast");
 #endif
 
     // Create necessary types
     void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
-    uchar_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_CHAR);
-    ushort_type =
+    u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
+    u16_type =
         gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
     int_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT);
     uint_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_INT);
@@ -58,12 +59,13 @@ struct JITParent {
     const_char_ptr_type =
         gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR);
     reg_type = gcc_jit_context_get_type(context, JIT_REG_TYPE);
+    signed_reg_type = gcc_jit_context_get_type(context, JIT_SIGNED_REG_TYPE);
 
     // Pointer types
     reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
     uint_ptr_type = gcc_jit_type_get_pointer(uint_type);
-    uchar_ptr_type = gcc_jit_type_get_pointer(uchar_type);
-    ushort_ptr_type = gcc_jit_type_get_pointer(ushort_type);
+    uchar_ptr_type = gcc_jit_type_get_pointer(u8_type);
+    ushort_ptr_type = gcc_jit_type_get_pointer(u16_type);
     ulong_ptr_type = gcc_jit_type_get_pointer(ulong_type);
 
     // Printf

@@ -7,9 +7,9 @@
 	.type        _start, @function
 	.option      norvc
 _start:
-	addi         x1, zero, 2000
+	addi         x1, zero, 20
 outer:
-	addi         x2, zero, 2000
+	addi         x2, zero, 20
 	slli         x2, x2, 4
 loop:
 	addi         x10, x10, 1

@@ -7,15 +7,17 @@
 
 #ifdef RV64
 // RV64
-static constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UNSIGNED_LONG;
-static constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_LONG;
+static constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
+static constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
+static constexpr auto JIT_UWIDE_TYPE = GCC_JIT_TYPE_UINT128_T;
 using reg_t = uint64_t;
 using signed_reg_t = int64_t;
 
 #else
 // RV32
-static constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UNSIGNED_INT;
-static constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT;
+static constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT32_T;
+static constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT32_T;
+static constexpr auto JIT_UWIDE_TYPE = GCC_JIT_TYPE_UINT64_T;
 using reg_t = uint32_t;
 using signed_reg_t = int32_t;
 #endif

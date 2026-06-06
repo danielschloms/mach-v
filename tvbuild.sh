@@ -23,8 +23,9 @@ while [[ $# -gt 0 ]]; do
             NATIVE="On"
             shift
             ;;
-        *)
-            shift
+        -* | --*)
+            >&2 echo "Unknown option $1"
+            exit 1
             ;;
     esac
 done

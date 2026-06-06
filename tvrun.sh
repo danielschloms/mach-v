@@ -5,12 +5,17 @@ EXE="$PROJECT_ROOT_DIR/build/src/toy-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src"
 TARGET="simple_asm"
+PERF=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
     --target)
       TARGET="$2"
       shift
+      shift
+      ;;
+    --perf)
+      PERF="valgrind --tool=callgrind "
       shift
       ;;
     -i)
@@ -30,5 +35,5 @@ done
 
 PROGRAM="$PROGRAMS_BIN_DIR/$TARGET"
 
-$EXE $PROGRAM $OPTIONS
+$PERF$EXE $PROGRAM $OPTIONS
 
