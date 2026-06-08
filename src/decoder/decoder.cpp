@@ -28,12 +28,6 @@ static constexpr auto funct3_srl_sra = 0x5;
 static constexpr auto funct3_slt = 0x2;
 static constexpr auto funct3_sltu = 0x3;
 
-// funct7 - OP
-static constexpr auto funct7_add = 0x00;
-static constexpr auto funct7_sub = 0x20;
-static constexpr auto funct7_srl = 0x00;
-static constexpr auto funct7_sra = 0x20;
-
 // --- Private function declarations ---
 
 // These are JIT-compiled
@@ -118,12 +112,12 @@ auto decode(CPU &cpu, Instruction const instruction,
   case OP_32:
   case CUSTOM_2_OR_RV128:
   case CUSTOM_3_OR_RV128:
-    CPRINT("Not implemented\n");
+    std::printf("Not implemented\n");
     cpu.write_pc_rel(4);
     return;
 
   default:
-    CPRINT("Illegal Instruction: Invalid Opcode\n");
+    std::printf("Illegal Instruction: Invalid Opcode\n");
     std::exit(EXIT_FAILURE);
     break;
   }
@@ -184,7 +178,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
       break;
     default:
-      CPRINT("Illegal funct7 (add_sub)\n");
+      std::printf("Illegal funct7 (add_sub)\n");
       std::exit(EXIT_FAILURE);
     }
     break;
@@ -223,7 +217,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
                             cpu.read_reg(rs2));
       break;
     default:
-      CPRINT("Illegal OP funct7\n");
+      std::printf("Illegal OP funct7\n");
       break;
     }
     break;
@@ -240,7 +234,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
     cpu.write_reg(rd, cpu.read_reg(rs1) < cpu.read_reg(rs2));
     break;
   default:
-    CPRINT("Invalid OP funct3\n");
+    std::printf("Invalid OP funct3\n");
     std::exit(EXIT_FAILURE);
     break;
   }
@@ -249,7 +243,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, x{}\n", cpu.pc,
                   instruction, func_str, rd, rs1, rs2);
-  std::printf("%s", asm_string.c_str());
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif
@@ -331,7 +325,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
       cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) >> shamt);
       break;
     default:
-      CPRINT("Illegal OP_IMM funct7\n");
+      std::printf("Illegal OP_IMM funct7\n");
       break;
     }
     break;
@@ -348,7 +342,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     cpu.write_reg(rd, cpu.read_reg(rs1) < simm);
     break;
   default:
-    CPRINT("Invalid OP_IMM funct3\n");
+    std::printf("Invalid OP_IMM funct3\n");
     std::exit(EXIT_FAILURE);
     break;
   }
@@ -358,7 +352,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, {}\n", cpu.pc,
                   instruction, func_str, rd, rs1, print_imm);
-  std::printf("%s", asm_string.c_str());
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif
@@ -427,14 +421,15 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
     break;
 
   default:
-    CPRINT("Invalid BRANCH funct3\n");
+    std::printf("Invalid BRANCH funct3\n");
     std::exit(EXIT_FAILURE);
     break;
   }
 
 #ifdef PRINT_ASM
-  std::printf("0x%08lx    0x%08x    %s x%u, x%u <0x%lx> \n", cpu.pc,
-              instruction, func_str, rs1, rs2, cpu.pc + simm);
+  cpu.asm_string =
+      std::format("0x{:08x}    0x{:08x}    {} x{}, x{} <0x{:x}> \n", cpu.pc,
+                  instruction, func_str, rs1, rs2, cpu.pc + simm);
 #endif
 
   cpu.write_pc_rel((taken * simm) | (!taken * 4));
@@ -450,7 +445,7 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
   auto const asm_string = std::format(
       "0x{:08x}    0x{:08x}    jal x{}, <0x{:08x}> (PC + {})\n", cpu.pc,
       instruction, rd, cpu.pc + simm, static_cast<int64_t>(simm));
-  std::printf("%s", asm_string.c_str());
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif
@@ -473,8 +468,9 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   case funct3_jalr:
     cpu.write_pc_abs(cpu.read_reg(rs1) + simm);
     cpu.write_reg(rd, link_pc);
-    CPRINT("0x%08lx    0x%08x    jalr x%u, x%u, <0x%lx>\n", link_pc - 4,
-           instruction, rd, rs1, cpu.pc);
+    cpu.asm_string =
+        std::format("0x{:08x}    0x{:08x}    jalr x{}, x{}, <0x{:x}>\n",
+                    link_pc - 4, instruction, rd, rs1, cpu.pc);
     break;
   default:
     std::printf("Illegal funct3 (JALR)\n");
@@ -493,6 +489,7 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    lui x{}, {}\n", cpu.pc, instruction,
                   rd, static_cast<int64_t>(simm));
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif
@@ -507,8 +504,6 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
   cpu.write_reg(rd, simm);
   cpu.write_pc_rel(4);
-
-  CPRINT("%s", asm_string.c_str());
 }
 
 auto decode_AUIPC(CPU &cpu, Instruction const instruction,
@@ -520,7 +515,7 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    auipc x{}, {}\n", cpu.pc,
                   instruction, rd, static_cast<int64_t>(simm) >> 12);
-  std::printf("%s", asm_string.c_str());
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif
@@ -575,7 +570,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
     func_str = "lhu";
     break;
   default:
-    CPRINT("Illegal funct3 (LOAD)\n");
+    std::printf("Illegal funct3 (LOAD)\n");
     std::exit(EXIT_FAILURE);
   }
 
@@ -583,7 +578,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
                   instruction, func_str, rd, static_cast<int64_t>(simm), rs1);
-  std::printf("%s", asm_string.c_str());
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif
@@ -638,7 +633,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
     func_str = "sw";
     break;
   default:
-    CPRINT("Illegal funct3 (LOAD)\n");
+    std::printf("Illegal funct3 (LOAD)\n");
     std::exit(EXIT_FAILURE);
   }
 
@@ -646,7 +641,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
                   instruction, func_str, rs2, static_cast<int64_t>(simm), rs1);
-  std::printf("%s", asm_string.c_str());
+  cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
 #endif

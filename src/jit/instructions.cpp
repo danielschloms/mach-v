@@ -347,9 +347,9 @@ inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
   jit.asm_strings.push_back(asm_string);
   // Optionally print ASM
   gcc_jit_rvalue *args[1] = {
-      gcc_jit_context_new_string_literal(jit.jit_context, asm_string)};
+      gcc_jit_context_new_string_literal(jit.context, asm_string)};
   gcc_jit_block_add_eval(block, NULL,
-                         gcc_jit_context_new_call(jit.jit_context, NULL,
+                         gcc_jit_context_new_call(jit.context, NULL,
                                                   jit.parent->jit_printf, 1,
                                                   args));
 #endif

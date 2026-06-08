@@ -31,8 +31,8 @@ auto jit_parent = JITParent();
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
-auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
-    -> void;
+auto print_registers_slice(CPU const &cpu, size_t const min,
+                           size_t const max) -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
 inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain,
                         uint64_t const next_pc) -> void;
@@ -107,6 +107,9 @@ int main(int argc, char **argv) {
     // No block found? Decode
     cpu.instruction_count++;
     decode(cpu, instruction, current_jit);
+#ifdef PRINT_ASM
+    cpu.print_trace();
+#endif
     cpu.registers[zero] = 0;
 
 #ifndef INTERPRETED
@@ -171,8 +174,8 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
-    -> void {
+auto print_registers_slice(CPU const &cpu, size_t const min,
+                           size_t const max) -> void {
   for (size_t i = min; i <= std::min(cpu.registers.size() - 1, max); ++i) {
     std::printf("    X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
                 cpu.registers[i], cpu.registers[i],
