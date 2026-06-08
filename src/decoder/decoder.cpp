@@ -127,15 +127,14 @@ auto decode(CPU &cpu, Instruction const instruction,
 
 auto decode_OP(CPU &cpu, Instruction const instruction,
                [[maybe_unused]] C_GCCJIT &jit) -> void {
-  uint32_t const rd = extract_rd(instruction);
+  auto const rd = extract_rd(instruction);
 
   // Maybe provide a fast path for nop when not printing ASM
 
-  uint32_t const rs1 = extract_rs1(instruction);
-  uint32_t const rs2 = extract_rs2(instruction);
-
-  uint32_t const funct3 = extract_funct3(instruction);
-  uint32_t const funct7 = extract_funct7(instruction);
+  auto const rs1 = extract_rs1(instruction);
+  auto const rs2 = extract_rs2(instruction);
+  auto const funct3 = extract_funct3(instruction);
+  auto const funct7 = extract_funct7(instruction);
 
   [[maybe_unused]] auto func_str = "";
   [[maybe_unused]] bool is_cmp_op = false;
@@ -213,7 +212,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       func_str = "sra";
       bin_op = GCC_JIT_BINARY_OP_RSHIFT;
       arith_shift = true;
-      cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) >>
+      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >>
                             cpu.read_reg(rs2));
       break;
     default:
@@ -225,8 +224,8 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
     func_str = "slt";
     is_cmp_op = true;
     is_signed = true;
-    cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) <
-                          static_cast<int32_t>(cpu.read_reg(rs2)));
+    cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
+                          static_cast<signed_reg_t>(cpu.read_reg(rs2)));
     break;
   case funct3_OP_sltu:
     func_str = "sltu";
@@ -269,17 +268,17 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
                    [[maybe_unused]] C_GCCJIT &jit) -> void {
 
-  uint32_t const rd = extract_rd(instruction);
-  uint32_t const rs1 = extract_rs1(instruction);
-  uint32_t const imm = extract_imm_I(instruction);
-  uint64_t const simm = sign_extend(imm, imm_width_I);
+  auto const rd = extract_rd(instruction);
+  auto const rs1 = extract_rs1(instruction);
+  reg_t const imm = extract_imm_I(instruction);
+  reg_t const simm = sign_extend(imm, imm_width_I);
 
-  uint32_t const funct3 = extract_funct3(instruction);
-  uint32_t const funct7 = extract_funct7(instruction);
+  auto const funct3 = extract_funct3(instruction);
+  auto const funct7 = extract_funct7(instruction);
 
-  uint32_t const shamt = 0 | extract_bits(imm, 0, 5);
-  static constexpr uint32_t funct7_srl = 0x00;
-  static constexpr uint32_t funct7_sra = 0x20;
+  reg_t const shamt = 0 | extract_bits(imm, 0, 5);
+  static constexpr auto funct7_srl = 0x00;
+  static constexpr auto funct7_sra = 0x20;
 
   [[maybe_unused]] auto func_str = "";
   [[maybe_unused]] bool is_cmp_op = false;
@@ -322,7 +321,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     case funct7_sra:
       func_str = "srai";
       arith_shift = true;
-      cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) >> shamt);
+      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >> shamt);
       break;
     default:
       std::printf("Illegal OP_IMM funct7\n");
@@ -333,8 +332,8 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     func_str = "slti";
     is_cmp_op = true;
     is_signed = true;
-    cpu.write_reg(rd, static_cast<int32_t>(cpu.read_reg(rs1)) <
-                          static_cast<int32_t>(simm));
+    cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
+                          static_cast<signed_reg_t>(simm));
     break;
   case funct3_sltu:
     func_str = "sltiu";
@@ -348,10 +347,9 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
-  uint64_t const print_imm = arith_shift ? shamt : static_cast<int64_t>(simm);
-  auto const asm_string =
-      std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, {}\n", cpu.pc,
-                  instruction, func_str, rd, rs1, print_imm);
+  auto const asm_string = std::format(
+      "0x{:08x}    0x{:08x}    {} x{}, x{}, {}\n", cpu.pc, instruction,
+      func_str, rd, rs1, static_cast<signed_reg_t>(arith_shift ? shamt : simm));
   cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
@@ -375,12 +373,13 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
+auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void {
 
-  uint32_t const rs1 = extract_rs1(instruction);
-  uint32_t const rs2 = extract_rs2(instruction);
-  uint64_t const simm = sign_extend(extract_imm_B(instruction), imm_width_B);
-  uint32_t const funct3 = extract_funct3(instruction);
+  auto const rs1 = extract_rs1(instruction);
+  auto const rs2 = extract_rs2(instruction);
+  auto const funct3 = extract_funct3(instruction);
+
+  reg_t const simm = sign_extend(extract_imm_B(instruction), imm_width_B);
 
   static constexpr auto funct3_beq = 0x0;
   static constexpr auto funct3_bne = 0x1;
@@ -403,13 +402,13 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
     break;
   case funct3_blt:
     func_str = "blt";
-    taken = (static_cast<int32_t>(cpu.read_reg(rs1)) <
-             static_cast<int32_t>(cpu.read_reg(rs2)));
+    taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
+             static_cast<signed_reg_t>(cpu.read_reg(rs2)));
     break;
   case funct3_bge:
     func_str = "bge";
-    taken = (static_cast<int32_t>(cpu.read_reg(rs1)) >=
-             static_cast<int32_t>(cpu.read_reg(rs2)));
+    taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) >=
+             static_cast<signed_reg_t>(cpu.read_reg(rs2)));
     break;
   case funct3_bltu:
     func_str = "bltu";
@@ -437,14 +436,14 @@ auto decode_BRANCH(CPU &cpu, uint32_t const instruction) -> void {
 
 auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
 
-  uint32_t const rd = extract_rd(instruction);
-  uint32_t const imm = extract_imm_J(instruction);
-  uint64_t const simm = sign_extend(imm, imm_width_J);
+  auto const rd = extract_rd(instruction);
+  reg_t const imm = extract_imm_J(instruction);
+  reg_t const simm = sign_extend(imm, imm_width_J);
 
 #ifdef PRINT_ASM
   auto const asm_string = std::format(
       "0x{:08x}    0x{:08x}    jal x{}, <0x{:08x}> (PC + {})\n", cpu.pc,
-      instruction, rd, cpu.pc + simm, static_cast<int64_t>(simm));
+      instruction, rd, cpu.pc + simm, static_cast<signed_reg_t>(simm));
   cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
@@ -456,10 +455,10 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
 
 auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
 
-  uint32_t const rd = extract_rd(instruction);
-  uint32_t const rs1 = extract_rs1(instruction);
-  uint32_t const imm = extract_imm_I(instruction);
-  uint64_t const simm = sign_extend(imm, imm_width_I);
+  auto const rd = extract_rd(instruction);
+  auto const rs1 = extract_rs1(instruction);
+  reg_t const imm = extract_imm_I(instruction);
+  reg_t const simm = sign_extend(imm, imm_width_I);
   auto const link_pc = cpu.read_pc() + 4;
   auto const funct3 = extract_funct3(instruction);
 
@@ -481,14 +480,14 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
 
 auto decode_LUI(CPU &cpu, Instruction const instruction,
                 [[maybe_unused]] C_GCCJIT &jit) -> void {
-  uint32_t const rd = extract_rd(instruction);
-  uint32_t const imm = extract_imm_U(instruction);
-  uint64_t const simm = sign_extend(imm, imm_width_U);
+  auto const rd = extract_rd(instruction);
+  reg_t const imm = extract_imm_U(instruction);
+  reg_t const simm = sign_extend(imm, imm_width_U);
 
 #ifdef PRINT_ASM
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    lui x{}, {}\n", cpu.pc, instruction,
-                  rd, static_cast<int64_t>(simm));
+                  rd, static_cast<signed_reg_t>(simm));
   cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
@@ -508,13 +507,13 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 auto decode_AUIPC(CPU &cpu, Instruction const instruction,
                   [[maybe_unused]] C_GCCJIT &jit) -> void {
-  uint32_t const rd = extract_rd(instruction);
-  uint32_t const imm = extract_imm_U(instruction);
-  uint64_t const simm = sign_extend(imm, imm_width_U);
+  auto const rd = extract_rd(instruction);
+  reg_t const imm = extract_imm_U(instruction);
+  reg_t const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   auto const asm_string =
       std::format("0x{:08x}    0x{:08x}    auipc x{}, {}\n", cpu.pc,
-                  instruction, rd, static_cast<int64_t>(simm) >> 12);
+                  instruction, rd, static_cast<signed_reg_t>(simm) >> 12);
   cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
@@ -575,9 +574,9 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
-  auto const asm_string =
-      std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
-                  instruction, func_str, rd, static_cast<int64_t>(simm), rs1);
+  auto const asm_string = std::format(
+      "0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc, instruction,
+      func_str, rd, static_cast<signed_reg_t>(simm), rs1);
   cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
@@ -586,7 +585,8 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
     std::printf(
         "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
-        memory_address, static_cast<uint64_t>(reg_val), simm);
+        static_cast<uint64_t>(memory_address), static_cast<uint64_t>(reg_val),
+        static_cast<uint64_t>(memory_address));
     std::exit(EXIT_FAILURE);
   }
 
@@ -638,9 +638,9 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
-  auto const asm_string =
-      std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc,
-                  instruction, func_str, rs2, static_cast<int64_t>(simm), rs1);
+  auto const asm_string = std::format(
+      "0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n", cpu.pc, instruction,
+      func_str, rs2, static_cast<signed_reg_t>(simm), rs1);
   cpu.asm_string = asm_string;
 #else
   auto const asm_string = std::string("");
@@ -649,7 +649,8 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   if ((memory_address + n_store_bytes - 1) > cpu.memory_size) {
     std::printf(
         "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
-        memory_address, static_cast<uint64_t>(reg_val), simm);
+        static_cast<uint64_t>(memory_address), static_cast<uint64_t>(reg_val),
+        static_cast<uint64_t>(simm));
     std::exit(EXIT_FAILURE);
   }
 

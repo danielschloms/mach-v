@@ -3,7 +3,6 @@
 #include <array>
 #include <cstdint>
 #include <libgccjit.h>
-#include <utility/utility.hpp>
 
 #ifdef RV64
 // RV64

@@ -29,9 +29,8 @@ static constexpr auto vlen = 1024;
 
 static_assert(is_legal_vlen(vlen), "Illegal VLEN!");
 
-using RVRegister = uint32_t;
-using RegisterFile = std::array<RVRegister, 32>;
-using CSRFile = std::array<RVRegister, 4096>;
+using RegisterFile = std::array<reg_t, 32>;
+using CSRFile = std::array<reg_t, 4096>;
 using VectorField = std::array<uint8_t, (vlen >> 3) * 32>;
 
 struct CPU {
@@ -89,7 +88,7 @@ struct CPU {
     pc += offset;
   }
 
-  inline auto read_mem(uint64_t const address, size_t const n_bytes,
+  inline auto read_mem(reg_t const address, size_t const n_bytes,
                        bool const is_signed) -> reg_t {
     reg_t value = 0;
     std::memcpy(&value, memory + address, n_bytes);
@@ -101,7 +100,7 @@ struct CPU {
     return value;
   }
 
-  inline auto write_mem(uint64_t const address, reg_t const value,
+  inline auto write_mem(reg_t const address, reg_t const value,
                         size_t const n_bytes) -> void {
 #ifdef PRINT_RW
     reads += std::format("Write M[0x{:x}] <- [ 0x{:x} | {} | {} ]\n", address,
@@ -111,8 +110,9 @@ struct CPU {
   }
 
   auto print_trace() -> void {
-    std::printf("%s%s%s----------\n", reads.c_str(), asm_string.c_str(),
-                writes.c_str());
+#ifdef PRINT_ASM
+    std::printf("%s%s%s", reads.c_str(), asm_string.c_str(), writes.c_str());
+#endif
     reads = "";
     writes = "";
     asm_string = "";

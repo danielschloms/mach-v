@@ -1,5 +1,6 @@
 #pragma once
 
+#include "decoder/riscv.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -10,9 +11,9 @@
 #define CPRINT(...)
 #endif
 
-inline constexpr auto sign_extend(uint64_t value, size_t width) -> uint64_t {
+inline constexpr auto sign_extend(reg_t value, size_t width) -> reg_t {
   auto const shift = (sizeof(value) << 3) - width;
-  return static_cast<int64_t>(value << shift) >> shift;
+  return static_cast<signed_reg_t>(value << shift) >> shift;
 }
 
 // Convenience suffixes
