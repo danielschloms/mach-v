@@ -16,6 +16,10 @@ inline constexpr auto sign_extend(reg_t value, size_t width) -> reg_t {
   return static_cast<signed_reg_t>(value << shift) >> shift;
 }
 
+inline constexpr auto is_power_of_2(uint64_t value) -> bool {
+  return (value & (value - 1)) == 0;
+}
+
 // Convenience suffixes
 inline constexpr uint32_t operator""_u32(unsigned long long val) {
   return static_cast<uint32_t>(val);

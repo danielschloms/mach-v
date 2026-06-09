@@ -115,8 +115,8 @@ struct C_GCCJIT {
 
     // Jump block ends witch switch
     gcc_jit_block_end_with_switch(
-        jump_block, NULL, gcc_jit_param_as_rvalue(pc_param),
-        block_vector[0], case_vector.size(), case_vector.data());
+        jump_block, NULL, gcc_jit_param_as_rvalue(pc_param), block_vector[0],
+        case_vector.size(), case_vector.data());
 
     auto block_result = gcc_jit_context_compile(context);
 
@@ -151,37 +151,32 @@ struct C_GCCJIT {
   std::vector<std::string> asm_strings;
 };
 
-auto jit_nop(C_GCCJIT &jit, CPU &cpu, char const *asm_string) -> void;
+auto jit_nop(C_GCCJIT &jit, CPU &cpu) -> void;
 
 auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                    uint32_t const rs2, uint32_t const rd,
-                   gcc_jit_binary_op const op, bool const arith_shift,
-                   char const *asm_string) -> void;
+                   gcc_jit_binary_op const op, bool const arith_shift) -> void;
 
 auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const imm, uint32_t const rd,
-                       gcc_jit_binary_op const op, bool const arith_shift,
-                       char const *asm_string) -> void;
+                       gcc_jit_binary_op const op, bool const arith_shift)
+    -> void;
 
 auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const rs2, uint32_t const rd,
-                       gcc_jit_comparison const cmp_op, bool const is_signed,
-                       char const *asm_string) -> void;
+                       gcc_jit_comparison const cmp_op, bool const is_signed)
+    -> void;
 
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed, char const *asm_string)
-    -> void;
+                           bool const is_signed) -> void;
 
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value, char const *asm_string)
-    -> void;
+                           uint32_t const value) -> void;
 
 auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-              uint32_t const address, size_t const n_bytes,
-              char const *asm_string) -> void;
+              uint32_t const address, size_t const n_bytes) -> void;
 
 auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2,
-               uint32_t const address, size_t const n_bytes,
-               char const *asm_string) -> void;
+               uint32_t const address, size_t const n_bytes) -> void;

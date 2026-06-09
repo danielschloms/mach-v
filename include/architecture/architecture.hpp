@@ -7,17 +7,13 @@
 #include <cstring>
 #include <decoder/riscv.hpp>
 #include <format>
-#include <ostream>
-#include <sstream>
 #include <string>
 #include <utility/utility.hpp>
-#include <vector>
 
 constexpr auto is_legal_vlen(unsigned vlen) {
   static constexpr auto min_vlen = 64U;
   static constexpr auto max_vlen = 1U << 16;
-  auto const is_power_of_2 = (vlen & (vlen - 1)) == 0;
-  return (vlen >= min_vlen && vlen <= max_vlen && is_power_of_2);
+  return (vlen >= min_vlen && vlen <= max_vlen && is_power_of_2(vlen));
 }
 
 #ifdef VLEN
