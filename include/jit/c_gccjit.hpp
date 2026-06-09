@@ -137,7 +137,7 @@ struct C_GCCJIT {
 
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
-  uint64_t next_pc = 0;
+  // uint64_t next_pc = 0;
   uint64_t n_instructions = 0;
 
   gcc_jit_param *pc_param = nullptr;
@@ -151,32 +151,42 @@ struct C_GCCJIT {
   std::vector<std::string> asm_strings;
 };
 
-auto jit_nop(C_GCCJIT &jit, CPU &cpu) -> void;
+auto jit_nop(C_GCCJIT &jit, CPU &cpu, reg_t const pc_increment) -> void;
 
 auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                    uint32_t const rs2, uint32_t const rd,
-                   gcc_jit_binary_op const op, bool const arith_shift) -> void;
+                   gcc_jit_binary_op const op, bool const arith_shift,
+                   reg_t const pc_increment) -> void;
 
 auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const imm, uint32_t const rd,
-                       gcc_jit_binary_op const op, bool const arith_shift)
-    -> void;
+                       gcc_jit_binary_op const op, bool const arith_shift,
+                       reg_t const pc_increment) -> void;
 
 auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const rs2, uint32_t const rd,
-                       gcc_jit_comparison const cmp_op, bool const is_signed)
-    -> void;
+                       gcc_jit_comparison const cmp_op, bool const is_signed,
+                       reg_t const pc_increment) -> void;
 
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed) -> void;
+                           bool const is_signed,
+                           reg_t const pc_increment) -> void;
 
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value) -> void;
+                           uint32_t const value,
+                           reg_t const pc_increment) -> void;
 
 auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-              uint32_t const address, size_t const n_bytes) -> void;
+              uint32_t const address, size_t const n_bytes,
+              reg_t const pc_increment) -> void;
 
 auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2,
-               uint32_t const address, size_t const n_bytes) -> void;
+               uint32_t const address, size_t const n_bytes,
+               reg_t const pc_increment) -> void;
+
+auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                   uint32_t const rs2, reg_t taken_offset,
+                   reg_t not_taken_offset, gcc_jit_comparison const cmp_op,
+                   bool const signed_op) -> void;

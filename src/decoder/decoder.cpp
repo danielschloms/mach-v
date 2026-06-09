@@ -28,6 +28,8 @@ static constexpr auto funct3_srl_sra = 0x5;
 static constexpr auto funct3_slt = 0x2;
 static constexpr auto funct3_sltu = 0x3;
 
+static constexpr auto regular_pc_increment = 4;
+
 // --- Private function declarations ---
 
 // These are JIT-compiled
@@ -56,7 +58,8 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void;
 
 auto decode_JALR(CPU &cpu, Instruction const instruction) -> void;
 
-auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void;
+auto decode_BRANCH(CPU &cpu, Instruction const instruction,
+                   [[maybe_unused]] C_GCCJIT &jit) -> void;
 
 // --- Public function definitions ---
 
@@ -79,7 +82,6 @@ auto decode(CPU &cpu, Instruction const instruction,
 #define DECODE_CASE_NEW_IBLOCK(opcode, func)                                   \
   case opcode:                                                                 \
     jit.done = jit.initialized;                                                \
-    jit.next_pc = cpu.pc;                                                      \
     func(cpu, instruction);                                                    \
     return;
 
@@ -90,10 +92,10 @@ auto decode(CPU &cpu, Instruction const instruction,
     DECODE_CASE(STORE, decode_STORE)
     DECODE_CASE(LUI, decode_LUI)
     DECODE_CASE(AUIPC, decode_AUIPC)
+    DECODE_CASE(BRANCH, decode_BRANCH)
 
     DECODE_CASE_NEW_IBLOCK(JAL, decode_JAL)
     DECODE_CASE_NEW_IBLOCK(JALR, decode_JALR)
-    DECODE_CASE_NEW_IBLOCK(BRANCH, decode_BRANCH)
 
   // Not implemented
   case SYSTEM:
@@ -245,14 +247,16 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd == zero) {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, regular_pc_increment);
     cpu.write_pc_rel(4);
     return;
   }
   if (is_cmp_op) {
-    jit_binary_cmp_op(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, is_signed);
+    jit_binary_cmp_op(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, is_signed,
+                      regular_pc_increment);
   } else {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, bin_op, arith_shift);
+    jit_binary_op(jit, cpu, rs1, rs2, rd, bin_op, arith_shift,
+                  regular_pc_increment);
   }
 #endif
 
@@ -348,23 +352,24 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd == zero) {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, regular_pc_increment);
     cpu.write_pc_rel(4);
     return;
   }
   if (is_cmp_op) {
     jit_imm_binary_cmp_op(jit, cpu, rs1, imm, rd, GCC_JIT_COMPARISON_LT,
-                          is_signed);
+                          is_signed, regular_pc_increment);
   } else {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, bin_op, arith_shift);
+    jit_imm_binary_op(jit, cpu, rs1, simm, rd, bin_op, arith_shift,
+                      regular_pc_increment);
   }
 #endif
 
   cpu.write_pc_rel(4);
 }
 
-auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void {
-
+auto decode_BRANCH(CPU &cpu, Instruction const instruction,
+                   [[maybe_unused]] C_GCCJIT &jit) -> void {
   auto const rs1 = extract_rs1(instruction);
   auto const rs2 = extract_rs2(instruction);
   auto const funct3 = extract_funct3(instruction);
@@ -380,6 +385,8 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void {
   auto taken = false;
 
   [[maybe_unused]] auto func_str = "";
+  [[maybe_unused]] auto cmp_op = GCC_JIT_COMPARISON_EQ;
+  [[maybe_unused]] auto signed_op = false;
 
   switch (funct3) {
   case funct3_beq:
@@ -388,24 +395,31 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void {
     break;
   case funct3_bne:
     func_str = "bne";
+    cmp_op = GCC_JIT_COMPARISON_NE;
     taken = (cpu.read_reg(rs1) != cpu.read_reg(rs2));
     break;
   case funct3_blt:
     func_str = "blt";
+    cmp_op = GCC_JIT_COMPARISON_LT;
+    signed_op = true;
     taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
              static_cast<signed_reg_t>(cpu.read_reg(rs2)));
     break;
   case funct3_bge:
     func_str = "bge";
+    cmp_op = GCC_JIT_COMPARISON_GE;
+    signed_op = true;
     taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) >=
              static_cast<signed_reg_t>(cpu.read_reg(rs2)));
     break;
   case funct3_bltu:
     func_str = "bltu";
+    cmp_op = GCC_JIT_COMPARISON_LT;
     taken = (cpu.read_reg(rs1) < cpu.read_reg(rs2));
     break;
   case funct3_bgeu:
     func_str = "bgeu";
+    cmp_op = GCC_JIT_COMPARISON_GE;
     taken = (cpu.read_reg(rs1) >= cpu.read_reg(rs2));
     break;
 
@@ -419,6 +433,12 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction) -> void {
   cpu.asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, x{} <0x{:x}> \n", cpu.pc,
                   instruction, func_str, rs1, rs2, cpu.pc + simm);
+#endif
+
+#ifndef INTERPRETED
+  jit.done = jit.initialized;
+  jit_branch_op(jit, cpu, rs1, rs2, simm, regular_pc_increment, cmp_op,
+                signed_op);
 #endif
 
   cpu.write_pc_rel((taken * simm) | (!taken * 4));
@@ -479,9 +499,9 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(jit, cpu, rd, simm);
+    jit_static_assignment(jit, cpu, rd, simm, regular_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, regular_pc_increment);
   }
 #endif
 
@@ -502,9 +522,9 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(jit, cpu, rd, cpu.pc + simm);
+    jit_static_assignment(jit, cpu, rd, cpu.pc + simm, regular_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, regular_pc_increment);
   }
 #endif
 
@@ -570,9 +590,9 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, memory_address, n_load_bytes);
+    jit_load(jit, cpu, rd, memory_address, n_load_bytes, regular_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, regular_pc_increment);
   }
 #endif
 
@@ -631,7 +651,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
 
   cpu.write_mem(memory_address, cpu.read_reg(rs2), n_store_bytes);
 #ifndef INTERPRETED
-  jit_store(jit, cpu, rs2, memory_address, n_store_bytes);
+  jit_store(jit, cpu, rs2, memory_address, n_store_bytes, regular_pc_increment);
 #endif
   cpu.write_pc_rel(4);
 }

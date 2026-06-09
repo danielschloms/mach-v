@@ -10,6 +10,8 @@
 
 // --- Private globals ---
 
+static constexpr auto compressed_pc_increment = 2;
+
 // Compressed opcode map
 static constexpr auto C0 = 0b00;
 static constexpr auto C1 = 0b01;
@@ -56,14 +58,14 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
                                    C_GCCJIT &jit, unsigned const rd) -> void;
 
 inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
-                                   C_GCCJIT &jit, unsigned const read_reg)
-    -> void;
+                                   C_GCCJIT &jit,
+                                   unsigned const read_reg) -> void;
 
 inline constexpr auto
 decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
                        C_GCCJIT &jit, unsigned const rd, unsigned const rs1,
-                       reg_t const simm, [[maybe_unused]] char const *func_str)
-    -> void;
+                       reg_t const simm,
+                       [[maybe_unused]] char const *func_str) -> void;
 
 inline constexpr auto decode_compressed_lui(CPU &cpu,
                                             Instruction const instruction,
@@ -78,21 +80,17 @@ inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
 inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
                                 C_GCCJIT &jit) -> void;
 
-inline constexpr auto decode_compressed_j(CPU &cpu,
-                                          Instruction const instruction)
-    -> void;
+inline constexpr auto
+decode_compressed_j(CPU &cpu, Instruction const instruction) -> void;
 
-inline constexpr auto decode_compressed_jal(CPU &cpu,
-                                            Instruction const instruction)
-    -> void;
+inline constexpr auto
+decode_compressed_jal(CPU &cpu, Instruction const instruction) -> void;
 
-inline constexpr auto decode_compressed_beqz(CPU &cpu,
-                                             Instruction const instruction)
-    -> void;
+inline constexpr auto
+decode_compressed_beqz(CPU &cpu, Instruction const instruction) -> void;
 
-inline constexpr auto decode_compressed_bnez(CPU &cpu,
-                                             Instruction const instruction)
-    -> void;
+inline constexpr auto
+decode_compressed_bnez(CPU &cpu, Instruction const instruction) -> void;
 
 inline constexpr auto decode_compressed_slli(CPU &cpu,
                                              Instruction const instruction,
@@ -100,8 +98,8 @@ inline constexpr auto decode_compressed_slli(CPU &cpu,
 
 // --- Public function definitions
 
-auto decode_compressed(CPU &cpu, Instruction const instruction, C_GCCJIT &jit)
-    -> void {
+auto decode_compressed(CPU &cpu, Instruction const instruction,
+                       C_GCCJIT &jit) -> void {
 
   auto const compressed_opcode = instruction & 0b11;
   auto const compressed_funct3 = extract_funct3_compressed(instruction);
@@ -169,22 +167,22 @@ auto decode_compressed(CPU &cpu, Instruction const instruction, C_GCCJIT &jit)
       return;
     case C1_J:
       jit.done = jit.initialized;
-      jit.next_pc = cpu.pc + 2;
+      // jit.next_pc = cpu.pc + 2;
       decode_compressed_j(cpu, instruction & 0xFFFF);
       return;
     case C1_JAL:
       jit.done = jit.initialized;
-      jit.next_pc = cpu.pc + 2;
+      // jit.next_pc = cpu.pc + 2;
       decode_compressed_jal(cpu, instruction & 0xFFFF);
       return;
     case C1_BEQZ:
       jit.done = jit.initialized;
-      jit.next_pc = cpu.pc + 2;
+      // jit.next_pc = cpu.pc + 2;
       decode_compressed_beqz(cpu, instruction & 0xFFFF);
       return;
     case C1_BNEZ:
       jit.done = jit.initialized;
-      jit.next_pc = cpu.pc + 2;
+      // jit.next_pc = cpu.pc + 2;
       decode_compressed_bnez(cpu, instruction & 0xFFFF);
       return;
     default:
@@ -249,17 +247,17 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, memory_address, bytes_word);
+    jit_load(jit, cpu, rd, memory_address, bytes_word, compressed_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
   }
 #endif
   cpu.write_pc_rel(2);
 }
 
 inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
-                                   [[maybe_unused]] C_GCCJIT &jit, unsigned rd)
-    -> void {
+                                   [[maybe_unused]] C_GCCJIT &jit,
+                                   unsigned rd) -> void {
 
   auto const simm =
       sign_extend(extract_imm_CI_LWSP(instruction), imm_width_CI_LWSP);
@@ -284,9 +282,9 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, memory_address, bytes_word);
+    jit_load(jit, cpu, rd, memory_address, bytes_word, compressed_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
   }
 #endif
   cpu.write_pc_rel(2);
@@ -316,7 +314,8 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
   }
 
 #ifndef INTERPRETED
-  jit_store(jit, cpu, read_reg, memory_address, bytes_word);
+  jit_store(jit, cpu, read_reg, memory_address, bytes_word,
+            compressed_pc_increment);
 #endif
   cpu.write_pc_rel(2);
 }
@@ -346,7 +345,8 @@ inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
   }
 
 #ifndef INTERPRETED
-  jit_store(jit, cpu, read_reg, memory_address, bytes_word);
+  jit_store(jit, cpu, read_reg, memory_address, bytes_word,
+            compressed_pc_increment);
 #endif
   cpu.write_pc_rel(2);
 }
@@ -367,19 +367,19 @@ decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_PLUS, false);
+    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_PLUS, false,
+                      compressed_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
   }
 #endif
 
   cpu.write_pc_rel(2);
 }
 
-inline constexpr auto decode_compressed_lui(CPU &cpu,
-                                            Instruction const instruction,
-                                            [[maybe_unused]] C_GCCJIT &jit)
-    -> void {
+inline constexpr auto
+decode_compressed_lui(CPU &cpu, Instruction const instruction,
+                      [[maybe_unused]] C_GCCJIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   reg_t const imm = extract_imm_CI_LUI(instruction);
   reg_t const simm = sign_extend(imm, imm_width_CI_LUI);
@@ -393,9 +393,9 @@ inline constexpr auto decode_compressed_lui(CPU &cpu,
   cpu.write_reg(rd, simm);
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(jit, cpu, rd, simm);
+    jit_static_assignment(jit, cpu, rd, simm, compressed_pc_increment);
   } else {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
   }
 #endif
   cpu.write_pc_rel(2);
@@ -445,11 +445,12 @@ inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd == zero) {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
     cpu.write_pc_rel(2);
     return;
   }
-  jit_imm_binary_op(jit, cpu, rd, simm, rd, bin_op, arith_shift);
+  jit_imm_binary_op(jit, cpu, rd, simm, rd, bin_op, arith_shift,
+                    compressed_pc_increment);
 #endif
 
   cpu.write_pc_rel(2);
@@ -502,11 +503,12 @@ inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd_rs1 == zero) {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
     cpu.write_pc_rel(2);
     return;
   }
-  jit_binary_op(jit, cpu, rd_rs1, rs2, rd_rs1, bin_op, false);
+  jit_binary_op(jit, cpu, rd_rs1, rs2, rd_rs1, bin_op, false,
+                compressed_pc_increment);
 #endif
 
   cpu.write_pc_rel(2);
@@ -537,7 +539,7 @@ inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
     jit_binary_op(jit, cpu, rd_rs1 * funct4_bit, rs2, rd_rs1,
-                  GCC_JIT_BINARY_OP_PLUS, false);
+                  GCC_JIT_BINARY_OP_PLUS, false, compressed_pc_increment);
 #endif
 
     cpu.write_pc_rel(2);
@@ -553,7 +555,6 @@ inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
                           instruction, rd_rs1);
 #endif
     jit.done = jit.initialized;
-    jit.next_pc = cpu.pc;
 
     auto const link_pc = cpu.read_pc() + 2;
     cpu.write_pc_abs(cpu.read_reg(rd_rs1));
@@ -567,9 +568,8 @@ inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
   }
 }
 
-inline constexpr auto decode_compressed_j(CPU &cpu,
-                                          Instruction const instruction)
-    -> void {
+inline constexpr auto
+decode_compressed_j(CPU &cpu, Instruction const instruction) -> void {
   reg_t const simm = sign_extend(extract_imm_CJ(instruction), imm_width_CJ);
 #ifdef PRINT_ASM
   cpu.asm_string =
@@ -579,9 +579,8 @@ inline constexpr auto decode_compressed_j(CPU &cpu,
   cpu.write_pc_rel(simm);
 }
 
-inline constexpr auto decode_compressed_jal(CPU &cpu,
-                                            Instruction const instruction)
-    -> void {
+inline constexpr auto
+decode_compressed_jal(CPU &cpu, Instruction const instruction) -> void {
   reg_t const simm = sign_extend(extract_imm_CJ(instruction), imm_width_CJ);
 #ifdef PRINT_ASM
   cpu.asm_string =
@@ -592,9 +591,8 @@ inline constexpr auto decode_compressed_jal(CPU &cpu,
   cpu.write_pc_rel(simm);
 }
 
-inline constexpr auto decode_compressed_beqz(CPU &cpu,
-                                             Instruction const instruction)
-    -> void {
+inline constexpr auto
+decode_compressed_beqz(CPU &cpu, Instruction const instruction) -> void {
   reg_t const simm =
       sign_extend(extract_imm_CB_branch(instruction), imm_width_CB_branch);
   auto const rs1 = extract_rd_rs1_p(instruction);
@@ -603,13 +601,12 @@ inline constexpr auto decode_compressed_beqz(CPU &cpu,
       "0x{:08x}    0x{:04x}        c.beqz x{}, <0x{:08x}>\n", cpu.pc,
       instruction, rs1, cpu.pc + static_cast<int64_t>(simm));
 #endif
-  auto taken = cpu.read_reg(rs1) == 0;
+  auto const taken = cpu.read_reg(rs1) == 0;
   cpu.write_pc_rel((2 * !taken) | (simm * taken));
 }
 
-inline constexpr auto decode_compressed_bnez(CPU &cpu,
-                                             Instruction const instruction)
-    -> void {
+inline constexpr auto
+decode_compressed_bnez(CPU &cpu, Instruction const instruction) -> void {
   reg_t const simm =
       sign_extend(extract_imm_CB_branch(instruction), imm_width_CB_branch);
   auto const rs1 = extract_rd_rs1_p(instruction);
@@ -618,14 +615,13 @@ inline constexpr auto decode_compressed_bnez(CPU &cpu,
       "0x{:08x}    0x{:04x}        c.bnez x{}, <0x{:08x}>\n", cpu.pc,
       instruction, rs1, cpu.pc + static_cast<int64_t>(simm));
 #endif
-  auto taken = cpu.read_reg(rs1) != 0;
+  auto const taken = cpu.read_reg(rs1) != 0;
   cpu.write_pc_rel((2 * !taken) | (simm * taken));
 }
 
-inline constexpr auto decode_compressed_slli(CPU &cpu,
-                                             Instruction const instruction,
-                                             [[maybe_unused]] C_GCCJIT &jit)
-    -> void {
+inline constexpr auto
+decode_compressed_slli(CPU &cpu, Instruction const instruction,
+                       [[maybe_unused]] C_GCCJIT &jit) -> void {
 
   // Uses regular rd field
   auto const rd = extract_rd(instruction);
@@ -642,11 +638,12 @@ inline constexpr auto decode_compressed_slli(CPU &cpu,
 
 #ifndef INTERPRETED
   if (rd == zero) {
-    jit_nop(jit, cpu);
+    jit_nop(jit, cpu, compressed_pc_increment);
     cpu.write_pc_rel(2);
     return;
   }
-  jit_imm_binary_op(jit, cpu, rd, imm, rd, GCC_JIT_BINARY_OP_LSHIFT, false);
+  jit_imm_binary_op(jit, cpu, rd, imm, rd, GCC_JIT_BINARY_OP_LSHIFT, false,
+                    compressed_pc_increment);
 #endif
 
   cpu.write_pc_rel(2);

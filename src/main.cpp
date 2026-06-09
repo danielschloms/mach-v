@@ -34,8 +34,7 @@ auto print_registers(CPU const &cpu) -> void;
 auto print_registers_slice(CPU const &cpu, size_t const min,
                            size_t const max) -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
-inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain,
-                        uint64_t const next_pc) -> void;
+inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain) -> void;
 
 // --- main ---
 
@@ -79,14 +78,14 @@ int main(int argc, char **argv) {
         // If a block is currently being built, finish it and directly chain it
         // to this block
         if (current_jit.initialized) {
-          compile_jit(current_jit, &block, cpu.pc);
+          compile_jit(current_jit, &block);
         }
 
         auto *cur_block = &block;
         while (cur_block) {
 
           cur_block->f(cpu.pc);
-          cpu.pc = cur_block->next_pc;
+          // cpu.pc = cur_block->next_pc;
 
           // Debug/statistics
           n_block_executions[cur_block->id]++;
@@ -114,7 +113,7 @@ int main(int argc, char **argv) {
 
 #ifndef INTERPRETED
     if (current_jit.done) {
-      compile_jit(current_jit, nullptr, current_jit.next_pc);
+      compile_jit(current_jit, nullptr);
     }
 #endif
   }
@@ -123,6 +122,7 @@ int main(int argc, char **argv) {
   const std::chrono::duration<double> elapsed{stop - start};
   auto const elapsed_f = elapsed.count();
 
+  std::printf("PC = %lx\n", static_cast<uint64_t>(cpu.pc));
   print_registers(cpu);
 
   std::printf("Executed %lu instructions in %.4f s (%.4f Million)\n",
@@ -147,7 +147,7 @@ int main(int argc, char **argv) {
     for (auto &&instr : block.asm_strings) {
       std::printf("\t%s", instr.c_str());
     }
-    std::printf("\tNext: %lx\n", block.next_pc);
+    // std::printf("\tNext: %lx\n", block.next_pc);
   }
   std::printf("Total compiled blocks executed: %lu\n", total_block_executions);
 
@@ -184,19 +184,18 @@ auto print_registers_slice(CPU const &cpu, size_t const min,
 }
 
 auto print_block_info(InstructionBlock const &block) -> void {
-  std::printf("Block ID: %lu\nPC Range: %08lx - %08lx\nNext PC:%08lx\n# "
+  std::printf("Block ID: %lu\nPC Range: %08lx - %08lx\n# "
               "Instructions: %lu\n",
-              block.id, block.first_pc, block.last_pc, block.next_pc,
+              block.id, block.first_pc, block.last_pc,
               block.n_instructions);
 }
 
-inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain,
-                        uint64_t next_pc) -> void {
+inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain) -> void {
   auto cstart = std::chrono::steady_clock::now();
   InstructionBlock block = {.id = running_block_id,
                             .first_pc = jit.first_pc,
                             .last_pc = jit.last_pc,
-                            .next_pc = next_pc,
+                            // .next_pc = next_pc,
                             .n_instructions = jit.n_instructions,
                             .f = jit.compile(),
                             .asm_strings = jit.asm_strings,

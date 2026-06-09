@@ -17,7 +17,7 @@ struct InstructionBlock {
   size_t id = 0;
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
-  uint64_t next_pc = 0;
+  // uint64_t next_pc = 0;
   uint64_t n_instructions = 0;
   BlockFunction f = nullptr;
   std::vector<std::string> asm_strings;
