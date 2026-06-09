@@ -15,6 +15,10 @@ while [[ $# -gt 0 ]]; do
             BUILD_TYPE="Debug"
             shift
             ;;
+        --reldeb)
+            BUILD_TYPE="RelWithDebugInfo"
+            shift
+            ;;
         -p)
             PRINT_ASM="On"
             shift
