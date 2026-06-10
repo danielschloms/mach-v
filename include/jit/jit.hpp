@@ -2,26 +2,29 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <decoder/riscv.hpp>
 #include <string>
 #include <vector>
 
 using BlockFunction = void (*)(uint64_t);
 
-struct LightBlock {
-  uint64_t n_instructions = 0;
-  uint64_t next_pc = 0;
-  BlockFunction f = nullptr;
+struct ChainInfo {
+  bool has_chain = false;
+  bool can_branch = false;
+  bool has_branch_chain = false;
+  reg_t branch_target_pc = 0;
+  size_t chain_id = 0;
+  size_t branch_chain_id = 0;
 };
 
 struct InstructionBlock {
+  reg_t first_pc = 0;
+  reg_t last_pc = 0;
   size_t id = 0;
-  uint64_t first_pc = 0;
-  uint64_t last_pc = 0;
-  // uint64_t next_pc = 0;
   uint64_t n_instructions = 0;
+  ChainInfo chain_info = ChainInfo{};
   BlockFunction f = nullptr;
-  std::vector<std::string> asm_strings;
-  InstructionBlock *chain = nullptr;
+  // std::vector<std::string> asm_strings;
   inline constexpr auto contains(uint64_t const pc) -> bool {
     return (first_pc <= pc) && (pc <= last_pc);
   }

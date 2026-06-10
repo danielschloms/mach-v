@@ -167,22 +167,18 @@ auto decode_compressed(CPU &cpu, Instruction const instruction,
       return;
     case C1_J:
       jit.done = jit.initialized;
-      // jit.next_pc = cpu.pc + 2;
       decode_compressed_j(cpu, instruction & 0xFFFF);
       return;
     case C1_JAL:
       jit.done = jit.initialized;
-      // jit.next_pc = cpu.pc + 2;
       decode_compressed_jal(cpu, instruction & 0xFFFF);
       return;
     case C1_BEQZ:
       jit.done = jit.initialized;
-      // jit.next_pc = cpu.pc + 2;
       decode_compressed_beqz(cpu, instruction & 0xFFFF);
       return;
     case C1_BNEZ:
       jit.done = jit.initialized;
-      // jit.next_pc = cpu.pc + 2;
       decode_compressed_bnez(cpu, instruction & 0xFFFF);
       return;
     default:

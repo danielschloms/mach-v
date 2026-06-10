@@ -133,11 +133,12 @@ struct C_GCCJIT {
 
   bool initialized = false;
   bool done = false;
+  bool can_branch = false;
   std::string name;
 
-  uint64_t first_pc = 0;
-  uint64_t last_pc = 0;
-  // uint64_t next_pc = 0;
+  reg_t first_pc = 0;
+  reg_t last_pc = 0;
+  reg_t branch_target_pc = 0;
   uint64_t n_instructions = 0;
 
   gcc_jit_param *pc_param = nullptr;

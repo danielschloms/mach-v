@@ -11,14 +11,22 @@
 #include <jit/c_gccjit.hpp>
 #include <jit/jit.hpp>
 #include <stdalign.h>
-#include <unordered_map>
 #include <utility/utility.hpp>
 #include <vector>
+
+static constexpr auto yes_no(bool condition) -> char const * {
+  return condition ? "Yes" : "No";
+}
 
 static constexpr auto n_instruction_bytes = sizeof(Instruction);
 
 static constexpr auto ram_size = 0x400000;
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
+
+struct PrevBlockInfo {
+  bool active_prev_block = false;
+  size_t prev_block_id = 0;
+};
 
 // --- Private globals ---
 double comptime = 0.0f;
@@ -34,7 +42,8 @@ auto print_registers(CPU const &cpu) -> void;
 auto print_registers_slice(CPU const &cpu, size_t const min,
                            size_t const max) -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
-inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *const chain) -> void;
+inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
+                        size_t chain_id) -> void;
 
 // --- main ---
 
@@ -55,9 +64,10 @@ int main(int argc, char **argv) {
   static constexpr Instruction mret = 0x30200073;
 
   auto cpu = CPU(entry, memory.data(), memory.size());
-  auto pc_func_map = std::unordered_map<uint64_t, LightBlock>{};
   auto current_jit = C_GCCJIT(jit_index, &jit_parent);
   auto const start = std::chrono::steady_clock::now();
+
+  [[maybe_unused]] auto prev_block_info = PrevBlockInfo{};
 
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
 
@@ -78,22 +88,52 @@ int main(int argc, char **argv) {
         // If a block is currently being built, finish it and directly chain it
         // to this block
         if (current_jit.initialized) {
-          compile_jit(current_jit, &block);
+          compile_jit(current_jit, true, block.id);
         }
 
-        auto *cur_block = &block;
-        while (cur_block) {
+        auto cur_block = block;
 
-          cur_block->f(cpu.pc);
-          // cpu.pc = cur_block->next_pc;
+        // Safe, because if we are here, at least one block exists, and the ID
+        // is 0 in the default case (no previous block)
+        auto prev_block =
+            instruction_block_vector[prev_block_info.prev_block_id];
 
-          // Debug/statistics
-          n_block_executions[cur_block->id]++;
-
-          // Next block
-          cur_block = cur_block->chain;
+        if (prev_block_info.active_prev_block &&
+            prev_block.chain_info.can_branch) {
+          // Previous block is valid and ends in branch
+          if (cpu.pc == instruction_block_vector[prev_block_info.prev_block_id]
+                            .chain_info.branch_target_pc) {
+            // Branch was taken, so chain this block as the branch
+            // target to the previous block
+            prev_block.chain_info.branch_chain_id = block.id;
+            prev_block.chain_info.has_branch_chain = true;
+          } else {
+            // Branch not taken
+            prev_block.chain_info.chain_id = block.id;
+            prev_block.chain_info.has_chain = true;
+          }
         }
 
+        bool end_of_chain = false;
+        do {
+          cur_block.f(cpu.pc);
+          n_block_executions[cur_block.id]++;
+          if (cur_block.chain_info.has_branch_chain &&
+              cpu.pc == cur_block.chain_info.branch_target_pc) {
+            // There is a valid branch chain and the PC matches the branch
+            // target
+            cur_block =
+                instruction_block_vector[cur_block.chain_info.branch_chain_id];
+          } else if (cur_block.chain_info.has_chain) {
+            // There is a valid chain for successive instructions
+            cur_block = instruction_block_vector[cur_block.chain_info.chain_id];
+          } else {
+            end_of_chain = true;
+          }
+        } while (!end_of_chain);
+
+        prev_block_info.active_prev_block = true;
+        prev_block_info.prev_block_id = cur_block.id;
         block_found = true;
         break;
       }
@@ -104,6 +144,8 @@ int main(int argc, char **argv) {
 #endif
 
     // No block found? Decode
+    prev_block_info.active_prev_block = false;
+    prev_block_info.prev_block_id = 0;
     cpu.instruction_count++;
     decode(cpu, instruction, current_jit);
 #ifdef PRINT_ASM
@@ -113,7 +155,7 @@ int main(int argc, char **argv) {
 
 #ifndef INTERPRETED
     if (current_jit.done) {
-      compile_jit(current_jit, nullptr);
+      compile_jit(current_jit, false, 0);
     }
 #endif
   }
@@ -144,10 +186,6 @@ int main(int argc, char **argv) {
     std::printf("\tID %lu: %lu (%lu instructions per block, %lu total)\n", i,
                 n_e, n_i, n_i * n_e);
     total_block_executions += n_block_executions[i];
-    for (auto &&instr : block.asm_strings) {
-      std::printf("\t%s", instr.c_str());
-    }
-    // std::printf("\tNext: %lx\n", block.next_pc);
   }
   std::printf("Total compiled blocks executed: %lu\n", total_block_executions);
 
@@ -184,22 +222,33 @@ auto print_registers_slice(CPU const &cpu, size_t const min,
 }
 
 auto print_block_info(InstructionBlock const &block) -> void {
-  std::printf("Block ID: %lu\nPC Range: %08lx - %08lx\n# "
-              "Instructions: %lu\n",
-              block.id, block.first_pc, block.last_pc,
-              block.n_instructions);
+  std::printf("-----\nBlock ID: %lu\nPC Range: %08lx - %08lx\n# "
+              "Instructions: %lu\nCan branch? %s\nBranch target PC: %lx\nHas "
+              "chain? %s, ID %lu\nHas branch chain? %s, ID %lu\n-----\n",
+              block.id, static_cast<uint64_t>(block.first_pc),
+              static_cast<uint64_t>(block.last_pc), block.n_instructions,
+              yes_no(block.chain_info.can_branch),
+              static_cast<uint64_t>(block.chain_info.branch_target_pc),
+              yes_no(block.chain_info.has_chain), block.chain_info.chain_id,
+              yes_no(block.chain_info.has_branch_chain),
+              block.chain_info.branch_chain_id);
 }
 
-inline auto compile_jit(C_GCCJIT &jit, InstructionBlock *chain) -> void {
+inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
+                        size_t chain_id) -> void {
+  auto const chain_info = ChainInfo{.has_chain = direct_chain,
+                                    .can_branch = jit.can_branch,
+                                    .has_branch_chain = false,
+                                    .branch_target_pc = jit.branch_target_pc,
+                                    .chain_id = chain_id,
+                                    .branch_chain_id = 0};
   auto cstart = std::chrono::steady_clock::now();
-  InstructionBlock block = {.id = running_block_id,
-                            .first_pc = jit.first_pc,
+  InstructionBlock block = {.first_pc = jit.first_pc,
                             .last_pc = jit.last_pc,
-                            // .next_pc = next_pc,
+                            .id = running_block_id,
                             .n_instructions = jit.n_instructions,
-                            .f = jit.compile(),
-                            .asm_strings = jit.asm_strings,
-                            .chain = chain};
+                            .chain_info = chain_info,
+                            .f = jit.compile()};
   auto cstop = std::chrono::steady_clock::now();
   comptime += std::chrono::duration<double>{cstop - cstart}.count();
 

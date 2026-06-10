@@ -117,7 +117,6 @@ struct CPP_GCCJIT {
 
   uint64_t first_pc = 0;
   uint64_t last_pc = 0;
-  // uint64_t next_pc = 0;
   uint64_t n_instructions = 0;
 
   gcc_jit_context *inner_context = nullptr;

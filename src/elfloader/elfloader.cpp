@@ -27,30 +27,30 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *const memory,
               ELFIO::dump::str_endian(reader.get_encoding()).c_str());
 
   // Print ELF file sections info
-  auto const n_sections = reader.sections.size();
-  std::cout << "Number of sections: " << n_sections << std::endl;
-  for (int i = 0; i < n_sections; ++i) {
-    auto *psec = reader.sections[i];
-    std::cout << "  [" << i << "] " << psec->get_name() << "\t"
-              << psec->get_size() << std::endl;
-    // Access to section's data
-    if (psec->get_type() == ELFIO::SHT_SYMTAB) {
-      auto const symbol_accessor = ELFIO::symbol_section_accessor(reader, psec);
-      for (unsigned int j = 0; j < symbol_accessor.get_symbols_num(); ++j) {
-        std::string name;
-        ELFIO::Elf64_Addr value = 0;
-        ELFIO::Elf_Xword size;
-        unsigned char bind;
-        unsigned char type;
-        ELFIO::Elf_Half section_index;
-        unsigned char other;
-        symbol_accessor.get_symbol(j, name, value, size, bind, type,
-                                   section_index, other);
-        std::printf("%u: [] %s: 0x%lx\n", j, name.c_str(), value);
-      }
-    }
-    // const char* p = reader.sections[i]->get_data()
-  }
+  // auto const n_sections = reader.sections.size();
+  // std::cout << "Number of sections: " << n_sections << std::endl;
+  // for (int i = 0; i < n_sections; ++i) {
+  //   auto *psec = reader.sections[i];
+  //   std::cout << "  [" << i << "] " << psec->get_name() << "\t"
+  //             << psec->get_size() << std::endl;
+  //   // Access to section's data
+  //   if (psec->get_type() == ELFIO::SHT_SYMTAB) {
+  //     auto const symbol_accessor = ELFIO::symbol_section_accessor(reader, psec);
+  //     for (unsigned int j = 0; j < symbol_accessor.get_symbols_num(); ++j) {
+  //       std::string name;
+  //       ELFIO::Elf64_Addr value = 0;
+  //       ELFIO::Elf_Xword size;
+  //       unsigned char bind;
+  //       unsigned char type;
+  //       ELFIO::Elf_Half section_index;
+  //       unsigned char other;
+  //       symbol_accessor.get_symbol(j, name, value, size, bind, type,
+  //                                  section_index, other);
+  //       std::printf("%u: [] %s: 0x%lx\n", j, name.c_str(), value);
+  //     }
+  //   }
+  //   // const char* p = reader.sections[i]->get_data()
+  // }
 
   // Print ELF file segments info
   ELFIO::Elf_Half n_segments = reader.segments.size();

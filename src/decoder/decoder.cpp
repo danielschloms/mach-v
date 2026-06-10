@@ -435,13 +435,19 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
                   instruction, func_str, rs1, rs2, cpu.pc + simm);
 #endif
 
+  reg_t const branch_offset = (taken * simm) | (!taken * 4);
+
 #ifndef INTERPRETED
-  jit.done = jit.initialized;
+  jit.done = true;
+  jit.can_branch = true;
+  jit.branch_target_pc = cpu.pc + branch_offset;
+  std::printf("Register branch target 0x%lx\n",
+              static_cast<uint64_t>(jit.branch_target_pc));
   jit_branch_op(jit, cpu, rs1, rs2, simm, regular_pc_increment, cmp_op,
                 signed_op);
 #endif
 
-  cpu.write_pc_rel((taken * simm) | (!taken * 4));
+  cpu.write_pc_rel(branch_offset);
 }
 
 auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
