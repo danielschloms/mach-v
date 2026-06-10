@@ -191,3 +191,6 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                    uint32_t const rs2, reg_t taken_offset,
                    reg_t not_taken_offset, gcc_jit_comparison const cmp_op,
                    bool const signed_op) -> void;
+
+auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
+                 reg_t const simm, reg_t const pc_increment) -> void;

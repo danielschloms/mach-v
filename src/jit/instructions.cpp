@@ -338,7 +338,7 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                    bool const signed_op) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "bin_cmp");
+  auto *jit_block = prelude(jit, cpu.pc, "branch");
 
   // Create rvalues for register pointer, register indices, and PC
   auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
@@ -405,8 +405,54 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
       jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
       jit_pc_rval, final_offset_rval);
 
-  // Assign result to rd lvalue
+  // Assign branch target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit_pc_lval, branch_target);
+
+  postlude(jit, cpu, jit_block);
+}
+
+auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
+                 reg_t const simm, reg_t const pc_increment) -> void {
+
+  // Create a new block
+  auto *jit_block = prelude(jit, cpu.pc, "jalr");
+
+  // Create rvalues for register pointer, register indices, and PC
+  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
+
+  // Create lvalues for register
+  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
+
+  auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
+  auto *simm_rval = gcc_jit_context_new_rvalue_from_long(
+      jit.context, jit.parent->reg_type, simm);
+
+  // Offset rs1 + simm
+  auto *target_pc_rval =
+      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
+                                    jit.parent->reg_type, rs1_rval, simm_rval);
+
+  // Get PC lval
+  auto *jit_pc_ptr = gcc_jit_context_new_rvalue_from_ptr(
+      jit.context, jit.parent->reg_ptr_type, &cpu.pc);
+  auto *jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
+
+  if (rd != zero) {
+    // JALR, otherwise just JR
+    auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit_pc_lval);
+    auto *jit_pc_increment_rval = gcc_jit_context_new_rvalue_from_long(
+        jit.context, jit.parent->reg_type, pc_increment);
+    auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
+        jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
+        jit_pc_rval, jit_pc_increment_rval);
+    gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval,
+                                 jit_link_pc_rval);
+  }
+
+  // Assign jump target to PC lvalue
+  gcc_jit_block_add_assignment(jit_block, NULL, jit_pc_lval, target_pc_rval);
 
   postlude(jit, cpu, jit_block);
 }

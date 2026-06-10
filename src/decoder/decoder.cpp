@@ -56,7 +56,8 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
 
 auto decode_JAL(CPU &cpu, Instruction const instruction) -> void;
 
-auto decode_JALR(CPU &cpu, Instruction const instruction) -> void;
+auto decode_JALR(CPU &cpu, Instruction const instruction,
+                 [[maybe_unused]] C_GCCJIT &jit) -> void;
 
 auto decode_BRANCH(CPU &cpu, Instruction const instruction,
                    [[maybe_unused]] C_GCCJIT &jit) -> void;
@@ -93,9 +94,9 @@ auto decode(CPU &cpu, Instruction const instruction,
     DECODE_CASE(LUI, decode_LUI)
     DECODE_CASE(AUIPC, decode_AUIPC)
     DECODE_CASE(BRANCH, decode_BRANCH)
+    DECODE_CASE(JALR, decode_JALR)
 
     DECODE_CASE_NEW_IBLOCK(JAL, decode_JAL)
-    DECODE_CASE_NEW_IBLOCK(JALR, decode_JALR)
 
   // Not implemented
   case SYSTEM:
@@ -464,7 +465,8 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
   cpu.write_pc_rel(simm);
 }
 
-auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
+auto decode_JALR(CPU &cpu, Instruction const instruction,
+                 [[maybe_unused]] C_GCCJIT &jit) -> void {
 
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
@@ -476,6 +478,10 @@ auto decode_JALR(CPU &cpu, Instruction const instruction) -> void {
   static constexpr auto funct3_jalr = 0x0;
   switch (funct3) {
   case funct3_jalr:
+#ifndef INTERPRETED
+    jit.done = true;
+    jit_jalr_op(jit, cpu, rd, rs1, simm, 4);
+#endif
     cpu.write_pc_abs(cpu.read_reg(rs1) + simm);
     cpu.write_reg(rd, link_pc);
     cpu.asm_string =
