@@ -441,8 +441,6 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
   jit.done = true;
   jit.can_branch = true;
   jit.branch_target_pc = cpu.pc + branch_offset;
-  std::printf("Register branch target 0x%lx\n",
-              static_cast<uint64_t>(jit.branch_target_pc));
   jit_branch_op(jit, cpu, rs1, rs2, simm, regular_pc_increment, cmp_op,
                 signed_op);
 #endif
