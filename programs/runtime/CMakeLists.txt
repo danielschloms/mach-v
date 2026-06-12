@@ -1,1 +1,1 @@
-add_library(crt0 tum_crt0.S)
+add_library(crt0 crt0.S)

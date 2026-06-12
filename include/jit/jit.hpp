@@ -9,10 +9,11 @@
 using BlockFunction = void (*)(uint64_t);
 
 struct ChainInfo {
+  bool end_branch = false;
+  bool end_pc_rel_jump = false;
   bool has_chain = false;
-  bool can_branch = false;
   bool has_branch_chain = false;
-  reg_t branch_target_pc = 0;
+  reg_t jump_target_pc = 0;
   size_t chain_id = 0;
   size_t branch_chain_id = 0;
 };

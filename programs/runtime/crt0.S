@@ -8,28 +8,55 @@
   A                              PARTICULAR PURPOSE. A copy of this license is available at
 http:
   //www.opensource.org/licenses.
+
   */
 
-#include "newlib.h"
+  .section                       .init
 
-#=========================================================================
-# crt0.S : Entry point for RISC-V user programs
-#=========================================================================
+#ifndef __SIZEOF_POINTER__
+#error pointer size unknown
+#endif
 
-  .text
+#if __SIZEOF_POINTER__ == 4
+#define LREG lw
+#define SREG sw
+#define REGBYTES 4
+#elif __SIZEOF_POINTER__ == 8
+#define LREG ld
+#define SREG sd
+#define REGBYTES 8
+#else
+#error __SIZEOF_POINTER__ neither 4 nor 8
+#endif
+
+#ifndef SIMULATION_RUNS
+#define SIMULATION_RUNS 1
+#endif
+
+#define SUCCESS_ADDRESS -1
+#define FAIL_ADDRESS -2
+
   .global                        _start
-  .type                          _start, @function
-  .align                         2
 _start:
+
+# Enable RVV
+# csrr a0, mstatus
+# li a1, 0x00002200 #Init FS bits to enable F-EXT and VS bits to enable V-EXT
+# or a0, a0, a1
+# csrw mstatus, a0
+
+# setup "Machine Trap-Vector Base-Address"
+# mode is 0 -> all exceptions go to same code
+# la t0, _trap_vector
+# csrw mtvec, t0
+
 # Initialize global pointer
   .option                        push
   .option                        norelax
-1:
-  auipc                          gp, %pcrel_hi(__global_pointer$)
-  addi                           gp, gp, %pcrel_lo(1b)
+  la                             gp, __global_pointer$
   .option                        pop
 
-# Initialize stack pointer
+# Initialize the stack pointer
   la                             sp, __stack
 
 /* Initialize jvt CSR (reg addr:
@@ -45,33 +72,120 @@ _start:
 .Ljvt_init_end:
 
 # Clear the bss segment
+# memset(void* str, int c, size_t n);
+# memset(__bss_start, 0, __bss_start - _end);
   la                             a0, __bss_start
+  li                             a1, 0
   la                             a2, _end
   sub                            a2, a2, a0
-  li                             a1, 0
   call                           memset
-#ifdef _LITE_EXIT
-# Make reference to atexit weak to avoid unconditionally pulling in
-# support code. Refer to comments in __atexit.c for more details.
-  .weak                          atexit
-  la                             a0, atexit
-  beqz                           a0, .Lweak_atexit
-  .weak                          __libc_fini_array
-#endif
 
-  la                             a0, __libc_fini_array                                             # Register global termination functions
-  call                           atexit                                                            # to be called upon exit
-#ifdef _LITE_EXIT
-.Lweak_atexit:
-#endif
-  call                           __libc_init_array                                                 # Run global initialization functions
+# Register global termination functions
+# to be called upon exit
+  la                             a0, __libc_fini_array
+  call                           atexit
 
-  lw                             a0, 0(sp)                                                         # a0 = argc
-  addi                           a1, sp, __SIZEOF_POINTER__                                        # a1 = argv
-  slli                           a2, a0, 1 + __SIZEOF_POINTER__ >> 2
-  addi                           a2, a2, __SIZEOF_POINTER__
-  add                            a2, a2, a1                                                        # a2 = envp
+# Run global initialization functions
+  call                           __libc_init_array
+
+# load simulation runs count.
+# li s11, SIMULATION_RUNS
+
+# simulation_loop:
+
+# beqz s11, end_simulation_loop
+
+# call user code
+# main(int argc, char *argv[]);
+# main(0, 0);
+# load argc and argv (TODO)
+  li                             a0, 0
+  li                             a1, 0
+  li                             a2, 0                                                             # set envp = NULL just in case
   call                           main
-# tail exit
+  li                             t0, SUCCESS_ADDRESS
+  jr                             t0
   mret
-  .size                          _start, .-_start
+
+# addi s11, s11, -1
+
+# bnez s11, simulation_loop
+
+# end_simulation_loop:
+# tail exit
+
+  .p2align                       2                                                                 # align on 4-byte boundary
+_trap_vector:
+  addi                           sp, sp, -32*REGBYTES
+
+  SREG                           x1, 1*REGBYTES(sp)
+  SREG                           x2, 2*REGBYTES(sp)
+  SREG                           x3, 3*REGBYTES(sp)
+  SREG                           x4, 4*REGBYTES(sp)
+  SREG                           x5, 5*REGBYTES(sp)
+  SREG                           x6, 6*REGBYTES(sp)
+  SREG                           x7, 7*REGBYTES(sp)
+  SREG                           x8, 8*REGBYTES(sp)
+  SREG                           x9, 9*REGBYTES(sp)
+  SREG                           x10, 10*REGBYTES(sp)
+  SREG                           x11, 11*REGBYTES(sp)
+  SREG                           x12, 12*REGBYTES(sp)
+  SREG                           x13, 13*REGBYTES(sp)
+  SREG                           x14, 14*REGBYTES(sp)
+  SREG                           x15, 15*REGBYTES(sp)
+  SREG                           x16, 16*REGBYTES(sp)
+  SREG                           x17, 17*REGBYTES(sp)
+  SREG                           x18, 18*REGBYTES(sp)
+  SREG                           x19, 19*REGBYTES(sp)
+  SREG                           x20, 20*REGBYTES(sp)
+  SREG                           x21, 21*REGBYTES(sp)
+  SREG                           x22, 22*REGBYTES(sp)
+  SREG                           x23, 23*REGBYTES(sp)
+  SREG                           x24, 24*REGBYTES(sp)
+  SREG                           x25, 25*REGBYTES(sp)
+  SREG                           x26, 26*REGBYTES(sp)
+  SREG                           x27, 27*REGBYTES(sp)
+  SREG                           x28, 28*REGBYTES(sp)
+  SREG                           x29, 29*REGBYTES(sp)
+  SREG                           x30, 30*REGBYTES(sp)
+  SREG                           x31, 31*REGBYTES(sp)
+
+# void _trap_handler_c(unsigned long mcause, unsigned long mepc)
+# csrr a0, mcause
+# csrr a1, mepc
+# call _trap_handler_c
+
+  LREG                           x1, 1*REGBYTES(sp)
+  LREG                           x2, 2*REGBYTES(sp)
+  LREG                           x3, 3*REGBYTES(sp)
+  LREG                           x4, 4*REGBYTES(sp)
+  LREG                           x5, 5*REGBYTES(sp)
+  LREG                           x6, 6*REGBYTES(sp)
+  LREG                           x7, 7*REGBYTES(sp)
+  LREG                           x8, 8*REGBYTES(sp)
+  LREG                           x9, 9*REGBYTES(sp)
+  LREG                           x10, 10*REGBYTES(sp)
+  LREG                           x11, 11*REGBYTES(sp)
+  LREG                           x12, 12*REGBYTES(sp)
+  LREG                           x13, 13*REGBYTES(sp)
+  LREG                           x14, 14*REGBYTES(sp)
+  LREG                           x15, 15*REGBYTES(sp)
+  LREG                           x16, 16*REGBYTES(sp)
+  LREG                           x17, 17*REGBYTES(sp)
+  LREG                           x18, 18*REGBYTES(sp)
+  LREG                           x19, 19*REGBYTES(sp)
+  LREG                           x20, 20*REGBYTES(sp)
+  LREG                           x21, 21*REGBYTES(sp)
+  LREG                           x22, 22*REGBYTES(sp)
+  LREG                           x23, 23*REGBYTES(sp)
+  LREG                           x24, 24*REGBYTES(sp)
+  LREG                           x25, 25*REGBYTES(sp)
+  LREG                           x26, 26*REGBYTES(sp)
+  LREG                           x27, 27*REGBYTES(sp)
+  LREG                           x28, 28*REGBYTES(sp)
+  LREG                           x29, 29*REGBYTES(sp)
+  LREG                           x30, 30*REGBYTES(sp)
+  LREG                           x31, 31*REGBYTES(sp)
+
+  addi                           sp, sp, 32*REGBYTES
+  mret

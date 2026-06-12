@@ -52,9 +52,8 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
 auto decode_STORE(CPU &cpu, Instruction const instruction,
                   [[maybe_unused]] C_GCCJIT &jit) -> void;
 
-// These are not JIT-compiled, finish the current JIT-Block, and start a new one
-
-auto decode_JAL(CPU &cpu, Instruction const instruction) -> void;
+auto decode_JAL(CPU &cpu, Instruction const instruction,
+                [[maybe_unused]] C_GCCJIT &jit) -> void;
 
 auto decode_JALR(CPU &cpu, Instruction const instruction,
                  [[maybe_unused]] C_GCCJIT &jit) -> void;
@@ -80,12 +79,6 @@ auto decode(CPU &cpu, Instruction const instruction,
     func(cpu, instruction, jit);                                               \
     return;
 
-#define DECODE_CASE_NEW_IBLOCK(opcode, func)                                   \
-  case opcode:                                                                 \
-    jit.done = jit.initialized;                                                \
-    func(cpu, instruction);                                                    \
-    return;
-
   switch (opcode) {
     DECODE_CASE(OP, decode_OP)
     DECODE_CASE(OP_IMM, decode_OP_IMM)
@@ -94,9 +87,8 @@ auto decode(CPU &cpu, Instruction const instruction,
     DECODE_CASE(LUI, decode_LUI)
     DECODE_CASE(AUIPC, decode_AUIPC)
     DECODE_CASE(BRANCH, decode_BRANCH)
+    DECODE_CASE(JAL, decode_JAL)
     DECODE_CASE(JALR, decode_JALR)
-
-    DECODE_CASE_NEW_IBLOCK(JAL, decode_JAL)
 
   // Not implemented
   case SYSTEM:
@@ -440,8 +432,8 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   jit.done = true;
-  jit.can_branch = true;
-  jit.branch_target_pc = cpu.pc + branch_offset;
+  jit.end_branch = true;
+  jit.jump_target_pc = cpu.pc + branch_offset;
   jit_branch_op(jit, cpu, rs1, rs2, simm, regular_pc_increment, cmp_op,
                 signed_op);
 #endif
@@ -449,7 +441,8 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(branch_offset);
 }
 
-auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
+auto decode_JAL(CPU &cpu, Instruction const instruction,
+                [[maybe_unused]] C_GCCJIT &jit) -> void {
 
   auto const rd = extract_rd(instruction);
   reg_t const imm = extract_imm_J(instruction);
@@ -460,7 +453,11 @@ auto decode_JAL(CPU &cpu, Instruction const instruction) -> void {
       "0x{:08x}    0x{:08x}    jal x{}, <0x{:08x}> (PC + {})\n", cpu.pc,
       instruction, rd, cpu.pc + simm, static_cast<signed_reg_t>(simm));
 #endif
-
+#ifndef INTERPRETED
+  jit.done = true;
+  jit.end_pc_rel_jump = true;
+  jit_jal_op(jit, cpu, rd, simm, 4);
+#endif
   cpu.write_reg(rd, cpu.read_pc() + 4);
   cpu.write_pc_rel(simm);
 }

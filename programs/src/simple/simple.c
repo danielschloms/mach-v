@@ -1,13 +1,17 @@
 #include <stddef.h>
 int main() {
   int value = 0;
-  for (size_t i = 0; i < 1000; i++) {
-    volatile int s = i * 3;
-    value = value + s;
-    value--;
-    value |= (value - 1);
-    value++;
-    volatile int r = value;
+  for (size_t j = 0; j < 10000; j++) {
+    for (size_t i = 0; i < 10000; i++) {
+      int s = i * 3;
+      value = value + s * j;
+      value =- (j / 3);
+      value |= (value - 1);
+      value++;
+    }
+    if (j % 2) {
+      value = value + 10;
+    }
   }
   // printf("Hello\n");
   return 0;

@@ -8,11 +8,11 @@
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, reg_t const pc, char const *name)
-    -> gcc_jit_block *;
+inline constexpr auto prelude(C_GCCJIT &jit, reg_t const pc,
+                              char const *name) -> gcc_jit_block *;
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
-    -> void;
+inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
+                               gcc_jit_block *block) -> void;
 
 inline constexpr auto get_register_lval(C_GCCJIT &jit,
                                         gcc_jit_rvalue *register_ptr_rval,
@@ -145,8 +145,8 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const signed_op, reg_t const pc_increment)
-    -> void {
+                           bool const signed_op,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
@@ -182,8 +182,8 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           reg_t const value, reg_t const pc_increment)
-    -> void {
+                           reg_t const value,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
@@ -360,6 +360,28 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   postlude(jit, cpu, jit_block);
 }
 
+auto jit_jal_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
+                reg_t const pc_increment) -> void {
+
+  // Create a new block
+  auto *jit_block = prelude(jit, cpu.pc, "jal");
+
+  if (rd != zero) {
+    // JAL, otherwise just J
+    auto *jit_pc_increment_rval = gcc_jit_context_new_rvalue_from_long(
+        jit.context, jit.parent->reg_type, pc_increment);
+    auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
+        jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
+        jit.pc_rval(), jit_pc_increment_rval);
+    gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+                                 jit_link_pc_rval);
+  }
+
+  jit_increment_pc(jit, jit_block, simm);
+
+  postlude(jit, cpu, jit_block);
+}
+
 auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
                  reg_t const simm, reg_t const pc_increment) -> void {
 
@@ -404,8 +426,8 @@ auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc, char const *name)
-    -> gcc_jit_block * {
+inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc,
+                              char const *name) -> gcc_jit_block * {
   // If this is the first instruction of the C_GCCJIT context, initialize it and
   // set first PC to this PC
   jit.first_pc |= (!jit.initialized) * pc;
@@ -419,8 +441,8 @@ inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc, char const *name)
   return gcc_jit_function_new_block(jit.function, name);
 }
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
-    -> void {
+inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
+                               gcc_jit_block *block) -> void {
 
   auto *pc_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->u64_type, cpu.pc);
@@ -446,10 +468,9 @@ inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
 }
 
-inline constexpr auto get_register_lval(C_GCCJIT &jit,
-                                        gcc_jit_rvalue *register_ptr_rval,
-                                        uint32_t const reg)
-    -> gcc_jit_lvalue * {
+inline constexpr auto
+get_register_lval(C_GCCJIT &jit, gcc_jit_rvalue *register_ptr_rval,
+                  uint32_t const reg) -> gcc_jit_lvalue * {
   auto *index_rval = gcc_jit_context_new_rvalue_from_int(
       jit.context, jit.parent->u32_type, reg);
   return gcc_jit_context_new_array_access(jit.context, NULL, register_ptr_rval,

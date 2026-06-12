@@ -141,6 +141,14 @@ struct C_GCCJIT {
     jump_block = gcc_jit_function_new_block(function, "jump_block");
   }
 
+  inline constexpr auto pc_lval() -> gcc_jit_lvalue * {
+    return parent->jit_pc_lval;
+  }
+
+  inline constexpr auto pc_rval() -> gcc_jit_rvalue * {
+    return gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
+  }
+
   inline constexpr auto reg_lval(unsigned reg) -> gcc_jit_lvalue * {
     return parent->jit_reg_lvals[reg];
   }
@@ -158,8 +166,7 @@ struct C_GCCJIT {
                                   block_vector[i_blk + 1].block);
     }
 
-    if (can_branch && branch_target_pc >= first_pc &&
-        branch_target_pc <= last_pc) {
+    if (end_branch && jump_target_pc >= first_pc && jump_target_pc <= last_pc) {
       // Last block has a branch into itself, end block with conditional.
       // Either go to target block, or go to dummy return block.
       auto *jit_dummy_return =
@@ -167,12 +174,12 @@ struct C_GCCJIT {
       gcc_jit_block_end_with_void_return(jit_dummy_return, NULL);
       auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
       auto *jit_branch_target_pc_rval = gcc_jit_context_new_rvalue_from_long(
-          context, parent->reg_type, branch_target_pc);
+          context, parent->reg_type, jump_target_pc);
       auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
           context, NULL, GCC_JIT_COMPARISON_EQ, jit_pc_rval,
           jit_branch_target_pc_rval);
       for (size_t i = 0; i < block_vector.size(); ++i) {
-        if (block_vector[i].target_pc == branch_target_pc) {
+        if (block_vector[i].target_pc == jump_target_pc) {
           gcc_jit_block_end_with_conditional(
               block_vector[block_vector.size() - 1].block, NULL,
               jit_branch_taken_rval, block_vector[i].block, jit_dummy_return);
@@ -205,12 +212,13 @@ struct C_GCCJIT {
 
   bool initialized = false;
   bool done = false;
-  bool can_branch = false;
+  bool end_branch = false;
+  bool end_pc_rel_jump = false;
   std::string name;
 
   reg_t first_pc = 0;
   reg_t last_pc = 0;
-  reg_t branch_target_pc = 0;
+  reg_t jump_target_pc = 0;
   uint64_t n_instructions = 0;
 
   gcc_jit_param *pc_param = nullptr;
@@ -244,12 +252,12 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed, reg_t const pc_increment)
-    -> void;
+                           bool const is_signed,
+                           reg_t const pc_increment) -> void;
 
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value, reg_t const pc_increment)
-    -> void;
+                           uint32_t const value,
+                           reg_t const pc_increment) -> void;
 
 auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
               uint32_t const address, size_t const n_bytes,
@@ -263,6 +271,9 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                    uint32_t const rs2, reg_t taken_offset,
                    reg_t not_taken_offset, gcc_jit_comparison const cmp_op,
                    bool const signed_op) -> void;
+
+auto jit_jal_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
+                reg_t const pc_increment) -> void;
 
 auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
                  reg_t const simm, reg_t const pc_increment) -> void;
