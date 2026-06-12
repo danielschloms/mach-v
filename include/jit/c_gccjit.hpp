@@ -12,6 +12,8 @@
 
 using BlockFunction = void (*)(uint64_t);
 
+static constexpr auto block_vector_reserve = 20;
+
 struct BlockInfo {
   reg_t target_pc = 0;
   gcc_jit_block *block = nullptr;
@@ -40,7 +42,9 @@ struct JITParent {
   gcc_jit_result *result = nullptr;
 
   gcc_jit_lvalue *jit_pc_lval = nullptr;
+  gcc_jit_lvalue *jit_instruction_count_lval = nullptr;
   std::array<gcc_jit_lvalue *, 32> jit_reg_lvals{nullptr};
+  gcc_jit_rvalue *jit_one_rval = nullptr;
 
   JITParent() = delete;
   JITParent(CPU &cpu) {
@@ -78,19 +82,29 @@ struct JITParent {
     u64_ptr_type = gcc_jit_type_get_pointer(u64_type);
 
     // Common CPU lvals & rvals
+    // PC
     auto *jit_pc_ptr =
         gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type, &cpu.pc);
     jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
 
+    // Registers
     auto *jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
         context, reg_ptr_type, cpu.registers.data());
-
     for (unsigned i = 0; i < jit_reg_lvals.size(); ++i) {
       auto *index_rval =
           gcc_jit_context_new_rvalue_from_int(context, u32_type, i);
       jit_reg_lvals[i] = gcc_jit_context_new_array_access(
           context, NULL, jit_register_ptr_rval, index_rval);
     }
+
+    // Instruction counter
+    auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
+        context, u64_ptr_type, &cpu.instruction_count);
+    jit_instruction_count_lval =
+        gcc_jit_rvalue_dereference(jit_instruction_count_ptr, NULL);
+
+    // Constant one
+    jit_one_rval = gcc_jit_context_new_rvalue_from_long(context, u64_type, 1U);
 
     // Printf
     gcc_jit_param *param_format =
@@ -115,6 +129,8 @@ struct C_GCCJIT {
   C_GCCJIT(size_t index, JITParent *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)) {
 
+    block_vector.reserve(block_vector_reserve);
+    case_vector.reserve(block_vector_reserve);
     context = gcc_jit_context_new_child_context(parent->context);
 
     // Create instruction block function
@@ -127,6 +143,10 @@ struct C_GCCJIT {
 
   inline constexpr auto reg_lval(unsigned reg) -> gcc_jit_lvalue * {
     return parent->jit_reg_lvals[reg];
+  }
+
+  inline constexpr auto reg_rval(unsigned reg) -> gcc_jit_rvalue * {
+    return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
   auto compile() -> BlockFunction {

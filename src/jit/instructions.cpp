@@ -233,13 +233,7 @@ auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
     break;
   }
 
-  auto *jit_mem_index =
-      gcc_jit_context_new_rvalue_from_int(jit.context, jit.parent->u32_type, 0);
-
-  auto *jit_mem_lval = gcc_jit_context_new_array_access(
-      jit.context, NULL, jit_mem_val_ptr, jit_mem_index);
-
-  // Write initial byte to final value
+  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_val_ptr, NULL);
   auto *jit_result = gcc_jit_lvalue_as_rvalue(jit_mem_lval);
 
   // Assign result to rd lvalue
@@ -270,12 +264,12 @@ auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
   switch (n_bytes) {
   case 1:
     break;
-  case 2:
+  case bytes_hword:
     result_type = jit.parent->u16_type;
     jit_mem_val_ptr = gcc_jit_context_new_bitcast(
         jit.context, NULL, jit_mem_val_ptr, jit.parent->u16_ptr_type);
     break;
-  case 4:
+  case bytes_word:
     result_type = jit.parent->u32_type;
     jit_mem_val_ptr = gcc_jit_context_new_bitcast(
         jit.context, NULL, jit_mem_val_ptr, jit.parent->u32_ptr_type);
@@ -286,13 +280,7 @@ auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
     break;
   }
 
-  auto *jit_mem_index =
-      gcc_jit_context_new_rvalue_from_int(jit.context, jit.parent->u32_type, 0);
-
-  auto *jit_mem_lval = gcc_jit_context_new_array_access(
-      jit.context, NULL, jit_mem_val_ptr, jit_mem_index);
-
-  // Write initial byte to final value
+  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_val_ptr, NULL);
   auto *jit_result = gcc_jit_context_new_cast(
       jit.context, NULL, gcc_jit_lvalue_as_rvalue(jit_rs2_lval), result_type);
 
@@ -312,13 +300,9 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
 
-  // Create lvalues for register
-  auto *jit_rs1_lval = jit.reg_lval(rs1);
-  auto *jit_rs2_lval = jit.reg_lval(rs2);
-
   // Calculate branch taken or not
-  auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
-  auto *rs2_rval = gcc_jit_lvalue_as_rvalue(jit_rs2_lval);
+  auto *rs1_rval = jit.reg_rval(rs1);
+  auto *rs2_rval = jit.reg_rval(rs2);
 
   if (signed_op) {
     rs1_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs1_rval,
@@ -437,10 +421,11 @@ inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc, char const *name)
 
 inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
     -> void {
+
   auto *pc_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->u64_type, cpu.pc);
+
 #ifdef PRINT_ASM
-  //   jit.asm_strings.push_back(asm_string);
   // Optionally print ASM
   gcc_jit_rvalue *args[1] = {
       gcc_jit_context_new_string_literal(jit.context, cpu.asm_string.c_str())};
@@ -451,17 +436,9 @@ inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
 #endif
 
   // Increment instruction count
-  auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->u64_ptr_type, &cpu.instruction_count);
-  auto *jit_instruction_count_lval =
-      gcc_jit_rvalue_dereference(jit_instruction_count_ptr, NULL);
-  auto *new_instruction_count_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
-      gcc_jit_lvalue_as_rvalue(jit_instruction_count_lval),
-      gcc_jit_context_new_rvalue_from_long(jit.context, jit.parent->u64_type,
-                                           1));
-  gcc_jit_block_add_assignment(block, NULL, jit_instruction_count_lval,
-                               new_instruction_count_rval);
+  gcc_jit_block_add_assignment_op(
+      block, NULL, jit.parent->jit_instruction_count_lval,
+      GCC_JIT_BINARY_OP_PLUS, jit.parent->jit_one_rval);
 
   // Push to vector of blocks/cases
   jit.block_vector.push_back(BlockInfo{.target_pc = cpu.pc, .block = block});
