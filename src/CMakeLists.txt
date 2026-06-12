@@ -37,7 +37,3 @@ endif()
 
 target_compile_definitions(toy-v-interpreted PUBLIC INTERPRETED)
 target_compile_definitions(decoder-interpreted PUBLIC INTERPRETED)
-
-if(NATIVE)
-  target_compile_definitions(toy-v PUBLIC NATIVE)
-endif()

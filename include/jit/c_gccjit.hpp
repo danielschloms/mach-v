@@ -55,12 +55,10 @@ struct JITParent {
     gcc_jit_context_set_int_option(context,
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
-#ifdef NATIVE
     // Set -march=native, -mtune=native
-    gcc_jit_context_add_driver_option(context, "-march=native");
-    gcc_jit_context_add_driver_option(context, "-mtune=native");
-    // gcc_jit_context_add_driver_option(jit_context, "-Ofast");
-#endif
+    // gcc_jit_context_add_driver_option(context, "-march=native");
+    // gcc_jit_context_add_driver_option(context, "-mtune=native");
+    // gcc_jit_context_add_driver_option(context, "-Ofast");
 
     // Create necessary types
     void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
