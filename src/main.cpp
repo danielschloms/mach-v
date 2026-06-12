@@ -21,6 +21,10 @@ static constexpr auto yes_no(bool condition) -> char const * {
 static constexpr auto n_instruction_bytes = sizeof(Instruction);
 
 static constexpr auto ram_size = 0x400000;
+
+static constexpr auto success_address = static_cast<reg_t>(-1);
+static constexpr auto fail_address = static_cast<reg_t>(-2);
+
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
 struct PrevBlockInfo {
@@ -34,16 +38,15 @@ size_t running_block_id = 0;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
 auto instruction_block_vector = std::vector<InstructionBlock>{};
-auto jit_parent = JITParent();
 
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
-auto print_registers_slice(CPU const &cpu, size_t const min,
-                           size_t const max) -> void;
+auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
+    -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
-inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
-                        size_t chain_id) -> void;
+inline auto compile_jit(C_GCCJIT &jit, bool direct_chain, size_t chain_id)
+    -> void;
 
 // --- main ---
 
@@ -64,6 +67,7 @@ int main(int argc, char **argv) {
   static constexpr Instruction mret = 0x30200073;
 
   auto cpu = CPU(entry, memory.data(), memory.size());
+  auto jit_parent = JITParent(cpu);
   auto current_jit = C_GCCJIT(jit_index, &jit_parent);
   auto const start = std::chrono::steady_clock::now();
 
@@ -164,6 +168,12 @@ int main(int argc, char **argv) {
   const std::chrono::duration<double> elapsed{stop - start};
   auto const elapsed_f = elapsed.count();
 
+  if (cpu.pc == success_address) {
+    std::printf("Test success\n");
+  } else if (cpu.pc == fail_address) {
+    std::printf("Test fail\n");
+  }
+
   std::printf("PC = %lx\n", static_cast<uint64_t>(cpu.pc));
   print_registers(cpu);
 
@@ -212,8 +222,8 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-auto print_registers_slice(CPU const &cpu, size_t const min,
-                           size_t const max) -> void {
+auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
+    -> void {
   for (size_t i = min; i <= std::min(cpu.registers.size() - 1, max); ++i) {
     std::printf("    X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
                 cpu.registers[i], cpu.registers[i],
@@ -234,8 +244,8 @@ auto print_block_info(InstructionBlock const &block) -> void {
               block.chain_info.branch_chain_id);
 }
 
-inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
-                        size_t chain_id) -> void {
+inline auto compile_jit(C_GCCJIT &jit, bool direct_chain, size_t chain_id)
+    -> void {
   auto const chain_info = ChainInfo{.has_chain = direct_chain,
                                     .can_branch = jit.can_branch,
                                     .has_branch_chain = false,
@@ -253,7 +263,7 @@ inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
   comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
   // Create new JIT context
-  jit = C_GCCJIT(++jit_index, &jit_parent);
+  jit = C_GCCJIT(++jit_index, jit.parent);
   running_block_id++;
 
   // Debug/statistics

@@ -11,6 +11,11 @@
 
 using BlockFunction = void (*)(uint64_t);
 
+struct BlockInfo {
+  reg_t target_pc = 0;
+  gcc_jit_block *block = nullptr;
+};
+
 struct JITParent {
   gcc_jit_type *void_type = nullptr;
   gcc_jit_type *u8_type = nullptr;
@@ -33,7 +38,10 @@ struct JITParent {
   gcc_jit_function *jit_printf = nullptr;
   gcc_jit_result *result = nullptr;
 
-  JITParent() {
+  gcc_jit_lvalue *jit_pc_lval = nullptr;
+
+  JITParent() = delete;
+  JITParent(CPU &cpu) {
     // Create new parent context
     context = gcc_jit_context_acquire();
 
@@ -66,6 +74,11 @@ struct JITParent {
     u16_ptr_type = gcc_jit_type_get_pointer(u16_type);
     u32_ptr_type = gcc_jit_type_get_pointer(u32_type);
     u64_ptr_type = gcc_jit_type_get_pointer(u64_type);
+
+    // Common CPU lvalues
+    auto *jit_pc_ptr =
+        gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type, &cpu.pc);
+    jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
 
     // Printf
     gcc_jit_param *param_format =
@@ -105,18 +118,41 @@ struct C_GCCJIT {
     // Then we compile the context
     for (size_t i_blk = 0; i_blk < block_vector.size() - 1; ++i_blk) {
       // Each block (except the last one) targets the next block
-      gcc_jit_block_end_with_jump(block_vector[i_blk], NULL,
-                                  block_vector[i_blk + 1]);
+      gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
+                                  block_vector[i_blk + 1].block);
     }
 
-    // Last block ends with void return
-    gcc_jit_block_end_with_void_return(block_vector[block_vector.size() - 1],
-                                       NULL);
+    if (can_branch && branch_target_pc >= first_pc &&
+        branch_target_pc <= last_pc) {
+      // Last block has a branch into itself, end block with conditional.
+      // Either go to target block, or go to dummy return block.
+      auto *jit_dummy_return =
+          gcc_jit_function_new_block(function, "dummy_return");
+      gcc_jit_block_end_with_void_return(jit_dummy_return, NULL);
+      auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
+      auto *jit_branch_target_pc_rval = gcc_jit_context_new_rvalue_from_long(
+          context, parent->reg_type, branch_target_pc);
+      auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
+          context, NULL, GCC_JIT_COMPARISON_EQ, jit_pc_rval,
+          jit_branch_target_pc_rval);
+      for (size_t i = 0; i < block_vector.size(); ++i) {
+        if (block_vector[i].target_pc == branch_target_pc) {
+          gcc_jit_block_end_with_conditional(
+              block_vector[block_vector.size() - 1].block, NULL,
+              jit_branch_taken_rval, block_vector[i].block, jit_dummy_return);
+          break;
+        }
+      }
+    } else {
+      // Otherwise end with void return
+      gcc_jit_block_end_with_void_return(
+          block_vector[block_vector.size() - 1].block, NULL);
+    }
 
     // Jump block ends witch switch
     gcc_jit_block_end_with_switch(
-        jump_block, NULL, gcc_jit_param_as_rvalue(pc_param), block_vector[0],
-        case_vector.size(), case_vector.data());
+        jump_block, NULL, gcc_jit_param_as_rvalue(pc_param),
+        block_vector[0].block, case_vector.size(), case_vector.data());
 
     auto block_result = gcc_jit_context_compile(context);
 
@@ -146,7 +182,7 @@ struct C_GCCJIT {
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
 
-  std::vector<gcc_jit_block *> block_vector{};
+  std::vector<BlockInfo> block_vector{};
   std::vector<gcc_jit_case *> case_vector{};
 
   std::vector<std::string> asm_strings;
@@ -172,12 +208,12 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed,
-                           reg_t const pc_increment) -> void;
+                           bool const is_signed, reg_t const pc_increment)
+    -> void;
 
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value,
-                           reg_t const pc_increment) -> void;
+                           uint32_t const value, reg_t const pc_increment)
+    -> void;
 
 auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
               uint32_t const address, size_t const n_bytes,
