@@ -114,19 +114,15 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   auto *jit_block = prelude(jit, cpu.pc, "bin_cmp");
 
   // Create lvalues for register
-  auto *jit_rs1_lval = jit.reg_lval(rs1);
-  auto *jit_rs2_lval = jit.reg_lval(rs2);
   auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Calculate result
-  auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
-  auto *rs2_rval = gcc_jit_lvalue_as_rvalue(jit_rs2_lval);
+  auto *rs1_rval = jit.reg_rval(rs1);
+  auto *rs2_rval = jit.reg_rval(rs2);
 
   if (signed_op) {
-    rs1_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs1_rval,
-                                           jit.parent->signed_reg_type);
-    rs2_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs2_rval,
-                                           jit.parent->signed_reg_type);
+    rs1_rval = jit.signed_rval(rs1_rval);
+    rs2_rval = jit.signed_rval(rs2_rval);
   }
 
   auto *jit_result = gcc_jit_context_new_comparison(jit.context, NULL, cmp_op,
@@ -157,8 +153,8 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 
   // Calculate result
   auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
-  auto *imm_rval = gcc_jit_context_new_rvalue_from_int(
-      jit.context, jit.parent->u32_type, imm);
+  auto *imm_rval = gcc_jit_context_new_rvalue_from_long(
+      jit.context, jit.parent->reg_type, imm);
 
   if (signed_op) {
     rs1_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs1_rval,
@@ -460,7 +456,7 @@ inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
   // Increment instruction count
   gcc_jit_block_add_assignment_op(
       block, NULL, jit.parent->jit_instruction_count_lval,
-      GCC_JIT_BINARY_OP_PLUS, jit.parent->jit_one_rval);
+      GCC_JIT_BINARY_OP_PLUS, jit.parent->jit_const_1_rval);
 
   // Push to vector of blocks/cases
   jit.block_vector.push_back(BlockInfo{.target_pc = cpu.pc, .block = block});
@@ -482,8 +478,13 @@ inline auto jit_increment_pc(C_GCCJIT &jit, gcc_jit_block *block,
   auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit.parent->jit_pc_lval);
 
   // Get increment rval
-  auto *jit_increment_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->reg_type, increment);
+  auto *jit_increment_rval = jit.parent->jit_const_4_rval;
+  if (increment == 2) {
+    jit_increment_rval = jit.parent->jit_const_2_rval;
+  } else if (increment != 4) {
+    jit_increment_rval = gcc_jit_context_new_rvalue_from_long(
+        jit.context, jit.parent->reg_type, increment);
+  }
 
   // Result is new PC
   auto *new_pc_rval = gcc_jit_context_new_binary_op(

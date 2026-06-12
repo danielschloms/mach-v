@@ -44,7 +44,9 @@ struct JITParent {
   gcc_jit_lvalue *jit_pc_lval = nullptr;
   gcc_jit_lvalue *jit_instruction_count_lval = nullptr;
   std::array<gcc_jit_lvalue *, 32> jit_reg_lvals{nullptr};
-  gcc_jit_rvalue *jit_one_rval = nullptr;
+  gcc_jit_rvalue *jit_const_1_rval = nullptr;
+  gcc_jit_rvalue *jit_const_2_rval = nullptr;
+  gcc_jit_rvalue *jit_const_4_rval = nullptr;
 
   JITParent() = delete;
   JITParent(CPU &cpu) {
@@ -101,8 +103,13 @@ struct JITParent {
     jit_instruction_count_lval =
         gcc_jit_rvalue_dereference(jit_instruction_count_ptr, NULL);
 
-    // Constant one
-    jit_one_rval = gcc_jit_context_new_rvalue_from_long(context, u64_type, 1U);
+    // Constants
+    jit_const_1_rval =
+        gcc_jit_context_new_rvalue_from_long(context, u64_type, 1U);
+    jit_const_2_rval =
+        gcc_jit_context_new_rvalue_from_long(context, reg_type, 2U);
+    jit_const_4_rval =
+        gcc_jit_context_new_rvalue_from_long(context, reg_type, 4U);
 
     // Printf
     gcc_jit_param *param_format =
@@ -153,6 +160,11 @@ struct C_GCCJIT {
 
   inline constexpr auto reg_rval(unsigned reg) -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
+  }
+
+  inline constexpr auto signed_rval(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_bitcast(context, NULL, rval,
+                                       parent->signed_reg_type);
   }
 
   auto compile() -> BlockFunction {
