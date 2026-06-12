@@ -1,6 +1,7 @@
 #pragma once
 
 #include <architecture/architecture.hpp>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -39,6 +40,7 @@ struct JITParent {
   gcc_jit_result *result = nullptr;
 
   gcc_jit_lvalue *jit_pc_lval = nullptr;
+  std::array<gcc_jit_lvalue *, 32> jit_reg_lvals{nullptr};
 
   JITParent() = delete;
   JITParent(CPU &cpu) {
@@ -75,10 +77,20 @@ struct JITParent {
     u32_ptr_type = gcc_jit_type_get_pointer(u32_type);
     u64_ptr_type = gcc_jit_type_get_pointer(u64_type);
 
-    // Common CPU lvalues
+    // Common CPU lvals & rvals
     auto *jit_pc_ptr =
         gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type, &cpu.pc);
     jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
+
+    auto *jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+        context, reg_ptr_type, cpu.registers.data());
+
+    for (unsigned i = 0; i < jit_reg_lvals.size(); ++i) {
+      auto *index_rval =
+          gcc_jit_context_new_rvalue_from_int(context, u32_type, i);
+      jit_reg_lvals[i] = gcc_jit_context_new_array_access(
+          context, NULL, jit_register_ptr_rval, index_rval);
+    }
 
     // Printf
     gcc_jit_param *param_format =
@@ -111,6 +123,10 @@ struct C_GCCJIT {
         context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->void_type,
         name.c_str(), 1, &pc_param, 0);
     jump_block = gcc_jit_function_new_block(function, "jump_block");
+  }
+
+  inline constexpr auto reg_lval(unsigned reg) -> gcc_jit_lvalue * {
+    return parent->jit_reg_lvals[reg];
   }
 
   auto compile() -> BlockFunction {

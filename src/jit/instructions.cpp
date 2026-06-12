@@ -39,14 +39,10 @@ auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "bin");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
-  auto *jit_rs2_lval = get_register_lval(jit, register_ptr_rval, rs2);
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rs1_lval = jit.reg_lval(rs1);
+  auto *jit_rs2_lval = jit.reg_lval(rs2);
+  auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Calculate result
   auto *result_type = jit.parent->reg_type;
@@ -80,13 +76,9 @@ auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rs1_lval = jit.reg_lval(rs1);
+  auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Calculate result
   auto *result_type = jit.parent->reg_type;
@@ -121,14 +113,10 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "bin_cmp");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
-  auto *jit_rs2_lval = get_register_lval(jit, register_ptr_rval, rs2);
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rs1_lval = jit.reg_lval(rs1);
+  auto *jit_rs2_lval = jit.reg_lval(rs2);
+  auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Calculate result
   auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
@@ -163,13 +151,9 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rs1_lval = jit.reg_lval(rs1);
+  auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Calculate result
   auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
@@ -204,12 +188,8 @@ auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Calculate result
   auto *jit_result = gcc_jit_context_new_rvalue_from_int(
@@ -228,12 +208,8 @@ auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
   // TODO: check illegal address
   auto *jit_block = prelude(jit, cpu.pc, "load");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
+  auto *jit_rd_lval = jit.reg_lval(rd);
 
   // Memory access
   auto *mem_val_ptr = cpu.memory + address;
@@ -282,12 +258,8 @@ auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
   // TODO: check illegal address
   auto *jit_block = prelude(jit, cpu.pc, "store");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rs2_lval = get_register_lval(jit, register_ptr_rval, rs2);
+  auto *jit_rs2_lval = jit.reg_lval(rs2);
 
   // Memory access
   auto *mem_val_ptr = cpu.memory + address;
@@ -340,13 +312,9 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
-  auto *jit_rs2_lval = get_register_lval(jit, register_ptr_rval, rs2);
+  auto *jit_rs1_lval = jit.reg_lval(rs1);
+  auto *jit_rs2_lval = jit.reg_lval(rs2);
 
   // Calculate branch taken or not
   auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
@@ -394,11 +362,7 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
       jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR, jit.parent->reg_type,
       taken_final_rval, not_taken_final_rval);
 
-  // Get PC lval
-  auto *jit_pc_ptr = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, &cpu.pc);
-  auto *jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
-  auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit_pc_lval);
+  auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit.parent->jit_pc_lval);
 
   // Result is new PC
   auto *branch_target = gcc_jit_context_new_binary_op(
@@ -406,7 +370,8 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
       jit_pc_rval, final_offset_rval);
 
   // Assign branch target to PC lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_pc_lval, branch_target);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.parent->jit_pc_lval,
+                               branch_target);
 
   postlude(jit, cpu, jit_block);
 }
@@ -417,13 +382,9 @@ auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "jalr");
 
-  // Create rvalues for register pointer, register indices, and PC
-  auto *register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, cpu.registers.data());
-
   // Create lvalues for register
-  auto *jit_rd_lval = get_register_lval(jit, register_ptr_rval, rd);
-  auto *jit_rs1_lval = get_register_lval(jit, register_ptr_rval, rs1);
+  auto *jit_rd_lval = jit.reg_lval(rd);
+  auto *jit_rs1_lval = jit.reg_lval(rs1);
 
   auto *rs1_rval = gcc_jit_lvalue_as_rvalue(jit_rs1_lval);
   auto *simm_rval = gcc_jit_context_new_rvalue_from_long(
