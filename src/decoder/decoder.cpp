@@ -456,6 +456,7 @@ auto decode_JAL(CPU &cpu, Instruction const instruction,
 #ifndef INTERPRETED
   jit.done = true;
   jit.end_pc_rel_jump = true;
+  jit.jump_target_pc = cpu.pc + simm;
   jit_jal_op(jit, cpu, rd, simm, 4);
 #endif
   cpu.write_reg(rd, cpu.read_pc() + 4);

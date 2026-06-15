@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <decoder/riscv.hpp>
 #include <libgccjit.h>
@@ -176,7 +177,10 @@ struct C_GCCJIT {
                                   block_vector[i_blk + 1].block);
     }
 
-    if (end_branch && jump_target_pc >= first_pc && jump_target_pc <= last_pc) {
+    auto const jump_self =
+        jump_target_pc >= first_pc && jump_target_pc <= last_pc;
+
+    if (end_branch && jump_self) {
       // Last block has a branch into itself, end block with conditional.
       // Either go to target block, or go to dummy return block.
       auto *jit_dummy_return =
@@ -193,6 +197,16 @@ struct C_GCCJIT {
           gcc_jit_block_end_with_conditional(
               block_vector[block_vector.size() - 1].block, NULL,
               jit_branch_taken_rval, block_vector[i].block, jit_dummy_return);
+          break;
+        }
+      }
+    } else if (end_pc_rel_jump && jump_self) {
+      // Last block unconditionally jumps to itself.
+      for (size_t i = 0; i < block_vector.size(); ++i) {
+        if (block_vector[i].target_pc == jump_target_pc) {
+          gcc_jit_block_end_with_jump(
+              block_vector[block_vector.size() - 1].block, NULL,
+              block_vector[i].block);
           break;
         }
       }
@@ -262,12 +276,12 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed,
-                           reg_t const pc_increment) -> void;
+                           bool const is_signed, reg_t const pc_increment)
+    -> void;
 
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value,
-                           reg_t const pc_increment) -> void;
+                           uint32_t const value, reg_t const pc_increment)
+    -> void;
 
 auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
               uint32_t const address, size_t const n_bytes,
