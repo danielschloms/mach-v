@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
       // is 0 in the default case (no previous block)
       auto &prev_block =
           instruction_block_vector[prev_block_info.prev_block_id];
-          
+
       if (prev_block_info.active_prev_block) {
 
         if (prev_block.chain_info.end_branch) {
@@ -198,7 +198,7 @@ int main(int argc, char **argv) {
 
   std::printf("Executed %lu instructions in %.4f s (%.4f Million)\n",
               cpu.instruction_count, elapsed_f,
-              static_cast<double>(cpu.instruction_count) / 1000000);
+              static_cast<double>(cpu.instruction_count) / 1'000'000);
   std::printf("Compiled %lu blocks\n", running_block_id);
   std::printf("Compilation time: %.4f s\n", comptime);
   std::printf("Simulation time: %.4f s\n", elapsed_f - comptime);
@@ -221,10 +221,10 @@ int main(int argc, char **argv) {
   std::printf("Total compiled blocks executed: %lu\n", total_block_executions);
 
   auto const mips_raw =
-      (static_cast<double>(cpu.instruction_count) / 1000000.0f) / elapsed_f;
+      (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) / elapsed_f;
 
   auto const mips_sim =
-      (static_cast<double>(cpu.instruction_count) / 1000000.0f) /
+      (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) /
       (elapsed_f - comptime);
 
   std::printf("%.4f MIPS\n", mips_raw);
