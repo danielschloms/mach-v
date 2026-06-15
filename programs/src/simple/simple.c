@@ -5,7 +5,7 @@ int main() {
     for (size_t i = 0; i < 10000; i++) {
       int s = i * 3;
       value = value + s * j;
-      value =- (j / 3);
+      value -= (j / 3);
       value |= (value - 1);
       value++;
     }
