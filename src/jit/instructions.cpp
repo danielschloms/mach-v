@@ -8,11 +8,11 @@
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, reg_t const pc,
-                              char const *name) -> gcc_jit_block *;
+inline constexpr auto prelude(C_GCCJIT &jit, reg_t const pc, char const *name)
+    -> gcc_jit_block *;
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
-                               gcc_jit_block *block) -> void;
+inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
+    -> void;
 
 inline constexpr auto get_register_lval(C_GCCJIT &jit,
                                         gcc_jit_rvalue *register_ptr_rval,
@@ -39,20 +39,11 @@ auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "bin");
 
-  // Create lvalues for register
-  auto *jit_rd_lval = jit.reg_lval(rd);
-
   // Calculate result
-  auto *result_type = jit.parent->reg_type;
-  auto *rs1_rval = jit.reg_rval(rs1);
-  auto *rs2_rval = jit.reg_rval(rs2);
-
-  if (arith_shift) {
-    result_type = jit.parent->signed_reg_type;
-  }
-
+  auto *result_type =
+      arith_shift ? jit.parent->signed_reg_type : jit.parent->reg_type;
   auto *jit_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type, rs1_rval, rs2_rval);
+      jit.context, NULL, op, result_type, jit.reg_rval(rs1), jit.reg_rval(rs2));
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(jit.context, NULL, jit_result,
@@ -60,7 +51,7 @@ auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   }
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval, jit_result);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -74,21 +65,13 @@ auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin");
 
-  // Create lvalues for register
-  auto *jit_rd_lval = jit.reg_lval(rd);
-
   // Calculate result
-  auto *result_type = jit.parent->reg_type;
-  auto *rs1_rval = jit.reg_rval(rs1);
+  auto *result_type =
+      arith_shift ? jit.parent->signed_reg_type : jit.parent->reg_type;
   auto *imm_rval = gcc_jit_context_new_rvalue_from_int(
-      jit.context, jit.parent->u32_type, imm);
-
-  if (arith_shift) {
-    result_type = jit.parent->signed_reg_type;
-  }
-
+      jit.context, jit.parent->reg_type, imm);
   auto *jit_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type, rs1_rval, imm_rval);
+      jit.context, NULL, op, result_type, jit.reg_rval(rs1), imm_rval);
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(jit.context, NULL, jit_result,
@@ -96,7 +79,7 @@ auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   }
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval, jit_result);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -110,17 +93,9 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "bin_cmp");
 
-  // Create lvalues for register
-  auto *jit_rd_lval = jit.reg_lval(rd);
-
   // Calculate result
-  auto *rs1_rval = jit.reg_rval(rs1);
-  auto *rs2_rval = jit.reg_rval(rs2);
-
-  if (signed_op) {
-    rs1_rval = jit.signed_rval(rs1_rval);
-    rs2_rval = jit.signed_rval(rs2_rval);
-  }
+  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
+  auto *rs2_rval = jit.cond_signed_reg_rval(rs2, signed_op);
 
   auto *jit_result = gcc_jit_context_new_comparison(jit.context, NULL, cmp_op,
                                                     rs1_rval, rs2_rval);
@@ -129,7 +104,7 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                                         jit.parent->reg_type);
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval, jit_result);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -138,27 +113,15 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const signed_op,
-                           reg_t const pc_increment) -> void {
+                           bool const signed_op, reg_t const pc_increment)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
 
-  // Create lvalues for register
-  auto *jit_rd_lval = jit.reg_lval(rd);
-
   // Calculate result
-  auto *rs1_rval = jit.reg_rval(rs1);
-  auto *imm_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->reg_type, imm);
-
-  if (signed_op) {
-    rs1_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs1_rval,
-                                           jit.parent->signed_reg_type);
-    imm_rval = gcc_jit_context_new_bitcast(jit.context, NULL, imm_rval,
-                                           jit.parent->signed_reg_type);
-  }
-
+  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
+  auto *imm_rval = jit.cond_signed_from_imm(imm, signed_op);
   auto *jit_result = gcc_jit_context_new_comparison(jit.context, NULL, cmp_op,
                                                     rs1_rval, imm_rval);
 
@@ -166,7 +129,7 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                                         jit.parent->reg_type);
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval, jit_result);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -174,8 +137,8 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
 auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
-                           reg_t const value,
-                           reg_t const pc_increment) -> void {
+                           reg_t const value, reg_t const pc_increment)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
@@ -338,7 +301,7 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
       jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR, jit.parent->reg_type,
       taken_final_rval, not_taken_final_rval);
 
-      // Assign branch target to PC lvalue
+  // Assign branch target to PC lvalue
   gcc_jit_block_add_assignment_op(jit_block, NULL, jit.pc_lval(),
                                   GCC_JIT_BINARY_OP_PLUS, final_offset_rval);
 
@@ -409,8 +372,8 @@ auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc,
-                              char const *name) -> gcc_jit_block * {
+inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc, char const *name)
+    -> gcc_jit_block * {
   // If this is the first instruction of the C_GCCJIT context, initialize it and
   // set first PC to this PC
   jit.first_pc |= (!jit.initialized) * pc;
@@ -424,8 +387,8 @@ inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc,
   return gcc_jit_function_new_block(jit.function, name);
 }
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
-                               gcc_jit_block *block) -> void {
+inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
+    -> void {
 
   auto *pc_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->u64_type, cpu.pc);
@@ -451,9 +414,10 @@ inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu,
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
 }
 
-inline constexpr auto
-get_register_lval(C_GCCJIT &jit, gcc_jit_rvalue *register_ptr_rval,
-                  uint32_t const reg) -> gcc_jit_lvalue * {
+inline constexpr auto get_register_lval(C_GCCJIT &jit,
+                                        gcc_jit_rvalue *register_ptr_rval,
+                                        uint32_t const reg)
+    -> gcc_jit_lvalue * {
   auto *index_rval = gcc_jit_context_new_rvalue_from_int(
       jit.context, jit.parent->u32_type, reg);
   return gcc_jit_context_new_array_access(jit.context, NULL, register_ptr_rval,

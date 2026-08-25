@@ -163,9 +163,27 @@ struct C_GCCJIT {
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
-  inline constexpr auto signed_rval(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+  inline constexpr auto cond_signed_reg_rval(unsigned reg, bool is_signed)
+      -> gcc_jit_rvalue * {
+    auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
+    return is_signed ? to_signed(rval) : rval;
+  }
+
+  inline constexpr auto to_signed(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
     return gcc_jit_context_new_bitcast(context, NULL, rval,
                                        parent->signed_reg_type);
+  }
+
+  inline constexpr auto to_unsigned(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_bitcast(context, NULL, rval, parent->reg_type);
+  }
+
+  inline constexpr auto cond_signed_from_imm(reg_t const imm,
+                                             bool const is_signed)
+      -> gcc_jit_rvalue * {
+    auto *rval =
+        gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, imm);
+    return is_signed ? to_signed(rval) : rval;
   }
 
   auto compile() -> BlockFunction {
