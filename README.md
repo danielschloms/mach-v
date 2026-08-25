@@ -4,14 +4,32 @@
 
 + `libgccjit`
 
-#### Arch
-```
-sudo pacman -Syu libgccjit
-```
+## Tasks / Wishlist
 
-#### Ubuntu
-```
-sudo apt install libgccjit-14-dev
-```
++ [x] Working dynamic binary translation
++ [x] RV32I (excl. ECALL/EBREAK)
++ [ ] CSRs
++ [ ] Semihosting
++ [ ] Stable set of tests/benchmarks with proper CRT & linker setup
++ [ ] Support RV32GCV (Vector is ready with softvector library)
++ [ ] JIT-compiled performance estimation (adapt ETISS plugin or C++ model?)
++ [ ] Proper memory system (gem5?)
++ [ ] 64 Bit
++ [ ] Full system emulation
++ [ ] Run Doom
++ [ ] Run Linux
+
+## Supported Architectures/Extensions
+
+#### Base
+
++ [x] RV32I
++ [ ] RV32E
++ [ ] RV64I
++ [ ] RV64E
+
+#### Extensions
+
++ C
 
 

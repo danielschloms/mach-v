@@ -4,7 +4,4 @@ dumps
 .clangd
 .vscode
 
-# Third Party Libraries
-ELFIO
-
 opencode.json
