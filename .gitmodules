@@ -1,3 +1,7 @@
 [submodule "thirdparty/ELFIO"]
 	path = thirdparty/ELFIO
 	url = git@github.com:serge1/ELFIO.git
+[submodule "thirdparty/softvector"]
+	path = thirdparty/softvector
+	url = git@github.com:danielschloms/softvector.git
+	branch = softvec2r
