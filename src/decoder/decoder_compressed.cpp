@@ -5,7 +5,8 @@
 #include <decoder/decoder_util.hpp>
 #include <decoder/riscv.hpp>
 #include <format>
-#include <jit/c_gccjit.hpp>
+#include <jit/jit.hpp>
+#include <jit/jit_i.hpp>
 #include <libgccjit.h>
 
 // --- Private globals ---
@@ -47,38 +48,38 @@ static constexpr auto C2_CR = 0b100;
 // --- Private function declarations --
 
 inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
-                                 C_GCCJIT &jit, unsigned const rs1,
+                                 JIT &jit, unsigned const rs1,
                                  unsigned const rd) -> void;
 
 inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
-                                 C_GCCJIT &jit, unsigned const read_reg,
+                                 JIT &jit, unsigned const read_reg,
                                  unsigned const mem_reg) -> void;
 
 inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
-                                   C_GCCJIT &jit, unsigned const rd) -> void;
+                                   JIT &jit, unsigned const rd) -> void;
 
 inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
-                                   C_GCCJIT &jit,
+                                   JIT &jit,
                                    unsigned const read_reg) -> void;
 
 inline constexpr auto
 decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
-                       C_GCCJIT &jit, unsigned const rd, unsigned const rs1,
+                       JIT &jit, unsigned const rd, unsigned const rs1,
                        reg_t const simm,
                        [[maybe_unused]] char const *func_str) -> void;
 
 inline constexpr auto decode_compressed_lui(CPU &cpu,
                                             Instruction const instruction,
-                                            C_GCCJIT &jit) -> void;
+                                            JIT &jit) -> void;
 
 inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
-                                      C_GCCJIT &jit) -> void;
+                                      JIT &jit) -> void;
 
 inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
-                                      C_GCCJIT &jit) -> void;
+                                      JIT &jit) -> void;
 
 inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
-                                C_GCCJIT &jit) -> void;
+                                JIT &jit) -> void;
 
 inline constexpr auto
 decode_compressed_j(CPU &cpu, Instruction const instruction) -> void;
@@ -94,12 +95,12 @@ decode_compressed_bnez(CPU &cpu, Instruction const instruction) -> void;
 
 inline constexpr auto decode_compressed_slli(CPU &cpu,
                                              Instruction const instruction,
-                                             C_GCCJIT &jit) -> void;
+                                             JIT &jit) -> void;
 
 // --- Public function definitions
 
 auto decode_compressed(CPU &cpu, Instruction const instruction,
-                       C_GCCJIT &jit) -> void {
+                       JIT &jit) -> void {
 
   auto const compressed_opcode = instruction & 0b11;
   auto const compressed_funct3 = extract_funct3_compressed(instruction);
@@ -218,7 +219,7 @@ auto decode_compressed(CPU &cpu, Instruction const instruction,
 // --- Private function definitions ---
 
 inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
-                                 [[maybe_unused]] C_GCCJIT &jit, unsigned rs1,
+                                 [[maybe_unused]] JIT &jit, unsigned rs1,
                                  unsigned rd) -> void {
 
   auto const simm = sign_extend(extract_imm_CL(instruction), imm_width_CL);
@@ -252,7 +253,7 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
 }
 
 inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
-                                   [[maybe_unused]] C_GCCJIT &jit,
+                                   [[maybe_unused]] JIT &jit,
                                    unsigned rd) -> void {
 
   auto const simm =
@@ -287,7 +288,7 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
 }
 
 inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
-                                 [[maybe_unused]] C_GCCJIT &jit,
+                                 [[maybe_unused]] JIT &jit,
                                  unsigned read_reg, unsigned mem_reg) -> void {
   auto const simm = sign_extend(extract_imm_CS(instruction), imm_width_CS);
   auto const reg_val = cpu.read_reg(mem_reg);
@@ -317,7 +318,7 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
 }
 
 inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
-                                   [[maybe_unused]] C_GCCJIT &jit,
+                                   [[maybe_unused]] JIT &jit,
                                    unsigned read_reg) -> void {
   auto const simm =
       sign_extend(extract_imm_CSS_SWSP(instruction), imm_width_CSS_SWSP);
@@ -349,7 +350,7 @@ inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
 
 inline constexpr auto
 decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
-                       [[maybe_unused]] C_GCCJIT &jit, unsigned const rd,
+                       [[maybe_unused]] JIT &jit, unsigned const rd,
                        unsigned const rs1, reg_t const simm,
                        [[maybe_unused]] char const *func_str) -> void {
 
@@ -375,7 +376,7 @@ decode_compressed_addi(CPU &cpu, [[maybe_unused]] Instruction const instruction,
 
 inline constexpr auto
 decode_compressed_lui(CPU &cpu, Instruction const instruction,
-                      [[maybe_unused]] C_GCCJIT &jit) -> void {
+                      [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   reg_t const imm = extract_imm_CI_LUI(instruction);
   reg_t const simm = sign_extend(imm, imm_width_CI_LUI);
@@ -398,7 +399,7 @@ decode_compressed_lui(CPU &cpu, Instruction const instruction,
 }
 
 inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
-                                      [[maybe_unused]] C_GCCJIT &jit) -> void {
+                                      [[maybe_unused]] JIT &jit) -> void {
 
   auto const rd = extract_rd_rs1_p(instruction);
   // TODO: RV32: shamt MSB must be 0 (width of 5)
@@ -453,7 +454,7 @@ inline constexpr auto decode_CB_arith(CPU &cpu, Instruction const instruction,
 }
 
 inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
-                                      [[maybe_unused]] C_GCCJIT &jit) -> void {
+                                      [[maybe_unused]] JIT &jit) -> void {
 
   auto const rd_rs1 = extract_rd_rs1_p(instruction);
   auto const rs2 = extract_rd_rs2_p(instruction);
@@ -511,7 +512,7 @@ inline constexpr auto decode_CS_arith(CPU &cpu, Instruction const instruction,
 }
 
 inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
-                                C_GCCJIT &jit) -> void {
+                                JIT &jit) -> void {
   auto const rd_rs1 = extract_rd(instruction);
   auto const rs2 = extract_rs2_compressed(instruction);
   auto const funct4_bit = extract_bits(instruction, 12, 1);
@@ -617,7 +618,7 @@ decode_compressed_bnez(CPU &cpu, Instruction const instruction) -> void {
 
 inline constexpr auto
 decode_compressed_slli(CPU &cpu, Instruction const instruction,
-                       [[maybe_unused]] C_GCCJIT &jit) -> void {
+                       [[maybe_unused]] JIT &jit) -> void {
 
   // Uses regular rd field
   auto const rd = extract_rd(instruction);

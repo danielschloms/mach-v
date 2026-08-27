@@ -1,9 +1,7 @@
-#include "jit/c_gccjit.hpp"
-#include <array>
+#include "jit/jit.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <decoder/decoder.hpp>
 #include <decoder/decoder_compressed.hpp>
 #include <decoder/decoder_util.hpp>
@@ -35,36 +33,39 @@ static constexpr auto regular_pc_increment = 4;
 // These are JIT-compiled
 
 auto decode_OP(CPU &cpu, Instruction const instruction,
-               [[maybe_unused]] C_GCCJIT &jit) -> void;
+               [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
-                   [[maybe_unused]] C_GCCJIT &jit) -> void;
+                   [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_LUI(CPU &cpu, Instruction const instruction,
-                [[maybe_unused]] C_GCCJIT &jit) -> void;
+                [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_AUIPC(CPU &cpu, Instruction const instruction,
-                  [[maybe_unused]] C_GCCJIT &jit) -> void;
+                  [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_LOAD(CPU &cpu, Instruction const instruction,
-                 [[maybe_unused]] C_GCCJIT &jit) -> void;
+                 [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_STORE(CPU &cpu, Instruction const instruction,
-                  [[maybe_unused]] C_GCCJIT &jit) -> void;
+                  [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_JAL(CPU &cpu, Instruction const instruction,
-                [[maybe_unused]] C_GCCJIT &jit) -> void;
+                [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_JALR(CPU &cpu, Instruction const instruction,
-                 [[maybe_unused]] C_GCCJIT &jit) -> void;
+                 [[maybe_unused]] JIT &jit) -> void;
 
 auto decode_BRANCH(CPU &cpu, Instruction const instruction,
-                   [[maybe_unused]] C_GCCJIT &jit) -> void;
+                   [[maybe_unused]] JIT &jit) -> void;
+
+auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
+                   [[maybe_unused]] JIT &jit) -> void;
 
 // --- Public function definitions ---
 
 auto decode(CPU &cpu, Instruction const instruction,
-            [[maybe_unused]] C_GCCJIT &jit) -> void {
+            [[maybe_unused]] JIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -89,9 +90,9 @@ auto decode(CPU &cpu, Instruction const instruction,
     DECODE_CASE(BRANCH, decode_BRANCH)
     DECODE_CASE(JAL, decode_JAL)
     DECODE_CASE(JALR, decode_JALR)
+    DECODE_CASE(SYSTEM, decode_SYSTEM)
 
   // Not implemented
-  case SYSTEM:
   case MADD:
   case LOAD_FP:
   case STORE_FP:
@@ -121,7 +122,7 @@ auto decode(CPU &cpu, Instruction const instruction,
 // --- Private function definitions ---
 
 auto decode_OP(CPU &cpu, Instruction const instruction,
-               [[maybe_unused]] C_GCCJIT &jit) -> void {
+               [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
 
   // Maybe provide a fast path for nop when not printing ASM
@@ -257,7 +258,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
-                   [[maybe_unused]] C_GCCJIT &jit) -> void {
+                   [[maybe_unused]] JIT &jit) -> void {
 
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
@@ -362,7 +363,7 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_BRANCH(CPU &cpu, Instruction const instruction,
-                   [[maybe_unused]] C_GCCJIT &jit) -> void {
+                   [[maybe_unused]] JIT &jit) -> void {
   auto const rs1 = extract_rs1(instruction);
   auto const rs2 = extract_rs2(instruction);
   auto const funct3 = extract_funct3(instruction);
@@ -442,7 +443,7 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_JAL(CPU &cpu, Instruction const instruction,
-                [[maybe_unused]] C_GCCJIT &jit) -> void {
+                [[maybe_unused]] JIT &jit) -> void {
 
   auto const rd = extract_rd(instruction);
   reg_t const imm = extract_imm_J(instruction);
@@ -464,7 +465,7 @@ auto decode_JAL(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_JALR(CPU &cpu, Instruction const instruction,
-                 [[maybe_unused]] C_GCCJIT &jit) -> void {
+                 [[maybe_unused]] JIT &jit) -> void {
 
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
@@ -494,7 +495,7 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_LUI(CPU &cpu, Instruction const instruction,
-                [[maybe_unused]] C_GCCJIT &jit) -> void {
+                [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   reg_t const imm = extract_imm_U(instruction);
   reg_t const simm = sign_extend(imm, imm_width_U);
@@ -518,7 +519,7 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_AUIPC(CPU &cpu, Instruction const instruction,
-                  [[maybe_unused]] C_GCCJIT &jit) -> void {
+                  [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   reg_t const imm = extract_imm_U(instruction);
   reg_t const simm = sign_extend(imm, imm_width_U);
@@ -541,7 +542,7 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_LOAD(CPU &cpu, Instruction const instruction,
-                 [[maybe_unused]] C_GCCJIT &jit) -> void {
+                 [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
   auto const imm = extract_imm_I(instruction);
@@ -609,7 +610,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
 }
 
 auto decode_STORE(CPU &cpu, Instruction const instruction,
-                  [[maybe_unused]] C_GCCJIT &jit) -> void {
+                  [[maybe_unused]] JIT &jit) -> void {
 
   auto const funct3 = extract_funct3(instruction);
   auto const rs1 = extract_rs1(instruction);
@@ -662,4 +663,49 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   jit_store(jit, cpu, rs2, memory_address, n_store_bytes, regular_pc_increment);
 #endif
   cpu.write_pc_rel(4);
+}
+
+auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
+                   [[maybe_unused]] JIT &jit) -> void {
+  auto const funct3 = extract_funct3(instruction);
+  auto const imm = extract_imm_I(instruction);
+  auto const rs1_or_imm = extract_rs1(instruction);
+  auto const rd = extract_rd(instruction);
+
+  static constexpr auto funct3_priv = 0;
+  static constexpr auto funct3_csrrw = 1;
+  static constexpr auto funct3_csrrs = 2;
+  static constexpr auto funct3_csrrc = 3;
+  static constexpr auto funct3_csrrwi = 4;
+  static constexpr auto funct3_csrrsi = 5;
+  static constexpr auto funct3_csrrci = 6;
+  static constexpr auto imm_ecall = 0x0;
+  static constexpr auto imm_ebreak = 0x1;
+
+  switch (funct3) {
+  case funct3_priv:
+    switch (imm) {
+    case imm_ecall:
+      break;
+    case imm_ebreak:
+      break;
+    default:
+      break;
+    }
+    break;
+  case funct3_csrrw:
+    break;
+  case funct3_csrrs:
+    break;
+  case funct3_csrrc:
+    break;
+  case funct3_csrrwi:
+    break;
+  case funct3_csrrsi:
+    break;
+  case funct3_csrrci:
+    break;
+  default:
+    break;
+  }
 }

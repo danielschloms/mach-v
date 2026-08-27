@@ -8,7 +8,6 @@
 #include <decoder/riscv.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
-#include <jit/c_gccjit.hpp>
 #include <jit/jit.hpp>
 #include <stdalign.h>
 #include <unordered_map>
@@ -47,7 +46,7 @@ auto print_registers(CPU const &cpu) -> void;
 auto print_registers_slice(CPU const &cpu, size_t const min,
                            size_t const max) -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
-inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
+inline auto compile_jit(JIT &jit, bool direct_chain,
                         size_t chain_id) -> void;
 
 // --- main ---
@@ -70,7 +69,7 @@ int main(int argc, char **argv) {
 
   auto cpu = CPU(entry, memory.data(), memory.size());
   auto jit_parent = JITParent(cpu);
-  auto current_jit = C_GCCJIT(jit_index, &jit_parent);
+  auto current_jit = JIT(jit_index, &jit_parent);
   auto const start = std::chrono::steady_clock::now();
 
   [[maybe_unused]] auto prev_block_info = PrevBlockInfo{};
@@ -265,7 +264,7 @@ auto print_block_info(InstructionBlock const &block) -> void {
               block.chain_info.branch_chain_id);
 }
 
-inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
+inline auto compile_jit(JIT &jit, bool direct_chain,
                         size_t chain_id) -> void {
   auto const chain_info = ChainInfo{.end_branch = jit.end_branch,
                                     .end_pc_rel_jump = jit.end_pc_rel_jump,
@@ -285,7 +284,7 @@ inline auto compile_jit(C_GCCJIT &jit, bool direct_chain,
   comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
   // Create new JIT context
-  jit = C_GCCJIT(++jit_index, jit.parent);
+  jit = JIT(++jit_index, jit.parent);
   running_block_id++;
 
   // Debug/statistics

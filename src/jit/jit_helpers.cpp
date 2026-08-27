@@ -1,29 +1,36 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief This file implements common JIT compilation functionality required for
+ * all instructions.
+ */
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <decoder/decoder.hpp>
 #include <decoder/riscv.hpp>
-#include <jit/c_gccjit.hpp>
+#include <jit/jit.hpp>
 #include <libgccjit.h>
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, reg_t const pc, char const *name)
+inline constexpr auto prelude(JIT &jit, reg_t const pc, char const *name)
     -> gcc_jit_block *;
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
+inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
     -> void;
 
-inline constexpr auto get_register_lval(C_GCCJIT &jit,
+inline constexpr auto get_register_lval(JIT &jit,
                                         gcc_jit_rvalue *register_ptr_rval,
                                         uint32_t const reg) -> gcc_jit_lvalue *;
 
-inline auto jit_increment_pc(C_GCCJIT &jit, gcc_jit_block *block,
+inline auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
                              reg_t const increment) -> void;
 
 // --- Public function definitions ---
 
-auto jit_nop(C_GCCJIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
+auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   // This exists solely as a jump target
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "nop");
@@ -31,10 +38,9 @@ auto jit_nop(C_GCCJIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
-                   uint32_t const rs2, uint32_t const rd,
-                   gcc_jit_binary_op const op, bool const arith_shift,
-                   reg_t const pc_increment) -> void {
+auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                   uint32_t const rd, gcc_jit_binary_op const op,
+                   bool const arith_shift, reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "bin");
@@ -57,7 +63,7 @@ auto jit_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const imm, uint32_t const rd,
                        gcc_jit_binary_op const op, bool const arith_shift,
                        reg_t const pc_increment) -> void {
@@ -85,7 +91,7 @@ auto jit_imm_binary_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const rs2, uint32_t const rd,
                        gcc_jit_comparison const cmp_op, bool const signed_op,
                        reg_t const pc_increment) -> void {
@@ -110,7 +116,7 @@ auto jit_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
                            bool const signed_op, reg_t const pc_increment)
@@ -136,7 +142,7 @@ auto jit_imm_binary_cmp_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 }
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
-auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
+auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
                            reg_t const value, reg_t const pc_increment)
     -> void {
 
@@ -157,7 +163,7 @@ auto jit_static_assignment(C_GCCJIT &jit, CPU &cpu, uint32_t const rd,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
+auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
               size_t const n_bytes, reg_t const pc_increment) -> void {
 
   // TODO: check illegal address
@@ -201,7 +207,7 @@ auto jit_load(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
+auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
                size_t const n_bytes, reg_t const pc_increment) -> void {
 
   // TODO: check illegal address
@@ -247,10 +253,10 @@ auto jit_store(C_GCCJIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
 }
 
 // Doing the branch operation itself can also be JIT compiled
-auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
-                   uint32_t const rs2, reg_t taken_offset,
-                   reg_t not_taken_offset, gcc_jit_comparison const cmp_op,
-                   bool const signed_op) -> void {
+auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                   reg_t taken_offset, reg_t not_taken_offset,
+                   gcc_jit_comparison const cmp_op, bool const signed_op)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
@@ -308,7 +314,7 @@ auto jit_branch_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_jal_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
+auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
                 reg_t const pc_increment) -> void {
 
   // Create a new block
@@ -330,7 +336,7 @@ auto jit_jal_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
+auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
                  reg_t const simm, reg_t const pc_increment) -> void {
 
   // Create a new block
@@ -372,7 +378,7 @@ auto jit_jalr_op(C_GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
 // --- Private function declarations ---
 
-inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc, char const *name)
+inline constexpr auto prelude(JIT &jit, reg_t pc, char const *name)
     -> gcc_jit_block * {
   // If this is the first instruction of the C_GCCJIT context, initialize it and
   // set first PC to this PC
@@ -387,7 +393,7 @@ inline constexpr auto prelude(C_GCCJIT &jit, reg_t pc, char const *name)
   return gcc_jit_function_new_block(jit.function, name);
 }
 
-inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
+inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
     -> void {
 
   auto *pc_rval = gcc_jit_context_new_rvalue_from_long(
@@ -414,7 +420,7 @@ inline constexpr auto postlude(C_GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
 }
 
-inline constexpr auto get_register_lval(C_GCCJIT &jit,
+inline constexpr auto get_register_lval(JIT &jit,
                                         gcc_jit_rvalue *register_ptr_rval,
                                         uint32_t const reg)
     -> gcc_jit_lvalue * {
@@ -424,7 +430,7 @@ inline constexpr auto get_register_lval(C_GCCJIT &jit,
                                           index_rval);
 }
 
-inline auto jit_increment_pc(C_GCCJIT &jit, gcc_jit_block *block,
+inline auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
                              reg_t const increment) -> void {
   auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit.parent->jit_pc_lval);
 

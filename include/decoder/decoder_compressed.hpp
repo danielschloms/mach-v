@@ -1,7 +1,7 @@
 #pragma once
 
 #include <decoder/decoder.hpp>
-#include <jit/c_gccjit.hpp>
+#include <jit/jit.hpp>
 
 auto decode_compressed(CPU &cpu, Instruction const instruction,
-                       C_GCCJIT &jit) -> void;
+                       JIT &jit) -> void;

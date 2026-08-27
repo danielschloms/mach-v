@@ -36,10 +36,10 @@ struct CPU {
   size_t memory_size = 0;
   RegisterFile registers{0};
   VectorField vector_field{0};
+  CSRFile csrs{0};
   std::string writes = "";
   std::string reads = "";
   std::string asm_string = "";
-  CSRFile csrs{0};
   CPU(reg_t entry, uint8_t *memory_in, size_t memory_size_in) {
     pc = entry;
     memory = memory_in;
