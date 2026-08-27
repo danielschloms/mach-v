@@ -1,4 +1,4 @@
-#include "jit/jit.hpp"
+#include <architecture/architecture.hpp>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -7,6 +7,8 @@
 #include <decoder/decoder_util.hpp>
 #include <decoder/riscv.hpp>
 #include <format>
+#include <jit/jit.hpp>
+#include <jit/jit_i.hpp>
 #include <libgccjit.h>
 #include <string>
 #include <utility/utility.hpp>
@@ -64,8 +66,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction,
-            [[maybe_unused]] JIT &jit) -> void {
+auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
+    -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
