@@ -1,8 +1,16 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief This header provides RISC-V relevant types and constants.
+ */
+
 #pragma once
 
 #include <array>
 #include <cstdint>
 #include <libgccjit.h>
+
+using Instruction = uint32_t;
 
 #ifdef RV64
 // RV64
@@ -249,12 +257,12 @@ inline constexpr unsigned mcycle = 0xB00; // Machine cycle counter.
 inline constexpr unsigned minstret =
     0xB02; // Machine instructions-retired counter.
 
-template <unsigned index>
-inline constexpr auto mhpmcounter()
-    -> unsigned { // Machine performance-monitoring counter.
-  static_assert(index >= 3 && index <= 31,
+// Machine performance-monitoring counter.
+template <unsigned index> inline constexpr auto mhpmcounter() -> unsigned {
+  static constexpr auto min_index = 3;
+  static_assert(index >= min_index && index <= 31,
                 "Index outside mphcounter3 - mphcounter31");
-  return 0xB03 + index;
+  return 0xB03 + index - min_index;
 }
 
 inline constexpr unsigned mcycleh = 0xB80; // Upper 32 bits of mcycle, RV32
@@ -264,9 +272,10 @@ inline constexpr unsigned minstreth =
 
 // Upper 32 bits of respective mhpmcounter, RV32 only.
 template <unsigned index> inline constexpr auto mphmcounterh() -> unsigned {
-  static_assert(index >= 3 && index <= 31,
+  static constexpr auto min_index = 3;
+  static_assert(index >= min_index && index <= 31,
                 "Index outside mphcounter3h - mphcounter31h");
-  return 0xB83 + index;
+  return 0xB83 + index - min_index;
 }
 
 // Machine Counter Setup
@@ -280,9 +289,10 @@ inline constexpr unsigned minstretcfg =
 
 // Machine performance-monitoring event selector.
 template <unsigned index> inline constexpr auto mhpmevent() -> unsigned {
-  static_assert(index >= 3 && index <= 31,
+  static constexpr auto min_index = 3;
+  static_assert(index >= min_index && index <= 31,
                 "Index outside mhpmevent3 - mhpmevent31");
-  return 0x323 + index;
+  return 0x323 + index - min_index;
 }
 
 inline constexpr unsigned mcyclecfgh =
@@ -290,12 +300,12 @@ inline constexpr unsigned mcyclecfgh =
 inline constexpr unsigned minstretcfgh =
     0x722; // Upper 32 bits of minstretcfg, RV32 only.
 
-template <unsigned index>
-inline constexpr auto mhpmeventh()
-    -> unsigned { // Upper 32 bits of respective mhpmevent, RV32 only.
-  static_assert(index >= 3 && index <= 31,
+// Upper 32 bits of respective mhpmevent, RV32 only.
+template <unsigned index> inline constexpr auto mhpmeventh() -> unsigned {
+  static constexpr auto min_index = 3;
+  static_assert(index >= min_index && index <= 31,
                 "Index outside mhpmevent3h - mhpmevent31h");
-  return 0x723 + index;
+  return 0x723 + index - min_index;
 }
 
 // Machine Control Transfer Records Configuration

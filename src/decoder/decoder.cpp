@@ -1,3 +1,9 @@
+/** 
+ * @file
+ * @author Daniel Schloms
+ * @brief This file implements the RISC-V instruction decoding logic.
+ */
+
 #include <architecture/architecture.hpp>
 #include <cstdint>
 #include <cstdio>

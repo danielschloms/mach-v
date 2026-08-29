@@ -46,6 +46,14 @@ struct CPU {
     memory_size = memory_size_in;
   }
   CPU() = delete;
+
+  inline constexpr auto fetch(reg_t fetch_pc) -> Instruction {
+    // TODO: proper memory (segments, illegal address, ...)
+    Instruction instruction = 0;
+    std::memcpy(&instruction, memory + fetch_pc, sizeof(Instruction));
+    return instruction;
+  }
+
   inline constexpr auto read_reg(size_t reg) -> reg_t {
 #ifdef PRINT_RW
     reads +=

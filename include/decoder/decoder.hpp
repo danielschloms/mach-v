@@ -1,9 +1,13 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief This header provides the decoder API.
+ */
+
 #pragma once
 
 #include <architecture/architecture.hpp>
-#include <cstdint>
+#include <decoder/riscv.hpp>
 #include <jit/jit.hpp>
-
-using Instruction = uint32_t;
 
 auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void;

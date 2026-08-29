@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief This file provides the simulator program entry.
+ */
+
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
@@ -77,8 +83,7 @@ int main(int argc, char **argv) {
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
 
     // Fetch instructions
-    Instruction instruction = 0;
-    std::memcpy(&instruction, memory.data() + cpu.pc, sizeof(Instruction));
+    auto const instruction = cpu.fetch(cpu.pc);
 
     if (instruction == mret) {
       std::printf("MRET\n");
