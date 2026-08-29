@@ -21,6 +21,7 @@ inline constexpr auto is_power_of_2(uint64_t value) -> bool {
 }
 
 // Convenience suffixes
+
 inline constexpr uint32_t operator""_u32(unsigned long long val) {
   return static_cast<uint32_t>(val);
 }
