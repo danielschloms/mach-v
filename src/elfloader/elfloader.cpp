@@ -1,6 +1,6 @@
 // #include "elfio/elfio_symbols.hpp"
-#include "elfio/elf_types.hpp"
 #include <cstdio>
+#include <elfio/elf_types.hpp>
 #include <elfio/elfio.hpp>
 #include <elfio/elfio_dump.hpp>
 #include <filesystem>
@@ -35,8 +35,9 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *const memory,
   //             << psec->get_size() << std::endl;
   //   // Access to section's data
   //   if (psec->get_type() == ELFIO::SHT_SYMTAB) {
-  //     auto const symbol_accessor = ELFIO::symbol_section_accessor(reader, psec);
-  //     for (unsigned int j = 0; j < symbol_accessor.get_symbols_num(); ++j) {
+  //     auto const symbol_accessor = ELFIO::symbol_section_accessor(reader,
+  //     psec); for (unsigned int j = 0; j < symbol_accessor.get_symbols_num();
+  //     ++j) {
   //       std::string name;
   //       ELFIO::Elf64_Addr value = 0;
   //       ELFIO::Elf_Xword size;

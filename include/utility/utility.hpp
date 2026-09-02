@@ -1,9 +1,9 @@
 #pragma once
 
-#include "decoder/riscv.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <decoder/riscv.hpp>
 
 #ifdef PRINT_ASM
 #define CPRINT(...) std::printf(__VA_ARGS__)

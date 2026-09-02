@@ -5,7 +5,10 @@
  */
 
 #include <architecture/architecture.hpp>
+#include <array>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <decoder/riscv.hpp>
 #include <semihosting/semihosting.hpp>
 
@@ -37,17 +40,35 @@ inline constexpr auto SYS_WRITE = 0x05;
 inline constexpr auto SYS_WRITEC = 0x03;
 inline constexpr auto SYS_WRITE0 = 0x04;
 
+inline constexpr char const *sh_tty_path = ":tt";
+inline constexpr char const *sh_feature_bits_path = ":semihosting-features";
+
 struct HostFile {
-  bool open = false;
+  bool is_open = false;
   FILE *fd = nullptr;
 };
 
+inline constexpr auto opening_mode_map = std::to_array(
+    {"r", "rb", "r+", "r+b", "w", "wb", "w+", "w+b", "a", "ab", "a+", "a+b"});
+
 // --- Private globals ---
 
+// TODO: allow more (with map or growing vector?)
 inline constexpr auto max_files = 4096;
 auto file_map = std::array<HostFile, max_files>{HostFile{}};
 
 // --- Private function declarations ---
+
+/**
+ * @brief Find the lowest available file descriptor in global file map
+ */
+constexpr auto find_lowest_available_fd() -> reg_t;
+
+template <size_t n_fields>
+constexpr auto deserialize_fields(void *base_addr)
+    -> std::array<reg_t, n_fields>;
+
+constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> void;
 
 // --- Public function definitions ---
 
@@ -58,6 +79,9 @@ auto semihosting_call(CPU const &cpu) -> void {
   auto const param = cpu.registers[a1];
 
   switch (op_number) {
+  case SYS_OPEN:
+    handle_SYS_OPEN(cpu, param);
+    break;
   // Not implemented
   case SYS_CLOCK:
   case SYS_CLOSE:
@@ -70,7 +94,6 @@ auto semihosting_call(CPU const &cpu) -> void {
   case SYS_HEAPINFO:
   case SYS_ISERROR:
   case SYS_ISTTY:
-  case SYS_OPEN:
   case SYS_READ:
   case SYS_READC:
   case SYS_REMOVE:
@@ -95,3 +118,75 @@ auto semihosting_call(CPU const &cpu) -> void {
 }
 
 // --- Private function definitions ---
+
+constexpr auto find_lowest_available_fd() -> reg_t {
+  for (size_t i = 0; i < file_map.size(); ++i) {
+    if (!file_map[i].is_open) {
+      return i;
+    }
+  }
+  // TODO: no fd available?
+  return -1;
+}
+
+template <size_t n_fields>
+constexpr auto deserialize_fields(void *base_addr)
+    -> std::array<reg_t, n_fields> {
+  auto fields = std::array<reg_t, n_fields>{0};
+  for (size_t i = 0; i < n_fields; ++i) {
+    base_addr = std::memcpy(&(fields[i]), base_addr, sizeof(reg_t));
+  }
+  return fields;
+}
+
+constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> void {
+  // Pointer to semihosting fields is stored in param
+  // Field 1: File/device name string pointer
+  // Field 2: Opening mode
+  // Field 3: File/device name string length
+  auto const fields = deserialize_fields<3>(cpu.memory + param);
+  auto const file_name_addr = fields[0];
+  auto const opening_mode = fields[1];
+  // auto const file_name_len = fields[2];
+  if (opening_mode >= opening_mode_map.size()) {
+    std::printf(
+        "[Semihosting - SYS_OPEN] Error, invalid opening mode number %lu\n",
+        static_cast<uint64_t>(opening_mode));
+  }
+  auto const target_fd = find_lowest_available_fd();
+  // TODO: Field 1 should point to null-terminated string, but this is not
+  // checked against length here
+  auto const *file_name =
+      reinterpret_cast<char const *>(cpu.memory + file_name_addr);
+
+  if (!std::strcmp(file_name, sh_tty_path)) {
+    // Open stdin/stdout/stderr
+    if (opening_mode < 4) {
+      // Opening modes 0-3 are read -> stdin
+      file_map[target_fd].fd = stdin;
+    } else if (opening_mode < 8) {
+      // Per spec: opening modes 4-7 are stdout
+      file_map[target_fd].fd = stdout;
+    } else {
+      // Invalid opening modes already checked earlier
+      // Per spec: opening modes 8-11 are stderr
+      file_map[target_fd].fd = stderr;
+    }
+    file_map[target_fd].is_open = true;
+
+  } else if (!std::strcmp(file_name, sh_feature_bits_path)) {
+    // Access feature bits
+    std::printf("[Semihosting - SYS_OPEN] Warning, accessing feature bits not "
+                "implemented\n");
+
+  } else {
+    // Open regular file
+    file_map[target_fd].fd =
+        std::fopen(file_name, opening_mode_map[opening_mode]);
+    if (!file_map[target_fd].fd) {
+      std::printf("[Semihosting - SYS_OPEN] Error, fopen() failed\n");
+    } else {
+      file_map[target_fd].is_open = true;
+    }
+  }
+}

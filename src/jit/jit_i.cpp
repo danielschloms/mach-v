@@ -330,15 +330,13 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
   auto *jit_block = prelude(jit, cpu.pc, "jalr");
 
   // Create required rvals and lvals
-  auto *jit_rd_lval = jit.reg_lval(rd);
-  auto *rs1_rval = jit.reg_rval(rs1);
   auto *simm_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->reg_type, simm);
 
   // Offset rs1 + simm
   auto *target_pc_rval =
       gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
-                                    jit.parent->reg_type, rs1_rval, simm_rval);
+                                    jit.parent->reg_type, jit.reg_rval(rs1), simm_rval);
 
   // Get PC lval
   auto *jit_pc_ptr = gcc_jit_context_new_rvalue_from_ptr(
@@ -353,7 +351,7 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
     auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
         jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
         jit_pc_rval, jit_pc_increment_rval);
-    gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval,
+    gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
                                  jit_link_pc_rval);
   }
 
