@@ -1,7 +1,10 @@
 add_executable(simple simple/simple.c)
-target_link_libraries(simple PUBLIC crt0 -lc -lgcc)
+target_link_options(simple PRIVATE -nostartfiles)
+target_link_libraries(simple PRIVATE crt0 c gcc)
 
 add_executable(print print/print.c)
-target_link_libraries(print PUBLIC c semihost crt0)
+target_link_options(print PRIVATE -nostartfiles)
+target_link_libraries(print PRIVATE crt0 c semihost gcc)
 
 add_executable(simple_asm simple_asm/simple_asm.S)
+target_link_options(simple_asm PRIVATE -nostartfiles)
