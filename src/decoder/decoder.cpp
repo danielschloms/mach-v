@@ -1,9 +1,10 @@
-/** 
+/**
  * @file
  * @author Daniel Schloms
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
+#include "semihosting/semihosting.hpp"
 #include <architecture/architecture.hpp>
 #include <cstdint>
 #include <cstdio>
@@ -694,26 +695,35 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   case funct3_priv:
     switch (imm) {
     case imm_ecall:
+      std::printf(
+          "[Decoder] Error, SYSTEM instruction ECALL not implemented\n");
       break;
     case imm_ebreak:
+      // Check semihosting sequence
+      // TODO: now we just naively check PC - 4, but this does not consider a
+      // jump to EBREAK that skips the entry NOP
+      if (cpu.fetch(cpu.pc - 4) == semihosting_entry_nop &&
+          cpu.fetch(cpu.pc + 4) == semihosting_exit_nop) {
+        std::printf("SH call!\n");
+        semihosting_call(cpu);
+      }
       break;
     default:
       break;
     }
     break;
   case funct3_csrrw:
-    break;
   case funct3_csrrs:
-    break;
   case funct3_csrrc:
-    break;
   case funct3_csrrwi:
-    break;
   case funct3_csrrsi:
-    break;
   case funct3_csrrci:
-    break;
+    std::printf(
+        "[Decoder] Error, SYSTEM instruction with funct3 %u not implemented\n",
+        funct3);
   default:
+    std::printf("[Decoder] Error, illegal funct3 %u for SYSTEM instruction\n",
+                funct3);
     break;
   }
 }

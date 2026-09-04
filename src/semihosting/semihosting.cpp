@@ -43,8 +43,11 @@ inline constexpr auto SYS_WRITE0 = 0x04;
 inline constexpr char const *sh_tty_path = ":tt";
 inline constexpr char const *sh_feature_bits_path = ":semihosting-features";
 
+inline constexpr auto sh_return_register = a0;
+
 struct HostFile {
   bool is_open = false;
+  bool is_tty = false;
   FILE *fd = nullptr;
 };
 
@@ -62,25 +65,38 @@ auto file_map = std::array<HostFile, max_files>{HostFile{}};
 /**
  * @brief Find the lowest available file descriptor in global file map
  */
-constexpr auto find_lowest_available_fd() -> reg_t;
+constexpr auto find_lowest_available_fd() -> int;
 
 template <size_t n_fields>
 constexpr auto deserialize_fields(void *base_addr)
     -> std::array<reg_t, n_fields>;
 
-constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> void;
+constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t;
+constexpr auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t;
+constexpr auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t;
+constexpr auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t;
 
 // --- Public function definitions ---
 
-auto semihosting_call(CPU const &cpu) -> void {
+auto semihosting_call(CPU &cpu) -> void {
   // Operation number is stored in a0
   auto const op_number = cpu.registers[a0];
   // Parameter is stored in a1
   auto const param = cpu.registers[a1];
+  reg_t retval = -1;
 
   switch (op_number) {
   case SYS_OPEN:
-    handle_SYS_OPEN(cpu, param);
+    retval = handle_SYS_OPEN(cpu, param);
+    break;
+  case SYS_WRITE:
+    retval = handle_SYS_WRITE(cpu, param);
+    break;
+  case SYS_WRITEC:
+    retval = handle_SYS_WRITEC(cpu, param);
+    break;
+  case SYS_WRITE0:
+    retval = handle_SYS_WRITE0(cpu, param);
     break;
   // Not implemented
   case SYS_CLOCK:
@@ -103,23 +119,23 @@ auto semihosting_call(CPU const &cpu) -> void {
   case SYS_TICKFREQ:
   case SYS_TIME:
   case SYS_TMPNAM:
-  case SYS_WRITE:
-  case SYS_WRITEC:
-  case SYS_WRITE0:
-    std::printf("Semihosting operation %lx not implemented",
+    std::printf("[Semihosting] Error, operation %lx not implemented\n",
                 static_cast<uint64_t>(op_number));
     break;
   default:
-    std::printf("Illegal semihosting operation number");
+    std::printf(
+        "[Semihosting] Error, illegal semihosting operation number %lx\n",
+        static_cast<uint64_t>(op_number));
     break;
   }
 
   // Return value shall be stored in a0
+  cpu.registers[a0] = retval;
 }
 
 // --- Private function definitions ---
 
-constexpr auto find_lowest_available_fd() -> reg_t {
+constexpr auto find_lowest_available_fd() -> int {
   for (size_t i = 0; i < file_map.size(); ++i) {
     if (!file_map[i].is_open) {
       return i;
@@ -139,7 +155,7 @@ constexpr auto deserialize_fields(void *base_addr)
   return fields;
 }
 
-constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> void {
+constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
   // Pointer to semihosting fields is stored in param
   // Field 1: File/device name string pointer
   // Field 2: Opening mode
@@ -148,12 +164,20 @@ constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> void {
   auto const file_name_addr = fields[0];
   auto const opening_mode = fields[1];
   // auto const file_name_len = fields[2];
+
   if (opening_mode >= opening_mode_map.size()) {
     std::printf(
         "[Semihosting - SYS_OPEN] Error, invalid opening mode number %lu\n",
         static_cast<uint64_t>(opening_mode));
+    return -1;
   }
+
   auto const target_fd = find_lowest_available_fd();
+  if (target_fd == -1) {
+    std::printf("[Semihosting - SYS_OPEN] Error, no available fd found\n");
+    return -1;
+  }
+
   // TODO: Field 1 should point to null-terminated string, but this is not
   // checked against length here
   auto const *file_name =
@@ -172,21 +196,56 @@ constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> void {
       // Per spec: opening modes 8-11 are stderr
       file_map[target_fd].fd = stderr;
     }
+    file_map[target_fd].is_tty = true;
     file_map[target_fd].is_open = true;
-
-  } else if (!std::strcmp(file_name, sh_feature_bits_path)) {
-    // Access feature bits
-    std::printf("[Semihosting - SYS_OPEN] Warning, accessing feature bits not "
-                "implemented\n");
-
-  } else {
-    // Open regular file
-    file_map[target_fd].fd =
-        std::fopen(file_name, opening_mode_map[opening_mode]);
-    if (!file_map[target_fd].fd) {
-      std::printf("[Semihosting - SYS_OPEN] Error, fopen() failed\n");
-    } else {
-      file_map[target_fd].is_open = true;
-    }
+    return target_fd;
   }
+
+  if (!std::strcmp(file_name, sh_feature_bits_path)) {
+    // Access feature bits
+    std::printf("[Semihosting - SYS_OPEN] Error, accessing feature bits not "
+                "implemented\n");
+    return -1;
+  }
+
+  // Open regular file
+  file_map[target_fd].fd =
+      std::fopen(file_name, opening_mode_map[opening_mode]);
+  if (!file_map[target_fd].fd) {
+    std::printf("[Semihosting - SYS_OPEN] Error, fopen() failed\n");
+    return -1;
+  }
+
+  file_map[target_fd].is_open = true;
+  return target_fd;
+}
+
+constexpr auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<3>(cpu.memory + param);
+  auto const target_fd = fields[0];
+  auto const data_addr = fields[1];
+  auto const n_bytes = fields[2];
+
+  if (!file_map[target_fd].is_open) {
+    std::printf("[Semihosting - SYS_WRITE] Error, host file not open");
+    return n_bytes;
+  }
+
+  auto const n_written =
+      std::fwrite(cpu.memory + data_addr, 1, n_bytes, file_map[target_fd].fd);
+  return n_bytes - n_written;
+}
+
+constexpr auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<1>(cpu.memory + param);
+  auto const str_addr = fields[0];
+  std::fputs(reinterpret_cast<char const *>(cpu.memory + str_addr), stdout);
+  return 0;
+}
+
+constexpr auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<1>(cpu.memory + param);
+  auto const char_addr = fields[0];
+  std::putchar(*(cpu.memory + char_addr));
+  return 0;
 }

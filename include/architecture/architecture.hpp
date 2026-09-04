@@ -10,17 +10,17 @@
 #include <string>
 #include <utility/utility.hpp>
 
-constexpr auto is_legal_vlen(unsigned vlen) {
+consteval auto is_legal_vlen(unsigned const vlen) -> bool {
   static constexpr auto min_vlen = 64U;
   static constexpr auto max_vlen = 1U << 16;
   return (vlen >= min_vlen && vlen <= max_vlen && is_power_of_2(vlen));
 }
 
 #ifdef VLEN
-static constexpr auto vlen = VLEN;
+static constexpr unsigned vlen = VLEN;
 #else
 // Use default VLEN of 1024
-static constexpr auto vlen = 1024;
+static constexpr unsigned vlen = 1024;
 #endif
 
 static_assert(is_legal_vlen(vlen), "Illegal VLEN!");
@@ -30,6 +30,8 @@ using CSRFile = std::array<reg_t, 4096>;
 using VectorField = std::array<uint8_t, (vlen >> 3) * 32>;
 
 struct CPU {
+  bool sh_attention =
+      false; //< Set true if first instruction in SH sequence is registered
   reg_t pc = 0;
   uint64_t instruction_count = 0;
   uint8_t *memory = nullptr;
