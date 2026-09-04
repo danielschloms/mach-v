@@ -7,15 +7,17 @@ target_include_directories(elfloader PRIVATE ${ELFIO_DIR})
 add_library(decoder STATIC)
 add_library(decoder-interpreted STATIC)
 add_library(jit STATIC)
+add_library(semihosting STATIC)
 
 include_directories(${INCLUDE_DIR})
 
 add_subdirectory(elfloader)
 add_subdirectory(decoder)
 add_subdirectory(jit)
+add_subdirectory(semihosting)
 
-target_link_libraries(decoder PRIVATE jit)
-target_link_libraries(decoder-interpreted PRIVATE jit)
+target_link_libraries(decoder PRIVATE jit semihosting)
+target_link_libraries(decoder-interpreted PRIVATE jit semihosting)
 
 target_link_libraries(toy-v PRIVATE
   elfloader

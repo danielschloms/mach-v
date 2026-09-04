@@ -44,4 +44,5 @@ cmake -S $PROGRAMS_DIR -B $PROGRAMS_BUILD_DIR $CMAKE_OPTS
 cmake --build $PROGRAMS_BUILD_DIR --clean-first
 
 riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple >$PROGRAMS_DIR/dumps/simple.dump
+riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/print >$PROGRAMS_DIR/dumps/print.dump
 riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple_asm >$PROGRAMS_DIR/dumps/simple_asm.dump

@@ -599,10 +599,11 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
 #endif
 
   if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
-    std::printf(
-        "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
-        static_cast<uint64_t>(memory_address), static_cast<uint64_t>(reg_val),
-        static_cast<uint64_t>(memory_address));
+    std::printf("Error 0x%x %s\n", cpu.pc, func_str);
+    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (load)\n",
+                static_cast<uint64_t>(memory_address),
+                static_cast<uint64_t>(reg_val),
+                static_cast<uint64_t>(memory_address));
     std::exit(EXIT_FAILURE);
   }
 
@@ -660,6 +661,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
 #endif
 
   if ((memory_address + n_store_bytes - 1) > cpu.memory_size) {
+    std::printf("Error 0x%x %s\n", cpu.pc, func_str);
     std::printf(
         "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
         static_cast<uint64_t>(memory_address), static_cast<uint64_t>(reg_val),
@@ -691,6 +693,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   static constexpr auto imm_ecall = 0x0;
   static constexpr auto imm_ebreak = 0x1;
 
+  std::printf("SYSTEM instruction\n");
+
   switch (funct3) {
   case funct3_priv:
     switch (imm) {
@@ -706,9 +710,11 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
           cpu.fetch(cpu.pc + 4) == semihosting_exit_nop) {
         std::printf("SH call!\n");
         semihosting_call(cpu);
+        jit.done = true;
       }
       break;
     default:
+      std::printf("[Decoder] Error, SYSTEM - PRIV illegal imm\n");
       break;
     }
     break;
@@ -721,6 +727,7 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
     std::printf(
         "[Decoder] Error, SYSTEM instruction with funct3 %u not implemented\n",
         funct3);
+    break;
   default:
     std::printf("[Decoder] Error, illegal funct3 %u for SYSTEM instruction\n",
                 funct3);
