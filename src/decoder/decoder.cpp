@@ -486,15 +486,18 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
   static constexpr auto funct3_jalr = 0x0;
   switch (funct3) {
   case funct3_jalr:
+#ifdef PRINT_ASM
+    cpu.asm_string =
+        std::format("0x{:08x}    0x{:08x}    jalr x{}, x{}, <0x{:x}>\n",
+                    link_pc - 4, instruction, rd, rs1, cpu.pc);
+#endif
 #ifndef INTERPRETED
     jit.done = true;
     jit_jalr_op(jit, cpu, rd, rs1, simm, 4);
 #endif
     cpu.write_pc_abs(cpu.read_reg(rs1) + simm);
     cpu.write_reg(rd, link_pc);
-    cpu.asm_string =
-        std::format("0x{:08x}    0x{:08x}    jalr x{}, x{}, <0x{:x}>\n",
-                    link_pc - 4, instruction, rd, rs1, cpu.pc);
+
     break;
   default:
     std::printf("Illegal funct3 (JALR)\n");
@@ -540,7 +543,10 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(jit, cpu, rd, cpu.pc + simm, regular_pc_increment);
+    // TODO: this is likely wrong (jit.last_pc) but fixes JIT execution for now
+    // Instead, some PC update in a JIT function is likely missing
+    jit_static_assignment(jit, cpu, rd, jit.last_pc + simm,
+                          regular_pc_increment);
   } else {
     jit_nop(jit, cpu, regular_pc_increment);
   }
@@ -602,14 +608,13 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
     std::printf("Error 0x%x %s\n", cpu.pc, func_str);
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (load)\n",
                 static_cast<uint64_t>(memory_address),
-                static_cast<uint64_t>(reg_val),
-                static_cast<uint64_t>(memory_address));
+                static_cast<uint64_t>(reg_val), static_cast<uint64_t>(simm));
     std::exit(EXIT_FAILURE);
   }
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, memory_address, n_load_bytes, regular_pc_increment);
+    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, regular_pc_increment);
   } else {
     jit_nop(jit, cpu, regular_pc_increment);
   }
@@ -671,7 +676,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
 
   cpu.write_mem(memory_address, cpu.read_reg(rs2), n_store_bytes);
 #ifndef INTERPRETED
-  jit_store(jit, cpu, rs2, memory_address, n_store_bytes, regular_pc_increment);
+  jit_store(jit, cpu, rs2, rs1, simm, n_store_bytes, regular_pc_increment);
 #endif
   cpu.write_pc_rel(4);
 }
@@ -693,8 +698,6 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   static constexpr auto imm_ecall = 0x0;
   static constexpr auto imm_ebreak = 0x1;
 
-  std::printf("SYSTEM instruction\n");
-
   switch (funct3) {
   case funct3_priv:
     switch (imm) {
@@ -708,10 +711,13 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       // jump to EBREAK that skips the entry NOP
       if (cpu.fetch(cpu.pc - 4) == semihosting_entry_nop &&
           cpu.fetch(cpu.pc + 4) == semihosting_exit_nop) {
-        std::printf("SH call!\n");
         semihosting_call(cpu);
         jit.done = true;
       }
+#ifdef PRINT_ASM
+      cpu.asm_string =
+          std::format("0x{:08x}    0x{:08x}    ebreak\n", cpu.pc, instruction);
+#endif
       break;
     default:
       std::printf("[Decoder] Error, SYSTEM - PRIV illegal imm\n");
@@ -733,4 +739,5 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
                 funct3);
     break;
   }
+  cpu.write_pc_rel(4);
 }

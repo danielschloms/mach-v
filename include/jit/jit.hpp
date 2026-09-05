@@ -1,8 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides relevant structs for JIT compilation and execution
- * of translated instructions.
+ * @brief This header provides relevant structs for JIT compilation and
+ * execution of translated instructions.
  */
 
 #pragma once
@@ -77,6 +77,8 @@ struct JITParent {
   gcc_jit_rvalue *jit_const_1_rval = nullptr;
   gcc_jit_rvalue *jit_const_2_rval = nullptr;
   gcc_jit_rvalue *jit_const_4_rval = nullptr;
+  gcc_jit_rvalue *jit_mem_base_ptr_rval = nullptr;
+  gcc_jit_rvalue *jit_mem_base_reg_t_rval = nullptr;
 
   JITParent() = delete;
   JITParent(CPU &cpu) {
@@ -116,6 +118,12 @@ struct JITParent {
     auto *jit_pc_ptr =
         gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type, &cpu.pc);
     jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
+
+    // Memory address
+    jit_mem_base_ptr_rval =
+        gcc_jit_context_new_rvalue_from_ptr(context, u8_ptr_type, cpu.memory);
+    jit_mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
+        context, NULL, jit_mem_base_ptr_rval, u64_type);
 
     // Registers
     auto *jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
@@ -216,9 +224,13 @@ struct JIT {
   }
 
   auto compile() -> BlockFunction {
+    if (block_vector.empty()) {
+      std::printf("JIT Error: compile() called with empty block_vector!\n");
+      std::exit(EXIT_FAILURE);
+    }
     // JIT.done is set if conditional branch / JALR was hit
     // Then we compile the context
-    for (size_t i_blk = 0; i_blk < block_vector.size() - 1; ++i_blk) {
+    for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
       // Each block (except the last one) targets the next block
       gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
                                   block_vector[i_blk + 1].block);

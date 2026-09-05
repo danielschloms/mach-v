@@ -16,6 +16,8 @@ consteval auto is_legal_vlen(unsigned const vlen) -> bool {
   return (vlen >= min_vlen && vlen <= max_vlen && is_power_of_2(vlen));
 }
 
+#define PRINT_RW
+
 #ifdef VLEN
 static constexpr unsigned vlen = VLEN;
 #else

@@ -40,6 +40,61 @@ inline constexpr auto SYS_WRITE = 0x05;
 inline constexpr auto SYS_WRITEC = 0x03;
 inline constexpr auto SYS_WRITE0 = 0x04;
 
+inline constexpr auto sh_string(reg_t op_number) -> char const * {
+  switch (op_number) {
+  case SYS_CLOCK:
+    return "SYS_CLOCK";
+  case SYS_CLOSE:
+    return "SYS_CLOSE";
+  case SYS_ELAPSED:
+    return "SYS_ELAPSED";
+  case SYS_ERRNO:
+    return "SYS_ERRNO";
+  case SYS_EXIT:
+    return "SYS_EXIT";
+  case SYS_EXIT_EXTENDED:
+    return "SYS_EXIT_EXTENDED";
+  case SYS_FLEN:
+    return "SYS_FLEN";
+  case SYS_GET_CMDLINE:
+    return "SYS_GET_CMDLINE";
+  case SYS_HEAPINFO:
+    return "SYS_HEAPINFO";
+  case SYS_ISERROR:
+    return "SYS_ISERROR";
+  case SYS_ISTTY:
+    return "SYS_ISTTY";
+  case SYS_OPEN:
+    return "SYS_OPEN";
+  case SYS_READ:
+    return "SYS_READ";
+  case SYS_READC:
+    return "SYS_READC";
+  case SYS_REMOVE:
+    return "SYS_REMOVE";
+  case SYS_RENAME:
+    return "SYS_RENAME";
+  case SYS_SEEK:
+    return "SYS_SEEK";
+  case SYS_SYSTEM:
+    return "SYS_SYSTEM";
+  case SYS_TICKFREQ:
+    return "SYS_TICKFREQ";
+  case SYS_TIME:
+    return "SYS_TIME";
+  case SYS_TMPNAM:
+    return "SYS_TMPNAM";
+  case SYS_WRITE:
+    return "SYS_WRITE";
+  case SYS_WRITEC:
+    return "SYS_WRITEC";
+  case SYS_WRITE0:
+    return "SYS_WRITE0";
+  default:
+    return "INVALID SH NUM";
+  }
+}
+
 inline constexpr char const *sh_tty_path = ":tt";
 inline constexpr char const *sh_feature_bits_path = ":semihosting-features";
 
@@ -84,7 +139,7 @@ auto semihosting_call(CPU &cpu) -> void {
   // Parameter is stored in a1
   auto const param = cpu.registers[a1];
   reg_t retval = -1;
-
+  std::printf("SH call %s\n", sh_string(op_number));
   switch (op_number) {
   case SYS_OPEN:
     retval = handle_SYS_OPEN(cpu, param);
@@ -119,12 +174,12 @@ auto semihosting_call(CPU &cpu) -> void {
   case SYS_TICKFREQ:
   case SYS_TIME:
   case SYS_TMPNAM:
-    std::printf("[Semihosting] Error, operation %lx not implemented\n",
-                static_cast<uint64_t>(op_number));
+    std::printf("[Semihosting] Error, operation 0x%lx (%s) not implemented\n",
+                static_cast<uint64_t>(op_number), sh_string(op_number));
     break;
   default:
     std::printf(
-        "[Semihosting] Error, illegal semihosting operation number %lx\n",
+        "[Semihosting] Error, illegal semihosting operation number 0x%lx\n",
         static_cast<uint64_t>(op_number));
     break;
   }
@@ -149,9 +204,10 @@ template <size_t n_fields>
 constexpr auto deserialize_fields(void *base_addr)
     -> std::array<reg_t, n_fields> {
   auto fields = std::array<reg_t, n_fields>{0};
-  for (size_t i = 0; i < n_fields; ++i) {
-    base_addr = std::memcpy(&(fields[i]), base_addr, sizeof(reg_t));
-  }
+  std::memcpy(fields.data(), base_addr, n_fields * sizeof(reg_t));
+  // for (size_t i = 0; i < n_fields; ++i) {
+  //   base_addr = std::memcpy(&(fields[i]), base_addr + (i*, sizeof(reg_t));
+  // }
   return fields;
 }
 

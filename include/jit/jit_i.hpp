@@ -39,11 +39,13 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
                            uint32_t const value, reg_t const pc_increment)
     -> void;
 
-auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const address,
-              size_t const n_bytes, reg_t const pc_increment) -> void;
+auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
+              uint32_t const offset, size_t const n_bytes,
+              reg_t const pc_increment) -> void;
 
-auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const address,
-               size_t const n_bytes, reg_t const pc_increment) -> void;
+auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
+               uint32_t const offset, size_t const n_bytes,
+               reg_t const pc_increment) -> void;
 
 auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t taken_offset, reg_t not_taken_offset,

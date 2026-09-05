@@ -61,10 +61,11 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   // Calculate result
   auto *result_type =
       arith_shift ? jit.parent->signed_reg_type : jit.parent->reg_type;
+  auto *rs1_rval = jit.reg_rval(rs1);
   auto *imm_rval = gcc_jit_context_new_rvalue_from_int(
       jit.context, jit.parent->reg_type, imm);
   auto *jit_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type, jit.reg_rval(rs1), imm_rval);
+      jit.context, NULL, op, result_type, rs1_rval, imm_rval);
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(jit.context, NULL, jit_result,
@@ -150,30 +151,41 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
-              size_t const n_bytes, reg_t const pc_increment) -> void {
+auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
+              reg_t const offset, size_t const n_bytes,
+              reg_t const pc_increment) -> void {
 
   // TODO: check illegal address
   auto *jit_block = prelude(jit, cpu.pc, "load");
 
-  // Create lvalues for register
-  auto *jit_rd_lval = jit.reg_lval(rd);
+  auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
+      jit.context, jit.parent->u64_type,
+      static_cast<int64_t>(static_cast<signed_reg_t>(offset)));
 
-  // Memory access
-  auto *mem_val_ptr = cpu.memory + address;
-  auto *jit_mem_val_ptr = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->u8_ptr_type, mem_val_ptr);
+  auto *rs1_u64_rval = gcc_jit_context_new_cast(
+      jit.context, NULL, jit.reg_rval(rs1), jit.parent->u64_type);
+
+  // Calculate address offset from memory (host)
+  auto *mem_offset_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
+      rs1_u64_rval, offset_rval);
+
+  auto *jit_mem_addr_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
+      jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
 
   switch (n_bytes) {
   case 1:
+    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+        jit.context, NULL, jit_mem_addr_rval, jit.parent->u8_ptr_type);
     break;
   case bytes_hword:
-    jit_mem_val_ptr = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_val_ptr, jit.parent->u16_ptr_type);
+    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+        jit.context, NULL, jit_mem_addr_rval, jit.parent->u16_ptr_type);
     break;
   case bytes_word:
-    jit_mem_val_ptr = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_val_ptr, jit.parent->u32_ptr_type);
+    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+        jit.context, NULL, jit_mem_addr_rval, jit.parent->u32_ptr_type);
     break;
   default:
     std::printf("(C_GCCJIT) Illegal load width\n");
@@ -181,11 +193,11 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
     break;
   }
 
-  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_val_ptr, NULL);
+  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_addr_rval, NULL);
   auto *jit_result = gcc_jit_lvalue_as_rvalue(jit_mem_lval);
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval,
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
                                gcc_jit_context_new_cast(jit.context, NULL,
                                                         jit_result,
                                                         jit.parent->reg_type));
@@ -194,33 +206,56 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const address,
   postlude(jit, cpu, jit_block);
 }
 
-auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
-               size_t const n_bytes, reg_t const pc_increment) -> void {
+auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
+               reg_t const offset, size_t const n_bytes,
+               reg_t const pc_increment) -> void {
 
   // TODO: check illegal address
   auto *jit_block = prelude(jit, cpu.pc, "store");
+
+  // Copy
+
+  auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
+      jit.context, jit.parent->u64_type,
+      static_cast<int64_t>(static_cast<signed_reg_t>(offset)));
+
+  auto *rs1_u64_rval = gcc_jit_context_new_cast(
+      jit.context, NULL, jit.reg_rval(rs1), jit.parent->u64_type);
+
+  // Calculate address offset from memory (host)
+  auto *mem_offset_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
+      rs1_u64_rval, offset_rval);
+
+  auto *jit_mem_addr_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
+      jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
+
+  // ---
 
   // Create lvalues for register
   auto *jit_rs2_lval = jit.reg_lval(rs2);
 
   // Memory access
-  auto *mem_val_ptr = cpu.memory + address;
-  auto *jit_mem_val_ptr = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->u8_ptr_type, mem_val_ptr);
+  //   auto *mem_val_ptr = cpu.memory + address;
+  //   auto *jit_mem_val_ptr = gcc_jit_context_new_rvalue_from_ptr(
+  //       jit.context, jit.parent->u8_ptr_type, mem_val_ptr);
   auto *result_type = jit.parent->u8_type;
 
   switch (n_bytes) {
   case 1:
+    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+        jit.context, NULL, jit_mem_addr_rval, jit.parent->u8_ptr_type);
     break;
   case bytes_hword:
     result_type = jit.parent->u16_type;
-    jit_mem_val_ptr = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_val_ptr, jit.parent->u16_ptr_type);
+    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+        jit.context, NULL, jit_mem_addr_rval, jit.parent->u16_ptr_type);
     break;
   case bytes_word:
     result_type = jit.parent->u32_type;
-    jit_mem_val_ptr = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_val_ptr, jit.parent->u32_ptr_type);
+    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+        jit.context, NULL, jit_mem_addr_rval, jit.parent->u32_ptr_type);
     break;
   default:
     std::printf("(C_GCCJIT) Illegal store width\n");
@@ -228,7 +263,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, reg_t const address,
     break;
   }
 
-  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_val_ptr, NULL);
+  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_addr_rval, NULL);
   auto *jit_result = gcc_jit_context_new_cast(
       jit.context, NULL, gcc_jit_lvalue_as_rvalue(jit_rs2_lval), result_type);
 
@@ -334,9 +369,9 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
       jit.context, jit.parent->reg_type, simm);
 
   // Offset rs1 + simm
-  auto *target_pc_rval =
-      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
-                                    jit.parent->reg_type, jit.reg_rval(rs1), simm_rval);
+  auto *target_pc_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
+      jit.reg_rval(rs1), simm_rval);
 
   // Get PC lval
   auto *jit_pc_ptr = gcc_jit_context_new_rvalue_from_ptr(

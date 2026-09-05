@@ -49,11 +49,10 @@ auto pc_target_map = std::unordered_map<reg_t, size_t>{};
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
-auto print_registers_slice(CPU const &cpu, size_t const min,
-                           size_t const max) -> void;
+auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
+    -> void;
 auto print_block_info(InstructionBlock const &block) -> void;
-inline auto compile_jit(JIT &jit, bool direct_chain,
-                        size_t chain_id) -> void;
+inline auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
 
 // --- main ---
 
@@ -247,8 +246,8 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-auto print_registers_slice(CPU const &cpu, size_t const min,
-                           size_t const max) -> void {
+auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
+    -> void {
   for (size_t i = min; i <= std::min(cpu.registers.size() - 1, max); ++i) {
     std::printf("    X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
                 cpu.registers[i], cpu.registers[i],
@@ -269,8 +268,10 @@ auto print_block_info(InstructionBlock const &block) -> void {
               block.chain_info.branch_chain_id);
 }
 
-inline auto compile_jit(JIT &jit, bool direct_chain,
-                        size_t chain_id) -> void {
+inline auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
+  if (!jit.initialized) {
+    return;
+  }
   auto const chain_info = ChainInfo{.end_branch = jit.end_branch,
                                     .end_pc_rel_jump = jit.end_pc_rel_jump,
                                     .has_chain = direct_chain,
