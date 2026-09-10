@@ -33,8 +33,7 @@ inline constexpr auto prelude(JIT &jit, reg_t pc, char const *name)
 inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
     -> void {
 
-  auto *pc_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->u64_type, cpu.pc);
+  auto *pc_rval = jit.imm_rval(cpu.pc, false);
 
 #ifdef PRINT_ASM
   // Optionally print ASM
@@ -59,21 +58,11 @@ inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
 
 inline auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
                              reg_t const increment) -> void {
-  auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit.parent->jit_pc_lval);
-
-  // Get increment rval
-  auto *jit_increment_rval = jit.parent->jit_const_4_rval;
-  if (increment == 2) {
-    jit_increment_rval = jit.parent->jit_const_2_rval;
-  } else if (increment != 4) {
-    jit_increment_rval = gcc_jit_context_new_rvalue_from_long(
-        jit.context, jit.parent->reg_type, increment);
-  }
 
   // Result is new PC
   auto *new_pc_rval = gcc_jit_context_new_binary_op(
       jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
-      jit_pc_rval, jit_increment_rval);
+      jit.pc_rval(), jit.imm_rval(increment, false));
 
   gcc_jit_block_add_assignment(block, NULL, jit.parent->jit_pc_lval,
                                new_pc_rval);

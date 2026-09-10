@@ -37,6 +37,7 @@ struct InstructionBlock {
   uint64_t n_instructions = 0;
   ChainInfo chain_info = ChainInfo{};
   BlockFunction f = nullptr;
+  double comptime = 0.0;
   inline constexpr auto contains(uint64_t const pc) -> bool {
     return (first_pc <= pc) && (pc <= last_pc);
   }
@@ -179,8 +180,12 @@ struct JIT {
     case_vector.reserve(block_vector_reserve);
     context = gcc_jit_context_new_child_context(parent->context);
 
+    // Set O0 optimization level
+    gcc_jit_context_set_int_option(context,
+                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 0);
+
     // Create instruction block function
-    pc_param = gcc_jit_context_new_param(context, NULL, parent->u64_type, "PC");
+    pc_param = gcc_jit_context_new_param(context, NULL, parent->reg_type, "PC");
     function = gcc_jit_context_new_function(
         context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->void_type,
         name.c_str(), 1, &pc_param, 0);
