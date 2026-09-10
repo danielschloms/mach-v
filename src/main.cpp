@@ -49,10 +49,15 @@ auto pc_target_map = std::unordered_map<reg_t, size_t>{};
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
+
 auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
     -> void;
+
 auto print_block_info(InstructionBlock const &block) -> void;
-inline auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
+
+auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
+
+auto init() -> void {}
 
 // --- main ---
 
@@ -172,10 +177,10 @@ int main(int argc, char **argv) {
     prev_block_info.prev_block_id = 0;
     cpu.instruction_count++;
     decode(cpu, instruction, current_jit);
+    cpu.registers[zero] = 0;
 #ifdef PRINT_ASM
     cpu.print_trace();
 #endif
-    cpu.registers[zero] = 0;
 
 #ifndef INTERPRETED
     if (current_jit.done) {
@@ -268,7 +273,7 @@ auto print_block_info(InstructionBlock const &block) -> void {
               block.chain_info.branch_chain_id);
 }
 
-inline auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
+auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
   if (!jit.initialized) {
     return;
   }
@@ -279,14 +284,14 @@ inline auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
                                     .jump_target_pc = jit.jump_target_pc,
                                     .chain_id = chain_id,
                                     .branch_chain_id = 0};
-  auto cstart = std::chrono::steady_clock::now();
+  auto const cstart = std::chrono::steady_clock::now();
   InstructionBlock block = {.first_pc = jit.first_pc,
                             .last_pc = jit.last_pc,
                             .id = running_block_id,
                             .n_instructions = jit.n_instructions,
                             .chain_info = chain_info,
                             .f = jit.compile()};
-  auto cstop = std::chrono::steady_clock::now();
+  auto const cstop = std::chrono::steady_clock::now();
   comptime += std::chrono::duration<double>{cstop - cstart}.count();
 
   // Create new JIT context

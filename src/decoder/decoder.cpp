@@ -488,8 +488,8 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
   case funct3_jalr:
 #ifdef PRINT_ASM
     cpu.asm_string =
-        std::format("0x{:08x}    0x{:08x}    jalr x{}, x{}, <0x{:x}>\n",
-                    link_pc - 4, instruction, rd, rs1, cpu.pc);
+        std::format("0x{:08x}    0x{:08x}    jalr x{}, x{}\n",
+                    link_pc - 4, instruction, rd, rs1);
 #endif
 #ifndef INTERPRETED
     jit.done = true;

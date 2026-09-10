@@ -6,6 +6,7 @@
  */
 
 #include <architecture/architecture.hpp>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -43,11 +44,19 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                              jit.parent->reg_type);
   }
 
+#ifdef PRINT_RW
+  jit_print_read_two(jit, jit_block, rs1, rs2);
+#endif
+
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
@@ -61,22 +70,28 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   // Calculate result
   auto *result_type =
       arith_shift ? jit.parent->signed_reg_type : jit.parent->reg_type;
-  auto *rs1_rval = jit.reg_rval(rs1);
-  auto *imm_rval = gcc_jit_context_new_rvalue_from_int(
-      jit.context, jit.parent->reg_type, imm);
   auto *jit_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type, rs1_rval, imm_rval);
+      jit.context, NULL, op, result_type, jit.reg_rval(rs1),
+      jit.imm_rval(imm, false));
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(jit.context, NULL, jit_result,
                                              jit.parent->reg_type);
   }
 
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+#endif
+
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
@@ -97,11 +112,19 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   jit_result = gcc_jit_context_new_cast(jit.context, NULL, jit_result,
                                         jit.parent->reg_type);
 
+#ifdef PRINT_RW
+  jit_print_read_two(jit, jit_block, rs1, rs2);
+#endif
+
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
@@ -115,18 +138,26 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
   // Calculate result
   auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
-  auto *imm_rval = jit.cond_signed_from_imm(imm, signed_op);
+  auto *imm_rval = jit.imm_rval(imm, signed_op);
   auto *jit_result = gcc_jit_context_new_comparison(jit.context, NULL, cmp_op,
                                                     rs1_rval, imm_rval);
 
   jit_result = gcc_jit_context_new_cast(jit.context, NULL, jit_result,
                                         jit.parent->reg_type);
 
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+#endif
+
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
@@ -233,9 +264,6 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 
   // ---
 
-  // Create lvalues for register
-  auto *jit_rs2_lval = jit.reg_lval(rs2);
-
   // Memory access
   //   auto *mem_val_ptr = cpu.memory + address;
   //   auto *jit_mem_val_ptr = gcc_jit_context_new_rvalue_from_ptr(
@@ -264,8 +292,8 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   }
 
   auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_addr_rval, NULL);
-  auto *jit_result = gcc_jit_context_new_cast(
-      jit.context, NULL, gcc_jit_lvalue_as_rvalue(jit_rs2_lval), result_type);
+  auto *jit_result = gcc_jit_context_new_cast(jit.context, NULL,
+                                              jit.reg_rval(rs2), result_type);
 
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit_mem_lval, jit_result);

@@ -78,3 +78,49 @@ inline auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
   gcc_jit_block_add_assignment(block, NULL, jit.parent->jit_pc_lval,
                                new_pc_rval);
 }
+
+// Register + value printing
+
+inline auto jit_print_write(JIT &jit, gcc_jit_block *block, unsigned const rd)
+    -> void {
+  auto *format = gcc_jit_context_new_string_literal(
+      jit.context, "Write x%u <- [ 0x%x | %u | %i ]\n");
+  auto *rd_reg = jit.imm_rval(rd, false);
+  auto *rd_uval = jit.reg_rval(rd);
+  auto args = std::to_array({format, rd_reg, rd_uval, rd_uval, rd_uval});
+  gcc_jit_block_add_eval(block, NULL,
+                         gcc_jit_context_new_call(jit.context, NULL,
+                                                  jit.parent->jit_printf,
+                                                  args.size(), args.data()));
+}
+
+inline auto jit_print_read_two(JIT &jit, gcc_jit_block *block,
+                               unsigned const rs1, unsigned const rs2) -> void {
+  auto *format = gcc_jit_context_new_string_literal(
+      jit.context, "Read x%u -> [ 0x%x | %u | %i ]\nRead "
+                   "x%u -> [ 0x%x | %u | %i ]\n");
+  auto *rs1_reg = jit.imm_rval(rs1, false);
+  auto *rs2_reg = jit.imm_rval(rs2, false);
+  auto *rs1_uval = jit.reg_rval(rs1);
+  auto *rs2_uval = jit.reg_rval(rs2);
+  auto args = std::to_array({format, rs1_reg, rs1_uval, rs1_uval, rs1_uval,
+                             rs2_reg, rs2_uval, rs2_uval, rs2_uval});
+  gcc_jit_block_add_eval(block, NULL,
+                         gcc_jit_context_new_call(jit.context, NULL,
+                                                  jit.parent->jit_printf,
+                                                  args.size(), args.data()));
+}
+
+inline auto jit_print_read_one(JIT &jit, gcc_jit_block *block,
+                               unsigned const rs1) -> void {
+  auto *format = gcc_jit_context_new_string_literal(
+      jit.context, "Read x%u -> [ 0x%x | %u | %i ]\nRead "
+                   "x%u -> [ 0x%x | %u | %i ]\n");
+  auto *rs1_reg = jit.imm_rval(rs1, false);
+  auto *rs1_uval = jit.reg_rval(rs1);
+  auto args = std::to_array({format, rs1_reg, rs1_uval, rs1_uval, rs1_uval});
+  gcc_jit_block_add_eval(block, NULL,
+                         gcc_jit_context_new_call(jit.context, NULL,
+                                                  jit.parent->jit_printf,
+                                                  args.size(), args.data()));
+}

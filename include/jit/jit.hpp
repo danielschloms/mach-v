@@ -215,8 +215,7 @@ struct JIT {
     return gcc_jit_context_new_bitcast(context, NULL, rval, parent->reg_type);
   }
 
-  inline constexpr auto cond_signed_from_imm(reg_t const imm,
-                                             bool const is_signed)
+  inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
       -> gcc_jit_rvalue * {
     auto *rval =
         gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, imm);
