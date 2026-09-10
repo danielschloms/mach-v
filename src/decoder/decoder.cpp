@@ -487,9 +487,8 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
   switch (funct3) {
   case funct3_jalr:
 #ifdef PRINT_ASM
-    cpu.asm_string =
-        std::format("0x{:08x}    0x{:08x}    jalr x{}, x{}\n",
-                    link_pc - 4, instruction, rd, rs1);
+    cpu.asm_string = std::format("0x{:08x}    0x{:08x}    jalr x{}, {}(x{})\n",
+                                 link_pc - 4, instruction, rd, simm, rs1);
 #endif
 #ifndef INTERPRETED
     jit.done = true;
@@ -545,8 +544,7 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   if (rd != zero) {
     // TODO: this is likely wrong (jit.last_pc) but fixes JIT execution for now
     // Instead, some PC update in a JIT function is likely missing
-    jit_static_assignment(jit, cpu, rd, jit.last_pc + simm,
-                          regular_pc_increment);
+    jit_static_assignment(jit, cpu, rd, cpu.pc + simm, regular_pc_increment);
   } else {
     jit_nop(jit, cpu, regular_pc_increment);
   }
