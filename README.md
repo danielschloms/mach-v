@@ -9,8 +9,14 @@
 + [x] Working dynamic binary translation
 + [x] RV32I (excl. ECALL/EBREAK)
 + [ ] CSRs
-+ [ ] Semihosting
++ [ ] Semihosting - WIP
 + [ ] Stable set of tests/benchmarks with proper CRT & linker setup
++ [ ] Acceptable performance for JIT execution
++ [ ] Alternative JIT backends
+    + [ ] LLVM ORC
+    + [ ] TCC (C strings)
+    + [ ] GCC with C strings
+    + [ ] LLVM with C strings
 + [ ] Support RV32GCV (Vector is ready with softvector library)
 + [ ] JIT-compiled performance estimation (adapt ETISS plugin or C++ model?)
 + [ ] Proper memory system (gem5?)
