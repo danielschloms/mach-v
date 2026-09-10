@@ -217,6 +217,7 @@ int main(int argc, char **argv) {
 
   std::printf("Compiled block executions:\n");
   size_t total_block_executions = 0;
+  double cuml_ct = 0.0;
   for (size_t i = 0; i < n_block_executions.size(); ++i) {
     if (n_block_executions[i] == 0) {
       continue;
@@ -224,13 +225,18 @@ int main(int argc, char **argv) {
     auto const block = instruction_block_vector[i];
     auto const n_i = block.n_instructions;
     auto const n_e = n_block_executions[i];
-    std::printf(
-        "\tID %lu: %lu (%lu instructions per block, 0x%08lx - 0x%08lx)\n", i,
-        n_e, n_i, static_cast<uint64_t>(block.first_pc),
-        static_cast<uint64_t>(block.last_pc));
+    cuml_ct += block.comptime;
+    std::printf("> ID %lu: %.4f CT, %lux, %lu instructions per block, 0x%08lx "
+                "- 0x%08lx\n",
+                i, block.comptime, n_e, n_i,
+                static_cast<uint64_t>(block.first_pc),
+                static_cast<uint64_t>(block.last_pc));
     total_block_executions += n_block_executions[i];
   }
   std::printf("Total compiled blocks executed: %lu\n", total_block_executions);
+  std::printf("Executed blocks took %.4f s out of %.4f s of total block "
+              "compilation time (%.2f %%)\n",
+              cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
 
   auto const mips_raw =
       (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) / elapsed_f;
@@ -296,7 +302,9 @@ auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
                             .chain_info = chain_info,
                             .f = jit.compile()};
   auto const cstop = std::chrono::steady_clock::now();
-  comptime += std::chrono::duration<double>{cstop - cstart}.count();
+  auto const bcomptime = std::chrono::duration<double>{cstop - cstart}.count();
+  block.comptime = bcomptime;
+  comptime += bcomptime;
 
   // Create new JIT context
   jit = JIT(++jit_index, jit.parent);
