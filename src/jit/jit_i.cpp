@@ -45,7 +45,8 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   }
 
 #ifdef PRINT_RW
-  jit_print_read_two(jit, jit_block, rs1, rs2);
+  jit_print_read_one(jit, jit_block, rs1);
+  jit_print_read_one(jit, jit_block, rs2);
 #endif
 
   // Assign result to rd lvalue
@@ -113,7 +114,8 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                                         jit.parent->reg_type);
 
 #ifdef PRINT_RW
-  jit_print_read_two(jit, jit_block, rs1, rs2);
+  jit_print_read_one(jit, jit_block, rs1);
+  jit_print_read_one(jit, jit_block, rs2);
 #endif
 
   // Assign result to rd lvalue
@@ -168,18 +170,19 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
 
-  // Create lvalues for register
-  auto *jit_rd_lval = jit.reg_lval(rd);
-
   // Calculate result
   auto *jit_result = gcc_jit_context_new_rvalue_from_int(
       jit.context, jit.parent->reg_type, value);
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_rd_lval, jit_result);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
@@ -190,19 +193,19 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto *jit_block = prelude(jit, cpu.pc, "load");
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->u64_type,
+      jit.context, jit.parent->uintptr_type,
       static_cast<int64_t>(static_cast<signed_reg_t>(offset)));
 
-  auto *rs1_u64_rval = gcc_jit_context_new_cast(
-      jit.context, NULL, jit.reg_rval(rs1), jit.parent->u64_type);
+  auto *rs1_uintptr_rval = gcc_jit_context_new_cast(
+      jit.context, NULL, jit.reg_rval(rs1), jit.parent->uintptr_type);
 
   // Calculate address offset from memory (host)
   auto *mem_offset_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
-      rs1_u64_rval, offset_rval);
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
+      rs1_uintptr_rval, offset_rval);
 
   auto *jit_mem_addr_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
       jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
 
   switch (n_bytes) {
@@ -227,6 +230,11 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_addr_rval, NULL);
   auto *jit_result = gcc_jit_lvalue_as_rvalue(jit_mem_lval);
 
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+  jit_print_read_mem(jit, jit_block, jit_result, mem_offset_rval);
+#endif
+
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
                                gcc_jit_context_new_cast(jit.context, NULL,
@@ -235,6 +243,10 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
@@ -247,19 +259,19 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   // Copy
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->u64_type,
+      jit.context, jit.parent->uintptr_type,
       static_cast<int64_t>(static_cast<signed_reg_t>(offset)));
 
-  auto *rs1_u64_rval = gcc_jit_context_new_cast(
-      jit.context, NULL, jit.reg_rval(rs1), jit.parent->u64_type);
+  auto *rs1_uintptr_rval = gcc_jit_context_new_cast(
+      jit.context, NULL, jit.reg_rval(rs1), jit.parent->uintptr_type);
 
   // Calculate address offset from memory (host)
   auto *mem_offset_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
-      rs1_u64_rval, offset_rval);
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
+      rs1_uintptr_rval, offset_rval);
 
   auto *jit_mem_addr_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->u64_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
       jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
 
   // ---
@@ -295,11 +307,20 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   auto *jit_result = gcc_jit_context_new_cast(jit.context, NULL,
                                               jit.reg_rval(rs2), result_type);
 
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+  jit_print_read_one(jit, jit_block, rs2);
+#endif
+
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit_mem_lval, jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write_mem(jit, jit_block, jit_result, mem_offset_rval);
+#endif
 }
 
 // Doing the branch operation itself can also be JIT compiled
@@ -312,15 +333,8 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   auto *jit_block = prelude(jit, cpu.pc, "branch");
 
   // Calculate branch taken or not
-  auto *rs1_rval = jit.reg_rval(rs1);
-  auto *rs2_rval = jit.reg_rval(rs2);
-
-  if (signed_op) {
-    rs1_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs1_rval,
-                                           jit.parent->signed_reg_type);
-    rs2_rval = gcc_jit_context_new_bitcast(jit.context, NULL, rs2_rval,
-                                           jit.parent->signed_reg_type);
-  }
+  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
+  auto *rs2_rval = jit.cond_signed_reg_rval(rs2, signed_op);
 
   // Get taken, !taken
   auto *jit_is_branch_taken_rval = gcc_jit_context_new_comparison(
@@ -338,11 +352,8 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
       jit.context, NULL, jit_is_branch_not_taken_rval, jit.parent->reg_type);
 
   // Offset +simm or +2/+4
-  auto *taken_offset_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->reg_type, taken_offset);
-
-  auto *not_taken_offset_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->reg_type, not_taken_offset);
+  auto *taken_offset_rval = jit.imm_rval(taken_offset, false);
+  auto *not_taken_offset_rval = jit.imm_rval(not_taken_offset, false);
 
   // offset = taken * simm | !taken * [2, 4]
   auto *taken_final_rval = gcc_jit_context_new_binary_op(
@@ -360,6 +371,18 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // Assign branch target to PC lvalue
   gcc_jit_block_add_assignment_op(jit_block, NULL, jit.pc_lval(),
                                   GCC_JIT_BINARY_OP_PLUS, final_offset_rval);
+
+#ifdef PRINT_RW
+  auto *format =
+      gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
+  auto args = std::to_array({format, jit_is_branch_taken_rval, jit.pc_rval()});
+  gcc_jit_block_add_eval(jit_block, NULL,
+                         gcc_jit_context_new_call(jit.context, NULL,
+                                                  jit.parent->jit_printf,
+                                                  args.size(), args.data()));
+  jit_print_read_one(jit, jit_block, rs1);
+  jit_print_read_one(jit, jit_block, rs2);
+#endif
 
   postlude(jit, cpu, jit_block);
 }
@@ -384,6 +407,10 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
   jit_increment_pc(jit, jit_block, simm);
 
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }
 
 auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
@@ -418,8 +445,16 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
                                  jit_link_pc_rval);
   }
 
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+#endif
+
   // Assign jump target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit_pc_lval, target_pc_rval);
 
   postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
 }

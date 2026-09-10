@@ -56,6 +56,7 @@ struct JITParent {
   gcc_jit_type *i32_type = nullptr;
   gcc_jit_type *u32_type = nullptr;
   gcc_jit_type *u64_type = nullptr;
+  gcc_jit_type *uintptr_type = nullptr;
 
   gcc_jit_type *const_char_ptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
@@ -101,6 +102,8 @@ struct JITParent {
     i32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT32_T);
     u32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
     u64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT64_T);
+    uintptr_type =
+        gcc_jit_context_get_int_type(context, sizeof(uintptr_t), false);
     const_char_ptr_type =
         gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR);
     reg_type = gcc_jit_context_get_type(context, JIT_REG_TYPE);
@@ -244,13 +247,11 @@ struct JIT {
       auto *jit_dummy_return =
           gcc_jit_function_new_block(function, "dummy_return");
       gcc_jit_block_end_with_void_return(jit_dummy_return, NULL);
-      auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
-      auto *jit_branch_target_pc_rval = gcc_jit_context_new_rvalue_from_long(
-          context, parent->reg_type, jump_target_pc);
       auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
-          context, NULL, GCC_JIT_COMPARISON_EQ, jit_pc_rval,
-          jit_branch_target_pc_rval);
+          context, NULL, GCC_JIT_COMPARISON_EQ, pc_rval(),
+          imm_rval(jump_target_pc, false));
       for (size_t i = 0; i < block_vector.size(); ++i) {
+        // Can this loop be made more efficiend with a map?
         if (block_vector[i].target_pc == jump_target_pc) {
           gcc_jit_block_end_with_conditional(
               block_vector[block_vector.size() - 1].block, NULL,

@@ -432,18 +432,19 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
     break;
   }
 
+  reg_t const branch_offset = (taken * simm) | (!taken * 4);
+
 #ifdef PRINT_ASM
+  std::printf("T ? %u -> 0x%x\n", taken, cpu.pc + branch_offset);
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    {} x{}, x{} <0x{:x}> \n", cpu.pc,
+      std::format("0x{:08x}    0x{:08x}    {} x{}, x{} <0x{:x}>\n", cpu.pc,
                   instruction, func_str, rs1, rs2, cpu.pc + simm);
 #endif
-
-  reg_t const branch_offset = (taken * simm) | (!taken * 4);
 
 #ifndef INTERPRETED
   jit.done = true;
   jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + branch_offset;
+  jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, regular_pc_increment, cmp_op,
                 signed_op);
 #endif

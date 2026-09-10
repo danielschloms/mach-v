@@ -58,38 +58,44 @@ struct CPU {
 
   inline constexpr auto read_reg(size_t reg) -> reg_t {
 #ifdef PRINT_RW
-    reads +=
-        std::format("Read x{} -> [ 0x{:x} | {} | {} ]\n", reg, registers[reg],
-                    registers[reg], static_cast<signed_reg_t>(registers[reg]));
+    if (reg != zero) {
+      reads += std::format("Read x{} -> [ 0x{:x} | {} | {} ]\n", reg,
+                           registers[reg], registers[reg],
+                           static_cast<signed_reg_t>(registers[reg]));
+    }
 #endif
     return registers[reg];
   }
+
   inline constexpr auto write_reg(size_t reg, reg_t value) -> void {
 #ifdef PRINT_RW
-    writes += std::format("Write x{} <- [ 0x{:x} | {} | {} ]\n", reg, value,
-                          value, static_cast<signed_reg_t>(value));
+    if (reg != zero) {
+      writes += std::format("Write x{} <- [ 0x{:x} | {} | {} ]\n", reg, value,
+                            value, static_cast<signed_reg_t>(value));
+    }
 #endif
     registers[reg] = value;
   }
 
   inline constexpr auto read_pc() -> reg_t {
 #ifdef PRINT_RW
-    reads += std::format("Read PC -> 0x{:x}\n", pc);
+    // reads += std::format("Read PC -> 0x{:x}\n", pc);
 #endif
     return pc;
   }
 
   inline constexpr auto write_pc_abs(reg_t value) -> void {
 #ifdef PRINT_RW
-    writes += std::format("Write PC abs <- 0x{:x}\n", value);
+    // writes += std::format("Write PC abs <- 0x{:x}\n", value);
 #endif
     pc = value;
   }
 
   inline constexpr auto write_pc_rel(reg_t offset) -> void {
 #ifdef PRINT_RW
-    writes += std::format("Write PC rel <- 0x{:x} (0x{:x} + 0x{:x})\n",
-                          pc + offset, pc, static_cast<signed_reg_t>(offset));
+    // writes += std::format("Write PC rel <- 0x{:x} (0x{:x} + 0x{:x})\n",
+    //                       pc + offset, pc,
+    //                       static_cast<signed_reg_t>(offset));
 #endif
     pc += offset;
   }
@@ -109,8 +115,8 @@ struct CPU {
   inline auto write_mem(reg_t const address, reg_t const value,
                         size_t const n_bytes) -> void {
 #ifdef PRINT_RW
-    reads += std::format("Write M[0x{:x}] <- [ 0x{:x} | {} | {} ]\n", address,
-                         value, value, static_cast<signed_reg_t>(value));
+    writes += std::format("Write M[0x{:x}] <- [ 0x{:x} | {} | {} ]\n", address,
+                          value, value, static_cast<signed_reg_t>(value));
 #endif
     std::memcpy(memory + address, &value, n_bytes);
   }
