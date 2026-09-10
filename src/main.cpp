@@ -158,8 +158,12 @@ int main(int argc, char **argv) {
           // target
           cur_block =
               instruction_block_vector[cur_block.chain_info.branch_chain_id];
-        } else if (cur_block.chain_info.has_chain) {
-          // There is a valid chain for successive instructions
+        } else if (cur_block.chain_info.has_chain &&
+                   (!cur_block.chain_info.end_branch ||
+                    cpu.pc != cur_block.chain_info.jump_target_pc)) {
+          // There is a valid chain for successive instructions if it's not a
+          // branch instruction, or if the target of a branch instruction is not
+          // the jump target
           cur_block = instruction_block_vector[cur_block.chain_info.chain_id];
         } else {
           end_of_chain = true;
