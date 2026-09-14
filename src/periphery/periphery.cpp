@@ -6,43 +6,62 @@
  */
 
 #include <architecture/riscv.hpp>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <periphery/memory_mapped_device.hpp>
-#include <periphery/uart/uart.hpp>
 #include <unordered_map>
 
+// --- Private globals ---
+
 auto memory_mapped_map = std::unordered_map<reg_t, MemoryMappedDevice *>{};
+
+// --- Public function definitions ---
 
 /**
  * @brief Register a memory mapped device at an address range.
  * @param device A pointer to the memory mapped device object
- * @param low_addr The lower bound of the address range
- * @param high_addr The upper bound of the address range
  * @returns True if successful, false otherwise
  */
-auto register_device(MemoryMappedDevice *device, reg_t const low_addr,
-                     reg_t const high_addr) -> bool {
+auto register_device(MemoryMappedDevice *device) -> bool {
 
-  if (low_addr > high_addr) {
-    // TODO: better logging with warnings/errors/etc.
-    std::printf("[Memory Mapped Devices] Warning, low address (0x%lx) higher "
-                "than high address (0x%lx), skipping device.\n",
-                static_cast<uint64_t>(low_addr),
-                static_cast<uint64_t>(high_addr));
-    return false;
-  }
-
-  for (reg_t addr = low_addr; addr <= high_addr; ++addr) {
+  // TODO: use page-aligned addresses
+  auto const base_addr = device->get_base_address();
+  auto const addr_width = device->get_n_pages();
+  for (auto addr = base_addr; addr < base_addr + addr_width; ++addr) {
     if (memory_mapped_map.contains(addr)) {
-      std::printf("[Memory Mapped Devices] Error, another device is already "
+      std::printf("[Memory Mapped Devices] Warning, device '%s' is already "
                   "registered at address 0x%lx\n",
+                  memory_mapped_map[addr]->get_name(),
                   static_cast<uint64_t>(addr));
-      std::exit(EXIT_FAILURE);
-    }
 
+      for (auto unreg_addr = base_addr; unreg_addr < addr; ++unreg_addr) {
+        memory_mapped_map.erase(unreg_addr);
+      }
+      return false;
+    }
     memory_mapped_map[addr] = device;
   }
 
   return true;
+}
+
+auto read_memory_mapped_address(reg_t const address, void *dest,
+                                size_t const n_bytes) -> bool {
+  auto const it = memory_mapped_map.find(address);
+  if (it == memory_mapped_map.end()) {
+    return false;
+  }
+  auto *const device = it->second;
+  return device->read(address - device->get_base_address(), dest, n_bytes);
+}
+
+auto write_memory_mapped_address(reg_t const address, void const *src,
+                                 size_t const n_bytes) -> bool {
+  auto const it = memory_mapped_map.find(address);
+  if (it == memory_mapped_map.end()) {
+    return false;
+  }
+  auto *const device = it->second;
+  return device->write(address - device->get_base_address(), src, n_bytes);
 }

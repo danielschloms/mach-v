@@ -9,17 +9,31 @@
 
 #include <architecture/riscv.hpp>
 #include <cstddef>
+#include <unistd.h>
+
+inline constexpr auto mmio_low_addr = 0x80000000;
 
 class MemoryMappedDevice {
 private:
   reg_t base_address_;
+  size_t n_pages_;
+  char const *name_;
 
 public:
   auto get_base_address() -> reg_t { return base_address_; }
+  auto get_n_pages() -> reg_t { return n_pages_; }
+  auto get_name() -> char const * { return name_; }
 
   MemoryMappedDevice() = delete;
-  MemoryMappedDevice(reg_t const base_address) : base_address_(base_address) {}
+  MemoryMappedDevice(reg_t const base_address, size_t const device_size,
+                     char const *name)
+      : base_address_(base_address), name_(name) {
 
-  virtual auto read(reg_t const offset, size_t const n_bytes) -> void = 0;
-  virtual auto write(reg_t const offset, size_t const n_bytes) -> void = 0;
+    n_pages_ = (device_size + getpagesize() - 1) / getpagesize();
+  }
+
+  virtual auto read(reg_t const offset, void *dest,
+                    size_t const n_bytes) -> bool = 0;
+  virtual auto write(reg_t const offset, void const *src,
+                     size_t const n_bytes) -> bool = 0;
 };

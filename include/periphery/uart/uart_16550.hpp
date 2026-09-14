@@ -12,8 +12,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <periphery/memory_mapped_device.hpp>
 #include <termios.h>
+
+using termios_t = struct termios;
 
 inline constexpr auto offset_rbr = 0x0; // R
 inline constexpr auto offset_thr = 0x0; // W
@@ -37,10 +40,12 @@ inline constexpr uint8_t lsr_reset_value = 0x60;
 inline constexpr uint8_t msr_reset_value = 0x0;
 inline constexpr uint8_t spr_reset_value = 0x0;
 
-class Uart : MemoryMappedDevice {
+inline constexpr auto address_width = 8;
+
+class Uart_16550 : MemoryMappedDevice {
 
 private:
-  speed_t baudrate_ = B0;
+  termios_t t{};
 
   uint8_t rbr_ = rbr_reset_value; // R
   uint8_t thr_ = thr_reset_value; // W
@@ -54,58 +59,86 @@ private:
   uint8_t spr_ = spr_reset_value; // R/W
 
 public:
-  Uart(reg_t const base_address, speed_t const baudrate)
-      : MemoryMappedDevice(base_address), baudrate_(baudrate) {
+  Uart_16550(reg_t const base_address, char const *name)
+      : MemoryMappedDevice(base_address, address_width, name) {
     std::printf("[UART] Creating UART at address 0x%08lx",
                 static_cast<uint64_t>(base_address));
   }
 
-  auto read(reg_t const offset, size_t const n_bytes) -> void override {
+  auto read(reg_t const offset, void *dest,
+            size_t const n_bytes) -> bool override {
+
+    if (n_bytes != 1) {
+      std::printf("[UART] Warning, only bytewise reads are supported, 1 "
+                  "byte will be read\n");
+    }
+
     switch (offset) {
     case offset_rbr:
+      std::memcpy(dest, &rbr_, 1);
       break;
     case offset_ier:
+      std::memcpy(dest, &ier_, 1);
       break;
     case offset_isr:
+      std::memcpy(dest, &isr_, 1);
       break;
     case offset_lcr:
+      std::memcpy(dest, &lcr_, 1);
       break;
     case offset_mcr:
+      std::memcpy(dest, &mcr_, 1);
       break;
     case offset_lsr:
+      std::memcpy(dest, &lsr_, 1);
       break;
     case offset_msr:
+      std::memcpy(dest, &msr_, 1);
       break;
     case offset_spr:
+      std::memcpy(dest, &spr_, 1);
       break;
     default:
       std::printf("[UART] Warning, invalid address offset 0x%lx for read\n",
                   static_cast<uint64_t>(offset));
-      std::exit(EXIT_FAILURE);
-      break;
+      return false;
     }
+    return true;
   }
 
-  auto write(reg_t const offset, size_t const n_bytes) -> void override {
+  auto write(reg_t const offset, void const *src,
+             size_t const n_bytes) -> bool override {
+
+    if (n_bytes != 1) {
+      std::printf("[UART] Warning, only bytewise writes are supported, 1 "
+                  "byte will be written\n");
+    }
+
     switch (offset) {
     case offset_thr:
+      std::memcpy(&thr_, src, 1);
       break;
     case offset_ier:
+      std::memcpy(&ier_, src, 1);
       break;
     case offset_fcr:
+      std::memcpy(&fcr_, src, 1);
       break;
     case offset_lcr:
+      std::memcpy(&lcr_, src, 1);
       break;
     case offset_mcr:
+      std::memcpy(&mcr_, src, 1);
       break;
     case offset_spr:
+      std::memcpy(&spr_, src, 1);
       break;
     default:
       std::printf("[UART] Warning, invalid address offset 0x%lx for write\n",
                   static_cast<uint64_t>(offset));
-      std::exit(EXIT_FAILURE);
-      break;
+      return false;
     }
+    return true;
   }
 
   auto reset() -> void {
@@ -120,6 +153,4 @@ public:
     msr_ = msr_reset_value; // R
     spr_ = spr_reset_value; // R/W
   }
-
-  auto set_baudrate(speed_t new_baudrate) -> bool { return true; }
 };
