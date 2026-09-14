@@ -7,7 +7,7 @@
 #pragma once
 
 #include <architecture/architecture.hpp>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 
 // Semihosting call instruction sequence
 // slli x0, x0, 0x1f - 0x01f01013 - Entry NOP

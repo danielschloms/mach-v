@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 #include <libgccjit.h>
 #include <string>
 #include <vector>

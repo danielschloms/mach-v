@@ -7,7 +7,7 @@
 #pragma once
 
 #include <architecture/architecture.hpp>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 #include <jit/jit.hpp>
 
 auto decode(CPU &cpu, Instruction const instruction, JIT &jit) -> void;

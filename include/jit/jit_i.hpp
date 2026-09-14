@@ -9,7 +9,7 @@
 
 #include <architecture/architecture.hpp>
 #include <cstdint>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 #include <jit/jit.hpp>
 #include <libgccjit.h>
 

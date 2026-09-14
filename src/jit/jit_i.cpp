@@ -6,12 +6,12 @@
  */
 
 #include <architecture/architecture.hpp>
+#include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <decoder/decoder.hpp>
-#include <decoder/riscv.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_helpers.hpp>
 #include <libgccjit.h>
@@ -132,8 +132,8 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const signed_op, reg_t const pc_increment)
-    -> void {
+                           bool const signed_op,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
@@ -164,8 +164,8 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
 auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
-                           reg_t const value, reg_t const pc_increment)
-    -> void {
+                           reg_t const value,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
@@ -256,8 +256,6 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   // TODO: check illegal address
   auto *jit_block = prelude(jit, cpu.pc, "store");
 
-  // Copy
-
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->uintptr_type,
       static_cast<int64_t>(static_cast<signed_reg_t>(offset)));
@@ -274,12 +272,6 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
       jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
       jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
 
-  // ---
-
-  // Memory access
-  //   auto *mem_val_ptr = cpu.memory + address;
-  //   auto *jit_mem_val_ptr = gcc_jit_context_new_rvalue_from_ptr(
-  //       jit.context, jit.parent->u8_ptr_type, mem_val_ptr);
   auto *result_type = jit.parent->u8_type;
 
   switch (n_bytes) {
@@ -326,8 +318,8 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 // Doing the branch operation itself can also be JIT compiled
 auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t taken_offset, reg_t not_taken_offset,
-                   gcc_jit_comparison const cmp_op, bool const signed_op)
-    -> void {
+                   gcc_jit_comparison const cmp_op,
+                   bool const signed_op) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");

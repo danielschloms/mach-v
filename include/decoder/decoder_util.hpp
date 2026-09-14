@@ -1,6 +1,6 @@
 #pragma once
 
-#include "decoder/riscv.hpp"
+#include "architecture/riscv.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <decoder/decoder.hpp>

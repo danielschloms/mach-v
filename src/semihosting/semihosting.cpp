@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 #include <semihosting/semihosting.hpp>
 
 // --- Private structs & constants ---
@@ -40,7 +40,7 @@ inline constexpr auto SYS_WRITE = 0x05;
 inline constexpr auto SYS_WRITEC = 0x03;
 inline constexpr auto SYS_WRITE0 = 0x04;
 
-inline constexpr auto sh_string(reg_t op_number) -> char const * {
+inline constexpr auto sh_string(reg_t const op_number) -> char const * {
   switch (op_number) {
   case SYS_CLOCK:
     return "SYS_CLOCK";
@@ -120,16 +120,15 @@ auto file_map = std::array<HostFile, max_files>{HostFile{}};
 /**
  * @brief Find the lowest available file descriptor in global file map
  */
-constexpr auto find_lowest_available_fd() -> int;
+auto find_lowest_available_fd() -> int;
 
 template <size_t n_fields>
-constexpr auto deserialize_fields(void *base_addr)
-    -> std::array<reg_t, n_fields>;
+auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields>;
 
-constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t;
-constexpr auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t;
-constexpr auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t;
-constexpr auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t;
+auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t;
+auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t;
+auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t;
+auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t;
 
 // --- Public function definitions ---
 
@@ -190,7 +189,7 @@ auto semihosting_call(CPU &cpu) -> void {
 
 // --- Private function definitions ---
 
-constexpr auto find_lowest_available_fd() -> int {
+auto find_lowest_available_fd() -> int {
   for (size_t i = 0; i < file_map.size(); ++i) {
     if (!file_map[i].is_open) {
       return i;
@@ -201,8 +200,7 @@ constexpr auto find_lowest_available_fd() -> int {
 }
 
 template <size_t n_fields>
-constexpr auto deserialize_fields(void *base_addr)
-    -> std::array<reg_t, n_fields> {
+auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields> {
   auto fields = std::array<reg_t, n_fields>{0};
   std::memcpy(fields.data(), base_addr, n_fields * sizeof(reg_t));
   // for (size_t i = 0; i < n_fields; ++i) {
@@ -211,7 +209,7 @@ constexpr auto deserialize_fields(void *base_addr)
   return fields;
 }
 
-constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
   // Pointer to semihosting fields is stored in param
   // Field 1: File/device name string pointer
   // Field 2: Opening mode
@@ -276,7 +274,7 @@ constexpr auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
   return target_fd;
 }
 
-constexpr auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
   auto const fields = deserialize_fields<3>(cpu.memory + param);
   auto const target_fd = fields[0];
   auto const data_addr = fields[1];
@@ -292,14 +290,14 @@ constexpr auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
   return n_bytes - n_written;
 }
 
-constexpr auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t {
   auto const fields = deserialize_fields<1>(cpu.memory + param);
   auto const str_addr = fields[0];
   std::fputs(reinterpret_cast<char const *>(cpu.memory + str_addr), stdout);
   return 0;
 }
 
-constexpr auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t {
   auto const fields = deserialize_fields<1>(cpu.memory + param);
   auto const char_addr = fields[0];
   std::putchar(*(cpu.memory + char_addr));

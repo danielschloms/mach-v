@@ -3,7 +3,7 @@
 #include <cstring>
 #include <decoder/decoder.hpp>
 #include <decoder/decoder_util.hpp>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 #include <format>
 #include <jit/jit.hpp>
 #include <jit/jit_i.hpp>

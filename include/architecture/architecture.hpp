@@ -1,11 +1,11 @@
 #pragma once
 
+#include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <decoder/riscv.hpp>
 #include <format>
 #include <string>
 #include <utility/utility.hpp>
@@ -29,7 +29,8 @@ using RegisterFile = std::array<reg_t, 32>;
 using CSRFile = std::array<reg_t, 4096>;
 using VectorField = std::array<uint8_t, (vlen >> 3) * 32>;
 
-struct CPU {
+class CPU {
+public:
   bool sh_attention =
       false; //< Set true if first instruction in SH sequence is registered
   reg_t pc = 0;
@@ -49,14 +50,14 @@ struct CPU {
   }
   CPU() = delete;
 
-  inline constexpr auto fetch(reg_t fetch_pc) -> Instruction {
+  auto fetch(reg_t fetch_pc) -> Instruction {
     // TODO: proper memory (segments, illegal address, ...)
     Instruction instruction = 0;
     std::memcpy(&instruction, memory + fetch_pc, sizeof(Instruction));
     return instruction;
   }
 
-  inline constexpr auto read_reg(size_t reg) -> reg_t {
+  auto read_reg(size_t reg) -> reg_t {
 #ifdef PRINT_RW
     if (reg != zero) {
       reads += std::format("Read x{} -> [ 0x{:x} | {} | {} ]\n", reg,
@@ -67,7 +68,7 @@ struct CPU {
     return registers[reg];
   }
 
-  inline constexpr auto write_reg(size_t reg, reg_t value) -> void {
+  auto write_reg(size_t reg, reg_t value) -> void {
 #ifdef PRINT_RW
     if (reg != zero) {
       writes += std::format("Write x{} <- [ 0x{:x} | {} | {} ]\n", reg, value,
@@ -77,21 +78,21 @@ struct CPU {
     registers[reg] = value;
   }
 
-  inline constexpr auto read_pc() -> reg_t {
+  auto read_pc() -> reg_t {
 #ifdef PRINT_RW
     // reads += std::format("Read PC -> 0x{:x}\n", pc);
 #endif
     return pc;
   }
 
-  inline constexpr auto write_pc_abs(reg_t value) -> void {
+  auto write_pc_abs(reg_t value) -> void {
 #ifdef PRINT_RW
     // writes += std::format("Write PC abs <- 0x{:x}\n", value);
 #endif
     pc = value;
   }
 
-  inline constexpr auto write_pc_rel(reg_t offset) -> void {
+  auto write_pc_rel(reg_t offset) -> void {
 #ifdef PRINT_RW
     // writes += std::format("Write PC rel <- 0x{:x} (0x{:x} + 0x{:x})\n",
     //                       pc + offset, pc,
@@ -100,8 +101,8 @@ struct CPU {
     pc += offset;
   }
 
-  inline auto read_mem(reg_t const address, size_t const n_bytes,
-                       bool const is_signed) -> reg_t {
+  auto read_mem(reg_t const address, size_t const n_bytes,
+                bool const is_signed) -> reg_t {
     reg_t value = 0;
     std::memcpy(&value, memory + address, n_bytes);
     value = is_signed ? sign_extend(value, n_bytes << 3) : value;
@@ -112,8 +113,8 @@ struct CPU {
     return value;
   }
 
-  inline auto write_mem(reg_t const address, reg_t const value,
-                        size_t const n_bytes) -> void {
+  auto write_mem(reg_t const address, reg_t const value,
+                 size_t const n_bytes) -> void {
 #ifdef PRINT_RW
     writes += std::format("Write M[0x{:x}] <- [ 0x{:x} | {} | {} ]\n", address,
                           value, value, static_cast<signed_reg_t>(value));

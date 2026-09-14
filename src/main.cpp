@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 #include <decoder/decoder.hpp>
-#include <decoder/riscv.hpp>
+#include <architecture/riscv.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <jit/jit.hpp>
@@ -50,8 +50,8 @@ auto pc_target_map = std::unordered_map<reg_t, size_t>{};
 
 auto print_registers(CPU const &cpu) -> void;
 
-auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
-    -> void;
+auto print_registers_slice(CPU const &cpu, size_t const min,
+                           size_t const max) -> void;
 
 auto print_block_info(InstructionBlock const &block) -> void;
 
@@ -194,7 +194,7 @@ int main(int argc, char **argv) {
   }
 
   auto const stop = std::chrono::steady_clock::now();
-  const std::chrono::duration<double> elapsed{stop - start};
+  auto const elapsed = std::chrono::duration<double>{stop - start};
   auto const elapsed_f = elapsed.count();
 
   if (cpu.pc == success_address) {
@@ -261,8 +261,8 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
-    -> void {
+auto print_registers_slice(CPU const &cpu, size_t const min,
+                           size_t const max) -> void {
   for (size_t i = min; i <= std::min(cpu.registers.size() - 1, max); ++i) {
     std::printf("    X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
                 cpu.registers[i], cpu.registers[i],
