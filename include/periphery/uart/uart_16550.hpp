@@ -14,9 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <periphery/memory_mapped_device.hpp>
-#include <termios.h>
-
-using termios_t = struct termios;
+#include <periphery/uart/host_tty.hpp>
 
 inline constexpr auto offset_rbr = 0x0; // R
 inline constexpr auto offset_thr = 0x0; // W
@@ -40,13 +38,11 @@ inline constexpr uint8_t lsr_reset_value = 0x60;
 inline constexpr uint8_t msr_reset_value = 0x0;
 inline constexpr uint8_t spr_reset_value = 0x0;
 
-inline constexpr auto address_width = 8;
+inline constexpr auto device_size = 8;
 
 class Uart_16550 : MemoryMappedDevice {
 
 private:
-  termios_t t{};
-
   uint8_t rbr_ = rbr_reset_value; // R
   uint8_t thr_ = thr_reset_value; // W
   uint8_t ier_ = ier_reset_value; // R/W
@@ -58,9 +54,12 @@ private:
   uint8_t msr_ = msr_reset_value; // R
   uint8_t spr_ = spr_reset_value; // R/W
 
+  HostTTY host_tty_;
+
 public:
   Uart_16550(reg_t const base_address, char const *name)
-      : MemoryMappedDevice(base_address, address_width, name) {
+      : MemoryMappedDevice(base_address, device_size, name),
+        host_tty_(name, Baudrate::baud_115200) {
     std::printf("[UART] Creating UART at address 0x%08lx",
                 static_cast<uint64_t>(base_address));
   }
@@ -75,6 +74,9 @@ public:
 
     switch (offset) {
     case offset_rbr:
+      if (host_tty_.read(&rbr_, 1) != 1) {
+        rbr_ = rbr_reset_value;
+      }
       std::memcpy(dest, &rbr_, 1);
       break;
     case offset_ier:
@@ -117,6 +119,7 @@ public:
     switch (offset) {
     case offset_thr:
       std::memcpy(&thr_, src, 1);
+      host_tty_.write(&thr_, 1);
       break;
     case offset_ier:
       std::memcpy(&ier_, src, 1);
