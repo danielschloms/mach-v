@@ -194,7 +194,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->uintptr_type,
-      static_cast<int64_t>(static_cast<signed_reg_t>(offset)));
+      static_cast<intptr_t>(static_cast<signed_reg_t>(offset)));
 
   auto *rs1_uintptr_rval = gcc_jit_context_new_cast(
       jit.context, NULL, jit.reg_rval(rs1), jit.parent->uintptr_type);
@@ -411,28 +411,16 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "jalr");
 
-  // Create required rvals and lvals
-  auto *simm_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->reg_type, simm);
-
   // Offset rs1 + simm
   auto *target_pc_rval = gcc_jit_context_new_binary_op(
       jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
-      jit.reg_rval(rs1), simm_rval);
-
-  // Get PC lval
-  auto *jit_pc_ptr = gcc_jit_context_new_rvalue_from_ptr(
-      jit.context, jit.parent->reg_ptr_type, &cpu.pc);
-  auto *jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
+      jit.reg_rval(rs1), jit.imm_rval(simm, false));
 
   if (rd != zero) {
     // JALR, otherwise just JR
-    auto *jit_pc_rval = gcc_jit_lvalue_as_rvalue(jit_pc_lval);
-    auto *jit_pc_increment_rval = gcc_jit_context_new_rvalue_from_long(
-        jit.context, jit.parent->reg_type, pc_increment);
     auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
         jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
-        jit_pc_rval, jit_pc_increment_rval);
+        jit.pc_rval(), jit.imm_rval(pc_increment, false));
     gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
                                  jit_link_pc_rval);
   }
@@ -442,7 +430,7 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 #endif
 
   // Assign jump target to PC lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit_pc_lval, target_pc_rval);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(), target_pc_rval);
 
   postlude(jit, cpu, jit_block);
 

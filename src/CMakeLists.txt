@@ -2,6 +2,8 @@ add_executable(toy-v main.cpp)
 add_executable(toy-v-interpreted main.cpp)
 
 add_library(elfloader STATIC)
+
+# TODO: use CMake header only targets (e.g. elfio::elfio)
 target_include_directories(elfloader PRIVATE ${ELFIO_DIR})
 
 add_library(decoder STATIC)
@@ -40,12 +42,6 @@ endif()
 if(PRINT_RW)
   add_compile_definitions(PRINT_RW)
 endif()
-
-# if(PRINT_ASM)
-#   target_compile_definitions(decoder PUBLIC PRINT_ASM)
-#   target_compile_definitions(decoder-interpreted PUBLIC PRINT_ASM)
-#   target_compile_definitions(jit PUBLIC PRINT_ASM)
-# endif()
 
 target_compile_definitions(toy-v-interpreted PUBLIC INTERPRETED)
 target_compile_definitions(decoder-interpreted PUBLIC INTERPRETED)

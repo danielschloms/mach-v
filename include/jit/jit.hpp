@@ -8,12 +8,12 @@
 #pragma once
 
 #include <architecture/architecture.hpp>
+#include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <architecture/riscv.hpp>
 #include <libgccjit.h>
 #include <string>
 #include <vector>
@@ -51,36 +51,41 @@ struct BlockInfo {
 };
 
 struct JITParent {
+  // Numeric types
   gcc_jit_type *void_type = nullptr;
   gcc_jit_type *u8_type = nullptr;
   gcc_jit_type *u16_type = nullptr;
-  gcc_jit_type *i32_type = nullptr;
   gcc_jit_type *u32_type = nullptr;
   gcc_jit_type *u64_type = nullptr;
   gcc_jit_type *uintptr_type = nullptr;
-
-  gcc_jit_type *const_char_ptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
   gcc_jit_type *signed_reg_type = nullptr;
 
+  // Pointer types
   gcc_jit_type *reg_ptr_type = nullptr;
   gcc_jit_type *u8_ptr_type = nullptr;
   gcc_jit_type *u16_ptr_type = nullptr;
   gcc_jit_type *u32_ptr_type = nullptr;
   gcc_jit_type *u64_ptr_type = nullptr;
+  gcc_jit_type *const_char_ptr_type = nullptr;
 
+  // Parent context & result
   gcc_jit_context *context = nullptr;
-  gcc_jit_function *jit_printf = nullptr;
   gcc_jit_result *result = nullptr;
 
+  // Precompiled printf
+  gcc_jit_function *jit_printf = nullptr;
+
+  // CPU lvals & rvals
   gcc_jit_lvalue *jit_pc_lval = nullptr;
   gcc_jit_lvalue *jit_instruction_count_lval = nullptr;
-  std::array<gcc_jit_lvalue *, 32> jit_reg_lvals{nullptr};
-  gcc_jit_rvalue *jit_const_1_rval = nullptr;
-  gcc_jit_rvalue *jit_const_2_rval = nullptr;
-  gcc_jit_rvalue *jit_const_4_rval = nullptr;
+  std::array<gcc_jit_lvalue *, n_registers> jit_reg_lvals{nullptr};
+  std::array<gcc_jit_lvalue *, n_csrs> jit_csr_lvals{nullptr};
   gcc_jit_rvalue *jit_mem_base_ptr_rval = nullptr;
   gcc_jit_rvalue *jit_mem_base_reg_t_rval = nullptr;
+
+  // Common constants
+  gcc_jit_rvalue *jit_const_1_rval = nullptr;
 
   JITParent() = delete;
   JITParent(CPU &cpu) {
@@ -92,15 +97,14 @@ struct JITParent {
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
     // Set -march=native, -mtune=native
-    // gcc_jit_context_add_driver_option(context, "-march=native");
-    // gcc_jit_context_add_driver_option(context, "-mtune=native");
+    gcc_jit_context_add_driver_option(context, "-march=native");
+    gcc_jit_context_add_driver_option(context, "-mtune=native");
     // gcc_jit_context_add_driver_option(context, "-Ofast");
 
     // Create necessary types
     void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
     u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
     u16_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
-    i32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT32_T);
     u32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
     u64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT64_T);
     uintptr_type =
@@ -119,7 +123,7 @@ struct JITParent {
 
     // Common CPU lvals & rvals
     // PC
-    auto *jit_pc_ptr =
+    auto *const jit_pc_ptr =
         gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type, &cpu.pc);
     jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
 
@@ -130,14 +134,24 @@ struct JITParent {
         context, NULL, jit_mem_base_ptr_rval, u64_type);
 
     // Registers
-    auto *jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+    auto *const jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
         context, reg_ptr_type, cpu.registers.data());
-    for (unsigned i = 0; i < jit_reg_lvals.size(); ++i) {
-      auto *index_rval =
-          gcc_jit_context_new_rvalue_from_int(context, u32_type, i);
+    for (size_t i = 0; i < jit_reg_lvals.size(); ++i) {
+      auto *const index_rval =
+          gcc_jit_context_new_rvalue_from_long(context, reg_type, i);
       jit_reg_lvals[i] = gcc_jit_context_new_array_access(
           context, NULL, jit_register_ptr_rval, index_rval);
     }
+
+    // CSRs
+    // auto *jit_csr_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+    //     context, reg_ptr_type, cpu.csrs.data());
+    // for (size_t i = 0; i < jit_csr_lvals.size(); ++i) {
+    //   auto *index_rval =
+    //       gcc_jit_context_new_rvalue_from_long(context, reg_type, i);
+    //   jit_csr_lvals[i] = gcc_jit_context_new_array_access(
+    //       context, NULL, jit_csr_ptr_rval, index_rval);
+    // }
 
     // Instruction counter
     auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
@@ -148,10 +162,6 @@ struct JITParent {
     // Constants
     jit_const_1_rval =
         gcc_jit_context_new_rvalue_from_long(context, u64_type, 1U);
-    jit_const_2_rval =
-        gcc_jit_context_new_rvalue_from_long(context, reg_type, 2U);
-    jit_const_4_rval =
-        gcc_jit_context_new_rvalue_from_long(context, reg_type, 4U);
 
     // Printf
     gcc_jit_param *param_format =
@@ -168,13 +178,16 @@ struct JITParent {
 
 struct JIT {
 
-  JITParent *parent = nullptr;
+  JITParent *parent;
+  std::string name;
+  size_t index_;
 
   // TODO: currently leaking context and result pointers!
   JIT() = delete;
   JIT(JIT &x) = delete;
   JIT(size_t index, JITParent *parent)
-      : parent(parent), name(std::string("bf_") + std::to_string(index)) {
+      : parent(parent), name(std::string("bf_") + std::to_string(index)),
+        index_(index) {
 
     block_vector.reserve(block_vector_reserve);
     case_vector.reserve(block_vector_reserve);
@@ -208,8 +221,8 @@ struct JIT {
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
-  inline constexpr auto cond_signed_reg_rval(unsigned reg, bool is_signed)
-      -> gcc_jit_rvalue * {
+  inline constexpr auto
+  cond_signed_reg_rval(unsigned reg, bool is_signed) -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
     return is_signed ? to_signed(rval) : rval;
   }
@@ -223,8 +236,8 @@ struct JIT {
     return gcc_jit_context_new_bitcast(context, NULL, rval, parent->reg_type);
   }
 
-  inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
-      -> gcc_jit_rvalue * {
+  inline constexpr auto imm_rval(reg_t const imm,
+                                 bool const is_signed) -> gcc_jit_rvalue * {
     auto *rval =
         gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, imm);
     return is_signed ? to_signed(rval) : rval;
@@ -286,6 +299,7 @@ struct JIT {
         block_vector[0].block, case_vector.size(), case_vector.data());
 
     auto block_result = gcc_jit_context_compile(context);
+    gcc_jit_context_release(context);
 
     if (!block_result) {
       std::printf("JIT-Compilation Error!\n");
@@ -302,7 +316,6 @@ struct JIT {
   bool done = false;
   bool end_branch = false;
   bool end_pc_rel_jump = false;
-  std::string name;
 
   reg_t first_pc = 0;
   reg_t last_pc = 0;

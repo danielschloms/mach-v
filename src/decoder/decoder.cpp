@@ -179,7 +179,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
     case funct7_OP_M_ext:
       func_str = "mul";
       bin_op = GCC_JIT_BINARY_OP_MULT;
-      cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
+      cpu.write_reg(rd, cpu.read_reg(rs1) * cpu.read_reg(rs2));
       break;
     default:
       std::printf("Illegal funct7 (add_sub)\n");
@@ -684,8 +684,6 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
                    [[maybe_unused]] JIT &jit) -> void {
   auto const funct3 = extract_funct3(instruction);
   auto const imm = extract_imm_I(instruction);
-  auto const rs1_or_imm = extract_rs1(instruction);
-  auto const rd = extract_rd(instruction);
 
   static constexpr auto funct3_priv = 0;
   static constexpr auto funct3_csrrw = 1;
