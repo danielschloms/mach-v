@@ -1,4 +1,3 @@
-// #include "elfio/elfio_symbols.hpp"
 #include <cstdio>
 #include <elfio/elf_types.hpp>
 #include <elfio/elfio.hpp>

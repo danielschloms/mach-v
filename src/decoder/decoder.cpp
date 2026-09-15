@@ -4,7 +4,7 @@
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
-#include "semihosting/semihosting.hpp"
+#include <semihosting/semihosting.hpp>
 #include <architecture/architecture.hpp>
 #include <cstdint>
 #include <cstdio>
