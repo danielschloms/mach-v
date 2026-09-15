@@ -8,15 +8,15 @@
 #pragma once
 
 #include <architecture/architecture.hpp>
-#include <cstddef>
 #include <architecture/riscv.hpp>
+#include <cstddef>
 #include <jit/jit.hpp>
 #include <libgccjit.h>
 
 // --- Public function definitions ---
 
-inline constexpr auto prelude(JIT &jit, reg_t pc, char const *name)
-    -> gcc_jit_block * {
+inline constexpr auto prelude(JIT &jit, reg_t pc,
+                              char const *name) -> gcc_jit_block * {
   // If this is the first instruction of the C_GCCJIT context, initialize it and
   // set first PC to this PC
   jit.first_pc |= (!jit.initialized) * pc;
@@ -30,9 +30,11 @@ inline constexpr auto prelude(JIT &jit, reg_t pc, char const *name)
   return gcc_jit_function_new_block(jit.function, name);
 }
 
-inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
-    -> void {
+inline constexpr auto postlude(JIT &jit, CPU &cpu,
+                               gcc_jit_block *block) -> void {
 
+  // This needs to be a constant value, so the rval needs to be created like
+  // this
   auto *pc_rval = jit.imm_rval(cpu.pc, false);
 
 #ifdef PRINT_ASM
@@ -49,6 +51,9 @@ inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
   gcc_jit_block_add_assignment_op(
       block, NULL, jit.parent->jit_instruction_count_lval,
       GCC_JIT_BINARY_OP_PLUS, jit.parent->jit_const_1_rval);
+
+  // Add PC to target map
+  cpu.pc_target_map[cpu.pc] = jit.index_;
 
   // Push to vector of blocks/cases
   jit.block_vector.push_back(BlockInfo{.target_pc = cpu.pc, .block = block});
@@ -70,8 +75,8 @@ inline auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
 
 // Register + value printing
 
-inline auto jit_print_write(JIT &jit, gcc_jit_block *block, unsigned const rd)
-    -> void {
+inline auto jit_print_write(JIT &jit, gcc_jit_block *block,
+                            unsigned const rd) -> void {
   if (rd != zero) {
     auto *format = gcc_jit_context_new_string_literal(
         jit.context, "Write x%u <- [ 0x%x | %u | %i ]\n");

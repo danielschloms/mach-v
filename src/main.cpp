@@ -5,18 +5,17 @@
  */
 
 #include <algorithm>
+#include <architecture/riscv.hpp>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <decoder/decoder.hpp>
-#include <architecture/riscv.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <jit/jit.hpp>
 #include <stdalign.h>
-#include <unordered_map>
 #include <utility/utility.hpp>
 #include <vector>
 
@@ -40,11 +39,10 @@ struct PrevBlockInfo {
 
 // --- Private globals ---
 double comptime = 0.0f;
-size_t running_block_id = 0;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
 auto instruction_block_vector = std::vector<InstructionBlock>{};
-auto pc_target_map = std::unordered_map<reg_t, size_t>{};
+auto prev_block_info = PrevBlockInfo{};
 
 // --- Private function declarations ---
 
@@ -58,6 +56,13 @@ auto print_block_info(InstructionBlock const &block) -> void;
 auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
 
 auto init() -> void {}
+
+#define MEASURE(desc, code)                                                    \
+  auto const start_##desc = std::chrono::steady_clock::now();                  \
+  code auto const stop_##desc = std::chrono::steady_clock::now();              \
+  auto const elapsed_##desc =                                                  \
+      std::chrono::duration<double>{stop_##desc - start_##desc};               \
+  std::printf("%s took %.4f s\n", #desc, elapsed_##desc.count());
 
 // --- main ---
 
@@ -78,12 +83,10 @@ int main(int argc, char **argv) {
   static constexpr Instruction mret = 0x30200073;
 
   auto cpu = CPU(entry, memory.data(), memory.size());
-  auto jit_parent = JITParent(cpu);
+  MEASURE(create_jit_parent, auto jit_parent = JITParent(cpu);)
   auto current_jit = JIT(jit_index, &jit_parent);
+
   auto const start = std::chrono::steady_clock::now();
-
-  [[maybe_unused]] auto prev_block_info = PrevBlockInfo{};
-
   while (cpu.pc <= memory.size() - n_instruction_bytes) {
 
     // Fetch instructions
@@ -95,38 +98,20 @@ int main(int argc, char **argv) {
     }
 
 #ifndef INTERPRETED
-    auto cur_block = InstructionBlock{};
-    auto block_found = false;
-
-    if (pc_target_map.contains(cpu.pc)) {
-      cur_block = instruction_block_vector[pc_target_map[cpu.pc]];
-      block_found = true;
-    } else {
-      for (auto &&b : instruction_block_vector) {
-        if (b.contains(cpu.pc)) {
-          // We had to search for this block, so put it in a map
-          pc_target_map[cpu.pc] = b.id;
-          block_found = true;
-          cur_block = b;
-          break;
-        }
-      }
-    }
-
-    if (block_found) {
+    if (cpu.pc_target_map.contains(cpu.pc)) {
+      auto cur_block = instruction_block_vector[cpu.pc_target_map[cpu.pc]];
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
         compile_jit(current_jit, true, cur_block.id);
       }
 
-      // Safe, because if we are here, at least one block exists, and the ID
-      // is 0 in the default case (no previous block)
-      auto &prev_block =
-          instruction_block_vector[prev_block_info.prev_block_id];
-
+      // Chain block if we come here from another compiled block
       if (prev_block_info.active_prev_block) {
-
+        // Safe, because if we are here, at least one block exists, and the ID
+        // is 0 in the default case (no previous block)
+        auto &prev_block =
+            instruction_block_vector[prev_block_info.prev_block_id];
         if (prev_block.chain_info.end_branch) {
           // Previous block is valid and ends in branch
           if (cpu.pc == instruction_block_vector[prev_block_info.prev_block_id]
@@ -148,6 +133,7 @@ int main(int argc, char **argv) {
         }
       }
 
+      // Walk the block chain
       bool end_of_chain = false;
       do {
         cur_block.f(cpu.pc);
@@ -211,7 +197,7 @@ int main(int argc, char **argv) {
   std::printf("Executed %lu instructions in %.4f s (%.4f Million)\n",
               cpu.instruction_count, elapsed_f,
               static_cast<double>(cpu.instruction_count) / 1'000'000);
-  std::printf("Compiled %lu blocks\n", running_block_id);
+  std::printf("Compiled %lu blocks\n", jit_index);
   std::printf("Compilation time: %.4f s\n", comptime);
   std::printf("Simulation time: %.4f s\n", elapsed_f - comptime);
 
@@ -294,21 +280,21 @@ auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
                                     .jump_target_pc = jit.jump_target_pc,
                                     .chain_id = chain_id,
                                     .branch_chain_id = 0};
-  auto const cstart = std::chrono::steady_clock::now();
+  auto const block_comp_start = std::chrono::steady_clock::now();
   InstructionBlock block = {.first_pc = jit.first_pc,
                             .last_pc = jit.last_pc,
-                            .id = running_block_id,
+                            .id = jit.index_,
                             .n_instructions = jit.n_instructions,
                             .chain_info = chain_info,
                             .f = jit.compile()};
-  auto const cstop = std::chrono::steady_clock::now();
-  auto const bcomptime = std::chrono::duration<double>{cstop - cstart}.count();
-  block.comptime = bcomptime;
-  comptime += bcomptime;
+  auto const block_comp_stop = std::chrono::steady_clock::now();
+  auto const block_comptime =
+      std::chrono::duration<double>{block_comp_stop - block_comp_start}.count();
+  block.comptime = block_comptime;
+  comptime += block_comptime;
 
   // Create new JIT context
   jit = JIT(++jit_index, jit.parent);
-  running_block_id++;
 
   // Debug/statistics
   n_block_executions.push_back(0);

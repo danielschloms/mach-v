@@ -8,6 +8,7 @@
 #include <cstring>
 #include <format>
 #include <string>
+#include <unordered_map>
 #include <utility/utility.hpp>
 
 consteval auto is_legal_vlen(unsigned const vlen) -> bool {
@@ -17,17 +18,22 @@ consteval auto is_legal_vlen(unsigned const vlen) -> bool {
 }
 
 #ifdef VLEN
-static constexpr unsigned vlen = VLEN;
+constexpr unsigned vlen = VLEN;
 #else
 // Use default VLEN of 1024
-static constexpr unsigned vlen = 1024;
+constexpr unsigned vlen = 1024;
 #endif
 
 static_assert(is_legal_vlen(vlen), "Illegal VLEN!");
 
-using RegisterFile = std::array<reg_t, 32>;
-using CSRFile = std::array<reg_t, 4096>;
-using VectorField = std::array<uint8_t, (vlen >> 3) * 32>;
+constexpr auto n_registers = 32;
+constexpr auto n_csrs = 4096;
+constexpr auto n_vector_registers = 32;
+constexpr auto n_vector_field_bytes = (vlen >> 3) * n_vector_registers;
+
+using RegisterFile = std::array<reg_t, n_registers>;
+using CSRFile = std::array<reg_t, n_csrs>;
+using VectorField = std::array<uint8_t, n_vector_field_bytes>;
 
 class CPU {
 public:
@@ -43,6 +49,8 @@ public:
   std::string writes = "";
   std::string reads = "";
   std::string asm_string = "";
+  std::unordered_map<reg_t, size_t> pc_target_map{};
+
   CPU(reg_t entry, uint8_t *memory_in, size_t memory_size_in) {
     pc = entry;
     memory = memory_in;
