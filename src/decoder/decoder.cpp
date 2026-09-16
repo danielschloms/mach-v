@@ -75,8 +75,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction,
-            [[maybe_unused]] JIT &jit) -> void {
+auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
+    -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -143,10 +143,15 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   auto const funct3 = extract_funct3(instruction);
   auto const funct7 = extract_funct7(instruction);
 
+  // [[maybe_unused]] for interpreted version
   [[maybe_unused]] auto func_str = "";
   [[maybe_unused]] bool is_cmp_op = false;
   [[maybe_unused]] bool is_signed = false;
   [[maybe_unused]] bool arith_shift = false;
+  [[maybe_unused]] bool is_mulh_op = false;
+  [[maybe_unused]] bool signed_rs1 = false; // For mulh versions
+  [[maybe_unused]] bool signed_rs2 = false; // For mulh versions
+  [[maybe_unused]] bool is_div_op = false;
   [[maybe_unused]] gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
   // I
@@ -164,8 +169,8 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   // M
   static constexpr auto funct3_OP_mul = 0x0;
   static constexpr auto funct3_OP_mulh = 0x1;
-  static constexpr auto funct3_OP_mulsu = 0x2;
-  static constexpr auto funct3_OP_mulu = 0x3;
+  static constexpr auto funct3_OP_mulhsu = 0x2;
+  static constexpr auto funct3_OP_mulhu = 0x3;
   static constexpr auto funct3_OP_div = 0x4;
   static constexpr auto funct3_OP_divu = 0x5;
   static constexpr auto funct3_OP_rem = 0x6;
@@ -247,10 +252,59 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   case funct7_m:
     switch (funct3) {
       BIN_OP_CASE_SIGNED(mul, *, GCC_JIT_BINARY_OP_MULT)
-      BIN_OP_CASE_SIGNED(div, /, GCC_JIT_BINARY_OP_DIVIDE)
-      BIN_OP_CASE(divu, /, GCC_JIT_BINARY_OP_DIVIDE)
-      BIN_OP_CASE_SIGNED(rem, %, GCC_JIT_BINARY_OP_MODULO)
-      BIN_OP_CASE(remu, %, GCC_JIT_BINARY_OP_MODULO)
+    case funct3_OP_div:
+      func_str = "div";
+      bin_op = GCC_JIT_BINARY_OP_DIVIDE;
+      is_div_op = true;
+      is_signed = true;
+      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) /
+                            static_cast<signed_reg_t>(cpu.read_reg(rs2)));
+      break;
+    case funct3_OP_divu:
+      func_str = "divu";
+      bin_op = GCC_JIT_BINARY_OP_DIVIDE;
+      is_div_op = true;
+      cpu.write_reg(rd, cpu.read_reg(rs1) / cpu.read_reg(rs2));
+      break;
+    case funct3_OP_rem:
+      func_str = "rem";
+      bin_op = GCC_JIT_BINARY_OP_MODULO;
+      is_div_op = true;
+      is_signed = true;
+      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) /
+                            static_cast<signed_reg_t>(cpu.read_reg(rs2)));
+      break;
+    case funct3_OP_remu:
+      func_str = "remu";
+      bin_op = GCC_JIT_BINARY_OP_MODULO;
+      is_div_op = true;
+      cpu.write_reg(rd, cpu.read_reg(rs1) / cpu.read_reg(rs2));
+      break;
+    case funct3_OP_mulh:
+      func_str = "mulh";
+      is_mulh_op = true;
+      signed_rs1 = true;
+      signed_rs2 = true;
+      cpu.write_reg(rd, (static_cast<wide_signed_reg_t>(cpu.read_reg(rs1)) *
+                         static_cast<wide_signed_reg_t>(cpu.read_reg(rs2))) >>
+                            32);
+      break;
+    case funct3_OP_mulhsu:
+      func_str = "mulhsu";
+      is_mulh_op = true;
+      signed_rs1 = true;
+      cpu.write_reg(rd, (static_cast<wide_signed_reg_t>(cpu.read_reg(rs1)) *
+                         static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
+                            32);
+      break;
+    case funct3_OP_mulhu:
+      func_str = "mulhu";
+      is_mulh_op = true;
+      cpu.write_reg(rd, (static_cast<wide_reg_t>(cpu.read_reg(rs1)) *
+                         static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
+                            32);
+      break;
+
     default:
       std::printf("[Decoder - OP - func7_m] Error, illegal funct3 %lx\n",
                   static_cast<uint64_t>(funct3));
@@ -278,6 +332,10 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   if (is_cmp_op) {
     jit_binary_cmp_op(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, is_signed,
                       regular_pc_increment);
+  } else if (is_mulh_op) {
+    jit_mulh_op(jit, cpu, rs1, rs2, rd, signed_rs1, signed_rs2);
+  } else if (is_div_op) {
+    jit_div_op(jit, cpu, rs1, rs2, rd, bin_op, is_signed);
   } else {
     jit_binary_op(jit, cpu, rs1, rs2, rd, bin_op, arith_shift,
                   regular_pc_increment);
