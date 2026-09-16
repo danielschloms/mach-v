@@ -2,7 +2,7 @@
  * @file
  * @author Daniel Schloms
  * @brief This file implements relevant JIT translation functions for the RISC-V
- * "I" base instruction set.
+ * "I" base instruction set, as well as the "M" extension.
  */
 
 #include <architecture/architecture.hpp>
@@ -329,19 +329,12 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   auto *rs2_rval = jit.cond_signed_reg_rval(rs2, signed_op);
 
   // Get taken, !taken
-  auto *jit_is_branch_taken_rval = gcc_jit_context_new_comparison(
-      jit.context, NULL, cmp_op, rs1_rval, rs2_rval);
+  auto *jit_is_branch_taken_rval = jit.to_reg_t(gcc_jit_context_new_comparison(
+      jit.context, NULL, cmp_op, rs1_rval, rs2_rval));
 
   auto *jit_is_branch_not_taken_rval = gcc_jit_context_new_unary_op(
-      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE,
-      gcc_jit_context_get_type(jit.context, GCC_JIT_TYPE_BOOL),
+      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, jit.parent->reg_type,
       jit_is_branch_taken_rval);
-
-  jit_is_branch_taken_rval = gcc_jit_context_new_cast(
-      jit.context, NULL, jit_is_branch_taken_rval, jit.parent->reg_type);
-
-  jit_is_branch_not_taken_rval = gcc_jit_context_new_cast(
-      jit.context, NULL, jit_is_branch_not_taken_rval, jit.parent->reg_type);
 
   // Offset +simm or +2/+4
   auto *taken_offset_rval = jit.imm_rval(taken_offset, false);
@@ -432,6 +425,89 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
   // Assign jump target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(), target_pc_rval);
 
+  postlude(jit, cpu, jit_block);
+
+#ifdef PRINT_RW
+  jit_print_write(jit, jit_block, rd);
+#endif
+}
+
+auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                uint32_t const rd, gcc_jit_binary_op const op,
+                bool const is_signed) -> void {
+
+  // Create a new block
+  auto *jit_block = prelude(jit, cpu.pc, "bin");
+
+  // Branchless solution:
+  // Check if divisor is 0, increment by one if it is, multiply both the
+  // computed solution and the zero solution with the zero check bool, then
+  // logical or or add the solutions.
+  // int divisor = X[rs1];
+  // int dividend = X[rs2];
+  // bool zdiv = divisor == 0;
+  // divisor += zdiv;
+  // int res = (dividend / divisor) * !zdiv | static_solution * zdiv;
+
+  // Check if we have a division by zero
+  auto *zero_div = jit.to_reg_t(gcc_jit_context_new_comparison(
+      jit.context, NULL, GCC_JIT_COMPARISON_EQ, jit.reg_rval(rs2),
+      jit.imm_rval(0, false)));
+
+  auto *zero_div_neg = gcc_jit_context_new_unary_op(
+      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, jit.parent->reg_type,
+      zero_div);
+
+  // Add this check to the divisor, so no exception can occur on hosts that trap
+  // on division by zero
+  auto *result_type = jit.cond_signed_reg_t(is_signed);
+  auto *divisor_rval =
+      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
+                                    result_type, jit.reg_rval(rs2), zero_div);
+
+  // Calculate result
+  gcc_jit_rvalue *zdiv_result;
+  switch (op) {
+  case GCC_JIT_BINARY_OP_DIVIDE:
+    zdiv_result = jit.imm_rval(-1, false);
+    break;
+  case GCC_JIT_BINARY_OP_MODULO:
+    zdiv_result = jit.reg_rval(rs1);
+    break;
+  default:
+    zdiv_result = jit.imm_rval(0, false);
+    std::printf("[JIT - Division] Warning, this function is meant for division "
+                "and remainder, zero division result set to 0\n");
+    break;
+  }
+
+  // If zero_div is true, this result will be used
+  zdiv_result =
+      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_MULT,
+                                    result_type, zdiv_result, zero_div);
+
+  auto *regular_result = gcc_jit_context_new_binary_op(
+      jit.context, NULL, op, result_type,
+      jit.cond_signed_reg_rval(rs1, is_signed), divisor_rval);
+
+  // This result will be used if not dividing by zero
+  regular_result =
+      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_MULT,
+                                    result_type, regular_result, zero_div_neg);
+
+  auto *final_result =
+      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
+                                    result_type, regular_result, zdiv_result);
+
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+  jit_print_read_one(jit, jit_block, rs2);
+#endif
+
+  // Assign result to rd lvalue
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit.to_reg_t(final_result));
+
+  jit_increment_pc(jit, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW

@@ -2,14 +2,14 @@
  * @file
  * @author Daniel Schloms
  * @brief This header provides an API for relevant JIT translation functions for
- * the RISC-V "I" base instruction set.
+ * the RISC-V "I" base instruction set, as well as the "M" extension.
  */
 
 #pragma once
 
 #include <architecture/architecture.hpp>
-#include <cstdint>
 #include <architecture/riscv.hpp>
+#include <cstdint>
 #include <jit/jit.hpp>
 #include <libgccjit.h>
 
@@ -32,12 +32,12 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const is_signed, reg_t const pc_increment)
-    -> void;
+                           bool const is_signed,
+                           reg_t const pc_increment) -> void;
 
 auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
-                           uint32_t const value, reg_t const pc_increment)
-    -> void;
+                           uint32_t const value,
+                           reg_t const pc_increment) -> void;
 
 auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
               uint32_t const offset, size_t const n_bytes,
@@ -49,8 +49,8 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 
 auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t taken_offset, reg_t not_taken_offset,
-                   gcc_jit_comparison const cmp_op, bool const signed_op)
-    -> void;
+                   gcc_jit_comparison const cmp_op,
+                   bool const signed_op) -> void;
 
 auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
                 reg_t const pc_increment) -> void;

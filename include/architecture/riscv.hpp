@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <libgccjit.h>
+#include <type_traits>
 
 using Instruction = uint32_t;
 
@@ -16,17 +17,22 @@ using Instruction = uint32_t;
 // RV64
 inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
-inline constexpr auto JIT_UWIDE_TYPE = GCC_JIT_TYPE_UINT128_T;
+inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT128_T;
+inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT128_T;
 using reg_t = uint64_t;
-using signed_reg_t = int64_t;
-
+using signed_reg_t = std::make_signed_t<reg_t>;
+using wide_reg_t = __uint128_t;
+using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 #else
 // RV32
 inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT32_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT32_T;
-inline constexpr auto JIT_UWIDE_TYPE = GCC_JIT_TYPE_UINT64_T;
+inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
+inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
 using reg_t = uint32_t;
-using signed_reg_t = int32_t;
+using signed_reg_t = std::make_signed_t<reg_t>;
+using wide_reg_t = uint64_t;
+using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 #endif
 
 inline constexpr reg_t operator""_reg(unsigned long long val) {
@@ -218,13 +224,13 @@ inline constexpr unsigned mseccfgh =
 // Machine Memory Protection
 
 // Physical memory protection configuration. Odd index is RV32 only.
-template <unsigned index> inline constexpr auto pmpcfg() -> unsigned {
+template <unsigned index> inline consteval auto pmpcfg() -> unsigned {
   static_assert(index <= 15, "Index outside pmpcfg0 - pmpcfg15");
   return 0x3A0 + index;
 }
 
 // Physical memory protection address register.
-template <unsigned index> inline constexpr auto pmpaddr() -> unsigned {
+template <unsigned index> inline consteval auto pmpaddr() -> unsigned {
   static_assert(index <= 63, "Index outside pmpaddr0 - pmpaddr63");
   return 0x3AE + index;
 }
@@ -258,7 +264,7 @@ inline constexpr unsigned minstret =
     0xB02; // Machine instructions-retired counter.
 
 // Machine performance-monitoring counter.
-template <unsigned index> inline constexpr auto mhpmcounter() -> unsigned {
+template <unsigned index> inline consteval auto mhpmcounter() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mphcounter3 - mphcounter31");
@@ -271,7 +277,7 @@ inline constexpr unsigned minstreth =
     0xB82; // Upper 32 bits of minstret, RV32 only.
 
 // Upper 32 bits of respective mhpmcounter, RV32 only.
-template <unsigned index> inline constexpr auto mphmcounterh() -> unsigned {
+template <unsigned index> inline consteval auto mphmcounterh() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mphcounter3h - mphcounter31h");
@@ -288,7 +294,7 @@ inline constexpr unsigned minstretcfg =
     0x322; // Machine instret counter configuration register.
 
 // Machine performance-monitoring event selector.
-template <unsigned index> inline constexpr auto mhpmevent() -> unsigned {
+template <unsigned index> inline consteval auto mhpmevent() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mhpmevent3 - mhpmevent31");
@@ -301,7 +307,7 @@ inline constexpr unsigned minstretcfgh =
     0x722; // Upper 32 bits of minstretcfg, RV32 only.
 
 // Upper 32 bits of respective mhpmevent, RV32 only.
-template <unsigned index> inline constexpr auto mhpmeventh() -> unsigned {
+template <unsigned index> inline consteval auto mhpmeventh() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mhpmevent3h - mhpmevent31h");

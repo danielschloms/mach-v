@@ -4,19 +4,20 @@
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
-#include <semihosting/semihosting.hpp>
 #include <architecture/architecture.hpp>
+#include <architecture/riscv.hpp>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <decoder/decoder.hpp>
 #include <decoder/decoder_compressed.hpp>
 #include <decoder/decoder_util.hpp>
-#include <architecture/riscv.hpp>
 #include <format>
 #include <jit/jit.hpp>
-#include <jit/jit_i.hpp>
+#include <jit/jit_im.hpp>
+#include <jit/jit_zicsr.hpp>
 #include <libgccjit.h>
+#include <semihosting/semihosting.hpp>
 #include <string>
 #include <utility/utility.hpp>
 
@@ -24,6 +25,7 @@
 
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
+// https://riscv.github.io/riscv-isa-manual/snapshot/spec
 
 // funct3 - OP
 static constexpr auto funct3_add_sub = 0x0;
@@ -73,8 +75,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
-    -> void {
+auto decode(CPU &cpu, Instruction const instruction,
+            [[maybe_unused]] JIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -117,14 +119,14 @@ auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
   case OP_32:
   case CUSTOM_2_OR_RV128:
   case CUSTOM_3_OR_RV128:
-    std::printf("Not implemented\n");
+    std::printf("[Decoder] Warning, handling of opcode %x not implemented\n",
+                opcode);
     cpu.write_pc_rel(4);
     return;
 
   default:
-    std::printf("Illegal Instruction: Invalid Opcode\n");
+    std::printf("[Decoder] Error, illegal opcode %x\n", opcode);
     std::exit(EXIT_FAILURE);
-    break;
   }
 }
 
@@ -147,73 +149,86 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   [[maybe_unused]] bool arith_shift = false;
   [[maybe_unused]] gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
-  static constexpr auto funct3_OP_add_sub_mul = 0x0;
+  // I
+  static constexpr auto funct3_OP_add = 0x0;
+  static constexpr auto funct3_OP_sub = 0x0;
   static constexpr auto funct3_OP_xor = 0x4;
   static constexpr auto funct3_OP_or = 0x6;
   static constexpr auto funct3_OP_and = 0x7;
   static constexpr auto funct3_OP_sll = 0x1;
-  static constexpr auto funct3_OP_srl_sra = 0x5;
+  static constexpr auto funct3_OP_srl = 0x5;
+  static constexpr auto funct3_OP_sra = 0x5;
   static constexpr auto funct3_OP_slt = 0x2;
   static constexpr auto funct3_OP_sltu = 0x3;
 
-  static constexpr auto funct7_OP_add = 0x00;
-  static constexpr auto funct7_OP_sub = 0x20;
-  static constexpr auto funct7_OP_srl = 0x00;
-  static constexpr auto funct7_OP_sra = 0x20;
+  // M
+  static constexpr auto funct3_OP_mul = 0x0;
+  static constexpr auto funct3_OP_mulh = 0x1;
+  static constexpr auto funct3_OP_mulsu = 0x2;
+  static constexpr auto funct3_OP_mulu = 0x3;
+  static constexpr auto funct3_OP_div = 0x4;
+  static constexpr auto funct3_OP_divu = 0x5;
+  static constexpr auto funct3_OP_rem = 0x6;
+  static constexpr auto funct3_OP_remu = 0x7;
 
-  // For all M extension instructions (mul(h|su|u), div(u), rem(u))
-  static constexpr auto funct7_OP_M_ext = 0x01;
+  // funct7 for almost all i instructions
+  static constexpr auto funct7_i = 0x00;
+  // funct7 for i instructions sub and sra
+  static constexpr auto funct7_i_sub_sra = 0x20;
+  // funct7 m extension instructions
+  static constexpr auto funct7_m = 0x01;
 
-  switch (funct3) {
-  case funct3_OP_add_sub_mul:
-    switch (funct7) {
-    case funct7_OP_add:
-      func_str = "add";
-      cpu.write_reg(rd, cpu.read_reg(rs1) + cpu.read_reg(rs2));
+#define BIN_OP_CASE(name, int_op, jit_op)                                      \
+  case funct3_OP_##name:                                                       \
+    func_str = #name;                                                          \
+    bin_op = jit_op;                                                           \
+    cpu.write_reg(rd, cpu.read_reg(rs1) int_op cpu.read_reg(rs2));             \
+    break;
+
+#define BIN_OP_CASE_SIGNED(name, int_op, jit_op)                               \
+  case funct3_OP_##name:                                                       \
+    func_str = #name;                                                          \
+    bin_op = jit_op;                                                           \
+    cpu.write_reg(rd,                                                          \
+                  static_cast<signed_reg_t>(cpu.read_reg(rs1))                 \
+                      int_op static_cast<signed_reg_t>(cpu.read_reg(rs2)));    \
+    break;
+
+  switch (funct7) {
+
+    // Regular I instructions
+  case funct7_i:
+    switch (funct3) {
+      BIN_OP_CASE(add, +, GCC_JIT_BINARY_OP_PLUS)
+      BIN_OP_CASE(xor, ^, GCC_JIT_BINARY_OP_BITWISE_XOR)
+      BIN_OP_CASE(or, |, GCC_JIT_BINARY_OP_BITWISE_OR)
+      BIN_OP_CASE(and, &, GCC_JIT_BINARY_OP_BITWISE_AND)
+      BIN_OP_CASE(sll, <<, GCC_JIT_BINARY_OP_LSHIFT)
+      BIN_OP_CASE(srl, >>, GCC_JIT_BINARY_OP_RSHIFT)
+    case funct3_OP_slt:
+      func_str = "slt";
+      is_cmp_op = true;
+      is_signed = true;
+      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
+                            static_cast<signed_reg_t>(cpu.read_reg(rs2)));
       break;
-    case funct7_OP_sub:
-      func_str = "sub";
-      bin_op = GCC_JIT_BINARY_OP_MINUS;
-      cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
-      break;
-    case funct7_OP_M_ext:
-      func_str = "mul";
-      bin_op = GCC_JIT_BINARY_OP_MULT;
-      cpu.write_reg(rd, cpu.read_reg(rs1) * cpu.read_reg(rs2));
+    case funct3_OP_sltu:
+      func_str = "sltu";
+      is_cmp_op = true;
+      cpu.write_reg(rd, cpu.read_reg(rs1) < cpu.read_reg(rs2));
       break;
     default:
-      std::printf("Illegal funct7 (add_sub)\n");
+      std::printf("[Decoder - OP - func7_i] Error, illegal funct3 %lx\n",
+                  static_cast<uint64_t>(funct3));
       std::exit(EXIT_FAILURE);
     }
     break;
-  case funct3_OP_xor:
-    func_str = "xor";
-    bin_op = GCC_JIT_BINARY_OP_BITWISE_XOR;
-    cpu.write_reg(rd, cpu.read_reg(rs1) ^ cpu.read_reg(rs2));
-    break;
-  case funct3_OP_or:
-    func_str = "or";
-    bin_op = GCC_JIT_BINARY_OP_BITWISE_OR;
-    cpu.write_reg(rd, cpu.read_reg(rs1) | cpu.read_reg(rs2));
-    break;
-  case funct3_OP_and:
-    func_str = "and";
-    bin_op = GCC_JIT_BINARY_OP_BITWISE_AND;
-    cpu.write_reg(rd, cpu.read_reg(rs1) & cpu.read_reg(rs2));
-    break;
-  case funct3_OP_sll:
-    func_str = "sll";
-    bin_op = GCC_JIT_BINARY_OP_LSHIFT;
-    cpu.write_reg(rd, cpu.read_reg(rs1) << cpu.read_reg(rs2));
-    break;
-  case funct3_OP_srl_sra:
-    switch (funct7) {
-    case funct7_OP_srl:
-      func_str = "srl";
-      bin_op = GCC_JIT_BINARY_OP_RSHIFT;
-      cpu.write_reg(rd, cpu.read_reg(rs1) >> cpu.read_reg(rs2));
-      break;
-    case funct7_OP_sra:
+
+  // I instructions sub & sra
+  case funct7_i_sub_sra:
+    switch (funct3) {
+      BIN_OP_CASE(sub, -, GCC_JIT_BINARY_OP_MINUS)
+    case funct3_OP_sra:
       func_str = "sra";
       bin_op = GCC_JIT_BINARY_OP_RSHIFT;
       arith_shift = true;
@@ -221,26 +236,32 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
                             cpu.read_reg(rs2));
       break;
     default:
-      std::printf("Illegal OP funct7\n");
-      break;
+      std::printf(
+          "[Decoder - OP - func7_i_sub_sra] Error, illegal funct3 %lx\n",
+          static_cast<uint64_t>(funct3));
+      std::exit(EXIT_FAILURE);
     }
     break;
-  case funct3_OP_slt:
-    func_str = "slt";
-    is_cmp_op = true;
-    is_signed = true;
-    cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
-                          static_cast<signed_reg_t>(cpu.read_reg(rs2)));
+
+  // M extension instructions
+  case funct7_m:
+    switch (funct3) {
+      BIN_OP_CASE_SIGNED(mul, *, GCC_JIT_BINARY_OP_MULT)
+      BIN_OP_CASE_SIGNED(div, /, GCC_JIT_BINARY_OP_DIVIDE)
+      BIN_OP_CASE(divu, /, GCC_JIT_BINARY_OP_DIVIDE)
+      BIN_OP_CASE_SIGNED(rem, %, GCC_JIT_BINARY_OP_MODULO)
+      BIN_OP_CASE(remu, %, GCC_JIT_BINARY_OP_MODULO)
+    default:
+      std::printf("[Decoder - OP - func7_m] Error, illegal funct3 %lx\n",
+                  static_cast<uint64_t>(funct3));
+      std::exit(EXIT_FAILURE);
+    }
     break;
-  case funct3_OP_sltu:
-    func_str = "sltu";
-    is_cmp_op = true;
-    cpu.write_reg(rd, cpu.read_reg(rs1) < cpu.read_reg(rs2));
-    break;
+
   default:
-    std::printf("Invalid OP funct3\n");
+    std::printf("[Decoder - OP] Error, illegal funct7 %lx\n",
+                static_cast<uint64_t>(funct7));
     std::exit(EXIT_FAILURE);
-    break;
   }
 
 #ifdef PRINT_ASM
@@ -251,7 +272,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
 #ifndef INTERPRETED
   if (rd == zero) {
     jit_nop(jit, cpu, regular_pc_increment);
-    cpu.write_pc_rel(4);
+    cpu.write_pc_rel(regular_pc_increment);
     return;
   }
   if (is_cmp_op) {
@@ -263,7 +284,7 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   }
 #endif
 
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(regular_pc_increment);
 }
 
 auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
@@ -684,14 +705,15 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
                    [[maybe_unused]] JIT &jit) -> void {
   auto const funct3 = extract_funct3(instruction);
   auto const imm = extract_imm_I(instruction);
+  auto const rs1_uimm = extract_rs1(instruction);
 
   static constexpr auto funct3_priv = 0;
-  static constexpr auto funct3_csrrw = 1;
-  static constexpr auto funct3_csrrs = 2;
-  static constexpr auto funct3_csrrc = 3;
-  static constexpr auto funct3_csrrwi = 4;
-  static constexpr auto funct3_csrrsi = 5;
-  static constexpr auto funct3_csrrci = 6;
+  static constexpr auto funct3_csrrw = 0b001;
+  static constexpr auto funct3_csrrs = 0b010;
+  static constexpr auto funct3_csrrc = 0b011;
+  static constexpr auto funct3_csrrwi = 0b101;
+  static constexpr auto funct3_csrrsi = 0b110;
+  static constexpr auto funct3_csrrci = 0b111;
   static constexpr auto imm_ecall = 0x0;
   static constexpr auto imm_ebreak = 0x1;
 
@@ -722,6 +744,7 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
     }
     break;
   case funct3_csrrw:
+    // jit_csrrw(jit, cpu, , const reg_t csr, const uint32_t rd)
   case funct3_csrrs:
   case funct3_csrrc:
   case funct3_csrrwi:

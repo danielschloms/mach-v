@@ -53,6 +53,7 @@ struct BlockInfo {
 struct JITParent {
   // Numeric types
   gcc_jit_type *void_type = nullptr;
+  gcc_jit_type *bool_type = nullptr;
   gcc_jit_type *u8_type = nullptr;
   gcc_jit_type *u16_type = nullptr;
   gcc_jit_type *u32_type = nullptr;
@@ -80,9 +81,9 @@ struct JITParent {
   gcc_jit_lvalue *jit_pc_lval = nullptr;
   gcc_jit_lvalue *jit_instruction_count_lval = nullptr;
   std::array<gcc_jit_lvalue *, n_registers> jit_reg_lvals{nullptr};
-  std::array<gcc_jit_lvalue *, n_csrs> jit_csr_lvals{nullptr};
   gcc_jit_rvalue *jit_mem_base_ptr_rval = nullptr;
   gcc_jit_rvalue *jit_mem_base_reg_t_rval = nullptr;
+  gcc_jit_rvalue *csrs_ptr_rval = nullptr;
 
   // Common constants
   gcc_jit_rvalue *jit_const_1_rval = nullptr;
@@ -103,6 +104,7 @@ struct JITParent {
 
     // Create necessary types
     void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
+    bool_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_BOOL);
     u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
     u16_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
     u32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
@@ -144,14 +146,8 @@ struct JITParent {
     }
 
     // CSRs
-    // auto *jit_csr_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-    //     context, reg_ptr_type, cpu.csrs.data());
-    // for (size_t i = 0; i < jit_csr_lvals.size(); ++i) {
-    //   auto *index_rval =
-    //       gcc_jit_context_new_rvalue_from_long(context, reg_type, i);
-    //   jit_csr_lvals[i] = gcc_jit_context_new_array_access(
-    //       context, NULL, jit_csr_ptr_rval, index_rval);
-    // }
+    csrs_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type,
+                                                        cpu.csrs.data());
 
     // Instruction counter
     auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
@@ -180,14 +176,33 @@ struct JIT {
 
   JITParent *parent;
   std::string name;
-  size_t index_;
+  size_t index;
+
+  std::vector<BlockInfo> block_vector{};
+  std::vector<gcc_jit_case *> case_vector{};
+  std::vector<std::string> asm_strings;
+
+  bool initialized = false;
+  bool done = false;
+  bool end_branch = false;
+  bool end_pc_rel_jump = false;
+
+  reg_t first_pc = 0;
+  reg_t last_pc = 0;
+  reg_t jump_target_pc = 0;
+  uint64_t n_instructions = 0;
+
+  gcc_jit_param *pc_param = nullptr;
+  gcc_jit_context *context = nullptr;
+  gcc_jit_function *function = nullptr;
+  gcc_jit_block *jump_block = nullptr;
 
   // TODO: currently leaking context and result pointers!
   JIT() = delete;
   JIT(JIT &x) = delete;
   JIT(size_t index, JITParent *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
-        index_(index) {
+        index(index) {
 
     block_vector.reserve(block_vector_reserve);
     case_vector.reserve(block_vector_reserve);
@@ -221,26 +236,54 @@ struct JIT {
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
+  inline constexpr auto csr_lval(unsigned csr) -> gcc_jit_lvalue * {
+    auto *index_rval =
+        gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, csr);
+    return gcc_jit_context_new_array_access(context, NULL,
+                                            parent->csrs_ptr_rval, index_rval);
+  }
+
+  inline constexpr auto csr_rval(unsigned csr) -> gcc_jit_rvalue * {
+    return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
+  }
+
   inline constexpr auto
   cond_signed_reg_rval(unsigned reg, bool is_signed) -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
-    return is_signed ? to_signed(rval) : rval;
+    return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  inline constexpr auto to_signed(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+  inline constexpr auto
+  to_signed_reg_t_bitcast(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
     return gcc_jit_context_new_bitcast(context, NULL, rval,
                                        parent->signed_reg_type);
   }
 
-  inline constexpr auto to_unsigned(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+  inline constexpr auto
+  to_reg_t_bitcast(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
     return gcc_jit_context_new_bitcast(context, NULL, rval, parent->reg_type);
+  }
+
+  inline constexpr auto to_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_cast(context, NULL, rval, parent->reg_type);
+  }
+
+  inline constexpr auto
+  to_signed_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_cast(context, NULL, rval,
+                                    parent->signed_reg_type);
+  }
+
+  inline constexpr auto
+  cond_signed_reg_t(bool const is_signed) -> gcc_jit_type * {
+    return is_signed ? parent->signed_reg_type : parent->reg_type;
   }
 
   inline constexpr auto imm_rval(reg_t const imm,
                                  bool const is_signed) -> gcc_jit_rvalue * {
     auto *rval =
         gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, imm);
-    return is_signed ? to_signed(rval) : rval;
+    return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
   auto compile() -> BlockFunction {
@@ -298,7 +341,8 @@ struct JIT {
         jump_block, NULL, gcc_jit_param_as_rvalue(pc_param),
         block_vector[0].block, case_vector.size(), case_vector.data());
 
-    auto block_result = gcc_jit_context_compile(context);
+    // TODO: currently leaking the result
+    auto *block_result = gcc_jit_context_compile(context);
     gcc_jit_context_release(context);
 
     if (!block_result) {
@@ -311,24 +355,4 @@ struct JIT {
 
     return f;
   }
-
-  bool initialized = false;
-  bool done = false;
-  bool end_branch = false;
-  bool end_pc_rel_jump = false;
-
-  reg_t first_pc = 0;
-  reg_t last_pc = 0;
-  reg_t jump_target_pc = 0;
-  uint64_t n_instructions = 0;
-
-  gcc_jit_param *pc_param = nullptr;
-  gcc_jit_context *context = nullptr;
-  gcc_jit_function *function = nullptr;
-  gcc_jit_block *jump_block = nullptr;
-
-  std::vector<BlockInfo> block_vector{};
-  std::vector<gcc_jit_case *> case_vector{};
-
-  std::vector<std::string> asm_strings;
 };

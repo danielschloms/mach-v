@@ -283,7 +283,7 @@ auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
   auto const block_comp_start = std::chrono::steady_clock::now();
   InstructionBlock block = {.first_pc = jit.first_pc,
                             .last_pc = jit.last_pc,
-                            .id = jit.index_,
+                            .id = jit.index,
                             .n_instructions = jit.n_instructions,
                             .chain_info = chain_info,
                             .f = jit.compile()};

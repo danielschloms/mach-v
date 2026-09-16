@@ -53,7 +53,7 @@ inline constexpr auto postlude(JIT &jit, CPU &cpu,
       GCC_JIT_BINARY_OP_PLUS, jit.parent->jit_const_1_rval);
 
   // Add PC to target map
-  cpu.pc_target_map[cpu.pc] = jit.index_;
+  cpu.pc_target_map[cpu.pc] = jit.index;
 
   // Push to vector of blocks/cases
   jit.block_vector.push_back(BlockInfo{.target_pc = cpu.pc, .block = block});
