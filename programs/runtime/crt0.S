@@ -103,9 +103,10 @@ _start:
   li                             a1, 0
   li                             a2, 0                                                             # set envp = NULL just in case
   call                           main
-  li                             t0, SUCCESS_ADDRESS
-  jr                             t0
-  mret
+  tail                           exit
+# li t0, SUCCESS_ADDRESS
+# jr t0
+# mret
 
 # addi s11, s11, -1
 

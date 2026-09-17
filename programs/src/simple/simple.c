@@ -9,6 +9,7 @@ int main() {
       value -= (j / 3);
       value |= (value - 1);
       value++;
+      value /= 1300 - i;
     }
     if (j % 2) {
       value = value + 10;

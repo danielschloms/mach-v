@@ -4,7 +4,7 @@ PROJECT_ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build"
 GCC_WIDTH="64"
-ARCH="rv32i"
+ARCH="rv32im"
 ABI="ilp32"
 
 while [[ $# -gt 0 ]]; do

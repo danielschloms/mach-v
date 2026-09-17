@@ -37,8 +37,10 @@ using VectorField = std::array<uint8_t, n_vector_field_bytes>;
 
 class CPU {
 public:
+  bool exit = false;
   bool sh_attention =
       false; //< Set true if first instruction in SH sequence is registered
+  signed_reg_t exit_code = 0;
   reg_t pc = 0;
   uint64_t instruction_count = 0;
   uint8_t *memory = nullptr;

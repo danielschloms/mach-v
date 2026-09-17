@@ -132,8 +132,8 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const signed_op, reg_t const pc_increment)
-    -> void {
+                           bool const signed_op,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
@@ -164,8 +164,8 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
 auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
-                           reg_t const value, reg_t const pc_increment)
-    -> void {
+                           reg_t const value,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
@@ -318,8 +318,8 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 // Doing the branch operation itself can also be JIT compiled
 auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t taken_offset, reg_t not_taken_offset,
-                   gcc_jit_comparison const cmp_op, bool const signed_op)
-    -> void {
+                   gcc_jit_comparison const cmp_op,
+                   bool const signed_op) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
@@ -532,19 +532,20 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // TODO: Use Karatsuba algorithm
   std::printf("[JIT - mulh] Error, RV64 version of mulh not implemented\n");
   std::exit(EXIT_FAILURE);
-#else
+#else // RV32
   // Use 64 bit wide register
   auto *wide_result = gcc_jit_context_new_binary_op(
       jit.context, NULL, GCC_JIT_BINARY_OP_MULT, jit.parent->u64_type,
-      jit.cond_signed_reg_rval(rs1, signed_rs1),
-      jit.cond_signed_reg_rval(rs2, signed_rs2));
+      jit.to_64_t(jit.reg_rval(rs1), signed_rs1),
+      jit.to_64_t(jit.reg_rval(rs2), signed_rs2));
 
   // Shift out lower 32 bits and assign to rd
-  gcc_jit_block_add_assignment(
-      jit_block, NULL, jit.reg_lval(rd),
+  auto *shift = jit.to_64_t(jit.imm_rval(32, false), false);
+  auto *shifted_result =
       gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_RSHIFT,
-                                    jit.parent->reg_type, wide_result,
-                                    jit.imm_rval(32, false)));
+                                    jit.parent->reg_type, wide_result, shift);
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+                               shifted_result);
 #endif
 
   jit_increment_pc(jit, jit_block, 4);

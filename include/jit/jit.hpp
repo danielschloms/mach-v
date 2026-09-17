@@ -58,6 +58,7 @@ struct JITParent {
   gcc_jit_type *u16_type = nullptr;
   gcc_jit_type *u32_type = nullptr;
   gcc_jit_type *u64_type = nullptr;
+  gcc_jit_type *i64_type = nullptr;
   gcc_jit_type *uintptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
   gcc_jit_type *signed_reg_type = nullptr;
@@ -109,6 +110,7 @@ struct JITParent {
     u16_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
     u32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
     u64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT64_T);
+    i64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT64_T);
     uintptr_type =
         gcc_jit_context_get_int_type(context, sizeof(uintptr_t), false);
     const_char_ptr_type =
@@ -251,6 +253,14 @@ struct JIT {
   cond_signed_reg_rval(unsigned reg, bool is_signed) -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
+  }
+
+  inline constexpr auto to_64_t(gcc_jit_rvalue *rval,
+                                bool is_signed) -> gcc_jit_rvalue * {
+    return is_signed
+               ? gcc_jit_context_new_cast(context, NULL, rval, parent->i64_type)
+               : gcc_jit_context_new_cast(context, NULL, rval,
+                                          parent->u64_type);
   }
 
   inline constexpr auto

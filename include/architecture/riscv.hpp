@@ -23,8 +23,7 @@ using reg_t = uint64_t;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = __uint128_t;
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
-#else
-// RV32
+#else // RV32
 inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT32_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT32_T;
 inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
