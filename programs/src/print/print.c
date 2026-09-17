@@ -3,6 +3,5 @@
 
 int main(void) {
   printf("Hello World from ETISS 2!\n");
-  exit(1);
-  return 1;
+  return 123;
 }
