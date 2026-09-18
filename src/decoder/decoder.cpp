@@ -257,28 +257,58 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       bin_op = GCC_JIT_BINARY_OP_DIVIDE;
       is_div_op = true;
       is_signed = true;
-      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) /
-                            static_cast<signed_reg_t>(cpu.read_reg(rs2)));
+      {
+        auto dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
+        auto divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
+        [[unlikely]] if (divisor == 0) {
+          cpu.write_reg(rd, static_cast<reg_t>(-1));
+        } else {
+          cpu.write_reg(rd, dividend / divisor);
+        }
+      }
       break;
     case funct3_OP_divu:
       func_str = "divu";
       bin_op = GCC_JIT_BINARY_OP_DIVIDE;
       is_div_op = true;
-      cpu.write_reg(rd, cpu.read_reg(rs1) / cpu.read_reg(rs2));
+      {
+        auto dividend = cpu.read_reg(rs1);
+        auto divisor = cpu.read_reg(rs2);
+        [[unlikely]] if (divisor == 0) {
+          cpu.write_reg(rd, static_cast<reg_t>(-1));
+        } else {
+          cpu.write_reg(rd, dividend / divisor);
+        }
+      }
       break;
     case funct3_OP_rem:
       func_str = "rem";
       bin_op = GCC_JIT_BINARY_OP_MODULO;
       is_div_op = true;
       is_signed = true;
-      cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) /
-                            static_cast<signed_reg_t>(cpu.read_reg(rs2)));
+      {
+        auto dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
+        auto divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
+        [[unlikely]] if (divisor == 0) {
+          cpu.write_reg(rd, static_cast<reg_t>(dividend));
+        } else {
+          cpu.write_reg(rd, dividend % divisor);
+        }
+      }
       break;
     case funct3_OP_remu:
       func_str = "remu";
       bin_op = GCC_JIT_BINARY_OP_MODULO;
       is_div_op = true;
-      cpu.write_reg(rd, cpu.read_reg(rs1) / cpu.read_reg(rs2));
+      {
+        auto dividend = cpu.read_reg(rs1);
+        auto divisor = cpu.read_reg(rs2);
+        [[unlikely]] if (divisor == 0) {
+          cpu.write_reg(rd, static_cast<reg_t>(dividend));
+        } else {
+          cpu.write_reg(rd, dividend % divisor);
+        }
+      }
       break;
     case funct3_OP_mulh:
       func_str = "mulh";
