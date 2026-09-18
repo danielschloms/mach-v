@@ -5,3 +5,9 @@
 	path = thirdparty/softvector
 	url = git@github.com:danielschloms/softvector.git
 	branch = softvec2r
+[submodule "programs/src/riscv-tests"]
+	path = programs/src/riscv-tests
+	url = git@github.com:riscv-software-src/riscv-tests.git
+[submodule "programs/src/embench-iot"]
+	path = programs/src/embench-iot
+	url = git@github.com:embench/embench-iot.git
