@@ -258,8 +258,8 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       is_div_op = true;
       is_signed = true;
       {
-        auto dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
-        auto divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
+        auto const dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
+        auto const divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
         [[unlikely]] if (divisor == 0) {
           cpu.write_reg(rd, static_cast<reg_t>(-1));
         } else {
@@ -272,8 +272,8 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       bin_op = GCC_JIT_BINARY_OP_DIVIDE;
       is_div_op = true;
       {
-        auto dividend = cpu.read_reg(rs1);
-        auto divisor = cpu.read_reg(rs2);
+        auto const dividend = cpu.read_reg(rs1);
+        auto const divisor = cpu.read_reg(rs2);
         [[unlikely]] if (divisor == 0) {
           cpu.write_reg(rd, static_cast<reg_t>(-1));
         } else {
@@ -287,8 +287,8 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       is_div_op = true;
       is_signed = true;
       {
-        auto dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
-        auto divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
+        auto const dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
+        auto const divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
         [[unlikely]] if (divisor == 0) {
           cpu.write_reg(rd, static_cast<reg_t>(dividend));
         } else {
@@ -301,8 +301,8 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       bin_op = GCC_JIT_BINARY_OP_MODULO;
       is_div_op = true;
       {
-        auto dividend = cpu.read_reg(rs1);
-        auto divisor = cpu.read_reg(rs2);
+        auto const dividend = cpu.read_reg(rs1);
+        auto const divisor = cpu.read_reg(rs2);
         [[unlikely]] if (divisor == 0) {
           cpu.write_reg(rd, static_cast<reg_t>(dividend));
         } else {
