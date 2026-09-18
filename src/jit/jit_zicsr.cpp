@@ -16,8 +16,6 @@
 auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
-  // TODO(decoder): rd zero will cause a NOP instead
-
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "csrrw");
 
@@ -35,8 +33,10 @@ auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 
   // Move saved temporary into rd
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
-                               gcc_jit_lvalue_as_rvalue(tmp));
+  if (rd != zero) {
+    gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+                                 gcc_jit_lvalue_as_rvalue(tmp));
+  }
 
   jit_increment_pc(jit, jit_block, 4);
   postlude(jit, cpu, jit_block);
@@ -48,8 +48,6 @@ auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 
 auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
-
-  // TODO(decoder): rs1 zero will cause a NOP instead
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "csrrs");
@@ -67,8 +65,11 @@ auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
                                jit.csr_rval(csr));
 
-  // Move move C[csr] [OR | AND] X[rs1] into CSR
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(csr), result_rval);
+  // Move masking result into CSR
+  if (rs1 != zero) {
+    gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(csr),
+                                 result_rval);
+  }
 
   jit_increment_pc(jit, jit_block, 4);
   postlude(jit, cpu, jit_block);
@@ -80,8 +81,6 @@ auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 
 auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
-
-  // TODO(decoder): rs1 zero will cause a NOP instead!
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "csrrc");
@@ -104,7 +103,10 @@ auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                jit.csr_rval(csr));
 
   // Move masking result into CSR
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(csr), result_rval);
+  if (rs1 != zero) {
+    gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(csr),
+                                 result_rval);
+  }
 
   jit_increment_pc(jit, jit_block, 4);
   postlude(jit, cpu, jit_block);
@@ -117,14 +119,14 @@ auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 auto jit_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
-  // TODO(decoder): rd zero will cause a NOP instead
-
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "csrrwi");
 
   // Move CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
-                               jit.csr_rval(csr));
+  if (rd != zero) {
+    gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+                                 jit.csr_rval(csr));
+  }
 
   // Move imm into CSR
   gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(csr),
@@ -140,8 +142,6 @@ auto jit_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 
 auto jit_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
-
-  // TODO(decoder): imm zero will cause a NOP instead!
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "csrrsi");
@@ -169,8 +169,6 @@ auto jit_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 auto jit_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
-  // TODO(decoder): rd zero will cause a NOP instead!
-
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "csrrc");
 
@@ -187,7 +185,7 @@ auto jit_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
                                jit.csr_rval(csr));
 
-  // Move move C[csr] [OR | AND] X[rs1] into CSR
+  // Move move masking result into CSR
   gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(csr), result_rval);
 
   jit_increment_pc(jit, jit_block, 4);

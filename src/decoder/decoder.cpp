@@ -75,8 +75,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
-    -> void {
+auto decode(CPU &cpu, Instruction const instruction,
+            [[maybe_unused]] JIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -514,7 +514,7 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
   reg_t const branch_offset = (taken * simm) | (!taken * 4);
 
 #ifdef PRINT_ASM
-  std::printf("T ? %u -> 0x%x\n", taken, cpu.pc + branch_offset);
+  // std::printf("T ? %u -> 0x%x\n", taken, cpu.pc + branch_offset);
   cpu.asm_string =
       std::format("0x{:08x}    0x{:08x}    {} x{}, x{} <0x{:x}>\n", cpu.pc,
                   instruction, func_str, rs1, rs2, cpu.pc + simm);
@@ -588,8 +588,8 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
 auto decode_LUI(CPU &cpu, Instruction const instruction,
                 [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
-  reg_t const imm = extract_imm_U(instruction);
-  reg_t const simm = sign_extend(imm, imm_width_U);
+  auto const imm = extract_imm_U(instruction);
+  auto const simm = sign_extend(imm, imm_width_U);
 
 #ifdef PRINT_ASM
   cpu.asm_string =
@@ -612,8 +612,8 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 auto decode_AUIPC(CPU &cpu, Instruction const instruction,
                   [[maybe_unused]] JIT &jit) -> void {
   auto const rd = extract_rd(instruction);
-  reg_t const imm = extract_imm_U(instruction);
-  reg_t const simm = sign_extend(imm, imm_width_U);
+  auto const imm = extract_imm_U(instruction);
+  auto const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   cpu.asm_string =
       std::format("0x{:08x}    0x{:08x}    auipc x{}, {}\n", cpu.pc,
@@ -764,6 +764,7 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   auto const funct3 = extract_funct3(instruction);
   auto const imm = extract_imm_I(instruction);
   auto const rs1_uimm = extract_rs1(instruction);
+  auto const rd = extract_rd(instruction);
 
   static constexpr auto funct3_priv = 0;
   static constexpr auto funct3_csrrw = 0b001;
@@ -774,6 +775,10 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   static constexpr auto funct3_csrrci = 0b111;
   static constexpr auto imm_ecall = 0x0;
   static constexpr auto imm_ebreak = 0x1;
+
+  [[maybe_unused]] auto is_csr_instruction = false;
+  [[maybe_unused]] auto is_csr_imm = false;
+  [[maybe_unused]] auto csr_instruction_string = "";
 
   switch (funct3) {
   case funct3_priv:
@@ -802,12 +807,38 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
     }
     break;
   case funct3_csrrw:
-    // jit_csrrw(jit, cpu, , const reg_t csr, const uint32_t rd)
+    is_csr_instruction = true;
+    csr_instruction_string = "csrrw";
+    jit_csrrw(jit, cpu, rs1_uimm, imm, rd);
+    break;
   case funct3_csrrs:
+    is_csr_instruction = true;
+    csr_instruction_string = "csrrs";
+    jit_csrrs(jit, cpu, rs1_uimm, imm, rd);
+    break;
   case funct3_csrrc:
+    is_csr_instruction = true;
+    csr_instruction_string = "csrrc";
+    jit_csrrc(jit, cpu, rs1_uimm, imm, rd);
+    break;
   case funct3_csrrwi:
+    is_csr_instruction = true;
+    is_csr_imm = true;
+    csr_instruction_string = "csrrwi";
+    jit_csrrwi(jit, cpu, rs1_uimm, imm, rd);
+    break;
   case funct3_csrrsi:
+    is_csr_instruction = true;
+    is_csr_imm = true;
+    csr_instruction_string = "csrrsi";
+    jit_csrrsi(jit, cpu, rs1_uimm, imm, rd);
+    break;
   case funct3_csrrci:
+    is_csr_instruction = true;
+    is_csr_imm = true;
+    csr_instruction_string = "csrrci";
+    jit_csrrci(jit, cpu, rs1_uimm, imm, rd);
+    break;
     std::printf(
         "[Decoder] Error, SYSTEM instruction with funct3 %u not implemented\n",
         funct3);
@@ -817,5 +848,20 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
                 funct3);
     break;
   }
+
+#ifdef PRINT_ASM
+  if (is_csr_instruction) {
+    if (is_csr_imm) {
+      cpu.asm_string = std::format("0x{:08x}    0x{:08x}    {} {}, {}, {} \n",
+                                   cpu.pc, instruction, csr_instruction_string,
+                                   abi_name_table[rd], csr_name(imm), rs1_uimm);
+    } else {
+      cpu.asm_string =
+          std::format("0x{:08x}    0x{:08x}    {} {}, {}, {} \n", cpu.pc,
+                      instruction, csr_instruction_string, abi_name_table[rd],
+                      csr_name(imm), abi_name_table[rs1_uimm]);
+    }
+  }
+#endif
   cpu.write_pc_rel(4);
 }

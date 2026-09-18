@@ -357,14 +357,15 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   gcc_jit_block_add_assignment_op(jit_block, NULL, jit.pc_lval(),
                                   GCC_JIT_BINARY_OP_PLUS, final_offset_rval);
 
+  // auto *format =
+  //     gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
+  // auto args = std::to_array({format, jit_is_branch_taken_rval,
+  // jit.pc_rval()}); gcc_jit_block_add_eval(jit_block, NULL,
+  //                        gcc_jit_context_new_call(jit.context, NULL,
+  //                                                 jit.parent->jit_printf,
+  //                                                 args.size(), args.data()));
+
 #ifdef PRINT_RW
-  auto *format =
-      gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
-  auto args = std::to_array({format, jit_is_branch_taken_rval, jit.pc_rval()});
-  gcc_jit_block_add_eval(jit_block, NULL,
-                         gcc_jit_context_new_call(jit.context, NULL,
-                                                  jit.parent->jit_printf,
-                                                  args.size(), args.data()));
   jit_print_read_one(jit, jit_block, rs1);
   jit_print_read_one(jit, jit_block, rs2);
 #endif

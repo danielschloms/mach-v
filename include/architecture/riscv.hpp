@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <libgccjit.h>
+#include <string>
 #include <type_traits>
 
 using Instruction = uint32_t;
@@ -336,3 +337,130 @@ inline constexpr unsigned dcsr = 0x7B0; // Debug control and status register.
 inline constexpr unsigned dpc = 0x7B1;  // Debug program counter.
 inline constexpr unsigned dscratch0 = 0x7B2; // Debug scratch register 0.
 inline constexpr unsigned dscratch1 = 0x7B3; // Debug scratch register 1.
+
+// CSR name table
+inline constexpr auto csr_name(reg_t const number) -> std::string {
+
+  static constexpr auto pmpcfg_base = 0x3A0;
+  static constexpr auto pmpcfg_csrs = 16;
+  if (number >= pmpcfg_base && number < pmpcfg_base + pmpcfg_csrs) {
+    return (std::string("pmpcfg") + std::to_string(number - pmpcfg_base));
+  }
+
+  static constexpr auto pmpaddr_base = 0x3AE;
+  static constexpr auto pmpaddr_csrs = 64;
+  if (number >= pmpaddr_base && number < pmpaddr_base + pmpaddr_csrs) {
+    return (std::string("pmpaddr") + std::to_string(number - pmpaddr_base));
+  }
+
+  static constexpr auto mhpmcounter_base = 0xB03 + 3;
+  static constexpr auto mhpmcounter_csrs = 32 - 3;
+  if (number >= mhpmcounter_base &&
+      number < mhpmcounter_base + mhpmcounter_csrs) {
+    return (std::string("mhpmcounter") +
+            std::to_string(number - mhpmcounter_base));
+  }
+
+  static constexpr auto mhpmcounterh_base = 0xB83 + 3;
+  static constexpr auto mhpmcounterh_csrs = 32 - 3;
+  if (number >= mhpmcounterh_base &&
+      number < mhpmcounterh_base + mhpmcounterh_csrs) {
+    return (std::string("mhpmcounterh") +
+            std::to_string(number - mhpmcounterh_base));
+  }
+
+  static constexpr auto mhpmevent_base = 0x323 + 3;
+  static constexpr auto mhpmevent_csrs = 32 - 3;
+  if (number >= mhpmevent_base && number < mhpmevent_base + mhpmevent_csrs) {
+    return (std::string("mhpmevent") + std::to_string(number - mhpmevent_base));
+  }
+
+  static constexpr auto mhpmeventh_base = 0x723 + 3;
+  static constexpr auto mhpmeventh_csrs = 32 - 3;
+  if (number >= mhpmeventh_base && number < mhpmeventh_base + mhpmeventh_csrs) {
+    return (std::string("mhpmeventh") +
+            std::to_string(number - mhpmeventh_base));
+  }
+
+#define RET_STR(name)                                                          \
+  case name:                                                                   \
+    return #name;
+
+  switch (number) {
+    RET_STR(fflags)
+    RET_STR(frm)
+    RET_STR(fcsr)
+    RET_STR(vstart)
+    RET_STR(vxsat)
+    RET_STR(vxrm)
+    RET_STR(vcsr)
+    RET_STR(vl)
+    RET_STR(vtype)
+    RET_STR(vlenb)
+    RET_STR(mvendorid)
+    RET_STR(marchid)
+    RET_STR(mimpid)
+    RET_STR(mhartid)
+    RET_STR(mconfigptr)
+    RET_STR(mstatus)
+    RET_STR(misa)
+    RET_STR(medeleg)
+    RET_STR(mideleg)
+    RET_STR(mie)
+    RET_STR(mtvec)
+    RET_STR(mcounteren)
+    RET_STR(mstatush)
+    RET_STR(medelegh)
+    RET_STR(mscratch)
+    RET_STR(mepc)
+    RET_STR(mcause)
+    RET_STR(mtval)
+    RET_STR(mip)
+    RET_STR(mtinst)
+    RET_STR(mtval2)
+    RET_STR(miselect)
+    RET_STR(mireg)
+    RET_STR(mireg2)
+    RET_STR(mireg3)
+    RET_STR(mireg4)
+    RET_STR(mireg5)
+    RET_STR(mireg6)
+    RET_STR(menvcfg)
+    RET_STR(menvcfgh)
+    RET_STR(mseccfg)
+    RET_STR(mseccfgh)
+    RET_STR(mstateen0)
+    RET_STR(mstateen1)
+    RET_STR(mstateen2)
+    RET_STR(mstateen3)
+    RET_STR(mstateen0h)
+    RET_STR(mstateen1h)
+    RET_STR(mstateen2h)
+    RET_STR(mstateen3h)
+    RET_STR(mnscratch)
+    RET_STR(mnepc)
+    RET_STR(mncause)
+    RET_STR(mnstatus)
+    RET_STR(mcycle)
+    RET_STR(minstret)
+    RET_STR(mcycleh)
+    RET_STR(minstreth)
+    RET_STR(mcountinhibit)
+    RET_STR(mcyclecfg)
+    RET_STR(minstretcfg)
+    RET_STR(mcyclecfgh)
+    RET_STR(minstretcfgh)
+    RET_STR(mctrctl)
+    RET_STR(tselect)
+    RET_STR(tdata1)
+    RET_STR(tdata2)
+    RET_STR(tdata3)
+    RET_STR(mcontext)
+    RET_STR(dcsr)
+    RET_STR(dpc)
+    RET_STR(dscratch0)
+    RET_STR(dscratch1)
+  default:
+    return "Invalid CSR number";
+  }
+}

@@ -13,6 +13,7 @@ target_link_options(simple PRIVATE
 )
 
 add_executable(simple_asm simple_asm/simple_asm.S)
+target_link_libraries(simple_asm PRIVATE crt0)
 target_link_options(simple_asm PRIVATE
     "-nostartfiles"
     "-Wl,--wrap=_exit"

@@ -6,9 +6,10 @@
 #include <elfio/elfio_dump.hpp>
 #include <filesystem>
 #include <format>
+#include <optional>
 
 auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
-              size_t system_memory_size) -> reg_t {
+              size_t system_memory_size) -> std::optional<reg_t> {
 
   // Create an elfio reader
   ELFIO::elfio reader;
@@ -17,7 +18,7 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
   if (!reader.load(elf_path)) {
     std::printf("[ELF Loader], Error, can't find or process ELF file %s\n",
                 elf_path.c_str());
-    return -1;
+    return {};
   }
 
   // ELFIO::dump::header(std::cout, reader);
@@ -43,19 +44,18 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
     if (segment_type == ELFIO::PT_LOAD) {
       if (virtual_address + memory_size > system_memory_size) {
         std::printf("[ELF Loader] Error, memory too small\n");
-        return -1;
+        return {};
       }
 
-      std::printf(
-          "[ELF Loader] Info, loading %s segment (%08lu B) to 0x%08lx\n",
-          ELFIO::dump::str_segment_flag(flags).c_str(), memory_size,
-          virtual_address);
+      std::printf("[ELF Loader] Loading %s segment (%08lu B) to 0x%08lx\n",
+                  ELFIO::dump::str_segment_flag(flags).c_str(), memory_size,
+                  virtual_address);
       const char *segment_data = pseg->get_data();
       std::memcpy(memory + virtual_address, segment_data, file_size);
     }
   }
 
   auto const entry = reader.get_entry();
-  std::printf("[ELF Loader] Info, entry @ 0x%08lx\n", static_cast<uint64_t>(entry));
+  std::printf("[ELF Loader] Entry @ 0x%08lx\n", static_cast<uint64_t>(entry));
   return entry;
 }

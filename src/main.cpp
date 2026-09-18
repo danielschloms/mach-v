@@ -23,12 +23,7 @@ static constexpr auto yes_no(bool condition) -> char const * {
   return condition ? "Yes" : "No";
 }
 
-static constexpr auto n_instruction_bytes = sizeof(Instruction);
-
 static constexpr auto ram_size = 0x400000;
-
-static constexpr auto success_address = static_cast<reg_t>(-1);
-static constexpr auto fail_address = static_cast<reg_t>(-2);
 
 alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
@@ -69,19 +64,20 @@ auto init() -> void {}
 int main(int argc, char **argv) {
   if (argc != 2) {
     std::printf("Usage: toy-v <elf_file>\n");
-    return 1;
+    return -1;
   }
 
+  auto const start_load = std::chrono::steady_clock::now();
   auto elf_path = std::filesystem::path(argv[1]);
-  auto const entry = load_elf(elf_path, memory.data(), memory.size());
-  if (entry == static_cast<reg_t>(-1)) {
-    std::printf("Womp Womp\n");
-    return 1;
+  auto const entry_opt = load_elf(elf_path, memory.data(), memory.size());
+  auto const stop_load = std::chrono::steady_clock::now();
+  if (!entry_opt) {
+    return -1;
   }
-
-  std::printf("[Main] Info, starting "
-              "execution:\n");
-  std::printf("----------------------------------------\n");
+  auto const entry = entry_opt.value();
+  auto const elapsed_load =
+      std::chrono::duration<double>{stop_load - start_load}.count();
+  std::printf("[Main] ELF load time: %.4f s\n", elapsed_load);
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry, memory.data(), memory.size());
@@ -90,6 +86,10 @@ int main(int argc, char **argv) {
   auto const stop_setup = std::chrono::steady_clock::now();
   auto const elapsed_setup =
       std::chrono::duration<double>{stop_setup - start_setup}.count();
+  std::printf("[Main] Setup time: %.4f s\n", elapsed_setup);
+  std::printf("[Main] Starting "
+              "execution\n");
+  std::printf("----------------------------------------\n");
 
   auto const start_exec = std::chrono::steady_clock::now();
   while (!cpu.exit) {
@@ -195,6 +195,8 @@ int main(int argc, char **argv) {
   std::printf("[Main] Executed %lu instructions in %.4f s (%.4f Million)\n",
               cpu.instruction_count, elapsed_exec,
               static_cast<double>(cpu.instruction_count) / 1'000'000);
+
+#ifndef INTERPRETED
   std::printf("[Main] Compiled %lu blocks\n", jit_index);
   std::printf("[Main] Compilation time: %.4f s\n", comptime);
   std::printf("[Main] Simulation time: %.4f s\n", elapsed_exec - comptime);
@@ -221,6 +223,7 @@ int main(int argc, char **argv) {
   std::printf("[Main] Executed blocks took %.4f s out of %.4f s of total block "
               "compilation time (%.2f %%)\n",
               cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
+#endif
 
   auto const mips_raw =
       (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) /
@@ -233,7 +236,7 @@ int main(int argc, char **argv) {
   std::printf("[Main] %.4f MIPS\n", mips_raw);
   std::printf("[Main] %.4f SIM MIPS\n", mips_sim);
 
-  return 0;
+  return cpu.exit_code;
 }
 
 // --- Private function definitions

@@ -3,29 +3,30 @@
 	.attribute stack_align, 16
 	.text
 	.align     1
-	.globl     _start
-	.type      _start, @function
+	.globl     main
+	.type      main, @function
 	.option    norvc
-_start:
-	li         x11, -1
-	addi       x1, zero, 2000
-outer:
-	addi       x2, zero, 2000
-	slli       x2, x2, 4
-loop:
-	addi       x10, x10, 1
-	addi       x10, x10, 1
-	srli       x3, x3, 2
-	srai       x4, x4, 1
-	slt        x5, x3, x4
-	sltu       x6, x3, x4
-	addi       x7, x7, 13
-	sw         x7, 0(x8)
-	lw         x9, 0(x8)                    #
-	addi       x2, x2, -1
-	bnez       x2, loop
-	addi       x1, x1, -1
-	bnez       x1, outer
-	jr         x11
-	.size      _start, .-_start
+main:
+	la         t0, __ram
+	addi       t1, zero, 2
+	csrr       a3, mvendorid
+# outer:
+# 	addi       t2, zero, 2
+# 	slli       t2, t2, 4
+# loop:
+# 	addi       t3, t3, 1
+# 	addi       t3, t3, 1
+# 	srli       t4, t4, 2
+# 	srai       t5, t5, 1
+# 	slt        t6, t4, t5
+# 	sltu       a0, t4, t5
+# 	addi       a1, a1, 13
+# 	sw         a1, 0(t0)
+# 	lw         a2, 0(t0)
+# 	addi       t2, t2, -1
+# 	bnez       t2, loop
+# 	addi       t1, t1, -1
+# 	bnez       t1, outer
+	ret
+	.size      main, .-main
 	.section   .note.GNU-stack,"",@progbits

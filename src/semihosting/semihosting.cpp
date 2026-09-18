@@ -310,7 +310,7 @@ auto handle_SYS_CLOSE(CPU const &cpu, reg_t const param) -> reg_t {
   auto const fd = fields[0];
 
   if (!file_map[fd].is_open) {
-    std::printf("[Semihosting - SYS_FLEN] Warning, host stream not open\n");
+    std::printf("[Semihosting - SYS_CLOSE] Warning, host stream not open\n");
     sh_errno = EBADF;
     return static_cast<reg_t>(-1);
   }
@@ -322,7 +322,7 @@ auto handle_SYS_CLOSE(CPU const &cpu, reg_t const param) -> reg_t {
 
   auto *host_stream = file_map[fd].host_stream;
   if (std::fclose(host_stream) != 0) {
-    std::printf("[Semihosting - SYS_FLEN] Warning, fclose() failed\n");
+    std::printf("[Semihosting - SYS_CLOSE] Warning, fclose() failed\n");
     sh_errno = errno;
     return static_cast<reg_t>(-1);
   }
@@ -340,12 +340,11 @@ auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t {
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   cpu.exit_code = subcode;
-  std::printf("[Semihosting] Info, exiting via SYS_EXIT - %s, exit code %i\n",
+  std::printf("[Semihosting- SYS_EXIT] %s, exit code %i\n",
               exit_reason_string(reason), subcode);
 #else // RV32
   // param: exit reason
-  std::printf("[Semihosting - SYS_EXIT] Info, exiting: %s\n",
-              exit_reason_string(param));
+  std::printf("[Semihosting- SYS_EXIT] %s\n", exit_reason_string(param));
 #endif
   return cpu.registers[a0];
 }
@@ -359,9 +358,8 @@ auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t {
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   cpu.exit_code = subcode;
-  std::printf(
-      "[Semihosting - SYS_EXIT_EXTENDED] Info, exiting: %s - exit code %i\n",
-      exit_reason_string(reason), subcode);
+  std::printf("[Semihosting - SYS_EXIT_EXTENDED] %s, exit code %i\n",
+              exit_reason_string(reason), subcode);
 
   return cpu.registers[a0];
 }
