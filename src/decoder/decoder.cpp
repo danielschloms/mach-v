@@ -622,8 +622,6 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 
 #ifndef INTERPRETED
   if (rd != zero) {
-    // TODO: this is likely wrong (jit.last_pc) but fixes JIT execution for now
-    // Instead, some PC update in a JIT function is likely missing
     jit_static_assignment(jit, cpu, rd, cpu.pc + simm, regular_pc_increment);
   } else {
     jit_nop(jit, cpu, regular_pc_increment);
