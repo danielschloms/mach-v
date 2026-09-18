@@ -29,8 +29,8 @@ while [[ $# -gt 0 ]]; do
     exit 1
     ;;
   *)
-    POSITIONAL_ARGS+=("$1") # save positional arg
-    shift                   # past argument
+    POSITIONAL_ARGS+=("$1")
+    shift
     ;;
   esac
 done
@@ -42,7 +42,3 @@ CMAKE_OPTS+=" -DRISCV_ABI=${ABI}"
 
 cmake -S $PROGRAMS_DIR -B $PROGRAMS_BUILD_DIR $CMAKE_OPTS
 cmake --build $PROGRAMS_BUILD_DIR --clean-first
-
-riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple >$PROGRAMS_DIR/dumps/simple.dump
-riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/print >$PROGRAMS_DIR/dumps/print.dump
-riscv${GCC_WIDTH}-unknown-elf-objdump -D $PROGRAMS_BUILD_DIR/src/simple_asm >$PROGRAMS_DIR/dumps/simple_asm.dump
