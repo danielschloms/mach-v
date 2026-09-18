@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-using BlockFunction = void (*)(uint64_t);
+using BlockFunction = void (*)(reg_t);
 
 struct ChainInfo {
   bool end_branch = false;
@@ -38,7 +38,7 @@ struct InstructionBlock {
   ChainInfo chain_info = ChainInfo{};
   BlockFunction f = nullptr;
   double comptime = 0.0;
-  inline constexpr auto contains(uint64_t const pc) -> bool {
+  inline constexpr auto contains(reg_t const pc) -> bool {
     return (first_pc <= pc) && (pc <= last_pc);
   }
 };
@@ -134,6 +134,7 @@ struct JITParent {
     // Memory address
     jit_mem_base_ptr_rval =
         gcc_jit_context_new_rvalue_from_ptr(context, u8_ptr_type, cpu.memory);
+    // TODO: this should probably be uintptr_type
     jit_mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
         context, NULL, jit_mem_base_ptr_rval, u64_type);
 
@@ -212,7 +213,7 @@ struct JIT {
 
     // Set O0 optimization level
     gcc_jit_context_set_int_option(context,
-                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 0);
+                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
     // Create instruction block function
     pc_param = gcc_jit_context_new_param(context, NULL, parent->reg_type, "PC");
