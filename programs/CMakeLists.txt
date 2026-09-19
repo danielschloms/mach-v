@@ -4,6 +4,8 @@ project(TVPrograms
     LANGUAGES ASM C CXX
 )
 
+include(../cmake/utility.cmake)
+
 set(RISCV_GCC_PREFIX "riscv32-unknown-elf-" CACHE STRING "RISC-V GCC Prefix")
 set(RISCV_ARCH "rv32i" CACHE STRING "RISC-V Architecture")
 set(RISCV_ABI "ilp32" CACHE STRING "RISC-V ABI")

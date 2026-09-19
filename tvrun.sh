@@ -3,8 +3,8 @@
 PROJECT_ROOT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 EXE="$PROJECT_ROOT_DIR/build/src/toy-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
-PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/sanitycheck"
-TARGET="csr"
+PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/embench-iot"
+TARGET="crc32"
 PERF=""
 
 while [[ $# -gt 0 ]]; do

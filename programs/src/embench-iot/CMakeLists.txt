@@ -1,0 +1,23 @@
+set(EMBENCH_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/embench-iot/src)
+set(EMBENCH_SUPPORT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/embench-iot/support)
+list_subdirs(SUBDIRS ${EMBENCH_SRC_DIR})
+foreach(BENCHMARK ${SUBDIRS})
+    set(BENCHMARK_DIR ${EMBENCH_SRC_DIR}/${BENCHMARK})
+    file(GLOB C_SOURCES CONFIGURE_DEPENDS ${BENCHMARK_DIR}/*.c)
+    add_executable(${BENCHMARK}
+        ${EMBENCH_SUPPORT_DIR}/main.c
+        ${EMBENCH_SUPPORT_DIR}/beebsc.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/boardsupport.c
+        ${C_SOURCES}
+    )
+    target_include_directories(${BENCHMARK} PRIVATE ${EMBENCH_SUPPORT_DIR})
+    target_compile_definitions(${BENCHMARK} PRIVATE
+        WARMUP_HEAT=0
+        GLOBAL_SCALE_FACTOR=1
+    )
+    target_link_libraries(${BENCHMARK} PRIVATE crt0 c semihost gcc m)
+    target_link_options(${BENCHMARK} PRIVATE
+        "-nostartfiles"
+        "-Wl,--wrap=_exit"
+    )
+endforeach()

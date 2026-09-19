@@ -4,6 +4,8 @@ project(
     LANGUAGES CXX
 )
 
+include(cmake/utility.cmake)
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
