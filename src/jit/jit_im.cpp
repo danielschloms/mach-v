@@ -248,7 +248,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
-  jit_print_read_mem(jit, jit_block, jit_result, mem_offset_rval);
+  // jit_print_read_mem(jit, jit_block, jit_result, mem_offset_rval);
 #endif
 
   // Assign result to rd lvalue
@@ -270,6 +270,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
                reg_t const pc_increment) -> void {
 
   // TODO: check illegal address
+  // TODO: change to jit_mmu_write
   auto *jit_block = prelude(jit, cpu.pc, "store");
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
