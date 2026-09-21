@@ -4,6 +4,8 @@ project(TVPrograms
     LANGUAGES ASM C CXX
 )
 
+enable_testing()
+
 include(../cmake/utility.cmake)
 
 set(RISCV_GCC_PREFIX "riscv32-unknown-elf-" CACHE STRING "RISC-V GCC Prefix")
@@ -14,6 +16,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS On)
 set(CMAKE_C_COMPILER ${RISCV_GCC_PREFIX}gcc)
 set(CMAKE_CXX_COMPILER ${RISCV_GCC_PREFIX}g++)
 set(CMAKE_ASM_COMPILER ${RISCV_GCC_PREFIX}gcc)
+set(CMAKE_OBJDUMP ${RISCV_GCC_PREFIX}objdump)
 
 set(CRT_DIR ${PROJECT_SOURCE_DIR}/runtime)
 
@@ -25,6 +28,8 @@ set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${ARCH_ABI_FLAGS}")
 
 set(LDSCRIPT "${CRT_DIR}/link.ld")
 set(CMAKE_EXE_LINKER_FLAGS "-T${LDSCRIPT}")
+set(SIMULATOR_JIT "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/toy-v")
+set(SIMULATOR_INTERPRETED "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/toy-v-interpreted")
 
 add_subdirectory(runtime)
 add_subdirectory(src)

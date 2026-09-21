@@ -1,7 +1,10 @@
 set(EMBENCH_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/embench-iot/src)
 set(EMBENCH_SUPPORT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/embench-iot/support)
+
 list_subdirs(SUBDIRS ${EMBENCH_SRC_DIR})
+
 foreach(BENCHMARK ${SUBDIRS})
+
     set(BENCHMARK_DIR ${EMBENCH_SRC_DIR}/${BENCHMARK})
     file(GLOB C_SOURCES CONFIGURE_DEPENDS ${BENCHMARK_DIR}/*.c)
     add_executable(${BENCHMARK}
@@ -20,4 +23,32 @@ foreach(BENCHMARK ${SUBDIRS})
         "-nostartfiles"
         "-Wl,--wrap=_exit"
     )
+
+    if(DUMP)
+        add_custom_command(TARGET ${BENCHMARK}
+            POST_BUILD
+            COMMAND ${CMAKE_OBJDUMP} -D ${BENCHMARK}.elf > ${BENCHMARK}_dump.txt
+        )
+    endif()
+
+    if(${BENCHMARK} STREQUAL "wikisort")
+        # wikisort benchmark uses 'bool' typedef, which is a reserved keyword from C23 on.
+        # Force C17 for wikisort.
+        set_property(TARGET ${BENCHMARK} PROPERTY C_STANDARD 17)
+    endif()
+
+    add_test(NAME ${BENCHMARK}
+        COMMAND
+        ${SIMULATOR_JIT}
+        ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
+        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+    )
+
+    add_test(NAME ${BENCHMARK}_interpreted
+        COMMAND
+        ${SIMULATOR_INTERPRETED}
+        ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
+        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+    )
+
 endforeach()
