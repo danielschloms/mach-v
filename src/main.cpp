@@ -4,6 +4,7 @@
  * @brief This file provides the simulator program entry.
  */
 
+#include "mmu/mmu.hpp"
 #include <algorithm>
 #include <architecture/riscv.hpp>
 #include <chrono>
@@ -25,7 +26,7 @@ static constexpr auto yes_no(bool condition) -> char const * {
 
 static constexpr auto ram_size = 0x400000;
 
-alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
+// alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
 struct PrevBlockInfo {
   bool active_prev_block = false;
@@ -69,7 +70,8 @@ int main(int argc, char **argv) {
 
   auto const start_load = std::chrono::steady_clock::now();
   auto elf_path = std::filesystem::path(argv[1]);
-  auto const entry_opt = load_elf(elf_path, memory.data(), memory.size());
+  auto const entry_opt =
+      load_elf(elf_path, get_memory_pointer(), get_memory_size());
   auto const stop_load = std::chrono::steady_clock::now();
   if (!entry_opt) {
     return -1;
@@ -80,7 +82,7 @@ int main(int argc, char **argv) {
   std::printf("[Main] ELF load time: %.4f s\n", elapsed_load);
 
   auto const start_setup = std::chrono::steady_clock::now();
-  auto cpu = CPU(entry, memory.data(), memory.size());
+  auto cpu = CPU(entry /*, memory.data(), memory.size()*/);
   auto jit_parent = JITParent(cpu);
   auto current_jit = JIT(jit_index, &jit_parent);
   auto const stop_setup = std::chrono::steady_clock::now();

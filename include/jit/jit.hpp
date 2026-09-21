@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <libgccjit.h>
+#include <mmu/mmu.hpp>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,7 @@ struct JITParent {
 
   // Pointer types
   gcc_jit_type *reg_ptr_type = nullptr;
+  gcc_jit_type *void_ptr_type = nullptr;
   gcc_jit_type *u8_ptr_type = nullptr;
   gcc_jit_type *u16_ptr_type = nullptr;
   gcc_jit_type *u32_ptr_type = nullptr;
@@ -75,8 +77,10 @@ struct JITParent {
   gcc_jit_context *context = nullptr;
   gcc_jit_result *result = nullptr;
 
-  // Precompiled printf
+  // Imported functions
   gcc_jit_function *jit_printf = nullptr;
+  gcc_jit_function *jit_mmu_read = nullptr;
+  gcc_jit_function *jit_mmu_write = nullptr;
 
   // CPU lvals & rvals
   gcc_jit_lvalue *jit_pc_lval = nullptr;
@@ -120,6 +124,7 @@ struct JITParent {
 
     // Pointer types
     reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
+    void_ptr_type = gcc_jit_type_get_pointer(void_type);
     u8_ptr_type = gcc_jit_type_get_pointer(u8_type);
     u16_ptr_type = gcc_jit_type_get_pointer(u16_type);
     u32_ptr_type = gcc_jit_type_get_pointer(u32_type);
@@ -132,8 +137,9 @@ struct JITParent {
     jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
 
     // Memory address
-    jit_mem_base_ptr_rval =
-        gcc_jit_context_new_rvalue_from_ptr(context, u8_ptr_type, cpu.memory);
+    jit_mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+        context, u8_ptr_type, get_memory_pointer());
+    // gcc_jit_context_new_rvalue_from_ptr(context, u8_ptr_type, cpu.memory);
     // TODO: this should probably be uintptr_type
     jit_mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
         context, NULL, jit_mem_base_ptr_rval, u64_type);
@@ -169,6 +175,32 @@ struct JITParent {
         context, NULL, GCC_JIT_FUNCTION_IMPORTED,
         gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT), "printf", 1,
         &param_format, 1);
+
+    // MMU read
+    gcc_jit_param *param_read_address =
+        gcc_jit_context_new_param(context, NULL, reg_type, "read_address");
+    gcc_jit_param *param_dest_ptr =
+        gcc_jit_context_new_param(context, NULL, void_ptr_type, "dest");
+    gcc_jit_param *param_read_n_bytes =
+        gcc_jit_context_new_param(context, NULL, u32_type, "read_n_bytes");
+    auto params_mmu_read =
+        std::to_array({param_read_address, param_dest_ptr, param_read_n_bytes});
+    jit_mmu_read = gcc_jit_context_new_function(
+        context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_read", 3,
+        params_mmu_read.data(), false);
+
+    // MMU write
+    gcc_jit_param *param_write_address =
+        gcc_jit_context_new_param(context, NULL, reg_type, "write_address");
+    gcc_jit_param *param_src_ptr =
+        gcc_jit_context_new_param(context, NULL, void_ptr_type, "src");
+    gcc_jit_param *param_write_n_bytes =
+        gcc_jit_context_new_param(context, NULL, u32_type, "write_n_bytes");
+    auto params_mmu_write = std::to_array(
+        {param_write_address, param_src_ptr, param_write_n_bytes});
+    jit_mmu_read = gcc_jit_context_new_function(
+        context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_write", 3,
+        params_mmu_write.data(), false);
 
     // Compile, so children can use it
     result = gcc_jit_context_compile(context);

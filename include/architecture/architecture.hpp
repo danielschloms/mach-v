@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <format>
+#include <mmu/mmu.hpp>
 #include <string>
 #include <unordered_map>
 #include <utility/utility.hpp>
@@ -43,8 +44,8 @@ public:
   signed_reg_t exit_code = 0;
   reg_t pc = 0;
   uint64_t instruction_count = 0;
-  uint8_t *memory = nullptr;
-  size_t memory_size = 0;
+  // uint8_t *memory = nullptr;
+  // size_t memory_size = 0;
   RegisterFile registers{0};
   VectorField vector_field{0};
   CSRFile csrs{0};
@@ -53,17 +54,18 @@ public:
   std::string asm_string = "";
   std::unordered_map<reg_t, size_t> pc_target_map{};
 
-  CPU(reg_t entry, uint8_t *memory_in, size_t memory_size_in) {
+  CPU(reg_t entry/*, uint8_t *memory_in, size_t memory_size_in*/) {
     pc = entry;
-    memory = memory_in;
-    memory_size = memory_size_in;
+    // memory = memory_in;
+    // memory_size = memory_size_in;
   }
   CPU() = delete;
 
   auto fetch(reg_t fetch_pc) -> Instruction {
     // TODO: proper memory (segments, illegal address, ...)
     Instruction instruction = 0;
-    std::memcpy(&instruction, memory + fetch_pc, sizeof(Instruction));
+    // std::memcpy(&instruction, memory + fetch_pc, sizeof(Instruction));
+    mmu_read(fetch_pc, &instruction, 4);
     return instruction;
   }
 
@@ -114,7 +116,8 @@ public:
   auto read_mem(reg_t const address, size_t const n_bytes,
                 bool const is_signed) -> reg_t {
     reg_t value = 0;
-    std::memcpy(&value, memory + address, n_bytes);
+    // std::memcpy(&value, memory + address, n_bytes);
+    mmu_read(address, &value, n_bytes);
     value = is_signed ? sign_extend(value, n_bytes << 3) : value;
 #ifdef PRINT_RW
     reads += std::format("Read M[0x{:x}] -> [ 0x{:x} | {} | {} ]\n", address,
@@ -129,7 +132,8 @@ public:
     writes += std::format("Write M[0x{:x}] <- [ 0x{:x} | {} | {} ]\n", address,
                           value, value, static_cast<signed_reg_t>(value));
 #endif
-    std::memcpy(memory + address, &value, n_bytes);
+    // std::memcpy(memory + address, &value, n_bytes);
+    mmu_write(address, &value, n_bytes);
   }
 
   auto print_trace() -> void {

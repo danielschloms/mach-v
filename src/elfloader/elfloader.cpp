@@ -55,6 +55,17 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
     }
   }
 
+  // Print ELF file sections info
+  ELFIO::Elf_Half sec_num = reader.sections.size();
+  std::cout << "Number of sections: " << sec_num << std::endl;
+  for (int i = 0; i < sec_num; ++i) {
+    ELFIO::section *psec = reader.sections[i];
+    std::cout << "  [" << i << "] " << psec->get_name() << "\t"
+              << psec->get_size() << std::endl;
+    // Access to section's data
+    // const char* p = reader.sections[i]->get_data()
+  }
+
   auto const entry = reader.get_entry();
   std::printf("[ELF Loader] Entry @ 0x%08lx\n", static_cast<uint64_t>(entry));
   return entry;
