@@ -10,7 +10,7 @@ add_library(decoder STATIC)
 add_library(decoder-interpreted STATIC)
 add_library(jit STATIC)
 add_library(semihosting STATIC)
-add_library(periphery STATIC)
+add_library(mmu STATIC)
 
 include_directories(${INCLUDE_DIR})
 
@@ -18,19 +18,24 @@ add_subdirectory(elfloader)
 add_subdirectory(decoder)
 add_subdirectory(jit)
 add_subdirectory(semihosting)
-add_subdirectory(periphery)
+add_subdirectory(mmu)
 
-target_link_libraries(decoder PRIVATE jit semihosting)
-target_link_libraries(decoder-interpreted PRIVATE jit semihosting)
+target_link_libraries(jit PRIVATE gccjit mmu)
+target_link_libraries(decoder PRIVATE jit semihosting mmu)
+target_link_libraries(decoder-interpreted PRIVATE jit semihosting mmu)
 
 target_link_libraries(toy-v PRIVATE
   elfloader
   decoder
+  mmu
 )
+
+set_target_properties(toy-v PROPERTIES ENABLE_EXPORTS TRUE)
 
 target_link_libraries(toy-v-interpreted PRIVATE
   elfloader
   decoder-interpreted
+  mmu
 )
 
 set(PRINT_ASM Off CACHE BOOL "Print assembly")

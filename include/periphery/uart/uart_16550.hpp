@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <periphery/memory_mapped_device.hpp>
+#include <mmu/memory_mapped_device.hpp>
 #include <periphery/uart/host_tty.hpp>
 
 inline constexpr auto offset_rbr = 0x0; // R
@@ -60,7 +60,7 @@ public:
   Uart_16550(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, device_size, name),
         host_tty_(name, Baudrate::baud_115200) {
-    std::printf("[UART] Creating UART at address 0x%08lx",
+    std::printf("[Uart_16550] Creating UART at address 0x%08lx",
                 static_cast<uint64_t>(base_address));
   }
 
@@ -68,7 +68,7 @@ public:
             size_t const n_bytes) -> bool override {
 
     if (n_bytes != 1) {
-      std::printf("[UART] Warning, only bytewise reads are supported, 1 "
+      std::printf("[Uart_16550] Warning, only bytewise reads are supported, 1 "
                   "byte will be read\n");
     }
 
@@ -101,8 +101,9 @@ public:
       std::memcpy(dest, &spr_, 1);
       break;
     default:
-      std::printf("[UART] Warning, invalid address offset 0x%lx for read\n",
-                  static_cast<uint64_t>(offset));
+      std::printf(
+          "[Uart_16550] Warning, invalid address offset 0x%lx for read\n",
+          static_cast<uint64_t>(offset));
       return false;
     }
     return true;

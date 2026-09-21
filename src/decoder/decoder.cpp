@@ -4,6 +4,7 @@
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
+#include "mmu/mmu.hpp"
 #include <architecture/architecture.hpp>
 #include <architecture/riscv.hpp>
 #include <cstdint>
@@ -710,7 +711,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
                                static_cast<signed_reg_t>(simm), rs1);
 #endif
 
-  if ((memory_address + n_load_bytes - 1) >= cpu.memory_size) {
+  if ((memory_address + n_load_bytes - 1) >= get_memory_size()) {
     std::printf("Error 0x%x %s\n", cpu.pc, func_str);
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (load)\n",
                 static_cast<uint64_t>(memory_address),
@@ -771,7 +772,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
                                static_cast<signed_reg_t>(simm), rs1);
 #endif
 
-  if ((memory_address + n_store_bytes - 1) > cpu.memory_size) {
+  if ((memory_address + n_store_bytes - 1) > get_memory_size()) {
     std::printf("Error 0x%x %s\n", cpu.pc, func_str);
     std::printf(
         "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",

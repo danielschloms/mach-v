@@ -4,6 +4,7 @@
  * @brief This file implements RISC-V semihosting functionality.
  */
 
+#include "mmu/mmu.hpp"
 #include <architecture/architecture.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
@@ -306,7 +307,7 @@ auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields> {
 auto handle_SYS_CLOSE(CPU const &cpu, reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(cpu.memory + param);
+  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
   auto const fd = fields[0];
 
   if (!file_map[fd].is_open) {
@@ -336,7 +337,7 @@ auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t {
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code
-  auto const fields = deserialize_fields<2>(cpu.memory + param);
+  auto const fields = deserialize_fields<2>(get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   cpu.exit_code = subcode;
@@ -354,7 +355,7 @@ auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t {
   // Field 1: exit reason
   // Field 2: exit code
   cpu.exit = true;
-  auto const fields = deserialize_fields<2>(cpu.memory + param);
+  auto const fields = deserialize_fields<2>(get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   cpu.exit_code = subcode;
@@ -367,7 +368,7 @@ auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t {
 auto handle_SYS_FLEN(CPU const &cpu, reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(cpu.memory + param);
+  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
   auto const fd = fields[0];
 
   if (!file_map[fd].is_open) {
@@ -389,7 +390,7 @@ auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
   // Field 1: File/device name string pointer
   // Field 2: Opening mode
   // Field 3: File/device name string length
-  auto const fields = deserialize_fields<3>(cpu.memory + param);
+  auto const fields = deserialize_fields<3>(get_memory_pointer() + param);
   auto const file_name_addr = fields[0];
   auto const opening_mode = fields[1];
   [[maybe_unused]] auto const file_name_len = fields[2];
@@ -412,7 +413,7 @@ auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
   // TODO: Field 1 should point to null-terminated string, but this is not
   // checked against length here
   auto const *file_name =
-      reinterpret_cast<char const *>(cpu.memory + file_name_addr);
+      reinterpret_cast<char const *>(get_memory_pointer() + file_name_addr);
 
   if (!std::strcmp(file_name, sh_feature_bits_path)) {
     // Open feature bits file handle
@@ -462,7 +463,7 @@ auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
 }
 
 auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<3>(cpu.memory + param);
+  auto const fields = deserialize_fields<3>(get_memory_pointer() + param);
   auto const fd = fields[0];
   auto const data_addr = fields[1];
   auto const n_bytes = fields[2];
@@ -473,21 +474,22 @@ auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
     return n_bytes;
   }
 
-  auto const n_written =
-      std::fwrite(cpu.memory + data_addr, 1, n_bytes, file_map[fd].host_stream);
+  auto const n_written = std::fwrite(get_memory_pointer() + data_addr, 1,
+                                     n_bytes, file_map[fd].host_stream);
   return n_bytes - n_written;
 }
 
 auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<1>(cpu.memory + param);
+  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
   auto const char_addr = fields[0];
-  std::putchar(*(cpu.memory + char_addr));
+  std::putchar(*(get_memory_pointer() + char_addr));
   return 0;
 }
 
 auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<1>(cpu.memory + param);
+  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
   auto const str_addr = fields[0];
-  std::fputs(reinterpret_cast<char const *>(cpu.memory + str_addr), stdout);
+  std::fputs(reinterpret_cast<char const *>(get_memory_pointer() + str_addr),
+             stdout);
   return 0;
 }

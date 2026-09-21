@@ -1,3 +1,4 @@
+#include "mmu/mmu.hpp"
 #include <architecture/riscv.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -231,7 +232,7 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
                   instruction, rd, static_cast<int64_t>(simm), rs1);
 #endif
 
-  if ((memory_address + bytes_word - 1) > cpu.memory_size) {
+  if ((memory_address + bytes_word - 1) > get_memory_size()) {
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
                 "(compressed load)\n",
                 static_cast<uint64_t>(memory_address),
@@ -266,7 +267,7 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
                   instruction, rd, static_cast<int64_t>(simm), sp);
 #endif
 
-  if ((memory_address + bytes_word - 1) > cpu.memory_size) {
+  if ((memory_address + bytes_word - 1) > get_memory_size()) {
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
                 "(compressed lwsp)\n",
                 static_cast<uint64_t>(memory_address),
@@ -301,7 +302,7 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
       instruction & 0xFFFF, read_reg, static_cast<int64_t>(simm), mem_reg);
 #endif
 
-  if ((memory_address + bytes_word - 1) > cpu.memory_size) {
+  if ((memory_address + bytes_word - 1) > get_memory_size()) {
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
                 "(compressed store)\n",
                 static_cast<uint64_t>(memory_address),
@@ -332,7 +333,7 @@ inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
       instruction & 0xFFFF, read_reg, static_cast<int64_t>(simm), sp);
 #endif
 
-  if ((memory_address + bytes_word - 1) > cpu.memory_size) {
+  if ((memory_address + bytes_word - 1) > get_memory_size()) {
     std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
                 "(compressed swsp)\n",
                 static_cast<uint64_t>(memory_address),

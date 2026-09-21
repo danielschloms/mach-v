@@ -11,8 +11,6 @@
 #include <cstddef>
 #include <unistd.h>
 
-inline constexpr auto mmio_low_address = 0x80000000;
-
 class MemoryMappedDevice {
 private:
   reg_t const base_address_;

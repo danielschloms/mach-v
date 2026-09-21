@@ -193,42 +193,58 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto *jit_block = prelude(jit, cpu.pc, "load");
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
-      jit.context, jit.parent->uintptr_type,
-      static_cast<intptr_t>(static_cast<signed_reg_t>(offset)));
+      jit.context, jit.parent->reg_type, offset);
+  auto *address_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
+      jit.reg_rval(rs1), offset_rval);
+  auto *rd_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+      jit.context, jit.parent->void_ptr_type, cpu.registers.data() + rd);
 
-  auto *rs1_uintptr_rval = gcc_jit_context_new_cast(
-      jit.context, NULL, jit.reg_rval(rs1), jit.parent->uintptr_type);
+  auto args = std::to_array({address_rval, rd_ptr_rval,
+                             gcc_jit_context_new_rvalue_from_long(
+                                 jit.context, jit.parent->u32_type, n_bytes)});
+  gcc_jit_block_add_eval(jit_block, NULL,
+                         gcc_jit_context_new_call(jit.context, NULL,
+                                                  jit.parent->jit_mmu_read,
+                                                  args.size(), args.data()));
 
-  // Calculate address offset from memory (host)
-  auto *mem_offset_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
-      rs1_uintptr_rval, offset_rval);
+  // auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
+  //     jit.context, jit.parent->uintptr_type,
+  //     static_cast<intptr_t>(static_cast<signed_reg_t>(offset)));
 
-  auto *jit_mem_addr_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
-      jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
+  // auto *rs1_uintptr_rval = gcc_jit_context_new_cast(
+  //     jit.context, NULL, jit.reg_rval(rs1), jit.parent->uintptr_type);
 
-  switch (n_bytes) {
-  case 1:
-    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_addr_rval, jit.parent->u8_ptr_type);
-    break;
-  case bytes_hword:
-    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_addr_rval, jit.parent->u16_ptr_type);
-    break;
-  case bytes_word:
-    jit_mem_addr_rval = gcc_jit_context_new_bitcast(
-        jit.context, NULL, jit_mem_addr_rval, jit.parent->u32_ptr_type);
-    break;
-  default:
-    std::printf("[JIT - load] Error, illegal load width\n");
-    std::exit(EXIT_FAILURE);
-    break;
-  }
+  // // Calculate address offset from memory (host)
+  // auto *mem_offset_rval = gcc_jit_context_new_binary_op(
+  //     jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
+  //     rs1_uintptr_rval, offset_rval);
 
-  auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_addr_rval, NULL);
-  auto *jit_result = gcc_jit_lvalue_as_rvalue(jit_mem_lval);
+  // auto *jit_mem_addr_rval = gcc_jit_context_new_binary_op(
+  //     jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->uintptr_type,
+  //     jit.parent->jit_mem_base_reg_t_rval, mem_offset_rval);
+
+  // switch (n_bytes) {
+  // case 1:
+  //   jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+  //       jit.context, NULL, jit_mem_addr_rval, jit.parent->u8_ptr_type);
+  //   break;
+  // case bytes_hword:
+  //   jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+  //       jit.context, NULL, jit_mem_addr_rval, jit.parent->u16_ptr_type);
+  //   break;
+  // case bytes_word:
+  //   jit_mem_addr_rval = gcc_jit_context_new_bitcast(
+  //       jit.context, NULL, jit_mem_addr_rval, jit.parent->u32_ptr_type);
+  //   break;
+  // default:
+  //   std::printf("[JIT - load] Error, illegal load width\n");
+  //   std::exit(EXIT_FAILURE);
+  //   break;
+  // }
+
+  // auto *jit_mem_lval = gcc_jit_rvalue_dereference(jit_mem_addr_rval, NULL);
+  // auto *jit_result = gcc_jit_lvalue_as_rvalue(jit_mem_lval);
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -236,10 +252,10 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
-                               gcc_jit_context_new_cast(jit.context, NULL,
-                                                        jit_result,
-                                                        jit.parent->reg_type));
+  // gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+  //                              gcc_jit_context_new_cast(jit.context, NULL,
+  //                                                       jit_result,
+  //                                                       jit.parent->reg_type));
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
