@@ -83,6 +83,13 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
       std::printf("[MMU] Warning, (memory) load access fault\n");
       return false;
     }
+#ifdef PRINT_RW
+    reg_t val = 0;
+    std::memcpy(&val, mmu_memory.data() + address, n_bytes);
+    std::printf("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
+                static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+                static_cast<uint64_t>(val), static_cast<int64_t>(val));
+#endif
     std::memcpy(dest, mmu_memory.data() + address, n_bytes);
     return true;
   } else {
@@ -98,8 +105,8 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   }
 }
 
-auto mmu_write(reg_t const address, void const *src,
-               uint32_t const n_bytes) -> bool {
+auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
+    -> bool {
   [[likely]] if (!(address & mmio_low_address)) {
     // Regular memory access
     // TODO: also check against memory segment access rights
@@ -107,6 +114,13 @@ auto mmu_write(reg_t const address, void const *src,
       std::printf("[MMU] Warning, (memory) store access fault\n");
       return false;
     }
+#ifdef PRINT_RW
+    reg_t val = 0;
+    std::memcpy(&val, src, n_bytes);
+    std::printf("Write M[0x%lx] <- [ 0x%lx | %lu | %li ]\n",
+                static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+                static_cast<uint64_t>(val), static_cast<int64_t>(val));
+#endif
     std::memcpy(mmu_memory.data() + address, src, n_bytes);
     return true;
   } else {

@@ -198,7 +198,7 @@ struct JITParent {
         gcc_jit_context_new_param(context, NULL, u32_type, "write_n_bytes");
     auto params_mmu_write = std::to_array(
         {param_write_address, param_src_ptr, param_write_n_bytes});
-    jit_mmu_read = gcc_jit_context_new_function(
+    jit_mmu_write = gcc_jit_context_new_function(
         context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_write", 3,
         params_mmu_write.data(), false);
 
