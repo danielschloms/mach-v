@@ -1,8 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the registration and usage of memory mapped
- * devices.
+ * @brief This file implements a basic MMU.
  */
 
 #include <algorithm>
@@ -81,6 +80,10 @@ auto register_device(MemoryMappedDevice *device) -> bool {
     return false;
   }
 
+  auto const device_pages = device->get_n_pages();
+  std::printf("[MMU] Register memory mapped device '%s' at 0x%08x - 0x%08lx\n",
+              device->get_name(), base_address,
+              base_address + (device_pages * page_size));
   for (size_t page = 0; page < device->get_n_pages(); ++page) {
     auto const address = base_address + page * page_size;
     if (mmio_device_map.contains(address)) {

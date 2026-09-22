@@ -4,7 +4,6 @@
  * @brief This file provides the simulator program entry.
  */
 
-#include "mmu/mmu.hpp"
 #include <algorithm>
 #include <architecture/riscv.hpp>
 #include <chrono>
@@ -16,6 +15,8 @@
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <jit/jit.hpp>
+#include <mmu/mmu.hpp>
+#include <periphery/uart/tohost.hpp>
 #include <stdalign.h>
 #include <utility/utility.hpp>
 #include <vector>
@@ -23,10 +24,6 @@
 static constexpr auto yes_no(bool condition) -> char const * {
   return condition ? "Yes" : "No";
 }
-
-static constexpr auto ram_size = 0x400000;
-
-// alignas(64) auto memory = std::array<uint8_t, ram_size>{0};
 
 struct PrevBlockInfo {
   bool active_prev_block = false;
@@ -69,6 +66,8 @@ int main(int argc, char **argv) {
   }
 
   MMU::init();
+  auto tohost = ToHost(0x80000000, "tohost");
+  MMU::register_device(&tohost);
 
   auto const start_load = std::chrono::steady_clock::now();
   auto elf_path = std::filesystem::path(argv[1]);
@@ -82,13 +81,8 @@ int main(int argc, char **argv) {
       std::chrono::duration<double>{stop_load - start_load}.count();
   std::printf("[Main] ELF load time: %.4f s\n", elapsed_load);
 
-  // constexpr unsigned stack_base = 0x3ff000;
-  // constexpr unsigned stack_size = 0x1000;
-  // MMU::register_memory_region(stack_base, stack_size,
-  //                             r_access_flag | w_access_flag);
-
   auto const start_setup = std::chrono::steady_clock::now();
-  auto cpu = CPU(entry /*, memory.data(), memory.size()*/);
+  auto cpu = CPU(entry);
   auto jit_parent = JITParent(cpu);
   auto current_jit = JIT(jit_index, &jit_parent);
   auto const stop_setup = std::chrono::steady_clock::now();

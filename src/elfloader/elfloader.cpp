@@ -60,7 +60,7 @@ auto load_elf(std::filesystem::path const elf_path) -> std::optional<reg_t> {
         return {};
       }
 
-      std::printf("[ELF Loader] Loading %s segment (0x%08lx B) to "
+      std::printf("[ELF Loader] Loading %s segment (0x%08lx B) at "
                   "0x%08lx (0x%lx alignment)\n",
                   ELFIO::dump::str_segment_flag(flags).c_str(), memory_size,
                   physical_address, align);

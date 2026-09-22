@@ -97,4 +97,7 @@ SECTIONS
   .stack : {
     ASSERT ((__stack > (_end + __heap_size + __stack_size)), "Error: RAM too small for heap and stack");
   }
+
+  . = 0x80000000;
+  .tohost : { *(.tohost) }
 }

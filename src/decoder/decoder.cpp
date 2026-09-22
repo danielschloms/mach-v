@@ -4,7 +4,6 @@
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
-#include "mmu/mmu.hpp"
 #include <architecture/architecture.hpp>
 #include <architecture/riscv.hpp>
 #include <cstdint>
@@ -18,6 +17,7 @@
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>
 #include <libgccjit.h>
+#include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
 #include <string>
 #include <utility/utility.hpp>
@@ -788,6 +788,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   static constexpr auto funct3_csrrci = 0b111;
   static constexpr auto imm_ecall = 0x0;
   static constexpr auto imm_ebreak = 0x1;
+  static constexpr auto imm_mret = 0x302;
+  static constexpr auto imm_wfi = 0x105;
+  static constexpr auto imm_sret = 0x102;
 
   [[maybe_unused]] auto is_csr_instruction = false;
   [[maybe_unused]] auto is_csr_imm = false;
@@ -798,7 +801,7 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
     switch (imm) {
     case imm_ecall:
       std::printf(
-          "[Decoder] Error, SYSTEM instruction ECALL not implemented\n");
+          "[Decoder] Error, SYSTEM instruction ecall not implemented\n");
       break;
     case imm_ebreak:
       // Check semihosting sequence
@@ -809,47 +812,108 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
         semihosting_call(cpu);
         jit.done = true;
       }
+
 #ifdef PRINT_ASM
       cpu.asm_string =
           std::format("0x{:08x}    0x{:08x}    ebreak\n", cpu.pc, instruction);
 #endif
       break;
+    case imm_mret:
+      // TODO:
+      // - Jump to mepc can be JIT compiled
+      jit.done = true;
+      if (rs1_uimm == zero && rd == zero) {
+#ifdef PRINT_ASM
+        cpu.asm_string =
+            std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n", cpu.pc,
+                        instruction, cpu.csrs[mepc]);
+#endif
+        cpu.write_pc_abs(cpu.csrs[mepc]);
+        return;
+      } else {
+        // Illegal
+        std::printf("Illegal rs1/rd\n");
+      }
+      break;
     default:
-      std::printf("[Decoder] Error, SYSTEM - PRIV illegal imm\n");
+      std::printf("[Decoder] Warning, SYSTEM - PRIV instruction not "
+                  "implemented/illegal\n");
       break;
     }
     break;
   case funct3_csrrw:
     is_csr_instruction = true;
     csr_instruction_string = "csrrw";
+    {
+      auto const val = cpu.csrs[imm];
+      cpu.csrs[imm] = cpu.read_reg(rs1_uimm);
+      if (rd != 0) {
+        cpu.write_reg(rd, val);
+      }
+    }
     jit_csrrw(jit, cpu, rs1_uimm, imm, rd);
     break;
   case funct3_csrrs:
     is_csr_instruction = true;
     csr_instruction_string = "csrrs";
+    {
+      auto const val = cpu.csrs[imm];
+      if (rs1_uimm != 0) {
+        cpu.csrs[imm] |= cpu.read_reg(rs1_uimm);
+      }
+      cpu.write_reg(rd, val);
+    }
     jit_csrrs(jit, cpu, rs1_uimm, imm, rd);
     break;
   case funct3_csrrc:
     is_csr_instruction = true;
     csr_instruction_string = "csrrc";
+    {
+      auto const val = cpu.csrs[imm];
+      if (rs1_uimm != 0) {
+        cpu.csrs[imm] &= ~cpu.read_reg(rs1_uimm);
+      }
+      cpu.write_reg(rd, val);
+    }
     jit_csrrc(jit, cpu, rs1_uimm, imm, rd);
     break;
   case funct3_csrrwi:
     is_csr_instruction = true;
     is_csr_imm = true;
     csr_instruction_string = "csrrwi";
+    {
+      auto const val = cpu.csrs[imm];
+      cpu.csrs[imm] = rs1_uimm;
+      if (rd != 0) {
+        cpu.write_reg(rd, val);
+      }
+    }
     jit_csrrwi(jit, cpu, rs1_uimm, imm, rd);
     break;
   case funct3_csrrsi:
     is_csr_instruction = true;
     is_csr_imm = true;
     csr_instruction_string = "csrrsi";
+    {
+      auto const val = cpu.csrs[imm];
+      if (rs1_uimm != 0) {
+        cpu.csrs[imm] |= rs1_uimm;
+      }
+      cpu.write_reg(rd, val);
+    }
     jit_csrrsi(jit, cpu, rs1_uimm, imm, rd);
     break;
   case funct3_csrrci:
     is_csr_instruction = true;
     is_csr_imm = true;
     csr_instruction_string = "csrrci";
+    {
+      auto const val = cpu.csrs[imm];
+      if (rs1_uimm != 0) {
+        cpu.csrs[imm] &= ~rs1_uimm;
+      }
+      cpu.write_reg(rd, val);
+    }
     jit_csrrci(jit, cpu, rs1_uimm, imm, rd);
     break;
     std::printf(
@@ -865,14 +929,15 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
   if (is_csr_instruction) {
     if (is_csr_imm) {
-      cpu.asm_string = std::format("0x{:08x}    0x{:08x}    {} {}, {}, {} \n",
-                                   cpu.pc, instruction, csr_instruction_string,
-                                   abi_name_table[rd], csr_name(imm), rs1_uimm);
-    } else {
       cpu.asm_string =
-          std::format("0x{:08x}    0x{:08x}    {} {}, {}, {} \n", cpu.pc,
-                      instruction, csr_instruction_string, abi_name_table[rd],
-                      csr_name(imm), abi_name_table[rs1_uimm]);
+          std::format("0x{:08x}    0x{:08x}    {} {}, {} (0x{:x}), {} \n",
+                      cpu.pc, instruction, csr_instruction_string,
+                      abi_name_table[rd], csr_name(imm), imm, rs1_uimm);
+    } else {
+      cpu.asm_string = std::format(
+          "0x{:08x}    0x{:08x}    {} {}, {} (0x{:x}), {} \n", cpu.pc,
+          instruction, csr_instruction_string, abi_name_table[rd],
+          csr_name(imm), imm, abi_name_table[rs1_uimm]);
     }
   }
 #endif

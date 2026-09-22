@@ -40,7 +40,7 @@ inline constexpr uint8_t spr_reset_value = 0x0;
 
 inline constexpr auto device_size = 8;
 
-class Uart_16550 : MemoryMappedDevice {
+class Uart_16550 : public MemoryMappedDevice {
 
 private:
   uint8_t rbr_ = rbr_reset_value; // R
@@ -57,9 +57,9 @@ private:
   HostTTY host_tty_;
 
 public:
-  Uart_16550(reg_t const base_address, char const *name)
+  Uart_16550(reg_t const base_address, char const *name, const char *tty_path)
       : MemoryMappedDevice(base_address, device_size, name),
-        host_tty_(name, Baudrate::baud_115200) {
+        host_tty_(tty_path, Baudrate::baud_115200) {
     std::printf("[Uart_16550] Creating UART at address 0x%08lx",
                 static_cast<uint64_t>(base_address));
   }

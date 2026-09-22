@@ -353,7 +353,7 @@ inline constexpr auto csr_name(reg_t const number) -> std::string {
     return (std::string("pmpaddr") + std::to_string(number - pmpaddr_base));
   }
 
-  static constexpr auto mhpmcounter_base = 0xB03 + 3;
+  static constexpr auto mhpmcounter_base = 0xB03;
   static constexpr auto mhpmcounter_csrs = 32 - 3;
   if (number >= mhpmcounter_base &&
       number < mhpmcounter_base + mhpmcounter_csrs) {
@@ -361,7 +361,7 @@ inline constexpr auto csr_name(reg_t const number) -> std::string {
             std::to_string(number - mhpmcounter_base));
   }
 
-  static constexpr auto mhpmcounterh_base = 0xB83 + 3;
+  static constexpr auto mhpmcounterh_base = 0xB83;
   static constexpr auto mhpmcounterh_csrs = 32 - 3;
   if (number >= mhpmcounterh_base &&
       number < mhpmcounterh_base + mhpmcounterh_csrs) {
@@ -369,13 +369,13 @@ inline constexpr auto csr_name(reg_t const number) -> std::string {
             std::to_string(number - mhpmcounterh_base));
   }
 
-  static constexpr auto mhpmevent_base = 0x323 + 3;
+  static constexpr auto mhpmevent_base = 0x323;
   static constexpr auto mhpmevent_csrs = 32 - 3;
   if (number >= mhpmevent_base && number < mhpmevent_base + mhpmevent_csrs) {
     return (std::string("mhpmevent") + std::to_string(number - mhpmevent_base));
   }
 
-  static constexpr auto mhpmeventh_base = 0x723 + 3;
+  static constexpr auto mhpmeventh_base = 0x723;
   static constexpr auto mhpmeventh_csrs = 32 - 3;
   if (number >= mhpmeventh_base && number < mhpmeventh_base + mhpmeventh_csrs) {
     return (std::string("mhpmeventh") +

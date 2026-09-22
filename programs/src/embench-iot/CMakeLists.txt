@@ -37,14 +37,14 @@ foreach(BENCHMARK ${SUBDIRS})
         set_property(TARGET ${BENCHMARK} PROPERTY C_STANDARD 17)
     endif()
 
-    add_test(NAME ${BENCHMARK}
+    add_test(NAME ${BENCHMARK}_jit
         COMMAND
         ${SIMULATOR_JIT}
         ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
         WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
     )
 
-    add_test(NAME ${BENCHMARK}_interpreted
+    add_test(NAME ${BENCHMARK}_int
         COMMAND
         ${SIMULATOR_INTERPRETED}
         ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
