@@ -68,10 +68,11 @@ int main(int argc, char **argv) {
     return -1;
   }
 
+  MMU::init();
+
   auto const start_load = std::chrono::steady_clock::now();
   auto elf_path = std::filesystem::path(argv[1]);
-  auto const entry_opt =
-      load_elf(elf_path, MMU::get_memory_pointer(), MMU::get_memory_size());
+  auto const entry_opt = load_elf(elf_path);
   auto const stop_load = std::chrono::steady_clock::now();
   if (!entry_opt) {
     return -1;
@@ -80,6 +81,11 @@ int main(int argc, char **argv) {
   auto const elapsed_load =
       std::chrono::duration<double>{stop_load - start_load}.count();
   std::printf("[Main] ELF load time: %.4f s\n", elapsed_load);
+
+  // constexpr unsigned stack_base = 0x3ff000;
+  // constexpr unsigned stack_size = 0x1000;
+  // MMU::register_memory_region(stack_base, stack_size,
+  //                             r_access_flag | w_access_flag);
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry /*, memory.data(), memory.size()*/);
@@ -97,12 +103,13 @@ int main(int argc, char **argv) {
   while (!cpu.exit) {
 
     // Fetch instructions
-    auto const instruction = MMU::fetch(cpu.pc);
-
-    if (cpu.exit) {
+    auto const instruction_opt = MMU::fetch(cpu.pc);
+    if (!instruction_opt) {
+      // TODO: should trap
       std::printf("[Main] Error, instruction access fault\n");
       break;
     }
+    auto const instruction = instruction_opt.value();
 
 #ifndef INTERPRETED
     if (cpu.pc_target_map.contains(cpu.pc)) {

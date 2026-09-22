@@ -1,3 +1,5 @@
+#include "elfloader/elfloader.hpp"
+#include "mmu/mmu.hpp"
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdio>
@@ -7,9 +9,9 @@
 #include <filesystem>
 #include <format>
 #include <optional>
+#include <unistd.h>
 
-auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
-              size_t system_memory_size) -> std::optional<reg_t> {
+auto load_elf(std::filesystem::path const elf_path) -> std::optional<reg_t> {
 
   // Create an elfio reader
   ELFIO::elfio reader;
@@ -35,38 +37,52 @@ auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
   for (int i = 0; i < n_segments; ++i) {
     const ELFIO::segment *pseg = reader.segments[i];
 
-    auto const virtual_address = pseg->get_virtual_address();
+    // auto const virtual_address = pseg->get_virtual_address();
+    auto const physical_address = pseg->get_physical_address();
     auto const memory_size = pseg->get_memory_size();
     auto const segment_type = pseg->get_type();
     auto const file_size = pseg->get_file_size();
     auto const flags = pseg->get_flags();
+    auto const align = pseg->get_align();
 
     if (segment_type == ELFIO::PT_LOAD) {
-      if (virtual_address + memory_size > system_memory_size) {
+      if ((physical_address + memory_size) > MMU::get_memory_size()) {
         std::printf("[ELF Loader] Error, memory too small\n");
         return {};
       }
 
-      std::printf("[ELF Loader] Loading %s segment (%08lu B) to 0x%08lx\n",
+      auto const page_size = static_cast<uint64_t>(getpagesize());
+
+      if (align != page_size) {
+        std::printf(
+            "[ELF Loader] Error, segment alignment 0x%lx != page size 0x%lx\n",
+            align, page_size);
+        return {};
+      }
+
+      std::printf("[ELF Loader] Loading %s segment (0x%08lx B) to "
+                  "0x%08lx (0x%lx alignment)\n",
                   ELFIO::dump::str_segment_flag(flags).c_str(), memory_size,
-                  virtual_address);
+                  physical_address, align);
       const char *segment_data = pseg->get_data();
-      std::memcpy(memory + virtual_address, segment_data, file_size);
+      std::memcpy(MMU::get_memory_pointer() + physical_address, segment_data,
+                  file_size);
+      MMU::load(physical_address, segment_data, file_size, flags);
     }
   }
 
   // Print ELF file sections info
-  ELFIO::Elf_Half sec_num = reader.sections.size();
-  std::cout << "Number of sections: " << sec_num << std::endl;
-  for (int i = 0; i < sec_num; ++i) {
-    ELFIO::section *psec = reader.sections[i];
-    std::cout << "  [" << i << "] " << psec->get_name() << "\t"
-              << psec->get_size() << std::endl;
-    // Access to section's data
-    // const char* p = reader.sections[i]->get_data()
-  }
+  // ELFIO::Elf_Half sec_num = reader.sections.size();
+  // std::cout << "Number of sections: " << sec_num << std::endl;
+  // for (int i = 0; i < sec_num; ++i) {
+  //   ELFIO::section *psec = reader.sections[i];
+  //   std::cout << "  [" << i << "] " << psec->get_name() << "\t"
+  //             << psec->get_size() << std::endl;
+  // Access to section's data
+  // const char* p = reader.sections[i]->get_data()
+  // }
 
   auto const entry = reader.get_entry();
-  std::printf("[ELF Loader] Entry @ 0x%08lx\n", static_cast<uint64_t>(entry));
+  std::printf("[ELF Loader] Entry at 0x%08lx\n", static_cast<uint64_t>(entry));
   return entry;
 }

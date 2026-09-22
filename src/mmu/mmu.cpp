@@ -5,6 +5,7 @@
  * devices.
  */
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
@@ -12,35 +13,55 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <elfio/elfio_dump.hpp>
+#include <elfloader/elfloader.hpp>
 #include <mmu/memory_mapped_device.hpp>
 #include <mmu/mmu.hpp>
+#include <optional>
 #include <unistd.h>
 #include <unordered_map>
 #include <utility/utility.hpp>
 
 namespace MMU {
 
-// --- Private constants ---
+// --- Private constants & structs ---
 
-constexpr auto memory_size = 0x400000;
-auto const page_mask = getpagesize() - 1;
+struct SegmentInfo {
+  unsigned size_to_end;
+  AccessFlags flags;
+};
+
+constexpr auto rom_start = 0x0;
+constexpr auto rom_size = 0x200000;
+constexpr auto ram_start = rom_start + rom_size;
+constexpr auto ram_size = 0x200000;
+constexpr auto memory_size = ram_start + ram_size;
+auto const page_size = static_cast<unsigned>(getpagesize());
+auto const page_mask = page_size - 1;
 
 // --- Private globals ---
 
 auto mmio_device_map = std::unordered_map<reg_t, MemoryMappedDevice *>{};
-auto mmu_memory = std::array<uint8_t, memory_size>{0};
+auto memory_region_map = std::unordered_map<reg_t, SegmentInfo>{};
+auto main_memory = std::array<uint8_t, memory_size>{0};
+
+// --- Private function declarations ---
+
+auto check_memory_access(reg_t const address, AccessFlags const required_flags,
+                         unsigned required_bytes) -> bool;
 
 // --- Public function definitions ---
 
-auto fetch(reg_t pc) -> Instruction {
-  return *(reinterpret_cast<Instruction *>(mmu_memory.data() + pc));
+auto init() -> void {
+  register_memory_region(rom_start, rom_size, x_access_flag | r_access_flag);
+  register_memory_region(ram_start, ram_size, w_access_flag | r_access_flag);
 }
 
-auto get_memory_pointer() -> uint8_t * { return mmu_memory.data(); }
+auto get_memory_pointer() -> uint8_t * { return main_memory.data(); }
 
-auto get_memory_size() -> size_t { return mmu_memory.size(); }
+auto get_memory_size() -> size_t { return main_memory.size(); }
 
-auto mmu_register_device(MemoryMappedDevice *device) -> bool {
+auto register_device(MemoryMappedDevice *device) -> bool {
 
   auto const base_address = device->get_base_address();
 
@@ -61,7 +82,7 @@ auto mmu_register_device(MemoryMappedDevice *device) -> bool {
   }
 
   for (size_t page = 0; page < device->get_n_pages(); ++page) {
-    auto const address = base_address + page * getpagesize();
+    auto const address = base_address + page * page_size;
     if (mmio_device_map.contains(address)) {
       std::printf("[MMU] Warning, another device '%s' is already "
                   "registered at address 0x%lx, skipping device\n",
@@ -70,7 +91,7 @@ auto mmu_register_device(MemoryMappedDevice *device) -> bool {
 
       // Unregister device from previously assigned addresses
       for (size_t unreg_page = 0; unreg_page < page; ++unreg_page) {
-        auto const unreg_address = base_address + unreg_page * getpagesize();
+        auto const unreg_address = base_address + unreg_page * page_size;
         mmio_device_map.erase(unreg_address);
       }
       return false;
@@ -81,14 +102,82 @@ auto mmu_register_device(MemoryMappedDevice *device) -> bool {
   return true;
 }
 
+auto register_memory_region(reg_t const base_address, unsigned const size,
+                            AccessFlags const access_flags) -> bool {
+
+  if (size % page_size != 0) {
+    std::printf("[MMU] Error, memory region size must be a multiple of 0x%x",
+                page_size);
+    std::exit(EXIT_FAILURE);
+  }
+  if (base_address % page_size != 0) {
+    std::printf("[MMU] Error, memory region aligned to 0x%x", page_size);
+    std::exit(EXIT_FAILURE);
+  }
+  auto const n_pages = (size + page_size - 1) / page_size;
+  std::printf("[MMU] Register 0x%08x - 0x%08x with access flags %s\n",
+              base_address, base_address + size,
+              ELFIO::dump::str_segment_flag(access_flags).c_str());
+  for (unsigned page = 0; page < n_pages; ++page) {
+    auto const address = base_address + (page * page_size);
+    if (memory_region_map.contains(address)) {
+      std::printf(
+          "[MMU] Error, another memory region is already registered at 0x%08lx",
+          static_cast<uint64_t>(address));
+      std::exit(EXIT_FAILURE);
+    }
+    memory_region_map[address] = SegmentInfo{
+        .size_to_end = (base_address + size) - address, .flags = access_flags};
+  }
+  return true;
+}
+
+auto load(reg_t const address, void const *src, size_t const n_bytes,
+          AccessFlags access_flags) -> bool {
+  auto const it = memory_region_map.find(address);
+  if (it == memory_region_map.end()) {
+    std::printf("[MMU] Error, cannot load at 0x%08x, no segment found\n",
+                address);
+    std::exit(EXIT_FAILURE);
+  }
+  auto const memory_region_access_flags = it->second.flags;
+  bool const has_access =
+      (memory_region_access_flags & access_flags) == access_flags;
+  if (!has_access) {
+    std::printf(
+        "[MMU] Error, cannot load %s segment in %s memory region\n",
+        ELFIO::dump::str_segment_flag(access_flags).c_str(),
+        ELFIO::dump::str_segment_flag(memory_region_access_flags).c_str());
+    std::exit(EXIT_FAILURE);
+  }
+  bool const in_range = n_bytes <= it->second.size_to_end;
+  if (!in_range) {
+    std::printf(
+        "[MMU] Error, cannot load segment from 0x%08x - 0x%08lx, memory "
+        "region ends at 0x%08x\n",
+        address, address + n_bytes, address + it->second.size_to_end);
+    std::exit(EXIT_FAILURE);
+  }
+  std::memcpy(main_memory.data() + address, src, n_bytes);
+  return true;
+}
+
+auto fetch(reg_t const pc) -> std::optional<Instruction> {
+  if (!check_memory_access(pc, x_access_flag, 4)) {
+    std::printf("[MMU] Warning, instruction access fault\n");
+    return {};
+  }
+  return *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
+}
+
 extern "C" {
 
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
-  [[likely]] if (!(address & mmio_low_address)) {
+  if (!(address & mmio_low_address)) {
     // Regular memory access
-    // TODO: also check against memory segment access rights
-    if (address + n_bytes > mmio_low_address) {
-      std::printf("[MMU] Warning, (memory) load access fault\n");
+    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+      std::printf("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+                  static_cast<uint64_t>(address));
       return false;
     }
 #ifdef PRINT_RW
@@ -98,7 +187,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
                 static_cast<uint64_t>(address), static_cast<uint64_t>(val),
                 static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
-    std::memcpy(dest, mmu_memory.data() + address, n_bytes);
+    std::memcpy(dest, main_memory.data() + address, n_bytes);
     return true;
   } else {
     // MMIO
@@ -114,12 +203,12 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
 }
 
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
-                  bool const is_signed) -> bool {
-  [[likely]] if (!(address & mmio_low_address)) {
+                     bool const is_signed) -> bool {
+  if (!(address & mmio_low_address)) {
     // Regular memory access
-    // TODO: also check against memory segment access rights
-    if (address + n_bytes > mmio_low_address) {
-      std::printf("[MMU] Warning, (memory) load access fault\n");
+    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+      std::printf("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+                  static_cast<uint64_t>(address));
       return false;
     }
 #ifdef PRINT_RW
@@ -129,7 +218,7 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                 static_cast<uint64_t>(address), static_cast<uint64_t>(val),
                 static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
-    std::memcpy(dest, mmu_memory.data() + address, n_bytes);
+    std::memcpy(dest, main_memory.data() + address, n_bytes);
     if (is_signed) {
       *dest = sign_extend(*dest, n_bytes << 3);
     }
@@ -149,11 +238,11 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
 
 auto mmu_write(reg_t const address, void const *src,
                uint32_t const n_bytes) -> bool {
-  [[likely]] if (!(address & mmio_low_address)) {
+  if (!(address & mmio_low_address)) {
     // Regular memory access
-    // TODO: also check against memory segment access rights
-    if (address + n_bytes > mmio_low_address) {
-      std::printf("[MMU] Warning, (memory) store access fault\n");
+    if (!check_memory_access(address, w_access_flag, n_bytes)) {
+      std::printf("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
+                  static_cast<uint64_t>(address));
       return false;
     }
 #ifdef PRINT_RW
@@ -163,7 +252,7 @@ auto mmu_write(reg_t const address, void const *src,
                 static_cast<uint64_t>(address), static_cast<uint64_t>(val),
                 static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
-    std::memcpy(mmu_memory.data() + address, src, n_bytes);
+    std::memcpy(main_memory.data() + address, src, n_bytes);
     return true;
   } else {
     auto const base_address = address & ~page_mask;
@@ -176,6 +265,23 @@ auto mmu_write(reg_t const address, void const *src,
     return device->write(address & page_mask, src, n_bytes);
   }
 }
+} // extern "C"
+
+// --- Private function definitions ---
+
+auto check_memory_access(reg_t const address, AccessFlags const required_flags,
+                         unsigned required_bytes) -> bool {
+  // TODO: What about reads that cross memory region boundaries?
+  auto const offset = address & page_mask;
+  auto const base_address = address & ~page_mask;
+  auto const it = memory_region_map.find(base_address);
+  [[unlikely]] if (it == memory_region_map.end()) {
+    std::printf("[MMU] No segment at 0x%08x\n", base_address);
+    return false;
+  }
+  bool const has_access = (it->second.flags & required_flags) == required_flags;
+  bool const in_range = offset + required_bytes <= it->second.size_to_end;
+  return has_access && in_range;
 }
 
 } // namespace MMU
