@@ -76,8 +76,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction,
-            [[maybe_unused]] JIT &jit) -> void {
+auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
+    -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -796,13 +796,22 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   [[maybe_unused]] auto is_csr_imm = false;
   [[maybe_unused]] auto csr_instruction_string = "";
 
+  // TODO: ecall, ebreak, mret require rd == 0 and rs1 == 0
+
   switch (funct3) {
   case funct3_priv:
     switch (imm) {
     case imm_ecall:
-      std::printf(
-          "[Decoder] Error, SYSTEM instruction ecall not implemented\n");
-      break;
+// TODO:
+// - Jump can be JIT compiled
+#ifdef PRINT_ASM
+      cpu.asm_string = std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n",
+                                   cpu.pc, instruction, cpu.csrs[mtvec]);
+#endif
+      jit.done = true;
+      cpu.csrs[mcause] = m_environment_call_m;
+      cpu.write_pc_abs(cpu.csrs[mtvec]);
+      return;
     case imm_ebreak:
       // Check semihosting sequence
       // TODO: now we just naively check PC - 4, but this does not consider a
@@ -820,21 +829,14 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       break;
     case imm_mret:
       // TODO:
-      // - Jump to mepc can be JIT compiled
+      // - Jump can be JIT compiled
       jit.done = true;
-      if (rs1_uimm == zero && rd == zero) {
 #ifdef PRINT_ASM
-        cpu.asm_string =
-            std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n", cpu.pc,
-                        instruction, cpu.csrs[mepc]);
+      cpu.asm_string = std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n",
+                                   cpu.pc, instruction, cpu.csrs[mepc]);
 #endif
-        cpu.write_pc_abs(cpu.csrs[mepc]);
-        return;
-      } else {
-        // Illegal
-        std::printf("Illegal rs1/rd\n");
-      }
-      break;
+      cpu.write_pc_abs(cpu.csrs[mepc]);
+      return;
     default:
       std::printf("[Decoder] Warning, SYSTEM - PRIV instruction not "
                   "implemented/illegal\n");

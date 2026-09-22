@@ -47,7 +47,9 @@ auto load_elf(std::filesystem::path const elf_path) -> std::optional<reg_t> {
 
     if (segment_type == ELFIO::PT_LOAD) {
       if ((physical_address + memory_size) > MMU::get_memory_size()) {
-        std::printf("[ELF Loader] Error, memory too small\n");
+        std::printf(
+            "[ELF Loader] Error, memory too small (0x%08lx - 0x%08lx)\n",
+            physical_address, physical_address + memory_size);
         return {};
       }
 

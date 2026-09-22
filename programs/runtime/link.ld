@@ -17,8 +17,8 @@ SEARCH_DIR(.)
 
 MEMORY
 {
-  ROM  (rx) : ORIGIN = 0x00000000, LENGTH = 0x200000
-  RAM  (rw) : ORIGIN = 0x00200000, LENGTH = 0x200000
+  ROM  (rx) : ORIGIN = 0x00000000, LENGTH = 0x00200000
+  RAM  (rw) : ORIGIN = 0x00200000, LENGTH = 0x00200000
 }
 
 /* minimum sizes for heap and stack. It will be checked that they can fit on the RAM */
@@ -98,6 +98,9 @@ SECTIONS
     ASSERT ((__stack > (_end + __heap_size + __stack_size)), "Error: RAM too small for heap and stack");
   }
 
-  . = 0x80000000;
-  .tohost : { *(.tohost) }
+  /* ================ MMIO ================ */
+
+  /* .tohost 0x80000000 (NOLOAD) : { KEEP(*(.tohost)) } */
+  tohost = 0x80000000;
+
 }

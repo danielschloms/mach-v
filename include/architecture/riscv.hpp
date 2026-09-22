@@ -145,6 +145,46 @@ inline constexpr auto abi_name_table = std::to_array(
      "a1",   "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3",    "s4", "s5",
      "s6",   "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5",    "t6"});
 
+// --- Exceptions ---
+
+// Machine
+// https://docs.riscv.org/reference/isa/v20260120/priv/machine.html#norm:mcause_exccode_enc_img
+
+// Interrupts
+inline consteval auto interrupt_exception(reg_t const code) -> reg_t {
+  return static_cast<reg_t>(1) << ((sizeof(reg_t) << 3) - 1) | code;
+}
+inline constexpr reg_t m_supervisor_software_interrupt = interrupt_exception(1);
+inline constexpr reg_t m_machine_software_interrupt = interrupt_exception(3);
+inline constexpr reg_t m_supervisor_timer_interrupt = interrupt_exception(5);
+inline constexpr reg_t m_machine_timer_interrupt = interrupt_exception(7);
+inline constexpr reg_t m_supervisor_external_interrupt = interrupt_exception(9);
+inline constexpr reg_t m_machine_external_interrupt = interrupt_exception(11);
+inline constexpr reg_t m_counter_overflow_interrupt = interrupt_exception(13);
+// 0, 2, 4, 6, 8, 10, 12, 14, 15 interrupt codes reserved
+// 16+ interrupt codes designated for platform use
+
+// Regular exceptions
+inline constexpr reg_t m_instruction_address_misaligned = 0;
+inline constexpr reg_t m_instruction_access_fault = 1;
+inline constexpr reg_t m_illegal_instruction = 2;
+inline constexpr reg_t m_breakpoint = 3;
+inline constexpr reg_t m_load_address_misaligned = 4;
+inline constexpr reg_t m_load_access_fault = 5;
+inline constexpr reg_t m_store_amo_address_misaligned = 6;
+inline constexpr reg_t m_store_amo_access_fault = 7;
+inline constexpr reg_t m_environment_call_u = 8;
+inline constexpr reg_t m_environment_call_s = 9;
+inline constexpr reg_t m_environment_call_m = 11;
+inline constexpr reg_t m_instruction_page_fault = 12;
+inline constexpr reg_t m_load_page_fault = 13;
+inline constexpr reg_t m_store_amo_page_fault = 15;
+inline constexpr reg_t m_double_trap = 16;
+inline constexpr reg_t m_software_check = 18;
+inline constexpr reg_t m_hardware_error = 19;
+// 24-31, 48-63 designated for custom use
+// 10, 14, 17, 20-23, 32-47, 64+ reserved
+
 // --- CSR names ---
 
 // Unprivileged Floating-Point CSRs
