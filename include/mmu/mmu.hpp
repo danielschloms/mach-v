@@ -10,24 +10,34 @@
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <elfloader/elfloader.hpp>
 #include <mmu/memory_mapped_device.hpp>
+#include <optional>
 
 namespace MMU {
 
 inline constexpr auto mmio_low_address = 0x80000000;
+
+auto init() -> void;
+
+auto get_memory_pointer() -> uint8_t *;
+
+auto get_memory_size() -> size_t;
 
 /**
  * @brief Register a memory mapped device at an address range.
  * @param device A pointer to the memory mapped device object
  * @returns True if successful, false otherwise
  */
-auto mmu_register_device(MemoryMappedDevice *device) -> bool;
+auto register_device(MemoryMappedDevice *device) -> bool;
 
-auto get_memory_pointer() -> uint8_t *;
+auto register_memory_region(reg_t const base_address, unsigned const size,
+                            AccessFlags const access_flags) -> bool;
 
-auto get_memory_size() -> size_t;
+auto load(reg_t const address, void const *src, size_t const n_bytes,
+          AccessFlags access_flags) -> bool;
 
-auto fetch(reg_t pc) -> Instruction;
+auto fetch(reg_t const pc) -> std::optional<Instruction>;
 
 // We probably need C linkage to import these functions into a JIT context
 extern "C" {

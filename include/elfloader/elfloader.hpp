@@ -6,5 +6,10 @@
 #include <filesystem>
 #include <optional>
 
-auto load_elf(std::filesystem::path const elf_path, uint8_t *memory,
-              size_t system_memory_size) -> std::optional<reg_t>;
+using AccessFlags = uint8_t;
+
+inline constexpr auto x_access_flag = 0b001;
+inline constexpr auto w_access_flag = 0b010;
+inline constexpr auto r_access_flag = 0b100;
+
+auto load_elf(std::filesystem::path const elf_path) -> std::optional<reg_t>;

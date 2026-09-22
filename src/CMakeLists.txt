@@ -2,17 +2,15 @@ add_executable(toy-v main.cpp)
 add_executable(toy-v-interpreted main.cpp)
 
 add_library(elfloader STATIC)
-
-# TODO: use CMake header only targets (e.g. elfio::elfio)
-target_include_directories(elfloader PRIVATE ${ELFIO_DIR})
-
 add_library(decoder STATIC)
 add_library(decoder-interpreted STATIC)
 add_library(jit STATIC)
 add_library(semihosting STATIC)
 add_library(mmu STATIC)
 
-include_directories(${INCLUDE_DIR})
+# TODO: use CMake header only targets (e.g. elfio::elfio)
+# target_include_directories(elfloader PRIVATE )
+include_directories(${INCLUDE_DIR} ${ELFIO_DIR})
 
 add_subdirectory(elfloader)
 add_subdirectory(decoder)
