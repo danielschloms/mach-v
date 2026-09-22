@@ -226,25 +226,18 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
   auto const reg_val = cpu.read_reg(rs1);
   auto const memory_address = reg_val + simm;
 
+  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), bytes_word, true);
+
 #ifdef PRINT_ASM
   cpu.asm_string =
       std::format("0x{:08x}    0x{:04x}        c.lw x{}, {}(x{})\n", cpu.pc,
                   instruction, rd, static_cast<int64_t>(simm), rs1);
 #endif
 
-  if ((memory_address + bytes_word - 1) > get_memory_size()) {
-    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
-                "(compressed load)\n",
-                static_cast<uint64_t>(memory_address),
-                static_cast<uint64_t>(reg_val), static_cast<uint64_t>(simm));
-    std::exit(EXIT_FAILURE);
-  }
-
-  cpu.write_reg(rd, cpu.read_mem(memory_address, bytes_word, true));
-
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, bytes_word, compressed_pc_increment);
+    jit_load(jit, cpu, rd, rs1, simm, bytes_word, compressed_pc_increment,
+             true);
   } else {
     jit_nop(jit, cpu, compressed_pc_increment);
   }
@@ -261,30 +254,22 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
   auto const reg_val = cpu.read_reg(sp);
   auto const memory_address = reg_val + simm;
 
+  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), bytes_word, true);
+
 #ifdef PRINT_ASM
   cpu.asm_string =
       std::format("0x{:08x}    0x{:04x}        c.lwsp x{}, {}(x{})\n", cpu.pc,
                   instruction, rd, static_cast<int64_t>(simm), sp);
 #endif
 
-  if ((memory_address + bytes_word - 1) > get_memory_size()) {
-    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
-                "(compressed lwsp)\n",
-                static_cast<uint64_t>(memory_address),
-                static_cast<uint64_t>(reg_val), static_cast<uint64_t>(simm));
-    std::exit(EXIT_FAILURE);
-  }
-
-  cpu.write_reg(rd, cpu.read_mem(memory_address, bytes_word, true));
-
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, sp, simm, bytes_word, compressed_pc_increment);
+    jit_load(jit, cpu, rd, sp, simm, bytes_word, compressed_pc_increment, true);
   } else {
     jit_nop(jit, cpu, compressed_pc_increment);
   }
 #endif
-  cpu.write_pc_rel(2);
+  cpu.write_pc_rel(compressed_pc_increment);
 }
 
 inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
@@ -294,21 +279,13 @@ inline auto decode_compressed_sw(CPU &cpu, Instruction const instruction,
   auto const reg_val = cpu.read_reg(mem_reg);
   auto const memory_address = reg_val + simm;
 
-  cpu.write_mem(memory_address, cpu.read_reg(read_reg), bytes_word);
+  MMU::mmu_write(memory_address, cpu.reg_ptr(read_reg), bytes_word);
 
 #ifdef PRINT_ASM
   cpu.asm_string = std::format(
       "0x{:08x}    0x{:04x}        c.sw x{}, {}(x{})\n", cpu.pc,
       instruction & 0xFFFF, read_reg, static_cast<int64_t>(simm), mem_reg);
 #endif
-
-  if ((memory_address + bytes_word - 1) > get_memory_size()) {
-    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
-                "(compressed store)\n",
-                static_cast<uint64_t>(memory_address),
-                static_cast<uint64_t>(reg_val), static_cast<uint64_t>(simm));
-    std::exit(EXIT_FAILURE);
-  }
 
 #ifndef INTERPRETED
   jit_store(jit, cpu, read_reg, reg_val, simm, bytes_word,
@@ -325,21 +302,13 @@ inline auto decode_compressed_swsp(CPU &cpu, Instruction const instruction,
   auto const reg_val = cpu.read_reg(sp);
   auto const memory_address = reg_val + simm;
 
-  cpu.write_mem(memory_address, cpu.read_reg(read_reg), bytes_word);
+  MMU::mmu_write(memory_address, cpu.reg_ptr(read_reg), bytes_word);
 
 #ifdef PRINT_ASM
   cpu.asm_string = std::format(
       "0x{:08x}    0x{:04x}        c.swsp x{}, {}(x{})\n", cpu.pc,
       instruction & 0xFFFF, read_reg, static_cast<int64_t>(simm), sp);
 #endif
-
-  if ((memory_address + bytes_word - 1) > get_memory_size()) {
-    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx "
-                "(compressed swsp)\n",
-                static_cast<uint64_t>(memory_address),
-                static_cast<uint64_t>(reg_val), static_cast<uint64_t>(simm));
-    std::exit(EXIT_FAILURE);
-  }
 
 #ifndef INTERPRETED
   jit_store(jit, cpu, read_reg, reg_val, simm, bytes_word,

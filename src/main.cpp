@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
   auto const start_load = std::chrono::steady_clock::now();
   auto elf_path = std::filesystem::path(argv[1]);
   auto const entry_opt =
-      load_elf(elf_path, get_memory_pointer(), get_memory_size());
+      load_elf(elf_path, MMU::get_memory_pointer(), MMU::get_memory_size());
   auto const stop_load = std::chrono::steady_clock::now();
   if (!entry_opt) {
     return -1;
@@ -97,7 +97,7 @@ int main(int argc, char **argv) {
   while (!cpu.exit) {
 
     // Fetch instructions
-    auto const instruction = cpu.fetch(cpu.pc);
+    auto const instruction = MMU::fetch(cpu.pc);
 
     if (cpu.exit) {
       std::printf("[Main] Error, instruction access fault\n");

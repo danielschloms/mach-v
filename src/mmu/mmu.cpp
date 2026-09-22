@@ -18,6 +18,8 @@
 #include <unordered_map>
 #include <utility/utility.hpp>
 
+namespace MMU {
+
 // --- Private constants ---
 
 constexpr auto memory_size = 0x400000;
@@ -30,7 +32,12 @@ auto mmu_memory = std::array<uint8_t, memory_size>{0};
 
 // --- Public function definitions ---
 
+auto fetch(reg_t pc) -> Instruction {
+  return *(reinterpret_cast<Instruction *>(mmu_memory.data() + pc));
+}
+
 auto get_memory_pointer() -> uint8_t * { return mmu_memory.data(); }
+
 auto get_memory_size() -> size_t { return mmu_memory.size(); }
 
 auto mmu_register_device(MemoryMappedDevice *device) -> bool {
@@ -75,6 +82,7 @@ auto mmu_register_device(MemoryMappedDevice *device) -> bool {
 }
 
 extern "C" {
+
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   [[likely]] if (!(address & mmio_low_address)) {
     // Regular memory access
@@ -105,8 +113,42 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   }
 }
 
-auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
-    -> bool {
+auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
+                  bool const is_signed) -> bool {
+  [[likely]] if (!(address & mmio_low_address)) {
+    // Regular memory access
+    // TODO: also check against memory segment access rights
+    if (address + n_bytes > mmio_low_address) {
+      std::printf("[MMU] Warning, (memory) load access fault\n");
+      return false;
+    }
+#ifdef PRINT_RW
+    reg_t val = 0;
+    std::memcpy(&val, mmu_memory.data() + address, n_bytes);
+    std::printf("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
+                static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+                static_cast<uint64_t>(val), static_cast<int64_t>(val));
+#endif
+    std::memcpy(dest, mmu_memory.data() + address, n_bytes);
+    if (is_signed) {
+      *dest = sign_extend(*dest, n_bytes << 3);
+    }
+    return true;
+  } else {
+    // MMIO
+    auto const base_address = address & ~page_mask;
+    auto const it = mmio_device_map.find(base_address);
+    if (it == mmio_device_map.end()) {
+      std::printf("[MMU] Warning, (MMIO) load access fault\n");
+      return false;
+    }
+    auto *const device = it->second;
+    return device->read(address & page_mask, dest, n_bytes);
+  }
+}
+
+auto mmu_write(reg_t const address, void const *src,
+               uint32_t const n_bytes) -> bool {
   [[likely]] if (!(address & mmio_low_address)) {
     // Regular memory access
     // TODO: also check against memory segment access rights
@@ -135,3 +177,5 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
   }
 }
 }
+
+} // namespace MMU
