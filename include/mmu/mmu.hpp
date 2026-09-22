@@ -7,14 +7,12 @@
 
 #pragma once
 
+#include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <mmu/memory_mapped_device.hpp>
 
-struct MemInfo {
-  uint8_t *memory;
-  size_t size;
-};
+namespace MMU {
 
 inline constexpr auto mmio_low_address = 0x80000000;
 
@@ -26,13 +24,20 @@ inline constexpr auto mmio_low_address = 0x80000000;
 auto mmu_register_device(MemoryMappedDevice *device) -> bool;
 
 auto get_memory_pointer() -> uint8_t *;
+
 auto get_memory_size() -> size_t;
+
+auto fetch(reg_t pc) -> Instruction;
 
 // We probably need C linkage to import these functions into a JIT context
 extern "C" {
-__attribute__((used)) auto __attribute__((used))
-mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool;
+auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool;
 
-__attribute__((used)) auto __attribute__((used))
-mmu_write(reg_t const address, void const *src, uint32_t const n_bytes) -> bool;
+auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
+                     bool const is_signed) -> bool;
+
+auto mmu_write(reg_t const address, void const *src,
+               uint32_t const n_bytes) -> bool;
 }
+
+} // namespace MMU

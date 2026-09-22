@@ -204,14 +204,14 @@ auto find_lowest_available_fd() -> int;
 template <size_t n_fields>
 auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields>;
 
-auto handle_SYS_CLOSE(CPU const &cpu, reg_t const param) -> reg_t;
+auto handle_SYS_CLOSE(reg_t const param) -> reg_t;
 auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t;
 auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_FLEN(CPU const &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t;
+auto handle_SYS_FLEN(reg_t const param) -> reg_t;
+auto handle_SYS_OPEN(reg_t const param) -> reg_t;
+auto handle_SYS_WRITE(reg_t const param) -> reg_t;
+auto handle_SYS_WRITEC(reg_t const param) -> reg_t;
+auto handle_SYS_WRITE0(reg_t const param) -> reg_t;
 
 // --- Public function definitions ---
 
@@ -223,7 +223,7 @@ auto semihosting_call(CPU &cpu) -> void {
   reg_t retval = -1;
   switch (op_number) {
   case SYS_CLOSE:
-    retval = handle_SYS_CLOSE(cpu, param);
+    retval = handle_SYS_CLOSE(param);
     break;
   case SYS_ERRNO:
     retval = static_cast<reg_t>(sh_errno);
@@ -235,19 +235,19 @@ auto semihosting_call(CPU &cpu) -> void {
     retval = handle_SYS_EXIT_EXTENDED(cpu, param);
     break;
   case SYS_FLEN:
-    retval = handle_SYS_FLEN(cpu, param);
+    retval = handle_SYS_FLEN(param);
     break;
   case SYS_OPEN:
-    retval = handle_SYS_OPEN(cpu, param);
+    retval = handle_SYS_OPEN(param);
     break;
   case SYS_WRITE:
-    retval = handle_SYS_WRITE(cpu, param);
+    retval = handle_SYS_WRITE(param);
     break;
   case SYS_WRITEC:
-    retval = handle_SYS_WRITEC(cpu, param);
+    retval = handle_SYS_WRITEC(param);
     break;
   case SYS_WRITE0:
-    retval = handle_SYS_WRITE0(cpu, param);
+    retval = handle_SYS_WRITE0(param);
     break;
   // Not implemented
   case SYS_CLOCK:
@@ -304,10 +304,10 @@ auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields> {
 
 // SH call handlers
 
-auto handle_SYS_CLOSE(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
+  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
   auto const fd = fields[0];
 
   if (!file_map[fd].is_open) {
@@ -337,7 +337,7 @@ auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t {
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code
-  auto const fields = deserialize_fields<2>(get_memory_pointer() + param);
+  auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   cpu.exit_code = subcode;
@@ -355,7 +355,7 @@ auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t {
   // Field 1: exit reason
   // Field 2: exit code
   cpu.exit = true;
-  auto const fields = deserialize_fields<2>(get_memory_pointer() + param);
+  auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   cpu.exit_code = subcode;
@@ -365,10 +365,10 @@ auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t {
   return cpu.registers[a0];
 }
 
-auto handle_SYS_FLEN(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
+  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
   auto const fd = fields[0];
 
   if (!file_map[fd].is_open) {
@@ -385,12 +385,12 @@ auto handle_SYS_FLEN(CPU const &cpu, reg_t const param) -> reg_t {
   return static_cast<reg_t>(flen);
 }
 
-auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   // param: pointer to 3 fields
   // Field 1: File/device name string pointer
   // Field 2: Opening mode
   // Field 3: File/device name string length
-  auto const fields = deserialize_fields<3>(get_memory_pointer() + param);
+  auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
   auto const file_name_addr = fields[0];
   auto const opening_mode = fields[1];
   [[maybe_unused]] auto const file_name_len = fields[2];
@@ -412,8 +412,8 @@ auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
 
   // TODO: Field 1 should point to null-terminated string, but this is not
   // checked against length here
-  auto const *file_name =
-      reinterpret_cast<char const *>(get_memory_pointer() + file_name_addr);
+  auto const *file_name = reinterpret_cast<char const *>(
+      MMU::get_memory_pointer() + file_name_addr);
 
   if (!std::strcmp(file_name, sh_feature_bits_path)) {
     // Open feature bits file handle
@@ -462,8 +462,8 @@ auto handle_SYS_OPEN(CPU const &cpu, reg_t const param) -> reg_t {
   return fd;
 }
 
-auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<3>(get_memory_pointer() + param);
+auto handle_SYS_WRITE(reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
   auto const fd = fields[0];
   auto const data_addr = fields[1];
   auto const n_bytes = fields[2];
@@ -474,22 +474,23 @@ auto handle_SYS_WRITE(CPU const &cpu, reg_t const param) -> reg_t {
     return n_bytes;
   }
 
-  auto const n_written = std::fwrite(get_memory_pointer() + data_addr, 1,
+  auto const n_written = std::fwrite(MMU::get_memory_pointer() + data_addr, 1,
                                      n_bytes, file_map[fd].host_stream);
   return n_bytes - n_written;
 }
 
-auto handle_SYS_WRITEC(CPU const &cpu, reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
+auto handle_SYS_WRITEC(reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
   auto const char_addr = fields[0];
-  std::putchar(*(get_memory_pointer() + char_addr));
+  std::putchar(*(MMU::get_memory_pointer() + char_addr));
   return 0;
 }
 
-auto handle_SYS_WRITE0(CPU const &cpu, reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<1>(get_memory_pointer() + param);
+auto handle_SYS_WRITE0(reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
   auto const str_addr = fields[0];
-  std::fputs(reinterpret_cast<char const *>(get_memory_pointer() + str_addr),
-             stdout);
+  std::fputs(
+      reinterpret_cast<char const *>(MMU::get_memory_pointer() + str_addr),
+      stdout);
   return 0;
 }

@@ -711,23 +711,16 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
                                static_cast<signed_reg_t>(simm), rs1);
 #endif
 
-  if ((memory_address + n_load_bytes - 1) >= get_memory_size()) {
-    std::printf("Error 0x%x %s\n", cpu.pc, func_str);
-    std::printf("Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (load)\n",
-                static_cast<uint64_t>(memory_address),
-                static_cast<uint64_t>(reg_val), static_cast<uint64_t>(simm));
-    std::exit(EXIT_FAILURE);
-  }
-
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, regular_pc_increment);
+    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, regular_pc_increment,
+             is_signed);
   } else {
     jit_nop(jit, cpu, regular_pc_increment);
   }
 #endif
-
-  cpu.write_reg(rd, cpu.read_mem(memory_address, n_load_bytes, is_signed));
+  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes,
+                       is_signed);
   cpu.write_pc_rel(4);
 }
 
@@ -772,16 +765,7 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
                                static_cast<signed_reg_t>(simm), rs1);
 #endif
 
-  if ((memory_address + n_store_bytes - 1) > get_memory_size()) {
-    std::printf("Error 0x%x %s\n", cpu.pc, func_str);
-    std::printf(
-        "Out of bounds memory access at 0x%lx = 0x%lx + 0x%lx (store)\n",
-        static_cast<uint64_t>(memory_address), static_cast<uint64_t>(reg_val),
-        static_cast<uint64_t>(simm));
-    std::exit(EXIT_FAILURE);
-  }
-
-  cpu.write_mem(memory_address, cpu.read_reg(rs2), n_store_bytes);
+  MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
 #ifndef INTERPRETED
   jit_store(jit, cpu, rs2, rs1, simm, n_store_bytes, regular_pc_increment);
 #endif
@@ -820,8 +804,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       // Check semihosting sequence
       // TODO: now we just naively check PC - 4, but this does not consider a
       // jump to EBREAK that skips the entry NOP
-      if (cpu.fetch(cpu.pc - 4) == semihosting_entry_nop &&
-          cpu.fetch(cpu.pc + 4) == semihosting_exit_nop) {
+      if (MMU::fetch(cpu.pc - 4) == semihosting_entry_nop &&
+          MMU::fetch(cpu.pc + 4) == semihosting_exit_nop) {
         semihosting_call(cpu);
         jit.done = true;
       }

@@ -79,7 +79,7 @@ struct JITParent {
 
   // Imported functions
   gcc_jit_function *jit_printf = nullptr;
-  gcc_jit_function *jit_mmu_read = nullptr;
+  gcc_jit_function *jit_mmu_read_to_reg = nullptr;
   gcc_jit_function *jit_mmu_write = nullptr;
 
   // CPU lvals & rvals
@@ -138,7 +138,7 @@ struct JITParent {
 
     // Memory address
     jit_mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-        context, u8_ptr_type, get_memory_pointer());
+        context, u8_ptr_type, MMU::get_memory_pointer());
     // gcc_jit_context_new_rvalue_from_ptr(context, u8_ptr_type, cpu.memory);
     // TODO: this should probably be uintptr_type
     jit_mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
@@ -176,18 +176,21 @@ struct JITParent {
         gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT), "printf", 1,
         &param_format, 1);
 
-    // MMU read
-    gcc_jit_param *param_read_address =
+    // MMU read to register
+    gcc_jit_param *param_read_to_reg_address =
         gcc_jit_context_new_param(context, NULL, reg_type, "read_address");
-    gcc_jit_param *param_dest_ptr =
+    gcc_jit_param *param_read_to_reg_dest_ptr =
         gcc_jit_context_new_param(context, NULL, void_ptr_type, "dest");
-    gcc_jit_param *param_read_n_bytes =
+    gcc_jit_param *param_read_to_reg_n_bytes =
         gcc_jit_context_new_param(context, NULL, u32_type, "read_n_bytes");
-    auto params_mmu_read =
-        std::to_array({param_read_address, param_dest_ptr, param_read_n_bytes});
-    jit_mmu_read = gcc_jit_context_new_function(
-        context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_read", 3,
-        params_mmu_read.data(), false);
+    gcc_jit_param *param_read_to_reg_is_signed =
+        gcc_jit_context_new_param(context, NULL, bool_type, "is_signed");
+    auto params_mmu_read_to_reg =
+        std::to_array({param_read_to_reg_address, param_read_to_reg_dest_ptr,
+                       param_read_to_reg_n_bytes, param_read_to_reg_is_signed});
+    jit_mmu_read_to_reg = gcc_jit_context_new_function(
+        context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_read_to_reg",
+        params_mmu_read_to_reg.size(), params_mmu_read_to_reg.data(), false);
 
     // MMU write
     gcc_jit_param *param_write_address =
