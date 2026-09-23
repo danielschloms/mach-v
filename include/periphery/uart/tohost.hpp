@@ -14,18 +14,20 @@
 #include <cstring>
 #include <mmu/memory_mapped_device.hpp>
 
-class ToHost : public MemoryMappedDevice {
+/**
+ * @class
+ * @brief This class implements part of a common host-target interface,
+ * specifically the command to exit with a code.
+ */
+class ToHostExit : public MemoryMappedDevice {
 private:
-  reg_t const success_value_;
-
 public:
-  ToHost(reg_t const base_address, const char *name, reg_t const success_value)
-      : MemoryMappedDevice(base_address, 8, name),
-        success_value_(success_value) {}
+  ToHostExit(reg_t const base_address, const char *name)
+      : MemoryMappedDevice(base_address, 8, name) {}
 
   auto read(reg_t const offset, void *dest,
             size_t const n_bytes) -> bool override {
-    std::printf("[ToHost] Warning, ToHost only supports write\n");
+    std::printf("[ToHostExit] Warning, ToHostExit only supports write\n");
     (void)offset;
     (void)dest;
     (void)n_bytes;
@@ -35,15 +37,22 @@ public:
   auto write(reg_t const offset, void const *src,
              size_t const n_bytes) -> bool override {
     if (n_bytes > sizeof(signed_reg_t)) {
-      std::printf("[ToHost] Warning, ToHost only supports writes up to %lu "
-                  "bytes, ignoring everything beyond\n",
-                  sizeof(signed_reg_t));
+      std::printf(
+          "[ToHostExit] Warning, ToHostExit only supports writes up to %lu "
+          "bytes, ignoring everything beyond\n",
+          sizeof(signed_reg_t));
     }
     (void)offset;
     signed_reg_t value = 0;
     std::memcpy(&value, src, n_bytes);
-    std::printf("[ToHost] Writing to host, code %li",
-                static_cast<int64_t>(value));
-    std::exit(value - success_value_);
+    auto const lsb = value & 1;
+    auto const code = value >> 1;
+    if (lsb != 1) {
+      std::printf("[ToHostExit] Warning, ToHostExit only supports exit call "
+                  "with the least significant bit set, interpreting as exit\n");
+    }
+    std::printf("[ToHostExit] Writing to host, code %li\n",
+                static_cast<int64_t>(code));
+    std::exit(code);
   }
 };
