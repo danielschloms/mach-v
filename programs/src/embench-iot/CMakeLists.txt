@@ -18,7 +18,7 @@ foreach(BENCHMARK ${SUBDIRS})
         WARMUP_HEAT=0
         GLOBAL_SCALE_FACTOR=1
     )
-    target_link_libraries(${BENCHMARK} PRIVATE crt0 semihost m)
+    target_link_libraries(${BENCHMARK} PRIVATE crt0 c semihost gcc m)
     target_link_options(${BENCHMARK} PRIVATE
         "-nostartfiles"
         "-Wl,--wrap=_exit"
