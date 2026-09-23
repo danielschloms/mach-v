@@ -66,7 +66,7 @@ int main(int argc, char **argv) {
   }
 
   MMU::init();
-  auto tohost = ToHost(0x80000000, "tohost");
+  auto tohost = ToHost(0x80000000, "tohost", 1);
   MMU::register_device(&tohost);
 
   auto const start_load = std::chrono::steady_clock::now();

@@ -185,7 +185,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
     }
 #ifdef PRINT_RW
     reg_t val = 0;
-    std::memcpy(&val, mmu_memory.data() + address, n_bytes);
+    std::memcpy(&val, main_memory.data() + address, n_bytes);
     std::printf("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
                 static_cast<uint64_t>(address), static_cast<uint64_t>(val),
                 static_cast<uint64_t>(val), static_cast<int64_t>(val));
@@ -216,7 +216,7 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     }
 #ifdef PRINT_RW
     reg_t val = 0;
-    std::memcpy(&val, mmu_memory.data() + address, n_bytes);
+    std::memcpy(&val, main_memory.data() + address, n_bytes);
     std::printf("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
                 static_cast<uint64_t>(address), static_cast<uint64_t>(val),
                 static_cast<uint64_t>(val), static_cast<int64_t>(val));

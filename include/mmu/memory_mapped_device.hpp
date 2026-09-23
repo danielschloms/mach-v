@@ -18,9 +18,9 @@ private:
   char const *name_;
 
 public:
-  auto get_base_address() -> reg_t { return base_address_; }
-  auto get_n_pages() -> size_t { return n_pages_; }
-  auto get_name() -> char const * { return name_; }
+  auto get_base_address() const -> reg_t { return base_address_; }
+  auto get_n_pages() const -> size_t { return n_pages_; }
+  auto get_name() const -> char const * { return name_; }
 
   MemoryMappedDevice() = delete;
   MemoryMappedDevice(reg_t const base_address, size_t const device_size,
