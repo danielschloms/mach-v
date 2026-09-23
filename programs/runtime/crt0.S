@@ -33,22 +33,21 @@ http:
 #define SIMULATION_RUNS 1
 #endif
 
-#define SUCCESS_ADDRESS -1
-#define FAIL_ADDRESS -2
-
   .global                        _start
 _start:
 
 # Enable RVV
 # csrr a0, mstatus
-# li a1, 0x00002200 #Init FS bits to enable F-EXT and VS bits to enable V-EXT
+# Init FS bits to enable F-EXT and VS bits to enable V-EXT
+  li                             a1, 0x00002200
 # or a0, a0, a1
 # csrw mstatus, a0
+  csrrs                          zero, mstatus, a1
 
-# setup "Machine Trap-Vector Base-Address"
-# mode is 0 -> all exceptions go to same code
-# la t0, _trap_vector
-# csrw mtvec, t0
+# Setup machine mode trap vector address
+# Mode is 0 -> all exceptions go to same code
+  la                             t0, _trap_vector
+  csrw                           mtvec, t0
 
 # Initialize global pointer
   .option                        push
@@ -59,8 +58,7 @@ _start:
 # Initialize the stack pointer
   la                             sp, __stack
 
-/* Initialize jvt CSR (reg addr:
-  0x0017)                        */
+# Initialize jvt CSR (reg addr: 0x0017)
   .weak                          __jvt_base$
   lla                            a0, __jvt_base$
   beqz                           a0, .Ljvt_init_end
@@ -88,32 +86,24 @@ _start:
 # Run global initialization functions
   call                           __libc_init_array
 
-# load simulation runs count.
-# li s11, SIMULATION_RUNS
+# Load simulation runs count
+  li                             s11, SIMULATION_RUNS
+simulation_loop:
+  beqz                           s11, end_simulation_loop
 
-# simulation_loop:
-
-# beqz s11, end_simulation_loop
-
-# call user code
+# Call user code
 # main(int argc, char *argv[]);
 # main(0, 0);
-# load argc and argv (TODO)
+# Load argc and argv (TODO)
   li                             a0, 0
   li                             a1, 0
   li                             a2, 0                                                             # set envp = NULL just in case
   call                           main
+  addi                           s11, s11, -1
+  bnez                           s11, simulation_loop
+
+end_simulation_loop:
   tail                           exit
-# li t0, SUCCESS_ADDRESS
-# jr t0
-# mret
-
-# addi s11, s11, -1
-
-# bnez s11, simulation_loop
-
-# end_simulation_loop:
-# tail exit
 
   .p2align                       2                                                                 # align on 4-byte boundary
 _trap_vector:
@@ -151,10 +141,10 @@ _trap_vector:
   SREG                           x30, 30*REGBYTES(sp)
   SREG                           x31, 31*REGBYTES(sp)
 
-# void _trap_handler_c(unsigned long mcause, unsigned long mepc)
-# csrr a0, mcause
-# csrr a1, mepc
-# call _trap_handler_c
+# void m_trap_handler(unsigned long mcause, unsigned long mepc)
+  csrr                           a0, mcause
+  csrr                           a1, mepc
+  call                           m_trap_handler
 
   LREG                           x1, 1*REGBYTES(sp)
   LREG                           x2, 2*REGBYTES(sp)

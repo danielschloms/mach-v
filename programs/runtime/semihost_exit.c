@@ -5,19 +5,12 @@
  * SYS_EXIT_EXTENDED.
  */
 
+#include "macros.h"
 #include <stdint.h>
 
 #define ADP_Stopped_ApplicationExit 0x20026
 #define SYS_EXIT 0x18
 #define SYS_EXIT_EXTENDED 0x20
-
-#if __riscv_xlen == 32
-#define SH_EXIT SYS_EXIT_EXTENDED;
-#define IREG int32_t
-#else
-#define SH_EXIT SYS_EXIT;
-#define IREG int64_t
-#endif
 
 // --- Private function declarations ---
 

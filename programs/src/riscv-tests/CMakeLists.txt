@@ -17,19 +17,16 @@ foreach(SOURCE ${RV32UI_SOURCES})
         "-nostdlib"
         "-T${LDSCRIPT_NO_GP}"
     )
-
     add_custom_command(TARGET ${TEST}
         POST_BUILD
         COMMAND ${CMAKE_OBJDUMP} -D ${TEST} > ${TEST}_dump.txt
     )
-
     add_test(NAME ${TEST}_jit
         COMMAND
         ${SIMULATOR_JIT}
         ${CMAKE_CURRENT_BINARY_DIR}/${TEST}
         WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
     )
-
     add_test(NAME ${TEST}_int
         COMMAND
         ${SIMULATOR_INTERPRETED}

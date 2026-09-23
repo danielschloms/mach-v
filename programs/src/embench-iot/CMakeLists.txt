@@ -18,7 +18,7 @@ foreach(BENCHMARK ${SUBDIRS})
         WARMUP_HEAT=0
         GLOBAL_SCALE_FACTOR=1
     )
-    target_link_libraries(${BENCHMARK} PRIVATE crt0 c semihost gcc m)
+    target_link_libraries(${BENCHMARK} PRIVATE crt0 semihost m)
     target_link_options(${BENCHMARK} PRIVATE
         "-nostartfiles"
         "-Wl,--wrap=_exit"
@@ -38,14 +38,14 @@ foreach(BENCHMARK ${SUBDIRS})
         set_property(TARGET ${BENCHMARK} PROPERTY C_STANDARD 17)
     endif()
 
-    add_test(NAME ${BENCHMARK}_jit
+    add_test(NAME ${BENCHMARK}_embench_jit
         COMMAND
         ${SIMULATOR_JIT}
         ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
         WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
     )
 
-    add_test(NAME ${BENCHMARK}_int
+    add_test(NAME ${BENCHMARK}_embench_int
         COMMAND
         ${SIMULATOR_INTERPRETED}
         ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
