@@ -76,8 +76,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction, [[maybe_unused]] JIT &jit)
-    -> void {
+auto decode(CPU &cpu, Instruction const instruction,
+            [[maybe_unused]] JIT &jit) -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -682,7 +682,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   auto const n_load_bytes = 1U << (funct3 & 0b11);
 
   [[maybe_unused]] auto func_str = "";
-  bool const is_signed = funct3 >> 2;
+  bool const is_signed = !(funct3 & 0b100);
 
   switch (funct3) {
   case funct3_lb:
