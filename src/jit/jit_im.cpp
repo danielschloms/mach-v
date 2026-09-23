@@ -502,3 +502,32 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   jit_print_write(jit, jit_block, rd);
 #endif
 }
+
+auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
+                      uint32_t const xcause_csr, reg_t const code) -> void {
+
+  // Create a new block
+  auto *jit_block = prelude(jit, cpu.pc, "exception");
+
+  // Write cause CSR
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(xcause_csr),
+                               jit.imm_rval(code, false));
+
+  // Jump to exception handler
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(),
+                               jit.csr_rval(xtvec_csr));
+
+  postlude(jit, cpu, jit_block);
+}
+
+auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
+
+  // Create a new block
+  auto *jit_block = prelude(jit, cpu.pc, "jump_csr");
+
+  // Assign jump target to PC lvalue
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(),
+                               jit.csr_rval(csr));
+
+  postlude(jit, cpu, jit_block);
+}

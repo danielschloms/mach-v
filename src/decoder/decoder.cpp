@@ -810,16 +810,18 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
   case funct3_priv:
     switch (imm) {
     case imm_ecall:
-// TODO:
-// - Jump can be JIT compiled
 #ifdef PRINT_ASM
       cpu.asm_string = std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n",
                                    cpu.pc, instruction, cpu.csrs[mtvec]);
 #endif
+#ifndef INTERPRETED
       jit.done = true;
+      jit_exception_op(jit, cpu, mtvec, mcause, m_environment_call_m);
+#endif
       cpu.csrs[mcause] = m_environment_call_m;
       cpu.write_pc_abs(cpu.csrs[mtvec]);
       return;
+
     case imm_ebreak:
       // Check semihosting sequence
       // TODO: now we just naively check PC - 4, but this does not consider a
@@ -835,13 +837,15 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
           std::format("0x{:08x}    0x{:08x}    ebreak\n", cpu.pc, instruction);
 #endif
       break;
+
     case imm_mret:
-      // TODO:
-      // - Jump can be JIT compiled
-      jit.done = true;
 #ifdef PRINT_ASM
       cpu.asm_string = std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n",
                                    cpu.pc, instruction, cpu.csrs[mepc]);
+#endif
+#ifndef INTERPRETED
+      jit.done = true;
+      jit_jump_csr_op(jit, cpu, mepc);
 #endif
       cpu.write_pc_abs(cpu.csrs[mepc]);
       return;
@@ -861,7 +865,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
         cpu.write_reg(rd, val);
       }
     }
+#ifndef INTERPRETED
     jit_csrrw(jit, cpu, rs1_uimm, imm, rd);
+#endif
     break;
   case funct3_csrrs:
     is_csr_instruction = true;
@@ -873,7 +879,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       }
       cpu.write_reg(rd, val);
     }
+#ifndef INTERPRETED
     jit_csrrs(jit, cpu, rs1_uimm, imm, rd);
+#endif
     break;
   case funct3_csrrc:
     is_csr_instruction = true;
@@ -885,7 +893,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       }
       cpu.write_reg(rd, val);
     }
+#ifndef INTERPRETED
     jit_csrrc(jit, cpu, rs1_uimm, imm, rd);
+#endif
     break;
   case funct3_csrrwi:
     is_csr_instruction = true;
@@ -898,7 +908,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
         cpu.write_reg(rd, val);
       }
     }
+#ifndef INTERPRETED
     jit_csrrwi(jit, cpu, rs1_uimm, imm, rd);
+#endif
     break;
   case funct3_csrrsi:
     is_csr_instruction = true;
@@ -911,7 +923,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       }
       cpu.write_reg(rd, val);
     }
+#ifndef INTERPRETED
     jit_csrrsi(jit, cpu, rs1_uimm, imm, rd);
+#endif
     break;
   case funct3_csrrci:
     is_csr_instruction = true;
@@ -924,7 +938,9 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       }
       cpu.write_reg(rd, val);
     }
+#ifndef INTERPRETED
     jit_csrrci(jit, cpu, rs1_uimm, imm, rd);
+#endif
     break;
     std::printf(
         "[Decoder] Error, SYSTEM instruction with funct3 %u not implemented\n",

@@ -65,3 +65,8 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                  uint32_t const rd, bool const signed_rs1,
                  bool const signed_rs2) -> void;
+
+auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
+                      uint32_t const xcause_csr, reg_t const code) -> void;
+
+auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void;
