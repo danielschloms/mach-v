@@ -221,6 +221,7 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                 static_cast<uint64_t>(address), static_cast<uint64_t>(val),
                 static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
+    *dest = 0;
     std::memcpy(dest, main_memory.data() + address, n_bytes);
     if (is_signed) {
       *dest = sign_extend(*dest, n_bytes << 3);
