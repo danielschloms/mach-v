@@ -58,8 +58,8 @@ public:
   auto read_reg(unsigned reg) -> reg_t {
 #ifdef PRINT_RW
     if (reg != zero) {
-      reads += std::format("Read x{} -> [ 0x{:x} | {} | {} ]\n", reg,
-                           registers[reg], registers[reg],
+      reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
+                           abi_name_table[reg], registers[reg], registers[reg],
                            static_cast<signed_reg_t>(registers[reg]));
     }
 #endif
@@ -69,8 +69,9 @@ public:
   auto write_reg(size_t reg, reg_t value) -> void {
 #ifdef PRINT_RW
     if (reg != zero) {
-      writes += std::format("Write x{} <- [ 0x{:x} | {} | {} ]\n", reg, value,
-                            value, static_cast<signed_reg_t>(value));
+      writes +=
+          std::format("Write {} <- [ 0x{:x} | {} | {} ]\n", abi_name_table[reg],
+                      value, value, static_cast<signed_reg_t>(value));
     }
 #endif
     registers[reg] = value;

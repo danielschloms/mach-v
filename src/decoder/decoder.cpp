@@ -350,8 +350,9 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
-  cpu.asm_string = std::format("0x{:08x}    0x{:08x}    {} x{}, x{}, x{}\n",
-                               cpu.pc, instruction, func_str, rd, rs1, rs2);
+  cpu.asm_string = std::format(
+      "0x{:08x}    0x{:08x}    {} {}, {}, {}\n", cpu.pc, instruction, func_str,
+      abi_name_table[rd], abi_name_table[rs1], abi_name_table[rs2]);
 #endif
 
 #ifndef INTERPRETED
@@ -381,19 +382,20 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 
   auto const rd = extract_rd(instruction);
   auto const rs1 = extract_rs1(instruction);
-  reg_t const imm = extract_imm_I(instruction);
-  reg_t const simm = sign_extend(imm, imm_width_I);
+  auto const imm = extract_imm_I(instruction);
+  auto const simm = sign_extend(imm, imm_width_I);
 
   auto const funct3 = extract_funct3(instruction);
   auto const funct7 = extract_funct7(instruction);
 
-  reg_t const shamt = 0 | extract_bits(imm, 0, 5);
+  reg_t const shamt = extract_bits(imm, 0, 5);
   static constexpr auto funct7_srl = 0x00;
   static constexpr auto funct7_sra = 0x20;
 
   [[maybe_unused]] auto func_str = "";
   [[maybe_unused]] bool is_cmp_op = false;
   [[maybe_unused]] bool is_signed = false;
+  [[maybe_unused]] bool is_shift = false;
   [[maybe_unused]] bool arith_shift = false;
   [[maybe_unused]] gcc_jit_binary_op bin_op = GCC_JIT_BINARY_OP_PLUS;
 
@@ -419,11 +421,13 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     break;
   case funct3_sll:
     func_str = "slli";
+    is_shift = true;
     bin_op = GCC_JIT_BINARY_OP_LSHIFT;
     cpu.write_reg(rd, cpu.read_reg(rs1) << shamt);
     break;
   case funct3_srl_sra:
     bin_op = GCC_JIT_BINARY_OP_RSHIFT;
+    is_shift = true;
     switch (funct7) {
     case funct7_srl:
       func_str = "srli";
@@ -459,8 +463,9 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
 
 #ifdef PRINT_ASM
   cpu.asm_string = std::format(
-      "0x{:08x}    0x{:08x}    {} x{}, x{}, {}\n", cpu.pc, instruction,
-      func_str, rd, rs1, static_cast<signed_reg_t>(arith_shift ? shamt : simm));
+      "0x{:08x}    0x{:08x}    {} {}, {}, {}\n", cpu.pc, instruction, func_str,
+      abi_name_table[rd], abi_name_table[rs1],
+      static_cast<signed_reg_t>(arith_shift ? shamt : simm));
 #endif
 
 #ifndef INTERPRETED
@@ -473,8 +478,8 @@ auto decode_OP_IMM(CPU &cpu, Instruction const instruction,
     jit_imm_binary_cmp_op(jit, cpu, rs1, imm, rd, GCC_JIT_COMPARISON_LT,
                           is_signed, regular_pc_increment);
   } else {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, bin_op, arith_shift,
-                      regular_pc_increment);
+    jit_imm_binary_op(jit, cpu, rs1, is_shift ? shamt : simm, rd, bin_op,
+                      arith_shift, regular_pc_increment);
   }
 #endif
 
@@ -546,9 +551,9 @@ auto decode_BRANCH(CPU &cpu, Instruction const instruction,
 
 #ifdef PRINT_ASM
   // std::printf("T ? %u -> 0x%x\n", taken, cpu.pc + branch_offset);
-  cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    {} x{}, x{} <0x{:x}>\n", cpu.pc,
-                  instruction, func_str, rs1, rs2, cpu.pc + simm);
+  cpu.asm_string = std::format(
+      "0x{:08x}    0x{:08x}    {} {}, {} <0x{:x}>\n", cpu.pc, instruction,
+      func_str, abi_name_table[rs1], abi_name_table[rs2], cpu.pc + simm);
 #endif
 
 #ifndef INTERPRETED
@@ -570,9 +575,10 @@ auto decode_JAL(CPU &cpu, Instruction const instruction,
   reg_t const simm = sign_extend(imm, imm_width_J);
 
 #ifdef PRINT_ASM
-  cpu.asm_string = std::format(
-      "0x{:08x}    0x{:08x}    jal x{}, <0x{:08x}> (PC + {})\n", cpu.pc,
-      instruction, rd, cpu.pc + simm, static_cast<signed_reg_t>(simm));
+  cpu.asm_string =
+      std::format("0x{:08x}    0x{:08x}    jal {}, <0x{:08x}> (PC + {})\n",
+                  cpu.pc, instruction, abi_name_table[rd], cpu.pc + simm,
+                  static_cast<signed_reg_t>(simm));
 #endif
 #ifndef INTERPRETED
   jit.done = true;
@@ -598,8 +604,9 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
   switch (funct3) {
   case funct3_jalr:
 #ifdef PRINT_ASM
-    cpu.asm_string = std::format("0x{:08x}    0x{:08x}    jalr x{}, {}(x{})\n",
-                                 link_pc - 4, instruction, rd, simm, rs1);
+    cpu.asm_string =
+        std::format("0x{:08x}    0x{:08x}    jalr {}, {}({})\n", link_pc - 4,
+                    instruction, abi_name_table[rd], simm, abi_name_table[rs1]);
 #endif
 #ifndef INTERPRETED
     jit.done = true;
@@ -624,8 +631,8 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 #ifdef PRINT_ASM
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    lui x{}, {}\n", cpu.pc, instruction,
-                  rd, static_cast<signed_reg_t>(simm));
+      std::format("0x{:08x}    0x{:08x}    lui {}, {}\n", cpu.pc, instruction,
+                  abi_name_table[rd], static_cast<signed_reg_t>(simm));
 #endif
 
 #ifndef INTERPRETED
@@ -647,8 +654,8 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   auto const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    auipc x{}, {}\n", cpu.pc,
-                  instruction, rd, static_cast<signed_reg_t>(simm) >> 12);
+      std::format("0x{:08x}    0x{:08x}    auipc {}, {}\n", cpu.pc, instruction,
+                  abi_name_table[rd], static_cast<signed_reg_t>(simm) >> 12);
 #endif
 
 #ifndef INTERPRETED
@@ -706,9 +713,9 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
-  cpu.asm_string = std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n",
-                               cpu.pc, instruction, func_str, rd,
-                               static_cast<signed_reg_t>(simm), rs1);
+  cpu.asm_string = std::format(
+      "0x{:08x}    0x{:08x}    {} {}, {}({})\n", cpu.pc, instruction, func_str,
+      abi_name_table[rd], static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
 #endif
 
 #ifndef INTERPRETED
@@ -760,9 +767,10 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
   }
 
 #ifdef PRINT_ASM
-  cpu.asm_string = std::format("0x{:08x}    0x{:08x}    {} x{}, {}(x{})\n",
-                               cpu.pc, instruction, func_str, rs2,
-                               static_cast<signed_reg_t>(simm), rs1);
+  cpu.asm_string =
+      std::format("0x{:08x}    0x{:08x}    {} {}, {}({})\n", cpu.pc,
+                  instruction, func_str, abi_name_table[rs2],
+                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
 #endif
 
   MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
