@@ -10,6 +10,7 @@
 // specific language governing permissions and limitations under the License.
 
 // This file was modified by the Chair of Electronic Design Automation, TUM
+// This file was further modified by Daniel Schloms
 */
 
 ENTRY(_start)
@@ -21,7 +22,7 @@ MEMORY
   RAM  (rw) : ORIGIN = 0x00200000, LENGTH = 0x00200000
 }
 
-/* minimum sizes for heap and stack. It will be checked that they can fit on the RAM */
+/* Minimum sizes for heap and stack. It will be checked that they can fit on the RAM */
 __stack_size     = 0x1000;
 __heap_size      = 0x1000;
 
@@ -85,14 +86,14 @@ SECTIONS
   } > RAM
   _end = .;
 
-  /* do not place anything after this address, because the heap starts here! */
+  /* Do not place anything after this address, because the heap starts here! */
 
-  /* point the global pointer so it can access sdata, sbss, data and bss */
+  /* Point the global pointer so it can access sdata, sbss, data and bss */
   __global_pointer$ = MIN(__sdata_start + 0x800, MAX(__data_start + 0x800, _end - 0x800));
 
   __ram = ORIGIN(RAM);
 
-  /* stack pointer starts at the top of the ram */
+  /* Stack pointer starts at the top of the ram */
   __stack = ORIGIN(RAM) + LENGTH(RAM);
   .stack : {
     ASSERT ((__stack > (_end + __heap_size + __stack_size)), "Error: RAM too small for heap and stack");
@@ -100,7 +101,6 @@ SECTIONS
 
   /* ================ MMIO ================ */
 
-  /* .tohost 0x80000000 (NOLOAD) : { KEEP(*(.tohost)) } */
   tohost = 0x80000000;
 
 }

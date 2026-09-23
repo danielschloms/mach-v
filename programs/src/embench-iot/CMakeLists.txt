@@ -22,6 +22,7 @@ foreach(BENCHMARK ${SUBDIRS})
     target_link_options(${BENCHMARK} PRIVATE
         "-nostartfiles"
         "-Wl,--wrap=_exit"
+        "-T${LDSCRIPT}"
     )
 
     if(DUMP)

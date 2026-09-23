@@ -4,6 +4,7 @@ macro(add_sanitycheck NAME SOURCE)
     target_link_options(${NAME} PRIVATE
         "-nostartfiles"
         "-Wl,--wrap=_exit"
+        "-T${LDSCRIPT}"
     )
     # TODO: add post-build objdump here
 endmacro()

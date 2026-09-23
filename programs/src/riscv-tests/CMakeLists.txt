@@ -15,6 +15,7 @@ foreach(SOURCE ${RV32UI_SOURCES})
     target_link_options(${TEST} PRIVATE
         "-nostartfiles"
         "-nostdlib"
+        "-T${LDSCRIPT_NO_GP}"
     )
 
     add_custom_command(TARGET ${TEST}
