@@ -200,6 +200,10 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto *rd_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       jit.context, jit.parent->void_ptr_type, cpu.registers.data() + rd);
 
+#ifdef PRINT_RW
+  jit_print_read_one(jit, jit_block, rs1);
+#endif
+
   auto args =
       std::to_array({address_rval, rd_ptr_rval,
                      gcc_jit_context_new_rvalue_from_long(
@@ -211,10 +215,6 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
                          gcc_jit_context_new_call(
                              jit.context, NULL, jit.parent->jit_mmu_read_to_reg,
                              args.size(), args.data()));
-
-#ifdef PRINT_RW
-  jit_print_read_one(jit, jit_block, rs1);
-#endif
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -490,9 +490,9 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   auto *shift = jit.to_64_t(jit.imm_rval(32, false), false);
   auto *shifted_result =
       gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_RSHIFT,
-                                    jit.parent->reg_type, wide_result, shift);
+                                    jit.parent->u64_type, wide_result, shift);
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
-                               shifted_result);
+                               jit.to_reg_t(shifted_result));
 #endif
 
   jit_increment_pc(jit, jit_block, 4);

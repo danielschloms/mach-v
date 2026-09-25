@@ -79,8 +79,9 @@ inline auto jit_print_write(JIT &jit, gcc_jit_block *block,
                             unsigned const rd) -> void {
   if (rd != zero) {
     auto *format = gcc_jit_context_new_string_literal(
-        jit.context, "Write x%u <- [ 0x%x | %u | %i ]\n");
-    auto *rd_reg = jit.imm_rval(rd, false);
+        jit.context, "Write %s <- [ 0x%x | %u | %i ]\n");
+    // auto *rd_reg = jit.imm_rval(rd, false);
+    auto *rd_reg = gcc_jit_context_new_string_literal(jit.context, abi_name_table[rd]);
     auto *rd_uval = jit.reg_rval(rd);
     auto args = std::to_array({format, rd_reg, rd_uval, rd_uval, rd_uval});
     gcc_jit_block_add_eval(block, NULL,
@@ -111,8 +112,9 @@ inline auto jit_print_read_one(JIT &jit, gcc_jit_block *block,
                                unsigned const reg) -> void {
   if (reg != zero) {
     auto *format = gcc_jit_context_new_string_literal(
-        jit.context, "Read x%u -> [ 0x%x | %u | %i ]\n");
-    auto *rs1_reg = jit.imm_rval(reg, false);
+        jit.context, "Read %s -> [ 0x%x | %u | %i ]\n");
+    // auto *rs1_reg = jit.imm_rval(reg, false);
+    auto *rs1_reg = gcc_jit_context_new_string_literal(jit.context, abi_name_table[reg]);
     auto *rs1_uval = jit.reg_rval(reg);
     auto args = std::to_array({format, rs1_reg, rs1_uval, rs1_uval, rs1_uval});
     gcc_jit_block_add_eval(block, NULL,

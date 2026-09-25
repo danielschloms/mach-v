@@ -684,7 +684,7 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
   static constexpr auto funct3_lbu = 0x4;
   static constexpr auto funct3_lhu = 0x5;
 
-  auto const reg_val = cpu.read_reg(rs1);
+  auto const reg_val = cpu.registers[rs1];
   auto const memory_address = reg_val + simm;
   auto const n_load_bytes = 1U << (funct3 & 0b11);
 
@@ -726,8 +726,19 @@ auto decode_LOAD(CPU &cpu, Instruction const instruction,
     jit_nop(jit, cpu, regular_pc_increment);
   }
 #endif
+
+#ifdef PRINT_RW
+  std::printf("Read %s -> [ 0x%x | %u | %i ]\n", abi_name_table[rs1],
+              cpu.registers[rs1], cpu.registers[rs1],
+              static_cast<signed_reg_t>(cpu.registers[rs1]));
+#endif
+
   MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes,
                        is_signed);
+#ifdef PRINT_ASM
+  // TODO: Workaround to get write printing in correct order with JIT version
+  cpu.write_reg(rd, cpu.registers[rd]);
+#endif
   cpu.write_pc_rel(4);
 }
 
@@ -771,6 +782,10 @@ auto decode_STORE(CPU &cpu, Instruction const instruction,
       std::format("0x{:08x}    0x{:08x}    {} {}, {}({})\n", cpu.pc,
                   instruction, func_str, abi_name_table[rs2],
                   static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
+#endif
+
+#ifdef PRINT_RW
+  (void)cpu.read_reg(rs2);
 #endif
 
   MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
