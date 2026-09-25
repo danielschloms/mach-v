@@ -316,9 +316,9 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       is_mulh_op = true;
       signed_rs1 = true;
       signed_rs2 = true;
-      cpu.write_reg(rd, (static_cast<wide_signed_reg_t>(cpu.read_reg(rs1)) *
-                         static_cast<wide_signed_reg_t>(cpu.read_reg(rs2))) >>
-                            32);
+      cpu.write_reg(rd, static_cast<reg_t>((static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
+                         static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs2))) >>
+                            32));
       break;
     case funct3_OP_mulhsu:
       func_str = "mulhsu";
@@ -633,7 +633,7 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
   cpu.asm_string =
       std::format("0x{:08x}    0x{:08x}    lui {}, 0x{:x}\n", cpu.pc, instruction,
-                  abi_name_table[rd], static_cast<signed_reg_t>(simm) >> 12);
+                  abi_name_table[rd], simm >> 12);
 #endif
 
 #ifndef INTERPRETED
@@ -656,7 +656,7 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
   cpu.asm_string =
       std::format("0x{:08x}    0x{:08x}    auipc {}, 0x{:x}\n", cpu.pc, instruction,
-                  abi_name_table[rd], static_cast<signed_reg_t>(simm) >> 12);
+                  abi_name_table[rd], simm >> 12);
 #endif
 
 #ifndef INTERPRETED

@@ -467,6 +467,7 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                  uint32_t const rd, bool const signed_rs1,
                  bool const signed_rs2) -> void {
 
+  // TODO: Fix, check out decoder/interpreted version!
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "mulh");
 
@@ -483,8 +484,8 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // Use 64 bit wide register
   auto *wide_result = gcc_jit_context_new_binary_op(
       jit.context, NULL, GCC_JIT_BINARY_OP_MULT, jit.parent->u64_type,
-      jit.to_64_t(jit.reg_rval(rs1), signed_rs1),
-      jit.to_64_t(jit.reg_rval(rs2), signed_rs2));
+      jit.to_64_t(jit.cond_signed_reg_rval(rs1, signed_rs1), signed_rs1),
+      jit.to_64_t(jit.cond_signed_reg_rval(rs2, signed_rs2), signed_rs2));
 
   // Shift out lower 32 bits and assign to rd
   auto *shift = jit.to_64_t(jit.imm_rval(32, false), false);

@@ -66,6 +66,17 @@ public:
     return registers[reg];
   }
 
+  auto read_reg_signed(unsigned reg) -> signed_reg_t {
+#ifdef PRINT_RW
+    if (reg != zero) {
+      reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
+                           abi_name_table[reg], registers[reg], registers[reg],
+                           static_cast<signed_reg_t>(registers[reg]));
+    }
+#endif
+    return static_cast<signed_reg_t>(registers[reg]);
+  }
+
   auto write_reg(size_t reg, reg_t value) -> void {
 #ifdef PRINT_RW
     if (reg != zero) {
