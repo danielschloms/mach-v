@@ -606,7 +606,8 @@ auto decode_JALR(CPU &cpu, Instruction const instruction,
 #ifdef PRINT_ASM
     cpu.asm_string =
         std::format("0x{:08x}    0x{:08x}    jalr {}, {}({})\n", link_pc - 4,
-                    instruction, abi_name_table[rd], simm, abi_name_table[rs1]);
+                    instruction, abi_name_table[rd],
+                    static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
 #endif
 #ifndef INTERPRETED
     jit.done = true;
@@ -631,8 +632,8 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 #ifdef PRINT_ASM
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    lui {}, {}\n", cpu.pc, instruction,
-                  abi_name_table[rd], static_cast<signed_reg_t>(simm));
+      std::format("0x{:08x}    0x{:08x}    lui {}, 0x{:x}\n", cpu.pc, instruction,
+                  abi_name_table[rd], static_cast<signed_reg_t>(simm) >> 12);
 #endif
 
 #ifndef INTERPRETED
@@ -654,7 +655,7 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   auto const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    auipc {}, {}\n", cpu.pc, instruction,
+      std::format("0x{:08x}    0x{:08x}    auipc {}, 0x{:x}\n", cpu.pc, instruction,
                   abi_name_table[rd], static_cast<signed_reg_t>(simm) >> 12);
 #endif
 

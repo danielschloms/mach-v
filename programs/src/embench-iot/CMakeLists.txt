@@ -25,12 +25,10 @@ foreach(BENCHMARK ${SUBDIRS})
         "-T${LDSCRIPT}"
     )
 
-    if(DUMP)
-        add_custom_command(TARGET ${BENCHMARK}
-            POST_BUILD
-            COMMAND ${CMAKE_OBJDUMP} -D ${BENCHMARK}.elf > ${BENCHMARK}_dump.txt
-        )
-    endif()
+    add_custom_command(TARGET ${BENCHMARK}
+        POST_BUILD
+        COMMAND ${CMAKE_OBJDUMP} -D ${BENCHMARK} > ${BENCHMARK}_dump.txt
+    )
 
     if(${BENCHMARK} STREQUAL "wikisort")
         # wikisort benchmark uses 'bool' typedef, which is a reserved keyword from C23 on.

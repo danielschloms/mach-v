@@ -18,8 +18,8 @@ SEARCH_DIR(.)
 
 MEMORY
 {
-  ROM  (rx) : ORIGIN = 0x00000000, LENGTH = 0x00200000
-  RAM  (rw) : ORIGIN = 0x00200000, LENGTH = 0x00200000
+  ROM  (rx) : ORIGIN = 0x00000000, LENGTH = 0x00100000
+  RAM  (rw) : ORIGIN = 0x00100000, LENGTH = 0x00100000
 }
 
 /* Minimum sizes for heap and stack. It will be checked that they can fit on the RAM */
