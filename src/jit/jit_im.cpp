@@ -5,7 +5,7 @@
  * "I" base instruction set, as well as the "M" extension.
  */
 
-#include <architecture/architecture.hpp>
+#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>

@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include <architecture/architecture.hpp>
+#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
 #include <jit/jit.hpp>
 

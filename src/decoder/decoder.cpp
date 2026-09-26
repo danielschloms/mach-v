@@ -4,7 +4,7 @@
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
-#include <architecture/architecture.hpp>
+#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
 #include <cstdint>
 #include <cstdio>

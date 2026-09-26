@@ -4,16 +4,15 @@
  * @brief This file implements RISC-V semihosting functionality.
  */
 
-#include "mmu/mmu.hpp"
-#include <architecture/architecture.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cerrno>
-#include <cmath>
+#include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
 
 // --- Private structs & constants ---

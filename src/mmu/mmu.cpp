@@ -4,7 +4,6 @@
  * @brief This file implements a basic MMU.
  */
 
-#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
@@ -240,8 +239,8 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
   }
 }
 
-auto mmu_write(reg_t const address, void const *src,
-               uint32_t const n_bytes) -> bool {
+auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
+    -> bool {
   if (!(address & mmio_low_address)) {
     // Regular memory access
     if (!check_memory_access(address, w_access_flag, n_bytes)) {

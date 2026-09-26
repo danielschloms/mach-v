@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief This header provides the CPU class.
+ */
+
 #pragma once
 
 #include <architecture/riscv.hpp>
