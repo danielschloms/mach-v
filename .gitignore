@@ -1,7 +1,7 @@
 .cache
 build
-dumps
 .clangd
 .vscode
 
 opencode.json
+instr_dict.json

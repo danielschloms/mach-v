@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-PROJECT_ROOT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 EXE="$PROJECT_ROOT_DIR/build/src/toy-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/embench-iot"

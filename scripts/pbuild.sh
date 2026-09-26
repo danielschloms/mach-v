@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-PROJECT_ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build"
 GCC_WIDTH="64"

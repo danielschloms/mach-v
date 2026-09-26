@@ -11,3 +11,6 @@
 [submodule "programs/src/embench-iot"]
 	path = programs/src/embench-iot/embench-iot
 	url = git@github.com:embench/embench-iot.git
+[submodule "thirdparty/riscv-opcodes"]
+	path = thirdparty/riscv-opcodes
+	url = https://github.com/riscv/riscv-opcodes.git
