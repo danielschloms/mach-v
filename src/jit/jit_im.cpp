@@ -5,9 +5,9 @@
  * "I" base instruction set, as well as the "M" extension.
  */
 
-#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
+#include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -395,34 +395,36 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // bool zdiv = divisor == 0;
   // divisor += zdiv;
   // int res = (dividend / divisor) * !zdiv | static_solution * zdiv;
+  auto *result_type = jit.cond_signed_reg_t(is_signed);
 
   // Check if we have a division by zero
-  auto *zero_div = jit.to_reg_t(gcc_jit_context_new_comparison(
-      jit.context, NULL, GCC_JIT_COMPARISON_EQ, jit.reg_rval(rs2),
-      jit.imm_rval(0, false)));
+  auto *zero_div = jit.to_cond_signed_reg_t(
+      gcc_jit_context_new_comparison(jit.context, NULL, GCC_JIT_COMPARISON_EQ,
+                                     jit.cond_signed_reg_rval(rs2, is_signed),
+                                     jit.imm_rval(0, is_signed)),
+      is_signed);
 
   auto *zero_div_neg = gcc_jit_context_new_unary_op(
-      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, jit.parent->reg_type,
+      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, result_type,
       zero_div);
 
   // Add this check to the divisor, so no exception can occur on hosts that trap
   // on division by zero
-  auto *result_type = jit.cond_signed_reg_t(is_signed);
-  auto *divisor_rval =
-      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
-                                    result_type, jit.reg_rval(rs2), zero_div);
+  auto *divisor_rval = gcc_jit_context_new_binary_op(
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, result_type,
+      jit.cond_signed_reg_rval(rs2, is_signed), zero_div);
 
   // Calculate result
   gcc_jit_rvalue *zdiv_result;
   switch (op) {
   case GCC_JIT_BINARY_OP_DIVIDE:
-    zdiv_result = jit.imm_rval(-1, false);
+    zdiv_result = jit.imm_rval(-1, is_signed);
     break;
   case GCC_JIT_BINARY_OP_MODULO:
-    zdiv_result = jit.reg_rval(rs1);
+    zdiv_result = jit.cond_signed_reg_rval(rs1, is_signed);
     break;
   default:
-    zdiv_result = jit.imm_rval(0, false);
+    zdiv_result = jit.imm_rval(0, is_signed);
     std::printf("[JIT - Division] Warning, this function is meant for division "
                 "and remainder, zero division result set to 0\n");
     break;

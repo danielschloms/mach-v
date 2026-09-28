@@ -21,6 +21,8 @@ auto load_elf(std::filesystem::path const elf_path) -> std::optional<reg_t> {
     return {};
   }
 
+  std::printf("[ELF Loader] Loading program %s\n", elf_path.c_str());
+
   // ELFIO::dump::header(std::cout, reader);
 
   // std::printf("Machine           : %s\n",

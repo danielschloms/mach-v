@@ -7,9 +7,9 @@
 
 #pragma once
 
-#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
+#include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -312,6 +312,15 @@ struct JIT {
 
   inline constexpr auto to_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
     return gcc_jit_context_new_cast(context, NULL, rval, parent->reg_type);
+  }
+
+  inline constexpr auto
+  to_cond_signed_reg_t(gcc_jit_rvalue *rval,
+                       bool const is_signed) -> gcc_jit_rvalue * {
+    return is_signed ? gcc_jit_context_new_cast(context, NULL, rval,
+                                                parent->signed_reg_type)
+                     : gcc_jit_context_new_cast(context, NULL, rval,
+                                                parent->reg_type);
   }
 
   inline constexpr auto
