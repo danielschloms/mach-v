@@ -4,6 +4,7 @@
  * @brief This file implements RISC-V semihosting functionality.
  */
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cerrno>
@@ -165,19 +166,26 @@ inline constexpr auto exit_reason_string(reg_t const reason) {
 }
 
 // Semihosting feature bits
-constexpr auto SHFB_MAGIC_0 = 0x53;
-constexpr auto SHFB_MAGIC_1 = 0x48;
-constexpr auto SHFB_MAGIC_2 = 0x46;
-constexpr auto SHFB_MAGIC_3 = 0x42;
+constexpr uint8_t SHFB_MAGIC_0 = 0x53;
+constexpr uint8_t SHFB_MAGIC_1 = 0x48;
+constexpr uint8_t SHFB_MAGIC_2 = 0x46;
+constexpr uint8_t SHFB_MAGIC_3 = 0x42;
+constexpr uint8_t SHFB_EXT_EXIT_EXTENDED = 0b1;
+constexpr uint8_t SHFB_EXT_STDOUT_STDERR = 0b10;
+constexpr uint8_t feature_byte_0 =
+    SHFB_EXT_EXIT_EXTENDED | SHFB_EXT_STDOUT_STDERR;
+constexpr auto feature_bytes = std::to_array(
+    {SHFB_MAGIC_0, SHFB_MAGIC_1, SHFB_MAGIC_2, SHFB_MAGIC_3, feature_byte_0});
 
 constexpr char const *sh_tty_path = ":tt";
 constexpr char const *sh_feature_bits_path = ":semihosting-features";
 
 struct HostFile {
+  FILE *host_stream = nullptr;
   bool is_open = false;
   bool is_tty = false;
+  bool is_features = false;
   bool dont_close_host_stream = false;
-  FILE *host_stream = nullptr;
 };
 
 constexpr auto opening_mode_map = std::to_array(
@@ -208,6 +216,7 @@ auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t;
 auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t;
 auto handle_SYS_FLEN(reg_t const param) -> reg_t;
 auto handle_SYS_OPEN(reg_t const param) -> reg_t;
+auto handle_SYS_READ(reg_t const param) -> reg_t;
 auto handle_SYS_WRITE(reg_t const param) -> reg_t;
 auto handle_SYS_WRITEC(reg_t const param) -> reg_t;
 auto handle_SYS_WRITE0(reg_t const param) -> reg_t;
@@ -239,6 +248,12 @@ auto semihosting_call(CPU &cpu) -> void {
   case SYS_OPEN:
     retval = handle_SYS_OPEN(param);
     break;
+  case SYS_READ:
+    retval = handle_SYS_READ(param);
+    break;
+  case SYS_READC:
+    retval = static_cast<reg_t>(std::getchar());
+    break;
   case SYS_WRITE:
     retval = handle_SYS_WRITE(param);
     break;
@@ -255,8 +270,6 @@ auto semihosting_call(CPU &cpu) -> void {
   case SYS_HEAPINFO:
   case SYS_ISERROR:
   case SYS_ISTTY:
-  case SYS_READ:
-  case SYS_READC:
   case SYS_REMOVE:
   case SYS_RENAME:
   case SYS_SEEK:
@@ -425,8 +438,9 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
       sh_errno = EINVAL;
       return static_cast<reg_t>(-1);
     }
-    std::printf("READ FBITS\n");
-    // file_map
+    file_map[fd].is_features = true;
+    file_map[fd].is_open = true;
+    return fd;
   }
 
   if (!std::strcmp(file_name, sh_tty_path)) {
@@ -461,10 +475,35 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   return fd;
 }
 
+auto handle_SYS_READ(reg_t const param) -> reg_t {
+  auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
+  auto const fd = fields[0];
+  auto const dest_addr = fields[1];
+  auto const n_bytes = fields[2];
+
+  if (!file_map[fd].is_open) {
+    std::printf("[Semihosting - SYS_READ] Warning, host stream not open\n");
+    sh_errno = EBADF;
+    return n_bytes;
+  }
+
+  if (file_map[fd].is_features) {
+    auto const n_to_read =
+        std::min(static_cast<size_t>(n_bytes), feature_bytes.size());
+    std::memcpy(MMU::get_memory_pointer() + dest_addr, feature_bytes.data(),
+                n_to_read);
+    return n_to_read;
+  } else {
+    auto const n_read = std::fread(MMU::get_memory_pointer() + dest_addr, 1,
+                                   n_bytes, file_map[fd].host_stream);
+    return n_bytes - n_read;
+  }
+}
+
 auto handle_SYS_WRITE(reg_t const param) -> reg_t {
   auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
   auto const fd = fields[0];
-  auto const data_addr = fields[1];
+  auto const src_addr = fields[1];
   auto const n_bytes = fields[2];
 
   if (!file_map[fd].is_open) {
@@ -473,7 +512,14 @@ auto handle_SYS_WRITE(reg_t const param) -> reg_t {
     return n_bytes;
   }
 
-  auto const n_written = std::fwrite(MMU::get_memory_pointer() + data_addr, 1,
+  if (file_map[fd].is_features) {
+    std::printf("[Semihosting - SYS_WRITE] Warning, trying to write to feature "
+                "bytes \"file\"\n");
+    sh_errno = EBADF;
+    return n_bytes;
+  }
+
+  auto const n_written = std::fwrite(MMU::get_memory_pointer() + src_addr, 1,
                                      n_bytes, file_map[fd].host_stream);
   return n_bytes - n_written;
 }
