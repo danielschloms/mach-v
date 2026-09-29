@@ -4,11 +4,13 @@ import json
 import pathlib
 
 SCRIPT_DIR = pathlib.Path(__file__).parent
-ROOT_DIR = pathlib.Path(__file__).parent
+ROOT_DIR = SCRIPT_DIR.parent
 DECODER_PATH = ROOT_DIR / "src" / "decoder" / "treedecoder.cpp"
 ONES = 0xFFFFFFFF
 COMPRESSED_MASK = 0x3
 OPCODE_MAJOR_MASK = 0x7C
+
+decoder_cpp = open(DECODER_PATH, "w", encoding="utf-8")
 
 
 class Node:
@@ -70,36 +72,34 @@ class Node:
     def gen_decoder(self, depth: int = 0):
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
-        print(f"{indent}switch (insn & 0x{self.decider_:x}) {{")
+        decoder_cpp.write(f"{indent}switch (insn & 0x{self.decider_:x}) {{\n")
         if len(self.decided_insns_) > 0:
-            print(f"{indent}// Decided at depth {depth}")
+            decoder_cpp.write(f"{indent}// Decided at depth {depth}\n")
             for decided_insn in self.decided_insns_:
                 subdec = self.instr_dict_[decided_insn]["match_int"] & self.decider_
-                print(f"{indent}case 0x{subdec:x}:")
-                print(f'{indent_p}(void)"{decided_insn.upper()}";')
-                print(f"{indent_p}return;")
+                decoder_cpp.write(f"{indent}case 0x{subdec:x}:\n")
+                decoder_cpp.write(f'{indent_p}(void)"{decided_insn.upper()}";\n')
+                decoder_cpp.write(f"{indent_p}return;\n")
         ci = 0
         for group, cnode in self.children_.items():
-            print(f"{indent}case 0x{group:x}:")
+            decoder_cpp.write(f"{indent}case 0x{group:x}:\n")
             cnode.gen_decoder(depth + 1)
             ci += 1
-        print(f"{indent}default:")
-        print(f"{indent_p}// Illegal instruction")
-        print(f"{indent_p}return;")
-        print(f"{indent}}}")
+        decoder_cpp.write(f"{indent}default:\n")
+        decoder_cpp.write(f"{indent_p}// Illegal instruction\n")
+        decoder_cpp.write(f"{indent_p}return;\n")
+        decoder_cpp.write(f"{indent}}}\n")
 
 
 def cpp_header() -> str:
     headers = """\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <cstdint>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
-#include <jit/jit_zicsr.hpp>
+#include <jit/jit_zicsr.hpp>\n
 """
-
-    print(headers)
+    return headers
 
 
 def main():
@@ -113,10 +113,10 @@ def main():
             info["match_int"] = int(info["match"][2:], 16)
 
         root: Node = Node(list(instr_dict.keys()), ONES, instr_dict)
-        cpp_header()
-        print("auto decode(uint32_t insn) -> void {")
+        decoder_cpp.write(cpp_header())
+        decoder_cpp.write("auto decode(Instruction insn) -> void {\n")
         root.gen_decoder()
-        print("}")
+        decoder_cpp.write("}\n")
 
 
 if __name__ == "__main__":
