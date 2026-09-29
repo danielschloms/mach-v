@@ -3,13 +3,24 @@
 import json
 import pathlib
 
+SCRIPT_DIR = pathlib.Path(__file__).parent
 ROOT_DIR = pathlib.Path(__file__).parent
+DECODER_PATH = ROOT_DIR / "src" / "decoder" / "treedecoder.cpp"
 ONES = 0xFFFFFFFF
+COMPRESSED_MASK = 0x3
+OPCODE_MAJOR_MASK = 0x7C
 
 
 class Node:
-    def __init__(self, insns: list[str], relevant_bits: int, instr_dict: dict):
+    def __init__(
+        self,
+        insns: list[str],
+        relevant_bits: int,
+        instr_dict: dict,
+        parent_decider: int = 0,
+    ):
         self.insns_ = insns
+        self.parent_decider_ = parent_decider
         self.relevant_bits_ = relevant_bits
         self.decider_ = ONES & relevant_bits
         self.instr_dict_ = instr_dict
@@ -45,6 +56,7 @@ class Node:
                     group_insns,
                     self.relevant_bits_ & ~self.decider_,
                     self.instr_dict_,
+                    self.decider_,
                 )
             else:
                 self.decided_insns_.append(group_insns[0])
@@ -56,20 +68,19 @@ class Node:
             child.print_subtree(depth + 1)
 
     def gen_decoder(self, depth: int = 0):
-        indent = " " * (2 * depth + (2 if depth == 0 else 4))
-        indent_p = " " * (2 * depth + (4 if depth == 0 else 6))
-        indent_pp = " " * (2 * depth + (6 if depth == 0 else 8))
-        print(f"{indent}switch(insn & {self.decider_:x}) {{")
+        indent = " " * (2 * depth + 2)
+        indent_p = " " * (2 * depth + 4)
+        print(f"{indent}switch (insn & 0x{self.decider_:x}) {{")
         if len(self.decided_insns_) > 0:
-            print(f"{indent_p}// Decided at depth {depth}")
+            print(f"{indent}// Decided at depth {depth}")
             for decided_insn in self.decided_insns_:
                 subdec = self.instr_dict_[decided_insn]["match_int"] & self.decider_
-                print(f"{indent_p}case 0x{subdec:x}:")
-                print(f"{indent_pp}{decided_insn.upper()}")
-                print(f"{indent_pp}return;")
+                print(f"{indent}case 0x{subdec:x}:")
+                print(f'{indent_p}(void)"{decided_insn.upper()}";')
+                print(f"{indent_p}return;")
         ci = 0
         for group, cnode in self.children_.items():
-            print(f"{indent_p}case 0x{group:x}:")
+            print(f"{indent}case 0x{group:x}:")
             cnode.gen_decoder(depth + 1)
             ci += 1
         print(f"{indent}default:")
@@ -78,8 +89,21 @@ class Node:
         print(f"{indent}}}")
 
 
+def cpp_header() -> str:
+    headers = """\
+#include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
+#include <cstdint>
+#include <jit/jit.hpp>
+#include <jit/jit_im.hpp>
+#include <jit/jit_zicsr.hpp>
+"""
+
+    print(headers)
+
+
 def main():
-    dict_file = ROOT_DIR / "instr_dict.json"
+    dict_file = SCRIPT_DIR / "instr_dict.json"
     with open(dict_file, "r", encoding="utf-8") as instr_json:
         instr_dict: dict = json.load(instr_json)
 
@@ -89,7 +113,7 @@ def main():
             info["match_int"] = int(info["match"][2:], 16)
 
         root: Node = Node(list(instr_dict.keys()), ONES, instr_dict)
-        # root.print_subtree(0)
+        cpp_header()
         print("auto decode(uint32_t insn) -> void {")
         root.gen_decoder()
         print("}")
