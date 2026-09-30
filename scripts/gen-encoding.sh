@@ -7,6 +7,7 @@ OPCODES_DIR="$THIRDPARTY_DIR/riscv-opcodes"
 
 EXTENSIONS="rv_i rv32_i"
 EXTENSIONS+=" rv_m rv32_m"
+EXTENSIONS+=" rv_c rv32_c"
 EXTENSIONS+=" rv_zicsr"
 
 cd $OPCODES_DIR

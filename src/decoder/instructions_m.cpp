@@ -28,11 +28,8 @@
 
 // --- Public function definitions ---
 
-auto insn_div(CPU &cpu, Instruction const instruction,
-              [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_div(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+              reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
   auto const divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
   [[unlikely]] if (divisor == 0) {
@@ -50,11 +47,8 @@ auto insn_div(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_divu(CPU &cpu, Instruction const instruction,
-               [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_divu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+               reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = cpu.read_reg(rs1);
   auto const divisor = cpu.read_reg(rs2);
   [[unlikely]] if (divisor == 0) {
@@ -72,11 +66,8 @@ auto insn_divu(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_rem(CPU &cpu, Instruction const instruction,
-              [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_rem(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+              reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
   auto const divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
   [[unlikely]] if (divisor == 0) {
@@ -94,11 +85,8 @@ auto insn_rem(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_remu(CPU &cpu, Instruction const instruction,
-               [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+               reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = cpu.read_reg(rs1);
   auto const divisor = cpu.read_reg(rs2);
   [[unlikely]] if (divisor == 0) {
@@ -116,11 +104,8 @@ auto insn_remu(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_mul(CPU &cpu, Instruction const instruction,
-              [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+              reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) * cpu.read_reg(rs2));
 #ifndef INTERPRETED
   if (rd != zero) {
@@ -132,16 +117,13 @@ auto insn_mul(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_mulh(CPU &cpu, Instruction const instruction,
-               [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(
       rd, static_cast<reg_t>(
               (static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
                static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs2))) >>
-              32));
+              XLEN));
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, true);
@@ -152,16 +134,13 @@ auto insn_mulh(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_mulhsu(CPU &cpu, Instruction const instruction,
-                 [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                 reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd,
                 static_cast<reg_t>(
                     (static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
                      static_cast<wide_reg_t>(cpu.read_reg_signed(rs2))) >>
-                    32));
+                    XLEN));
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, false);
@@ -172,15 +151,12 @@ auto insn_mulhsu(CPU &cpu, Instruction const instruction,
   cpu.write_pc_rel(4);
 }
 
-auto insn_mulhu(CPU &cpu, Instruction const instruction,
-                [[maybe_unused]] JIT &jit) -> void {
-  auto const rd = extract_rd(instruction);
-  auto const rs1 = extract_rs1(instruction);
-  auto const rs2 = extract_rs2(instruction);
+auto insn_mulhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, static_cast<reg_t>(
                         (static_cast<wide_reg_t>(cpu.read_reg_signed(rs1)) *
                          static_cast<wide_reg_t>(cpu.read_reg_signed(rs2))) >>
-                        32));
+                        XLEN));
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, false, false);

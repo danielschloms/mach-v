@@ -35,8 +35,14 @@ using wide_reg_t = uint64_t;
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 #endif
 
+inline constexpr auto XLEN = sizeof(reg_t);
+
 inline constexpr reg_t operator""_reg(unsigned long long val) {
   return static_cast<reg_t>(val);
+}
+
+inline constexpr reg_t operator""_sreg(unsigned long long val) {
+  return static_cast<signed_reg_t>(val);
 }
 
 // Immediate widths

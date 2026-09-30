@@ -2,13 +2,46 @@
 
 import json
 import pathlib
+import datetime
+
+
+class BitMapping:
+    def __init__(self, low: int, width: int, target_low: int):
+        self.low = low
+        self.width = width
+        self.target_low = target_low
+
+
+class VarField:
+    def __init__(self, bitmappings: list[BitMapping], sext: bool, name: str):
+        self.name = name
+        self.sext = sext
+        self.bitmappings = bitmappings
+        self.target_width = [mapping.width for mapping in bitmappings]
+
+    def extract_cpp(self) -> str:
+        shift_masks: list[str] = []
+        for mapping in self.bitmappings:
+            pass
+
+
+FIELD_DICT: dict = {
+    "rd": VarField([BitMapping(7, 5, 0)], False, "rd"),
+    "rs1": VarField([BitMapping(15, 5, 0)], False, "rs1"),
+    "rs2": VarField([BitMapping(20, 5, 0)], False, "rs2"),
+    "imm12": VarField([BitMapping(20, 12, 0)], True, "imm12"),
+    "shamtw": VarField([BitMapping(20, 5, 0)], False, "shamtw"),
+}
 
 SCRIPT_DIR = pathlib.Path(__file__).parent
 ROOT_DIR = SCRIPT_DIR.parent
-DECODER_PATH = ROOT_DIR / "src" / "decoder" / "treedecoder.cpp"
+DECODER_SRC = ROOT_DIR / "src" / "decoder"
+DECODER_INCL = ROOT_DIR / "include" / "decoder"
+DECODER_PATH = DECODER_SRC / "treedecoder.cpp"
 ONES = 0xFFFFFFFF
 COMPRESSED_MASK = 0x3
 OPCODE_MAJOR_MASK = 0x7C
+UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
 
 decoder_cpp = open(DECODER_PATH, "w", encoding="utf-8")
 
@@ -77,9 +110,18 @@ class Node:
             decoder_cpp.write(f"{indent}// Decided at depth {depth}\n")
             for decided_insn in self.decided_insns_:
                 subdec = self.instr_dict_[decided_insn]["match_int"] & self.decider_
-                decoder_cpp.write(f"{indent}case 0x{subdec:x}:\n")
-                decoder_cpp.write(f'{indent_p}(void)"{decided_insn.upper()}";\n')
-                decoder_cpp.write(f"{indent_p}return;\n")
+                decoder_cpp.write(f"{indent}case 0x{subdec:x}: {{\n")
+                varfields = self.instr_dict_[decided_insn]["variable_fields"]
+                varfield_args = ""
+                for varfield in varfields:
+                    decoder_cpp.write(
+                        f"{indent_p}auto const {varfield} = extract_{varfield}(insn);\n"
+                    )
+                    varfield_args += ", " + varfield
+                decoder_cpp.write(
+                    f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
+                )
+                decoder_cpp.write(f"{indent_p}return;\n{indent}}}\n")
         ci = 0
         for group, cnode in self.children_.items():
             decoder_cpp.write(f"{indent}case 0x{group:x}:\n")
@@ -95,11 +137,35 @@ def cpp_header() -> str:
     headers = """\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <decoder/decoder_util_v2.hpp>
+#include <decoder/instructions.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>\n
 """
     return headers
+
+
+def gen_insn_decls(sorted_dict: dict, unique_exts: set) -> None:
+
+    with open(DECODER_INCL / "instructions.hpp", "w", encoding="utf-8") as insn_hpp:
+        insn_hpp.write(f"// AUTO-GENERATED {UTC_NOW}\n")
+        insn_hpp.write(f"// Extensions {unique_exts}\n\n")
+        insn_hpp.write("#pragma once\n\n")
+        insn_hpp.write("#include <cpu/cpu.hpp>\n")
+        insn_hpp.write("#include <architecture/riscv.hpp>\n")
+        insn_hpp.write("#include <jit/jit.hpp>\n")
+        current_ext = ""
+        for key, value in sorted_dict.items():
+            if value["extension"][0] != current_ext:
+                current_ext = value["extension"][0]
+                insn_hpp.write(f"\n// Extension: {current_ext}\n\n")
+            varfield_args = ""
+            for varfield in value["variable_fields"]:
+                varfield_args += ", reg_t const " + varfield
+            insn_hpp.write(
+                f"auto insn_{key} (CPU &cpu, [[maybe_unused]] JIT &jit{varfield_args}) -> void;\n"
+            )
 
 
 def main():
@@ -113,10 +179,20 @@ def main():
             info["match_int"] = int(info["match"][2:], 16)
 
         root: Node = Node(list(instr_dict.keys()), ONES, instr_dict)
+        sorted_dict = dict(
+            sorted(instr_dict.items(), key=lambda item: item[1]["extension"])
+        )
+        unique_exts = set([value["extension"][0] for value in sorted_dict.values()])
+        decoder_cpp.write(f"// AUTO-GENERATED {UTC_NOW}\n")
+        decoder_cpp.write(f"// Extensions {unique_exts}\n\n")
         decoder_cpp.write(cpp_header())
-        decoder_cpp.write("auto decode(Instruction insn) -> void {\n")
+        decoder_cpp.write(
+            "auto decode(CPU &cpu, JIT &jit, Instruction insn) -> void {\n"
+        )
         root.gen_decoder()
         decoder_cpp.write("}\n")
+
+        gen_insn_decls(sorted_dict, unique_exts)
 
 
 if __name__ == "__main__":
