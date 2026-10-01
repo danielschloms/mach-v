@@ -8,8 +8,10 @@
 
 #if __riscv_xlen == 32
 #define SH_EXIT SYS_EXIT_EXTENDED;
-#define IREG int32_t
+#define REG uint32_t
+#define SREG int32_t
 #else
 #define SH_EXIT SYS_EXIT;
-#define IREG int64_t
+#define REG uint64_t
+#define SREG int64_t
 #endif

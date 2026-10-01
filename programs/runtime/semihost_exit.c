@@ -1,7 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements a wrapper for _exit for semihosting to include
+ * @brief This file implements _exit for semihosting to include
  * SYS_EXIT_EXTENDED.
  */
 
@@ -12,21 +12,13 @@
 #define SYS_EXIT 0x18
 #define SYS_EXIT_EXTENDED 0x20
 
-// --- Private function declarations ---
+// If problems with _exit arise, it's also possible to link with
+// -Wl,--wrap=_exit and define void __wrap__exit(int status) {...}
 
-void sh_exit(int status);
-
-// --- Newlib wrappers ---
-
-void __wrap__exit(int status) { sh_exit(status); }
-
-// --- Private function definitions ---
-
-void sh_exit(int status) {
-
-  IREG fields[] = {ADP_Stopped_ApplicationExit, status};
-  register IREG a1 asm("a1") = (IREG)fields;
-  register IREG a0 asm("a0") = SH_EXIT;
+void _exit(int status) {
+  SREG fields[] = {ADP_Stopped_ApplicationExit, status};
+  register SREG a1 asm("a1") = (SREG)fields;
+  register SREG a0 asm("a0") = SH_EXIT;
 
   // Semihosting call sequence
   asm volatile(".balign 16             \n"

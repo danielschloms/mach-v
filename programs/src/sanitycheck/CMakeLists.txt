@@ -3,7 +3,7 @@ macro(add_sanitycheck NAME SOURCE)
     target_link_libraries(${NAME} PRIVATE crt0 c semihost gcc)
     target_link_options(${NAME} PRIVATE
         "-nostartfiles"
-        "-Wl,--wrap=_exit"
+        # "-Wl,--wrap=_exit"
         "-T${LDSCRIPT}"
     )
     # TODO: add post-build objdump here

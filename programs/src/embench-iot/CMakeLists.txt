@@ -21,7 +21,7 @@ foreach(BENCHMARK ${SUBDIRS})
     target_link_libraries(${BENCHMARK} PRIVATE crt0 c semihost gcc m)
     target_link_options(${BENCHMARK} PRIVATE
         "-nostartfiles"
-        "-Wl,--wrap=_exit"
+        # "-Wl,--wrap=_exit"
         "-T${LDSCRIPT}"
     )
 

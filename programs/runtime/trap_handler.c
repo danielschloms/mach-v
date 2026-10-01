@@ -10,10 +10,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void m_trap_handler(unsigned long mcause, unsigned long mepc) {
+void m_trap_handler(REG mcause, REG mepc) {
   unsigned compressed = ((*(uint16_t *)mepc) & 0b11) != 0b11;
   unsigned increment = 2 + ((!compressed) * 2);
-  unsigned long new_mepc = mepc + increment;
+  REG new_mepc = mepc + increment;
   switch (mcause) {
   case M_SUPERVISOR_SOFTWARE_INTERRUPT:
   case M_MACHINE_SOFTWARE_INTERRUPT:
@@ -43,7 +43,7 @@ void m_trap_handler(unsigned long mcause, unsigned long mepc) {
     asm volatile("csrw mepc, %[new_mepc]" : : [new_mepc] "r"(new_mepc));
   } break;
   default:
-    printf("Unknown mcause code %lu, exiting\n", mcause);
+    printf("Unknown mcause code %lu, exiting\n", (unsigned long)mcause);
     exit(1);
   }
 }
