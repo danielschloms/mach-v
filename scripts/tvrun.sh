@@ -16,7 +16,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --perf)
-      PERF="valgrind --tool=callgrind "
+      PERF="perf record -g "
       shift
       ;;
     -i)

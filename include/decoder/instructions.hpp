@@ -1,5 +1,5 @@
-// AUTO-GENERATED 2026-10-03 19:09:28.065180+00:00
-// Extensions {'rv_zicsr', 'rv_m', 'rv32_i', 'rv_i', 'rv_system'}
+// AUTO-GENERATED 2026-10-03 20:25:19.529781+00:00
+// Extensions {'rv_zicsr', 'rv_i', 'rv_m', 'rv32_i', 'rv_system'}
 
 #pragma once
 

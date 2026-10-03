@@ -46,6 +46,63 @@ UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
 decoder_cpp = open(DECODER_PATH, "w", encoding="utf-8")
 
 
+def ctz(val: int) -> int:
+    return (val & -val).bit_length() - 1
+
+
+def clz(x: int, width: int = 32) -> int:
+    return width - x.bit_length()
+
+
+def compress_bits(value: int, mask: int) -> int:
+    result = 0
+    out_bit = 0
+
+    for bit in range(mask.bit_length()):
+        if mask & (1 << bit):
+            result |= ((value >> bit) & 1) << out_bit
+            out_bit += 1
+
+    return result
+
+
+def insn_compress_cpp(x: int) -> str:
+    runs = []
+
+    while x:
+        # Skip zero bits.
+        low = (x & -x).bit_length() - 1
+
+        # Isolate the run starting at low.
+        y = x >> low
+        run_len = (~y & (y + 1)).bit_length() - 1
+
+        high = low + run_len - 1
+        runs.append((low, high))
+
+        # Remove this run.
+        x &= ~(((1 << run_len) - 1) << low)
+
+    ex_str = ""
+    compress_start = 0
+    for run in runs:
+        low, high = run
+        width = high - low + 1
+        if ex_str != "":
+            if compress_start > 0:
+                ex_str += f" | (extract_bits(insn, {low}, {width}) << {compress_start})"
+            else:
+                ex_str += f" | extract_bits(insn, {low}, {width})"
+        else:
+            if compress_start > 0:
+                ex_str += f"(extract_bits(insn, {low}, {width}) << {compress_start})"
+            else:
+                ex_str += f"extract_bits(insn, {low}, {width})"
+        compress_start += width
+
+    return ex_str
+
+
 class Node:
     def __init__(
         self,
@@ -62,6 +119,7 @@ class Node:
         self.children_: dict[int, Node] = {}
         self.decided_insns_ = []
         self.unique_groups_ = {}
+        self.shift_ = 0
         self._calc_decider()
 
     def _calc_decider(self):
@@ -74,6 +132,8 @@ class Node:
         self.decider_ = ONES & self.relevant_bits_
         for mask in unique_masks:
             self.decider_ &= mask
+
+        self.shift_ = ctz(self.decider_)
 
         if self.decider_ == 0:
             return
@@ -105,38 +165,38 @@ class Node:
     def gen_decoder(self, depth: int = 0):
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
-        decoder_cpp.write(f"{indent}switch (insn & 0x{self.decider_:x}) {{\n")
+        insn_shift_str = f"(insn >> {self.shift_})" if self.shift_ > 0 else "insn"
+        # decoder_cpp.write(
+        #     f"{indent}switch ({insn_shift_str} & 0x{self.decider_ >> self.shift_:x}) {{\n"
+        # )
+        decoder_cpp.write(
+            f"{indent}switch ({insn_compress_cpp(self.decider_)}) {{\n"
+        )
         if len(self.decided_insns_) > 0:
             decoder_cpp.write(f"{indent}// Decided at depth {depth}\n")
             for decided_insn in self.decided_insns_:
                 subdec = self.instr_dict_[decided_insn]["match_int"] & self.decider_
-                # decoder_cpp.write(f"{indent}case 0x{subdec:x}: {{\n")
-                decoder_cpp.write(f"{indent}case 0x{subdec:x}:\n")
+                decoder_cpp.write(
+                    f"{indent}case 0x{compress_bits(subdec, self.decider_):x}:\n"
+                )
                 varfields = self.instr_dict_[decided_insn]["variable_fields"]
                 varfield_args = ""
                 for varfield in varfields:
-                    # decoder_cpp.write(
-                    #     f"{indent_p}auto const {varfield} = extract_{varfield}(insn);\n"
-                    # )
-                    # varfield_args += ", " + varfield
                     varfield_args += f", extract_{varfield}(insn)"
-                # decoder_cpp.write(f'{indent_p}std::printf("%x {decided_insn}\\n", cpu.pc);\n')
                 decoder_cpp.write(
                     f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
                 )
-                # decoder_cpp.write(f"{indent_p}return;\n{indent}}}\n")
                 decoder_cpp.write(f"{indent_p}break;\n")
         ci = 0
         for group, cnode in self.children_.items():
-            decoder_cpp.write(f"{indent}case 0x{group:x}:\n")
+            decoder_cpp.write(
+                f"{indent}case 0x{compress_bits(group, self.decider_):x}:\n"
+            )
             cnode.gen_decoder(depth + 1)
             decoder_cpp.write(f"{indent}break;\n")
             ci += 1
         decoder_cpp.write(f"{indent}default:\n")
         decoder_cpp.write(f"{indent_p}// Illegal instruction\n")
-        # decoder_cpp.write(
-        #     f'{indent_p}std::printf("[Decoder] Illegal instruction\\n");\n'
-        # )
         decoder_cpp.write(f"{indent_p}break;\n")
         decoder_cpp.write(f"{indent}}}\n")
 
@@ -145,7 +205,7 @@ def cpp_header() -> str:
     headers = """\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <cstdio>
+#include <utility/utility.hpp>
 #include <decoder/decoder_util_v2.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/jit.hpp>

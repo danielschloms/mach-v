@@ -46,7 +46,7 @@ auto main_memory = std::array<uint8_t, memory_size>{0};
 // --- Private function declarations ---
 
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
-                         unsigned required_bytes) -> bool;
+                         unsigned const required_bytes) -> bool;
 
 // --- Public function definitions ---
 
@@ -273,7 +273,7 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
 // --- Private function definitions ---
 
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
-                         unsigned required_bytes) -> bool {
+                         unsigned const required_bytes) -> bool {
   // TODO: What about reads that cross memory region boundaries?
   auto const offset = address & page_mask;
   auto const base_address = address & ~page_mask;
