@@ -132,8 +132,8 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
-                           bool const signed_op,
-                           reg_t const pc_increment) -> void {
+                           bool const signed_op, reg_t const pc_increment)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
@@ -164,8 +164,8 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
 auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
-                           reg_t const value,
-                           reg_t const pc_increment) -> void {
+                           reg_t const value, reg_t const pc_increment)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "assign");
@@ -264,8 +264,8 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 // Doing the branch operation itself can also be JIT compiled
 auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t taken_offset, reg_t not_taken_offset,
-                   gcc_jit_comparison const cmp_op,
-                   bool const signed_op) -> void {
+                   gcc_jit_comparison const cmp_op, bool const signed_op)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
@@ -348,6 +348,7 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
 auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
                  reg_t const simm, reg_t const pc_increment) -> void {
 
+  // TODO: zero out lowest address bit
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "jalr");
 

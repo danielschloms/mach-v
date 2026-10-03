@@ -1,28 +1,24 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the RISC-V I base instruction set and M
+ * @brief This file implements the RISC-V M
  * extension.
  */
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <decoder/decoder.hpp>
-#include <decoder/decoder_compressed.hpp>
-#include <decoder/decoder_util.hpp>
+#include <decoder/instructions.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
-#include <jit/jit_zicsr.hpp>
 #include <libgccjit.h>
-#include <mmu/mmu.hpp>
-#include <semihosting/semihosting.hpp>
-#include <utility/utility.hpp>
 
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
 // https://riscv.github.io/riscv-isa-manual/snapshot/spec
 
 // --- Private globals ---
+
+constexpr auto pc_increment = 4;
 
 // --- Private function declarations ---
 
@@ -41,10 +37,10 @@ auto insn_div(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, true);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_divu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -60,10 +56,10 @@ auto insn_divu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, false);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_rem(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -79,10 +75,10 @@ auto insn_rem(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, true);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -98,10 +94,10 @@ auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, false);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -109,12 +105,13 @@ auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_reg(rd, cpu.read_reg(rs1) * cpu.read_reg(rs2));
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MULT, false, 4);
+    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MULT, false,
+                  pc_increment);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -128,10 +125,10 @@ auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, true);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -145,10 +142,10 @@ auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, false);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_mulhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
@@ -161,8 +158,8 @@ auto insn_mulhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, false, false);
   } else {
-    jit_nop(jit, cpu, 4);
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
-  cpu.write_pc_rel(4);
+  cpu.write_pc_rel(pc_increment);
 }

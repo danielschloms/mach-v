@@ -19,7 +19,7 @@ class VarField:
         self.bitmappings = bitmappings
         self.target_width = [mapping.width for mapping in bitmappings]
 
-    def extract_cpp(self) -> str:
+    def extract_cpp(self):
         shift_masks: list[str] = []
         for mapping in self.bitmappings:
             pass
@@ -110,26 +110,34 @@ class Node:
             decoder_cpp.write(f"{indent}// Decided at depth {depth}\n")
             for decided_insn in self.decided_insns_:
                 subdec = self.instr_dict_[decided_insn]["match_int"] & self.decider_
-                decoder_cpp.write(f"{indent}case 0x{subdec:x}: {{\n")
+                # decoder_cpp.write(f"{indent}case 0x{subdec:x}: {{\n")
+                decoder_cpp.write(f"{indent}case 0x{subdec:x}:\n")
                 varfields = self.instr_dict_[decided_insn]["variable_fields"]
                 varfield_args = ""
                 for varfield in varfields:
-                    decoder_cpp.write(
-                        f"{indent_p}auto const {varfield} = extract_{varfield}(insn);\n"
-                    )
-                    varfield_args += ", " + varfield
+                    # decoder_cpp.write(
+                    #     f"{indent_p}auto const {varfield} = extract_{varfield}(insn);\n"
+                    # )
+                    # varfield_args += ", " + varfield
+                    varfield_args += f", extract_{varfield}(insn)"
+                # decoder_cpp.write(f'{indent_p}std::printf("%x {decided_insn}\\n", cpu.pc);\n')
                 decoder_cpp.write(
                     f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
                 )
-                decoder_cpp.write(f"{indent_p}return;\n{indent}}}\n")
+                # decoder_cpp.write(f"{indent_p}return;\n{indent}}}\n")
+                decoder_cpp.write(f"{indent_p}break;\n")
         ci = 0
         for group, cnode in self.children_.items():
             decoder_cpp.write(f"{indent}case 0x{group:x}:\n")
             cnode.gen_decoder(depth + 1)
+            decoder_cpp.write(f"{indent}break;\n")
             ci += 1
         decoder_cpp.write(f"{indent}default:\n")
         decoder_cpp.write(f"{indent_p}// Illegal instruction\n")
-        decoder_cpp.write(f"{indent_p}return;\n")
+        # decoder_cpp.write(
+        #     f'{indent_p}std::printf("[Decoder] Illegal instruction\\n");\n'
+        # )
+        decoder_cpp.write(f"{indent_p}break;\n")
         decoder_cpp.write(f"{indent}}}\n")
 
 
@@ -137,6 +145,7 @@ def cpp_header() -> str:
     headers = """\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cstdio>
 #include <decoder/decoder_util_v2.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/jit.hpp>
@@ -187,7 +196,7 @@ def main():
         decoder_cpp.write(f"// Extensions {unique_exts}\n\n")
         decoder_cpp.write(cpp_header())
         decoder_cpp.write(
-            "auto decode(CPU &cpu, JIT &jit, Instruction insn) -> void {\n"
+            "auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {\n"
         )
         root.gen_decoder()
         decoder_cpp.write("}\n")

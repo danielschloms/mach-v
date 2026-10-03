@@ -246,7 +246,7 @@ struct JIT {
     case_vector.reserve(block_vector_reserve);
     context = gcc_jit_context_new_child_context(parent->context);
 
-    // Set O0 optimization level
+    // Set O3 optimization level
     gcc_jit_context_set_int_option(context,
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 

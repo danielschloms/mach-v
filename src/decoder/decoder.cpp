@@ -4,8 +4,8 @@
  * @brief This file implements the RISC-V instruction decoding logic.
  */
 
-#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -76,8 +76,8 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
 
 // --- Public function definitions ---
 
-auto decode(CPU &cpu, Instruction const instruction,
-            [[maybe_unused]] JIT &jit) -> void {
+auto decode(CPU &cpu, [[maybe_unused]] JIT &jit, Instruction const instruction)
+    -> void {
 
   auto const opcode = extract_opcode(instruction);
   auto const is_compressed = (opcode & 0b11) != 0b11;
@@ -316,9 +316,11 @@ auto decode_OP(CPU &cpu, Instruction const instruction,
       is_mulh_op = true;
       signed_rs1 = true;
       signed_rs2 = true;
-      cpu.write_reg(rd, static_cast<reg_t>((static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
-                         static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs2))) >>
-                            32));
+      cpu.write_reg(
+          rd, static_cast<reg_t>(
+                  (static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
+                   static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs2))) >>
+                  32));
       break;
     case funct3_OP_mulhsu:
       func_str = "mulhsu";
@@ -632,8 +634,8 @@ auto decode_LUI(CPU &cpu, Instruction const instruction,
 
 #ifdef PRINT_ASM
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    lui {}, 0x{:x}\n", cpu.pc, instruction,
-                  abi_name_table[rd], simm >> 12);
+      std::format("0x{:08x}    0x{:08x}    lui {}, 0x{:x}\n", cpu.pc,
+                  instruction, abi_name_table[rd], simm >> 12);
 #endif
 
 #ifndef INTERPRETED
@@ -655,8 +657,8 @@ auto decode_AUIPC(CPU &cpu, Instruction const instruction,
   auto const simm = sign_extend(imm, imm_width_U);
 #ifdef PRINT_ASM
   cpu.asm_string =
-      std::format("0x{:08x}    0x{:08x}    auipc {}, 0x{:x}\n", cpu.pc, instruction,
-                  abi_name_table[rd], simm >> 12);
+      std::format("0x{:08x}    0x{:08x}    auipc {}, 0x{:x}\n", cpu.pc,
+                  instruction, abi_name_table[rd], simm >> 12);
 #endif
 
 #ifndef INTERPRETED
@@ -827,7 +829,7 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
     switch (imm) {
     case imm_ecall:
 #ifdef PRINT_ASM
-      cpu.asm_string = std::format("0x{:08x}    0x{:08x}    mret <0x{:08x}>\n",
+      cpu.asm_string = std::format("0x{:08x}    0x{:08x}    ecall <0x{:08x}>\n",
                                    cpu.pc, instruction, cpu.csrs[mtvec]);
 #endif
 #ifndef INTERPRETED

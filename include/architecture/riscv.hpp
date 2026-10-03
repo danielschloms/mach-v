@@ -35,6 +35,8 @@ using wide_reg_t = uint64_t;
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 #endif
 
+enum class PrivLevel : uint8_t { u = 0, s = 1, h = 2, m = 3 };
+
 inline constexpr auto XLEN = sizeof(reg_t);
 
 inline constexpr reg_t operator""_reg(unsigned long long val) {

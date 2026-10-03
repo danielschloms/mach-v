@@ -1,0 +1,105 @@
+#include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
+#include <decoder/instructions.hpp>
+#include <jit/jit.hpp>
+#include <jit/jit_zicsr.hpp>
+
+// --- Private globals ---
+
+constexpr auto pc_increment = 4;
+
+// --- Private function declarations ---
+
+// --- Public function definitions ---
+
+// Opcode SYSTEM
+
+auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                reg_t const rs1, reg_t const csr) -> void {
+  {
+    auto const val = cpu.csrs[csr];
+    cpu.csrs[csr] = cpu.read_reg(rs1);
+    if (rd != 0) {
+      cpu.write_reg(rd, val);
+    }
+  }
+#ifndef INTERPRETED
+  jit_csrrw(jit, cpu, rs1, csr, rd);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                reg_t const rs1, reg_t const csr) -> void {
+  {
+    auto const val = cpu.csrs[csr];
+    if (rs1 != 0) {
+      cpu.csrs[csr] |= cpu.read_reg(rs1);
+    }
+    cpu.write_reg(rd, val);
+  }
+#ifndef INTERPRETED
+  jit_csrrs(jit, cpu, rs1, csr, rd);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                reg_t const rs1, reg_t const csr) -> void {
+  {
+    auto const val = cpu.csrs[csr];
+    if (rs1 != 0) {
+      cpu.csrs[csr] &= ~cpu.read_reg(rs1);
+    }
+    cpu.write_reg(rd, val);
+  }
+#ifndef INTERPRETED
+  jit_csrrc(jit, cpu, rs1, csr, rd);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                 reg_t const csr, reg_t const zimm5) -> void {
+  {
+    auto const val = cpu.csrs[csr];
+    cpu.csrs[csr] = zimm5;
+    if (rd != 0) {
+      cpu.write_reg(rd, val);
+    }
+  }
+#ifndef INTERPRETED
+  jit_csrrwi(jit, cpu, zimm5, csr, rd);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                 reg_t const csr, reg_t const zimm5) -> void {
+  {
+    auto const val = cpu.csrs[csr];
+    if (zimm5 != 0) {
+      cpu.csrs[csr] |= zimm5;
+    }
+    cpu.write_reg(rd, val);
+  }
+#ifndef INTERPRETED
+  jit_csrrsi(jit, cpu, zimm5, csr, rd);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_csrrci(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+                 reg_t const csr, reg_t const zimm5) -> void {
+  {
+    auto const val = cpu.csrs[csr];
+    if (zimm5 != 0) {
+      cpu.csrs[csr] &= ~zimm5;
+    }
+    cpu.write_reg(rd, val);
+  }
+#ifndef INTERPRETED
+  jit_csrrci(jit, cpu, zimm5, csr, rd);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
