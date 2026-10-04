@@ -136,6 +136,7 @@ class Node:
             child.print_subtree(depth + 1)
 
     def gen_decoder(self, depth: int = 0) -> tuple[str, str]:
+        # TODO: add whole group chain as function name!
         indent = "  "
         indent_p = "    "
         defs = ""
