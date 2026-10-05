@@ -133,11 +133,9 @@ auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                  reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd,
-                static_cast<reg_t>(
-                    (static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
-                     static_cast<wide_reg_t>(cpu.read_reg_signed(rs2))) >>
-                    XLEN));
+  cpu.write_reg(rd, (static_cast<wide_signed_reg_t>(cpu.read_reg(rs1)) *
+                     static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
+                        XLEN);
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, false);
@@ -150,10 +148,9 @@ auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_mulhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, static_cast<reg_t>(
-                        (static_cast<wide_reg_t>(cpu.read_reg_signed(rs1)) *
-                         static_cast<wide_reg_t>(cpu.read_reg_signed(rs2))) >>
-                        XLEN));
+  cpu.write_reg(rd, (static_cast<wide_reg_t>(cpu.read_reg(rs1)) *
+                     static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
+                        XLEN);
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, false, false);
