@@ -8,7 +8,7 @@ SCRIPT_DIR = pathlib.Path(__file__).parent
 ROOT_DIR = SCRIPT_DIR.parent
 DECODER_SRC = ROOT_DIR / "src" / "decoder"
 DECODER_INCL = ROOT_DIR / "include" / "decoder"
-DECODER_PATH = DECODER_SRC / "treedecoder.cpp"
+DECODER_PATH = DECODER_SRC / "decoder.cpp"
 ONES = 0xFFFFFFFF
 UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
 

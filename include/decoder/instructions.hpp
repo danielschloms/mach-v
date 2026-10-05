@@ -1,5 +1,5 @@
-// AUTO-GENERATED 2026-10-03 20:25:19.529781+00:00
-// Extensions {'rv_zicsr', 'rv_i', 'rv_m', 'rv32_i', 'rv_system'}
+// AUTO-GENERATED 2026-10-05 10:34:01.615956+00:00
+// Extensions {'rv_zicsr', 'rv_m', 'rv_zifencei', 'rv_system', 'rv32_i', 'rv_i'}
 
 #pragma once
 
@@ -77,3 +77,7 @@ auto insn_csrrs (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t cons
 auto insn_csrrsi (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const csr, reg_t const zimm5) -> void;
 auto insn_csrrw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const csr) -> void;
 auto insn_csrrwi (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const csr, reg_t const zimm5) -> void;
+
+// Extension: rv_zifencei
+
+auto insn_fence_i (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12, reg_t const rs1, reg_t const rd) -> void;
