@@ -1,8 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the RISC-V M
- * extension.
+ * @brief This file implements the RISC-V M extension.
  */
 
 #include <architecture/riscv.hpp>

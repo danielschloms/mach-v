@@ -1,7 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the RISC-V I base instruction set.
+ * @brief This file implements the RISC-V Zifencei extension.
  */
 
 #include <architecture/riscv.hpp>
