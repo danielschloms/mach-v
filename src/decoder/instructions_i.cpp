@@ -354,10 +354,10 @@ auto insn_auipc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode BRANCH
 
-auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
-              reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void {
+auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+              reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) == cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12hi | bimm12lo, 13);
+  auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
@@ -369,10 +369,10 @@ auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
-              reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void {
+auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+              reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) != cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12hi | bimm12lo, 13);
+  auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
@@ -384,11 +384,11 @@ auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
-              reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void {
+auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+              reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
                       static_cast<signed_reg_t>(cpu.read_reg(rs2)));
-  auto const simm = sign_extend(bimm12hi | bimm12lo, 13);
+  auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
@@ -400,11 +400,11 @@ auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
-              reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void {
+auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+              reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) >=
                       static_cast<signed_reg_t>(cpu.read_reg(rs2)));
-  auto const simm = sign_extend(bimm12hi | bimm12lo, 13);
+  auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
@@ -416,10 +416,10 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
-               reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void {
+auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) < cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12hi | bimm12lo, 13);
+  auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
@@ -431,10 +431,10 @@ auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi,
-               reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void {
+auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) >= cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12hi | bimm12lo, 13);
+  auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
@@ -540,10 +540,10 @@ auto insn_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode STORE
 
-auto insn_sb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi,
-             reg_t const rs1, reg_t const rs2, reg_t const imm12lo) -> void {
+auto insn_sb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+             reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12hi | imm12lo, 12);
+  auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_store_bytes = 1;
   MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
@@ -553,10 +553,10 @@ auto insn_sb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi,
-             reg_t const rs1, reg_t const rs2, reg_t const imm12lo) -> void {
+auto insn_sh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+             reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12hi | imm12lo, 12);
+  auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_store_bytes = 2;
   MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
@@ -566,10 +566,10 @@ auto insn_sh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi,
-             reg_t const rs1, reg_t const rs2, reg_t const imm12lo) -> void {
+auto insn_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+             reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12hi | imm12lo, 12);
+  auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_store_bytes = 4;
   MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);

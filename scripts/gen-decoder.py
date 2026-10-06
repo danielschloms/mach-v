@@ -127,22 +127,22 @@ class Node:
         self._calc_decider()
 
     def _calc_decider(self):
-        print(f"Relbits 0x{self.relevant_bits_:x}")
+        # print(f"Relbits 0x{self.relevant_bits_:x}")
         unique_masks = []
         for insn in self.insns_:
             mask = self.instr_dict_[insn]["mask_int"]
             if mask not in unique_masks:
                 unique_masks.append(mask)
-                print(f"> UMask 0x{mask:x}")
+                # print(f"> UMask 0x{mask:x}")
 
         self.decider_ = ONES & self.relevant_bits_
         gdec = ONES
         for mask in unique_masks:
             self.decider_ &= mask
             gdec &= mask
-        print(f"Parent Decider 0x{self.parent_decider_:x}")
-        print(f"Decider 0x{self.decider_:x}")
-        print(f"GDec 0x{gdec:x}")
+        # print(f"Parent Decider 0x{self.parent_decider_:x}")
+        # print(f"Decider 0x{self.decider_:x}")
+        # print(f"GDec 0x{gdec:x}")
         self.shift_ = ctz(self.decider_)
 
         for insn in self.insns_:
@@ -156,7 +156,6 @@ class Node:
             self.skip_ = True
             for insn in self.insns_:
                 self.parent_.zero_insns_.append(insn)
-                print(f"{insn}: {self.instr_dict_[insn]["mask_int"]:x}")
             return
 
         for group, group_insns in self.unique_groups_.items():
@@ -178,22 +177,36 @@ class Node:
             child.print_subtree(depth + 1)
 
     def print_zero_insns(self, depth: int):
-        # This is needed to handle compressed instructions, which are sometimes decided from 
+        # This is needed to handle compressed instructions, which are sometimes decided from
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
+        unique_masks = {}
+
         for zi in self.zero_insns_:
             zi_match = self.instr_dict_[zi]["match_int"]
             zi_mask = self.instr_dict_[zi]["mask_int"]
-            decoder_cpp.write(
-                f"{indent}if ((insn & 0x{zi_mask:x}) == 0x{zi_match:x}) {{\n"
-            )
-            varfields = self.instr_dict_[zi]["variable_fields"]
-            varfield_args = ""
-            for varfield in varfields:
-                varfield_args += f", extract_{varfield}(insn)"
-            decoder_cpp.write(f"{indent_p}insn_{zi}(cpu, jit{varfield_args});\n")
-            decoder_cpp.write(f"{indent_p}break;\n")
-            decoder_cpp.write(f"{indent}}}\n")
+            if zi_mask not in unique_masks.keys():
+                unique_masks[zi_mask] = [zi]
+            else:
+                unique_masks[zi_mask].append(zi)
+
+        # Largest mask first
+        unique_masks = dict(
+            sorted(unique_masks.items(), reverse=True, key=lambda item: item[0])
+        )
+        for mask, insns in unique_masks.items():
+            for insn in insns:
+                zi_match = self.instr_dict_[insn]["match_int"]
+                decoder_cpp.write(
+                    f"{indent}if ((insn & 0x{mask:x}) == 0x{zi_match:x}) {{\n"
+                )
+                varfields = self.instr_dict_[insn]["variable_fields"]
+                varfield_args = ""
+                for varfield in varfields:
+                    varfield_args += f", extract_{varfield}(insn)"
+                decoder_cpp.write(f"{indent_p}insn_{insn}(cpu, jit{varfield_args});\n")
+                decoder_cpp.write(f"{indent_p}break;\n")
+                decoder_cpp.write(f"{indent}}}\n")
 
     def print_decided_insns(self, depth: int):
         indent = " " * (2 * depth + 2)
@@ -203,12 +216,19 @@ class Node:
             for decided_insn in self.decided_insns_:
                 insn_match = self.instr_dict_[decided_insn]["match_int"]
                 subdec = insn_match & self.decider_
-                decoder_cpp.write(f"{indent}case 0x{compress_bits(subdec, self.decider_):x}:\n")
-
+                decoder_cpp.write(
+                    f"{indent}case 0x{compress_bits(subdec, self.decider_):x}:\n"
+                )
                 varfields = self.instr_dict_[decided_insn]["variable_fields"]
                 varfield_args = ""
+                hilo = ""
                 for varfield in varfields:
+                    if varfield.endswith("hi") or varfield.endswith("lo"):
+                        hilo = varfield[:-2] + "hilo"
+                        continue
                     varfield_args += f", extract_{varfield}(insn)"
+                if hilo != "":
+                    varfield_args += f", extract_{hilo}(insn)"
                 decoder_cpp.write(
                     f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
                 )
@@ -247,6 +267,7 @@ def cpp_header() -> str:
 #include <utility/utility.hpp>
 #include <decoder/decoder_util_v2.hpp>
 #include <decoder/instructions.hpp>
+#include <decoder/decoder_compressed.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>\n
@@ -269,8 +290,14 @@ def gen_insn_decls(sorted_dict: dict, unique_exts: set) -> None:
                 current_ext = value["extension"][0]
                 insn_hpp.write(f"\n// Extension: {current_ext}\n\n")
             varfield_args = ""
+            hilo = ""
             for varfield in value["variable_fields"]:
+                if varfield.endswith("hi") or varfield.endswith("lo"):
+                    hilo = varfield[:-2]
+                    continue
                 varfield_args += ", reg_t const " + varfield
+            if hilo != "":
+                varfield_args += ", reg_t const " + hilo
             insn_hpp.write(
                 f"auto insn_{key} (CPU &cpu, [[maybe_unused]] JIT &jit{varfield_args}) -> void;\n"
             )
@@ -297,6 +324,7 @@ def main():
         decoder_cpp.write(
             "auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {\n"
         )
+        decoder_cpp.write("  if ((insn & 0x3) != 0x3) {\n    decode_compressed(cpu, jit, insn);\n    return;\n  }\n\n")
         root.gen_decoder()
         decoder_cpp.write("}\n")
 

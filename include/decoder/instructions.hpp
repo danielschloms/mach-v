@@ -1,5 +1,5 @@
-// AUTO-GENERATED 2026-10-05 10:34:01.615956+00:00
-// Extensions {'rv_zicsr', 'rv_m', 'rv_zifencei', 'rv_system', 'rv32_i', 'rv_i'}
+// AUTO-GENERATED 2026-10-06 13:43:58.083593+00:00
+// Extensions {'rv32_i', 'rv_system', 'rv_m', 'rv_zifencei', 'rv_zicsr', 'rv_i'}
 
 #pragma once
 
@@ -20,12 +20,12 @@ auto insn_addi (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const
 auto insn_and (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_andi (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
 auto insn_auipc (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const imm20) -> void;
-auto insn_beq (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi, reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void;
-auto insn_bge (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi, reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void;
-auto insn_bgeu (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi, reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void;
-auto insn_blt (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi, reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void;
-auto insn_bltu (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi, reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void;
-auto insn_bne (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const bimm12hi, reg_t const rs1, reg_t const rs2, reg_t const bimm12lo) -> void;
+auto insn_beq (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const bimm12) -> void;
+auto insn_bge (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const bimm12) -> void;
+auto insn_bgeu (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const bimm12) -> void;
+auto insn_blt (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const bimm12) -> void;
+auto insn_bltu (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const bimm12) -> void;
+auto insn_bne (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const bimm12) -> void;
 auto insn_ebreak (CPU &cpu, [[maybe_unused]] JIT &jit) -> void;
 auto insn_ecall (CPU &cpu, [[maybe_unused]] JIT &jit) -> void;
 auto insn_fence (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const fm, reg_t const pred, reg_t const succ, reg_t const rs1, reg_t const rd) -> void;
@@ -39,8 +39,8 @@ auto insn_lui (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const 
 auto insn_lw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
 auto insn_or (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_ori (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
-auto insn_sb (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi, reg_t const rs1, reg_t const rs2, reg_t const imm12lo) -> void;
-auto insn_sh (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi, reg_t const rs1, reg_t const rs2, reg_t const imm12lo) -> void;
+auto insn_sb (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const imm12) -> void;
+auto insn_sh (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const imm12) -> void;
 auto insn_sll (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_slt (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_slti (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
@@ -49,7 +49,7 @@ auto insn_sltu (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const
 auto insn_sra (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_srl (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_sub (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_sw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12hi, reg_t const rs1, reg_t const rs2, reg_t const imm12lo) -> void;
+auto insn_sw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const imm12) -> void;
 auto insn_xor (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto insn_xori (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
 

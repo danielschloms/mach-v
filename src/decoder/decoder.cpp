@@ -1,16 +1,22 @@
-// AUTO-GENERATED 2026-10-05 10:34:01.615956+00:00
-// Extensions {'rv_zicsr', 'rv_m', 'rv_zifencei', 'rv_system', 'rv32_i', 'rv_i'}
+// AUTO-GENERATED 2026-10-06 13:43:58.083593+00:00
+// Extensions {'rv32_i', 'rv_system', 'rv_m', 'rv_zifencei', 'rv_zicsr', 'rv_i'}
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <utility/utility.hpp>
 #include <decoder/decoder_util_v2.hpp>
 #include <decoder/instructions.hpp>
+#include <decoder/decoder_compressed.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>
 
 auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
+  if ((insn & 0x3) != 0x3) {
+    decode_compressed(cpu, jit, insn);
+    return;
+  }
+
   switch (extract_bits(insn, 0, 7)) {
   // Decided at depth 0
   case 0x17:
@@ -134,22 +140,22 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_beq(cpu, jit, extract_bimm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_bimm12lo(insn));
+      insn_beq(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
       break;
     case 0x5:
-      insn_bge(cpu, jit, extract_bimm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_bimm12lo(insn));
+      insn_bge(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
       break;
     case 0x7:
-      insn_bgeu(cpu, jit, extract_bimm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_bimm12lo(insn));
+      insn_bgeu(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
       break;
     case 0x4:
-      insn_blt(cpu, jit, extract_bimm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_bimm12lo(insn));
+      insn_blt(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
       break;
     case 0x6:
-      insn_bltu(cpu, jit, extract_bimm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_bimm12lo(insn));
+      insn_bltu(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
       break;
     case 0x1:
-      insn_bne(cpu, jit, extract_bimm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_bimm12lo(insn));
+      insn_bne(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
       break;
     default:
       // Illegal instruction
@@ -243,13 +249,13 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_sb(cpu, jit, extract_imm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_imm12lo(insn));
+      insn_sb(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_imm12hilo(insn));
       break;
     case 0x1:
-      insn_sh(cpu, jit, extract_imm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_imm12lo(insn));
+      insn_sh(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_imm12hilo(insn));
       break;
     case 0x2:
-      insn_sw(cpu, jit, extract_imm12hi(insn), extract_rs1(insn), extract_rs2(insn), extract_imm12lo(insn));
+      insn_sw(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_imm12hilo(insn));
       break;
     default:
       // Illegal instruction
