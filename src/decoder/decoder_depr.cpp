@@ -83,7 +83,7 @@ auto decode(CPU &cpu, [[maybe_unused]] JIT &jit, Instruction const instruction)
   auto const is_compressed = (opcode & 0b11) != 0b11;
 
   if (is_compressed) {
-    decode_compressed(cpu, instruction, jit);
+    decode_compressed(cpu, jit, instruction);
     return;
   }
 
