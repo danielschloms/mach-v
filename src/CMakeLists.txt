@@ -10,7 +10,7 @@ add_library(mmu STATIC)
 
 # TODO: use CMake header only targets (e.g. elfio::elfio)
 # target_include_directories(elfloader PRIVATE )
-include_directories(${INCLUDE_DIR} ${ELFIO_DIR})
+include_directories(${INCLUDE_DIR} ${ELFIO_DIR} ${RAYLIB_INCLUDE})
 
 add_subdirectory(elfloader)
 add_subdirectory(decoder)
@@ -26,6 +26,7 @@ target_link_libraries(toy-v PRIVATE
   elfloader
   decoder
   mmu
+  raylib_static
 )
 
 set_target_properties(toy-v PROPERTIES ENABLE_EXPORTS TRUE)
@@ -34,6 +35,7 @@ target_link_libraries(toy-v-interpreted PRIVATE
   elfloader
   decoder-interpreted
   mmu
+  raylib_static
 )
 
 set(PRINT_ASM Off CACHE BOOL "Print assembly")

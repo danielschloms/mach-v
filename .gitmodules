@@ -14,3 +14,6 @@
 [submodule "thirdparty/riscv-opcodes"]
 	path = thirdparty/riscv-opcodes
 	url = https://github.com/riscv/riscv-opcodes.git
+[submodule "thirdparty/raylib"]
+	path = thirdparty/raylib
+	url = git@github.com:raysan5/raylib.git

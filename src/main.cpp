@@ -17,6 +17,7 @@
 #include <jit/jit.hpp>
 #include <mmu/mmu.hpp>
 #include <periphery/uart/tohost.hpp>
+#include <periphery/video/simplevideo.hpp>
 #include <stdalign.h>
 #include <utility/utility.hpp>
 #include <vector>
@@ -68,6 +69,8 @@ int main(int argc, char **argv) {
   MMU::init();
   auto tohost = ToHostExit(0x80000000, "tohost");
   MMU::register_device(&tohost);
+  auto video = SimpleVideo(0x80001000, "video");
+  MMU::register_device(&video);
 
   auto const start_load = std::chrono::steady_clock::now();
   auto elf_path = std::filesystem::path(argv[1]);
