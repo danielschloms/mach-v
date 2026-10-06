@@ -109,6 +109,7 @@ class Node:
         insns: list[str],
         relevant_bits: int,
         instr_dict: dict,
+        parent: Node | None = None,
         parent_decider: int = 0,
     ):
         self.insns_ = insns
@@ -118,25 +119,31 @@ class Node:
         self.instr_dict_ = instr_dict
         self.children_: dict[int, Node] = {}
         self.decided_insns_ = []
+        self.zero_insns_ = []
         self.unique_groups_ = {}
         self.shift_ = 0
+        self.skip_ = False
+        self.parent_ = parent
         self._calc_decider()
 
     def _calc_decider(self):
+        print(f"Relbits 0x{self.relevant_bits_:x}")
         unique_masks = []
         for insn in self.insns_:
-            mask = self.instr_dict_[insn]["mask_int"] & self.relevant_bits_
+            mask = self.instr_dict_[insn]["mask_int"]
             if mask not in unique_masks:
                 unique_masks.append(mask)
+                print(f"> UMask 0x{mask:x}")
 
         self.decider_ = ONES & self.relevant_bits_
+        gdec = ONES
         for mask in unique_masks:
             self.decider_ &= mask
-
+            gdec &= mask
+        print(f"Parent Decider 0x{self.parent_decider_:x}")
+        print(f"Decider 0x{self.decider_:x}")
+        print(f"GDec 0x{gdec:x}")
         self.shift_ = ctz(self.decider_)
-
-        if self.decider_ == 0:
-            return
 
         for insn in self.insns_:
             group = self.instr_dict_[insn]["enc_int"] & self.decider_
@@ -145,12 +152,20 @@ class Node:
             else:
                 self.unique_groups_[group].append(insn)
 
+        if self.decider_ == 0:
+            self.skip_ = True
+            for insn in self.insns_:
+                self.parent_.zero_insns_.append(insn)
+                print(f"{insn}: {self.instr_dict_[insn]["mask_int"]:x}")
+            return
+
         for group, group_insns in self.unique_groups_.items():
             if len(group_insns) > 1:
                 self.children_[group] = Node(
                     group_insns,
                     self.relevant_bits_ & ~self.decider_,
                     self.instr_dict_,
+                    self,
                     self.decider_,
                 )
             else:
@@ -162,23 +177,34 @@ class Node:
         for child in self.children_.values():
             child.print_subtree(depth + 1)
 
-    def gen_decoder(self, depth: int = 0):
+    def print_zero_insns(self, depth: int):
+        # This is needed to handle compressed instructions, which are sometimes decided from 
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
-        insn_shift_str = f"(insn >> {self.shift_})" if self.shift_ > 0 else "insn"
-        # decoder_cpp.write(
-        #     f"{indent}switch ({insn_shift_str} & 0x{self.decider_ >> self.shift_:x}) {{\n"
-        # )
-        decoder_cpp.write(
-            f"{indent}switch ({insn_compress_cpp(self.decider_)}) {{\n"
-        )
+        for zi in self.zero_insns_:
+            zi_match = self.instr_dict_[zi]["match_int"]
+            zi_mask = self.instr_dict_[zi]["mask_int"]
+            decoder_cpp.write(
+                f"{indent}if ((insn & 0x{zi_mask:x}) == 0x{zi_match:x}) {{\n"
+            )
+            varfields = self.instr_dict_[zi]["variable_fields"]
+            varfield_args = ""
+            for varfield in varfields:
+                varfield_args += f", extract_{varfield}(insn)"
+            decoder_cpp.write(f"{indent_p}insn_{zi}(cpu, jit{varfield_args});\n")
+            decoder_cpp.write(f"{indent_p}break;\n")
+            decoder_cpp.write(f"{indent}}}\n")
+
+    def print_decided_insns(self, depth: int):
+        indent = " " * (2 * depth + 2)
+        indent_p = " " * (2 * depth + 4)
         if len(self.decided_insns_) > 0:
             decoder_cpp.write(f"{indent}// Decided at depth {depth}\n")
             for decided_insn in self.decided_insns_:
-                subdec = self.instr_dict_[decided_insn]["match_int"] & self.decider_
-                decoder_cpp.write(
-                    f"{indent}case 0x{compress_bits(subdec, self.decider_):x}:\n"
-                )
+                insn_match = self.instr_dict_[decided_insn]["match_int"]
+                subdec = insn_match & self.decider_
+                decoder_cpp.write(f"{indent}case 0x{compress_bits(subdec, self.decider_):x}:\n")
+
                 varfields = self.instr_dict_[decided_insn]["variable_fields"]
                 varfield_args = ""
                 for varfield in varfields:
@@ -187,14 +213,27 @@ class Node:
                     f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
                 )
                 decoder_cpp.write(f"{indent_p}break;\n")
-        ci = 0
+
+    def print_children(self, depth: int):
+        indent = " " * (2 * depth + 2)
         for group, cnode in self.children_.items():
+            if cnode.skip_:
+                continue
             decoder_cpp.write(
                 f"{indent}case 0x{compress_bits(group, self.decider_):x}:\n"
             )
             cnode.gen_decoder(depth + 1)
             decoder_cpp.write(f"{indent}break;\n")
-            ci += 1
+
+    def gen_decoder(self, depth: int = 0):
+        indent = " " * (2 * depth + 2)
+        indent_p = " " * (2 * depth + 4)
+
+        self.print_zero_insns(depth)
+        decoder_cpp.write(f"{indent}switch ({insn_compress_cpp(self.decider_)}) {{\n")
+        self.print_decided_insns(depth)
+        self.print_children(depth)
+
         decoder_cpp.write(f"{indent}default:\n")
         decoder_cpp.write(f"{indent_p}// Illegal instruction\n")
         decoder_cpp.write(f"{indent_p}break;\n")
