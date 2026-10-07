@@ -1,23 +1,32 @@
 #include <cstddef>
+#include <cstdio>
 #include <cstring>
 #include <mmu/memory_mapped_device.hpp>
 #include <raylib.h>
+#include <vector>
 
 using RGBA8Pixel = uint32_t;
 
-inline constexpr auto width = 128;
-inline constexpr auto height = 64;
-inline constexpr auto resolution = width * height;
-
-class SimpleVideo : public MemoryMappedDevice {
+template <int width, int height> class SimpleVideo : public MemoryMappedDevice {
 private:
   size_t buffer_position_ = 0;
-  std::array<RGBA8Pixel, resolution> framebuffer_{0};
+  std::array<RGBA8Pixel, width * height> framebuffer_{0};
+  Texture2D tex_;
+  Image img_;
+  int width_;
+  int height_;
 
 public:
   SimpleVideo(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {
-    InitWindow(width * 2, height * 2, "Hello");
+    SetTraceLogLevel(LOG_WARNING);
+    InitWindow(width * 4, height * 4, name);
+    img_ = Image{.data = framebuffer_.data(),
+                 .width = width,
+                 .height = height,
+                 .mipmaps = 1,
+                 .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+    tex_ = LoadTextureFromImage(img_);
   }
 
   auto read(reg_t const offset, void *dest, size_t const n_bytes)
@@ -31,34 +40,36 @@ public:
   auto write(reg_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     switch (offset) {
-    case 0:
-      // Fill dbuffer
-      if (buffer_position_ + n_bytes >= framebuffer_.size()) {
+    case 0: {
+      auto const wr_bytes =
+          std::min((framebuffer_.size() - buffer_position_) << 2, n_bytes);
+      // Fill frame buffer
+      if (wr_bytes == 0) {
         return false;
       }
-      std::memcpy(framebuffer_.data(), src, n_bytes);
+      std::memcpy(framebuffer_.data() + buffer_position_, src, wr_bytes);
+      buffer_position_ += std::max(wr_bytes >> 2, 1lu);
       return true;
+    }
     case 1:
       // Update
       {
-        auto const img = Image{.data = framebuffer_.data(),
-                               .width = width,
-                               .height = height,
-                               .mipmaps = 1,
-                               .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-        auto const tex = LoadTextureFromImage(img);
-        UpdateTexture(tex, framebuffer_.data());
+        UpdateTexture(tex_, framebuffer_.data());
         BeginDrawing();
-        ClearBackground(BLACK);
-        auto const pos = Vector2{0, 0};
-        DrawTextureEx(tex, pos, 0, 2.0f, WHITE);
+        DrawTextureEx(tex_, Vector2{0, 0}, 0, 4.0f, WHITE);
         EndDrawing();
       }
+      buffer_position_ = 0;
       return true;
     case 2:
       // Reset buffer position
       buffer_position_ = 0;
       return true;
+    case 3: {
+      // Clear
+      ClearBackground(BLACK);
+      return true;
+    }
     default:
       return false;
     }

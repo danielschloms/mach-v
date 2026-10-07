@@ -69,11 +69,11 @@ int main(int argc, char **argv) {
   MMU::init();
   auto tohost = ToHostExit(0x80000000, "tohost");
   MMU::register_device(&tohost);
-  auto video = SimpleVideo(0x80001000, "video");
+  auto video = SimpleVideo<64, 32>(0x80001000, "video");
   MMU::register_device(&video);
 
   auto const start_load = std::chrono::steady_clock::now();
-  auto elf_path = std::filesystem::path(argv[1]);
+  auto const elf_path = std::filesystem::path(argv[1]);
   auto const entry_opt = load_elf(elf_path);
   auto const stop_load = std::chrono::steady_clock::now();
   if (!entry_opt) {
