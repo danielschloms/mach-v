@@ -15,6 +15,7 @@ private:
   Image img_;
   int width_;
   int height_;
+  size_t dma_wr_bytes_ = 0;
 
 public:
   SimpleVideo(reg_t const base_address, char const *name)
@@ -41,9 +42,9 @@ public:
       -> bool override {
     switch (offset) {
     case 0: {
+      // Single write to framebuffer
       auto const wr_bytes =
           std::min((framebuffer_.size() - buffer_position_) << 2, n_bytes);
-      // Fill frame buffer
       if (wr_bytes == 0) {
         return false;
       }
@@ -70,6 +71,18 @@ public:
       ClearBackground(BLACK);
       return true;
     }
+    case 4:
+      // Set # of bytes to write (multi write)
+      dma_wr_bytes_ = 0;
+      std::memcpy(&dma_wr_bytes_, src,
+                  std::min(sizeof(dma_wr_bytes_), n_bytes));
+      return true;
+    case 5:
+      // Multi write to framebuffer
+      dma_wr_bytes_ =
+          std::min(dma_wr_bytes_, framebuffer_.size() - buffer_position_);
+      std::memcpy(framebuffer_.data() + buffer_position_, src, dma_wr_bytes_);
+      return true;
     default:
       return false;
     }
