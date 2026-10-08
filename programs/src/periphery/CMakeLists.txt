@@ -1,4 +1,4 @@
-macro(add_video NAME SOURCE)
+macro(add_periphery_test NAME SOURCE)
     add_executable(${NAME} ${SOURCE})
     target_link_libraries(${NAME} PRIVATE crt0 c semihost gcc)
     target_link_options(${NAME} PRIVATE
@@ -9,4 +9,4 @@ macro(add_video NAME SOURCE)
     # TODO: add post-build objdump here
 endmacro()
 
-add_video(video video.c)
+add_periphery_test(video video.c)

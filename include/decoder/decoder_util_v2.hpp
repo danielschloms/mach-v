@@ -89,7 +89,8 @@ inline constexpr auto extract_imm12lo(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 7, 5);
 }
 
-inline constexpr auto extract_imm12hilo(Instruction const instruction) -> reg_t {
+inline constexpr auto extract_imm12hilo(Instruction const instruction)
+    -> reg_t {
   return extract_imm12hi(instruction) | extract_imm12lo(instruction);
 }
 
@@ -105,7 +106,8 @@ inline constexpr auto extract_bimm12lo(Instruction const instruction) -> reg_t {
   return (imm_4_1 << 1) | (imm_11 << 11);
 }
 
-inline constexpr auto extract_bimm12hilo(Instruction const instruction) -> reg_t {
+inline constexpr auto extract_bimm12hilo(Instruction const instruction)
+    -> reg_t {
   return extract_bimm12hi(instruction) | extract_bimm12lo(instruction);
 }
 
@@ -208,11 +210,6 @@ inline constexpr auto extract_c_imm12(Instruction const instruction) -> reg_t {
          (imm_7 << 7) | (imm_9_8 << 8) | (imm_10 << 10) | (imm_11 << 11);
 }
 
-inline constexpr auto extract_c_nzuimm6lo(Instruction const instruction)
-    -> reg_t {
-  return extract_bits(instruction, 2, 5);
-}
-
 inline constexpr auto extract_c_imm6hi(Instruction const instruction) -> reg_t {
   reg_t const imm_5 = extract_bits(instruction, 12, 1);
   return imm_5 << 5;
@@ -257,6 +254,11 @@ inline constexpr auto extract_c_nzimm6hi(Instruction const instruction)
 inline constexpr auto extract_c_nzimm6lo(Instruction const instruction)
     -> reg_t {
   return extract_bits(instruction, 2, 5);
+}
+
+inline constexpr auto extract_c_nzimm6hilo(Instruction const instruction)
+    -> reg_t {
+  return extract_c_nzimm6hi(instruction) | extract_c_nzimm6lo(instruction);
 }
 
 inline constexpr auto extract_c_nzimm10hi(Instruction const instruction)

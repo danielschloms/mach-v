@@ -13,9 +13,9 @@
 #include <cstring>
 #include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
-#include <mmu/memory_mapped_device.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
+#include <periphery/memory_mapped_device.hpp>
 #include <unistd.h>
 #include <unordered_map>
 #include <utility/utility.hpp>

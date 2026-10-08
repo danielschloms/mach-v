@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <mmu/memory_mapped_device.hpp>
+#include <periphery/memory_mapped_device.hpp>
 
 /**
  * @class
@@ -25,8 +25,8 @@ public:
   ToHostExit(reg_t const base_address, const char *name)
       : MemoryMappedDevice(base_address, 8, name) {}
 
-  auto read(reg_t const offset, void *dest,
-            size_t const n_bytes) -> bool override {
+  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+      -> bool override {
     std::printf("[ToHostExit] Warning, ToHostExit only supports write\n");
     (void)offset;
     (void)dest;
@@ -34,8 +34,8 @@ public:
     return false;
   }
 
-  auto write(reg_t const offset, void const *src,
-             size_t const n_bytes) -> bool override {
+  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+      -> bool override {
     if (n_bytes > sizeof(signed_reg_t)) {
       std::printf(
           "[ToHostExit] Warning, ToHostExit only supports writes up to %lu "

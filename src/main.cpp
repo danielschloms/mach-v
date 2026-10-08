@@ -69,8 +69,8 @@ int main(int argc, char **argv) {
   MMU::init();
   auto tohost = ToHostExit(0x80000000, "tohost");
   MMU::register_device(&tohost);
-  auto video = SimpleVideo<64, 32>(0x80001000, "video");
-  MMU::register_device(&video);
+  // auto video = SimpleVideo<64, 32>(0x80001000, "video");
+  // MMU::register_device(&video);
 
   auto const start_load = std::chrono::steady_clock::now();
   auto const elf_path = std::filesystem::path(argv[1]);
@@ -179,9 +179,9 @@ int main(int argc, char **argv) {
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
     cpu.registers[zero] = 0;
-#ifdef PRINT_ASM
-    cpu.print_trace();
-#endif
+    // #ifdef PRINT_ASM
+    //     cpu.print_trace();
+    // #endif
 
 #ifndef INTERPRETED
     if (current_jit.done) {
