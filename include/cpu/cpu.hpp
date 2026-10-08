@@ -45,6 +45,7 @@ using VectorField = std::array<uint8_t, n_vector_field_bytes>;
 class CPU {
 public:
   bool exit = false;
+  bool interrupt_pending = false;
   signed_reg_t exit_code = 0;
   reg_t pc = 0;
   uint64_t instruction_count = 0;
