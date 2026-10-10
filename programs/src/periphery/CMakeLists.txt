@@ -6,7 +6,13 @@ macro(add_periphery_test NAME SOURCE)
         # "-Wl,--wrap=_exit"
         "-T${LDSCRIPT}"
     )
-    # TODO: add post-build objdump here
+
+    add_custom_command(TARGET ${NAME}
+        POST_BUILD
+        COMMAND ${CMAKE_OBJDUMP} -D ${NAME} > ${NAME}_dump.txt
+    )
+
 endmacro()
 
 add_periphery_test(video video.c)
+add_periphery_test(mtimer mtimer.c)

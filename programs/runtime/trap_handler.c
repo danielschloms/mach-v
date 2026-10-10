@@ -10,15 +10,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+__attribute__((weak)) void mti_interrupt_handler() {
+  asm volatile("csrc mip, %0" ::"r"(1UL << 7) : "memory");
+}
+
 void m_trap_handler(REG mcause, REG mepc) {
   unsigned compressed = ((*(uint16_t *)mepc) & 0b11) != 0b11;
   unsigned increment = 2 + ((!compressed) * 2);
   REG new_mepc = mepc + increment;
   switch (mcause) {
+  case M_MACHINE_TIMER_INTERRUPT:
+    mti_interrupt_handler();
+    break;
   case M_SUPERVISOR_SOFTWARE_INTERRUPT:
   case M_MACHINE_SOFTWARE_INTERRUPT:
   case M_SUPERVISOR_TIMER_INTERRUPT:
-  case M_MACHINE_TIMER_INTERRUPT:
   case M_SUPERVISOR_EXTERNAL_INTERRUPT:
   case M_MACHINE_EXTERNAL_INTERRUPT:
   case M_COUNTER_OVERFLOW_INTERRUPT:

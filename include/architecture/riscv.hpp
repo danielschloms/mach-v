@@ -20,6 +20,7 @@ inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
 inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT128_T;
 inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT128_T;
+inline constexpr uint64_t u64_lower_mask = 0x0;
 using reg_t = uint64_t;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = __uint128_t;
@@ -29,6 +30,7 @@ inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT32_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT32_T;
 inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
 inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
+inline constexpr uint64_t u64_lower_mask = 0xFFFFFFFF00000000;
 using reg_t = uint32_t;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = uint64_t;
@@ -159,6 +161,16 @@ inline constexpr auto abi_name_table = std::to_array(
 // https://docs.riscv.org/reference/isa/v20260120/priv/machine.html#norm:mcause_exccode_enc_img
 
 // Interrupts
+
+// Interrupt enable and pending bit positions
+inline constexpr reg_t lcofi = 13;
+inline constexpr reg_t mei = 11;
+inline constexpr reg_t sei = 9;
+inline constexpr reg_t mti = 7; // Machine timer interrupt
+inline constexpr reg_t sti = 5;
+inline constexpr reg_t msi = 3; // Machine software interrupt
+inline constexpr reg_t ssi = 1;
+
 inline consteval auto interrupt_exception(reg_t const code) -> reg_t {
   return static_cast<reg_t>(1) << ((sizeof(reg_t) << 3) - 1) | code;
 }

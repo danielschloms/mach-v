@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <architecture/riscv.hpp>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -16,11 +17,15 @@
 #include <filesystem>
 #include <jit/jit.hpp>
 #include <mmu/mmu.hpp>
+#include <periphery/clint/clint.hpp>
 #include <periphery/uart/tohost.hpp>
 #include <periphery/video/simplevideo.hpp>
 #include <stdalign.h>
 #include <utility/utility.hpp>
 #include <vector>
+
+static_assert(std::endian::native == std::endian::little,
+              "Only little endian machines are supported");
 
 static constexpr auto yes_no(bool condition) -> char const * {
   return condition ? "Yes" : "No";
@@ -67,10 +72,6 @@ int main(int argc, char **argv) {
   }
 
   MMU::init();
-  auto tohost = ToHostExit(0x80000000, "tohost");
-  MMU::register_device(&tohost);
-  // auto video = SimpleVideo<64, 32>(0x80001000, "video");
-  // MMU::register_device(&video);
 
   auto const start_load = std::chrono::steady_clock::now();
   auto const elf_path = std::filesystem::path(argv[1]);
@@ -86,6 +87,15 @@ int main(int argc, char **argv) {
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
+  auto cpus = std::to_array({&cpu});
+
+  auto clint = Clint(0x90000000, "clint", cpus);
+  MMU::register_device(&clint);
+  auto tohost = ToHostExit(0x80000000, "tohost");
+  MMU::register_device(&tohost);
+  // auto video = SimpleVideo<64, 32>(0x80001000, "video");
+  // MMU::register_device(&video);
+
   auto jit_parent = JITParent(cpu);
   auto current_jit = JIT(jit_index, &jit_parent);
   auto const stop_setup = std::chrono::steady_clock::now();
@@ -179,9 +189,18 @@ int main(int argc, char **argv) {
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
     cpu.registers[zero] = 0;
-    // #ifdef PRINT_ASM
-    //     cpu.print_trace();
-    // #endif
+    clint.update();
+    if (cpu.csrs[mip] & (1U << mti)) {
+      // TODO: for demonstration purposes we clear all pending interrupts and
+      // disable mie.mti here, but usually that would happen through
+      // mstatus.mie, which can be enabled again at the end of the interrupt
+      // handler
+      cpu.csrs[mip] = 0;
+      cpu.csrs[mie] = 0;
+      cpu.csrs[mepc] = cpu.pc;
+      cpu.csrs[mcause] = m_machine_timer_interrupt;
+      cpu.write_pc_abs(cpu.csrs[mtvec]);
+    }
 
 #ifndef INTERPRETED
     if (current_jit.done) {

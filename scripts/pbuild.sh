@@ -42,4 +42,4 @@ CMAKE_OPTS+=" -DRISCV_ARCH=${ARCH}"
 CMAKE_OPTS+=" -DRISCV_ABI=${ABI}"
 
 cmake -S $PROGRAMS_DIR -B $PROGRAMS_BUILD_DIR $CMAKE_OPTS
-cmake --build $PROGRAMS_BUILD_DIR --clean-first -j$(nproc)
+cmake --build $PROGRAMS_BUILD_DIR -j$(nproc) # --clean-first

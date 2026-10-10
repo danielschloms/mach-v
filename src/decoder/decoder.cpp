@@ -3,15 +3,18 @@
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <utility/utility.hpp>
+#include <decoder/decoder_compressed.hpp>
 #include <decoder/decoder_util_v2.hpp>
 #include <decoder/instructions.hpp>
-#include <decoder/decoder_compressed.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>
+#include <utility/utility.hpp>
 
 auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
+
+  // std::printf("0x%08x\n", cpu.pc);
+
   if ((insn & 0x3) != 0x3) {
     decode_compressed(cpu, jit, insn);
     return;
@@ -26,7 +29,8 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
     insn_jal(cpu, jit, extract_rd(insn), extract_jimm20(insn));
     break;
   case 0x67:
-    insn_jalr(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+    insn_jalr(cpu, jit, extract_rd(insn), extract_rs1(insn),
+              extract_imm12(insn));
     break;
   case 0x37:
     insn_lui(cpu, jit, extract_rd(insn), extract_imm20(insn));
@@ -35,153 +39,191 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
     switch (extract_bits(insn, 12, 3) | (extract_bits(insn, 25, 7) << 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_add(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_add(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x7:
-      insn_and(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_and(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0xc:
-      insn_div(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_div(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0xd:
-      insn_divu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_divu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_rs2(insn));
       break;
     case 0x8:
-      insn_mul(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_mul(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x9:
-      insn_mulh(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_mulh(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_rs2(insn));
       break;
     case 0xa:
-      insn_mulhsu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_mulhsu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                  extract_rs2(insn));
       break;
     case 0xb:
-      insn_mulhu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_mulhu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                 extract_rs2(insn));
       break;
     case 0x6:
       insn_or(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
       break;
     case 0xe:
-      insn_rem(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_rem(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0xf:
-      insn_remu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_remu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_rs2(insn));
       break;
     case 0x1:
-      insn_sll(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_sll(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x2:
-      insn_slt(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_slt(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x3:
-      insn_sltu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_sltu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_rs2(insn));
       break;
     case 0x105:
-      insn_sra(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_sra(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x5:
-      insn_srl(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_srl(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x100:
-      insn_sub(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_sub(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     case 0x4:
-      insn_xor(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
+      insn_xor(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_rs2(insn));
       break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0x13:
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_addi(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_addi(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_imm12(insn));
       break;
     case 0x7:
-      insn_andi(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_andi(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_imm12(insn));
       break;
     case 0x6:
-      insn_ori(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_ori(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_imm12(insn));
       break;
     case 0x1:
-      insn_slli(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_shamtw(insn));
+      insn_slli(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_shamtw(insn));
       break;
     case 0x2:
-      insn_slti(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_slti(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_imm12(insn));
       break;
     case 0x3:
-      insn_sltiu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_sltiu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                 extract_imm12(insn));
       break;
     case 0x4:
-      insn_xori(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_xori(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                extract_imm12(insn));
       break;
     case 0x5:
       switch (extract_bits(insn, 25, 7)) {
       // Decided at depth 2
       case 0x20:
-        insn_srai(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_shamtw(insn));
+        insn_srai(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                  extract_shamtw(insn));
         break;
       case 0x0:
-        insn_srli(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_shamtw(insn));
+        insn_srli(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                  extract_shamtw(insn));
         break;
       default:
         // Illegal instruction
         break;
       }
-    break;
+      break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0x63:
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_beq(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
+      insn_beq(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+               extract_bimm12hilo(insn));
       break;
     case 0x5:
-      insn_bge(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
+      insn_bge(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+               extract_bimm12hilo(insn));
       break;
     case 0x7:
-      insn_bgeu(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
+      insn_bgeu(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+                extract_bimm12hilo(insn));
       break;
     case 0x4:
-      insn_blt(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
+      insn_blt(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+               extract_bimm12hilo(insn));
       break;
     case 0x6:
-      insn_bltu(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
+      insn_bltu(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+                extract_bimm12hilo(insn));
       break;
     case 0x1:
-      insn_bne(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_bimm12hilo(insn));
+      insn_bne(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+               extract_bimm12hilo(insn));
       break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0x73:
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x3:
-      insn_csrrc(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_csr(insn));
+      insn_csrrc(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                 extract_csr(insn));
       break;
     case 0x7:
-      insn_csrrci(cpu, jit, extract_rd(insn), extract_csr(insn), extract_zimm5(insn));
+      insn_csrrci(cpu, jit, extract_rd(insn), extract_csr(insn),
+                  extract_zimm5(insn));
       break;
     case 0x2:
-      insn_csrrs(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_csr(insn));
+      insn_csrrs(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                 extract_csr(insn));
       break;
     case 0x6:
-      insn_csrrsi(cpu, jit, extract_rd(insn), extract_csr(insn), extract_zimm5(insn));
+      insn_csrrsi(cpu, jit, extract_rd(insn), extract_csr(insn),
+                  extract_zimm5(insn));
       break;
     case 0x1:
-      insn_csrrw(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_csr(insn));
+      insn_csrrw(cpu, jit, extract_rd(insn), extract_rs1(insn),
+                 extract_csr(insn));
       break;
     case 0x5:
-      insn_csrrwi(cpu, jit, extract_rd(insn), extract_csr(insn), extract_zimm5(insn));
+      insn_csrrwi(cpu, jit, extract_rd(insn), extract_csr(insn),
+                  extract_zimm5(insn));
       break;
     case 0x0:
       switch (extract_bits(insn, 7, 5) | (extract_bits(insn, 15, 17) << 5)) {
@@ -202,66 +244,76 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
         // Illegal instruction
         break;
       }
-    break;
+      break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0xf:
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_fence(cpu, jit, extract_fm(insn), extract_pred(insn), extract_succ(insn), extract_rs1(insn), extract_rd(insn));
+      insn_fence(cpu, jit, extract_fm(insn), extract_pred(insn),
+                 extract_succ(insn), extract_rs1(insn), extract_rd(insn));
       break;
     case 0x1:
-      insn_fence_i(cpu, jit, extract_imm12(insn), extract_rs1(insn), extract_rd(insn));
+      insn_fence_i(cpu, jit, extract_imm12(insn), extract_rs1(insn),
+                   extract_rd(insn));
       break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0x3:
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_lb(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_lb(cpu, jit, extract_rd(insn), extract_rs1(insn),
+              extract_imm12(insn));
       break;
     case 0x4:
-      insn_lbu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_lbu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_imm12(insn));
       break;
     case 0x1:
-      insn_lh(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_lh(cpu, jit, extract_rd(insn), extract_rs1(insn),
+              extract_imm12(insn));
       break;
     case 0x5:
-      insn_lhu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_lhu(cpu, jit, extract_rd(insn), extract_rs1(insn),
+               extract_imm12(insn));
       break;
     case 0x2:
-      insn_lw(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
+      insn_lw(cpu, jit, extract_rd(insn), extract_rs1(insn),
+              extract_imm12(insn));
       break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0x23:
     switch (extract_bits(insn, 12, 3)) {
     // Decided at depth 1
     case 0x0:
-      insn_sb(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_imm12hilo(insn));
+      insn_sb(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+              extract_imm12hilo(insn));
       break;
     case 0x1:
-      insn_sh(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_imm12hilo(insn));
+      insn_sh(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+              extract_imm12hilo(insn));
       break;
     case 0x2:
-      insn_sw(cpu, jit, extract_rs1(insn), extract_rs2(insn), extract_imm12hilo(insn));
+      insn_sw(cpu, jit, extract_rs1(insn), extract_rs2(insn),
+              extract_imm12hilo(insn));
       break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   default:
     // Illegal instruction
     break;
