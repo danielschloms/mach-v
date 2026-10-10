@@ -16,6 +16,7 @@ using Instruction = uint32_t;
 
 #ifdef RV64
 // RV64
+static_assert(false, "RV64 currently not supported");
 inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
 inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT128_T;
@@ -235,8 +236,11 @@ inline constexpr unsigned mconfigptr =
 
 // Machine Trap Setup
 
-inline constexpr unsigned mstatus = 0x300; // Machine status register.
-inline constexpr unsigned misa = 0x301;    // ISA and extensions
+inline constexpr unsigned mstatus = 0x300;  // Machine status register.
+inline constexpr unsigned mstatus_mie = 3;  // .MIE bit
+inline constexpr unsigned mstatus_mpie = 7; // .MPIE bit
+
+inline constexpr unsigned misa = 0x301; // ISA and extensions
 inline constexpr unsigned medeleg =
     0x302; // Machine exception delegation register.
 inline constexpr unsigned mideleg =

@@ -633,10 +633,16 @@ auto insn_ecall(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 }
 
 auto insn_mret(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
+  // Restore mstatus.MIE fro mstatus.MPIE
+  // TODO: also do in JIT
+  cpu.csrs[mstatus] &= ~(1_reg << mstatus_mie);
+  auto const mpie_bit = (cpu.csrs[mstatus] & (1_reg << mstatus_mpie));
+  cpu.csrs[mstatus] |= mpie_bit >> (mstatus_mpie - mstatus_mie);
 #ifndef INTERPRETED
   jit.done = true;
   jit_jump_csr_op(jit, cpu, mepc);
 #endif
+  // Jump to mepc
   cpu.write_pc_abs(cpu.csrs[mepc]);
 }
 

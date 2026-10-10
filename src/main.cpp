@@ -54,7 +54,7 @@ auto print_block_info(InstructionBlock const &block) -> void;
 
 auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
 
-auto init() -> void {}
+auto handle_interrupts(CPU &cpu) -> void;
 
 #define MEASURE(desc, code)                                                    \
   auto const start_##desc = std::chrono::steady_clock::now();                  \
@@ -190,17 +190,7 @@ int main(int argc, char **argv) {
     decode(cpu, current_jit, instruction);
     cpu.registers[zero] = 0;
     clint.update();
-    if (cpu.csrs[mip] & (1U << mti)) {
-      // TODO: for demonstration purposes we clear all pending interrupts and
-      // disable mie.mti here, but usually that would happen through
-      // mstatus.mie, which can be enabled again at the end of the interrupt
-      // handler
-      cpu.csrs[mip] = 0;
-      cpu.csrs[mie] = 0;
-      cpu.csrs[mepc] = cpu.pc;
-      cpu.csrs[mcause] = m_machine_timer_interrupt;
-      cpu.write_pc_abs(cpu.csrs[mtvec]);
-    }
+    handle_interrupts(cpu);
 
 #ifndef INTERPRETED
     if (current_jit.done) {
@@ -327,4 +317,25 @@ auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
   n_block_executions.push_back(0);
 
   instruction_block_vector.push_back(block);
+}
+
+auto handle_interrupts(CPU &cpu) -> void {
+  // Return if machine interrupts are disabled
+  if (!((cpu.csrs[mstatus] >> mstatus_mie) & 1)) {
+    return;
+  }
+
+  // Currently only timer interrupt is considered (mip.MTI)
+  if (cpu.csrs[mip] & (1U << mti)) {
+    // Set previous machine interrupt enable bit if machine interrupts are
+    // enabled, i.e. set mstatus.MPIE bit if mstatus.MIE is set
+    cpu.csrs[mstatus] &= clear_bit_mask(mstatus_mpie);
+    auto const mie_bit = cpu.csrs[mstatus] & (1_reg << mstatus_mie);
+    cpu.csrs[mstatus] |= mie_bit << (mstatus_mpie - mstatus_mie);
+    // Disable global machine interrupt enable, i.e. clear mstatus.MIE
+    cpu.csrs[mstatus] &= clear_bit_mask(mstatus_mie);
+    cpu.csrs[mepc] = cpu.pc;
+    cpu.csrs[mcause] = m_machine_timer_interrupt;
+    cpu.write_pc_abs(cpu.csrs[mtvec]);
+  }
 }

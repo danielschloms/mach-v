@@ -22,12 +22,10 @@ constexpr auto pc_increment = 4;
 
 auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
-  {
-    auto const val = cpu.csrs[csr];
-    cpu.csrs[csr] = cpu.read_reg(rs1);
-    if (rd != 0) {
-      cpu.write_reg(rd, val);
-    }
+  auto const val = cpu.csrs[csr];
+  cpu.csrs[csr] = cpu.read_reg(rs1);
+  if (rd != 0) {
+    cpu.write_reg(rd, val);
   }
 #ifndef INTERPRETED
   jit_csrrw(jit, cpu, rs1, csr, rd);
@@ -37,13 +35,11 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
-  {
-    auto const val = cpu.csrs[csr];
-    if (rs1 != 0) {
-      cpu.csrs[csr] |= cpu.read_reg(rs1);
-    }
-    cpu.write_reg(rd, val);
+  auto const val = cpu.csrs[csr];
+  if (rs1 != 0) {
+    cpu.csrs[csr] |= cpu.read_reg(rs1);
   }
+  cpu.write_reg(rd, val);
 #ifndef INTERPRETED
   jit_csrrs(jit, cpu, rs1, csr, rd);
 #endif
@@ -52,13 +48,11 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
-  {
-    auto const val = cpu.csrs[csr];
-    if (rs1 != 0) {
-      cpu.csrs[csr] &= ~cpu.read_reg(rs1);
-    }
-    cpu.write_reg(rd, val);
+  auto const val = cpu.csrs[csr];
+  if (rs1 != 0) {
+    cpu.csrs[csr] &= ~cpu.read_reg(rs1);
   }
+  cpu.write_reg(rd, val);
 #ifndef INTERPRETED
   jit_csrrc(jit, cpu, rs1, csr, rd);
 #endif
@@ -67,12 +61,10 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
-  {
-    auto const val = cpu.csrs[csr];
-    cpu.csrs[csr] = zimm5;
-    if (rd != 0) {
-      cpu.write_reg(rd, val);
-    }
+  auto const val = cpu.csrs[csr];
+  cpu.csrs[csr] = zimm5;
+  if (rd != 0) {
+    cpu.write_reg(rd, val);
   }
 #ifndef INTERPRETED
   jit_csrrwi(jit, cpu, zimm5, csr, rd);
@@ -82,13 +74,11 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
-  {
-    auto const val = cpu.csrs[csr];
-    if (zimm5 != 0) {
-      cpu.csrs[csr] |= zimm5;
-    }
-    cpu.write_reg(rd, val);
+  auto const val = cpu.csrs[csr];
+  if (zimm5 != 0) {
+    cpu.csrs[csr] |= zimm5;
   }
+  cpu.write_reg(rd, val);
 #ifndef INTERPRETED
   jit_csrrsi(jit, cpu, zimm5, csr, rd);
 #endif
@@ -97,13 +87,11 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_csrrci(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
-  {
-    auto const val = cpu.csrs[csr];
-    if (zimm5 != 0) {
-      cpu.csrs[csr] &= ~zimm5;
-    }
-    cpu.write_reg(rd, val);
+  auto const val = cpu.csrs[csr];
+  if (zimm5 != 0) {
+    cpu.csrs[csr] &= ~zimm5;
   }
+  cpu.write_reg(rd, val);
 #ifndef INTERPRETED
   jit_csrrci(jit, cpu, zimm5, csr, rd);
 #endif

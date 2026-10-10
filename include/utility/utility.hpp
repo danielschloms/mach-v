@@ -11,14 +11,18 @@
 #define CPRINT(...)
 #endif
 
-inline constexpr auto sign_extend(reg_t const value,
-                                  size_t const width) -> reg_t {
+inline constexpr auto sign_extend(reg_t const value, size_t const width)
+    -> reg_t {
   auto const shift = (sizeof(value) << 3) - width;
   return static_cast<signed_reg_t>(value << shift) >> shift;
 }
 
 inline constexpr auto is_power_of_2(uint64_t const value) -> bool {
   return (value & (value - 1)) == 0;
+}
+
+inline constexpr auto clear_bit_mask(unsigned bit) -> reg_t {
+  return ~(1_reg << bit);
 }
 
 // Convenience suffixes
