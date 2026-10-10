@@ -517,6 +517,11 @@ auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
   gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(xcause_csr),
                                jit.imm_rval(code, false));
 
+  // Write mepc CSR
+  // TODO: check if this works
+  gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(mepc),
+                               jit.pc_rval());
+
   // Jump to exception handler
   gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(),
                                jit.csr_rval(xtvec_csr));

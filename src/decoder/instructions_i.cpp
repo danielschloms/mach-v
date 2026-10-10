@@ -624,6 +624,7 @@ auto insn_ebreak(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 auto insn_ecall(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   // TODO: Differentiate between privilege levels
   cpu.csrs[mcause] = m_environment_call_m;
+  cpu.csrs[mepc] = cpu.pc;
 #ifndef INTERPRETED
   jit.done = true;
   jit_exception_op(jit, cpu, mtvec, mcause, m_environment_call_m);
