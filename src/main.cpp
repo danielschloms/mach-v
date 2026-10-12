@@ -27,16 +27,14 @@
 static_assert(std::endian::native == std::endian::little,
               "Only little endian machines are supported");
 
-static constexpr auto yes_no(bool condition) -> char const * {
-  return condition ? "Yes" : "No";
-}
+// --- Private constants ---
 
-struct PrevBlockInfo {
-  bool active_prev_block = false;
-  size_t prev_block_id = 0;
-};
+// For interpreted execution, after how many instructions is CLINT updated and
+// checked?
+constexpr auto interrupt_interval = 20;
 
 // --- Private globals ---
+
 double comptime = 0.0f;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
@@ -46,11 +44,6 @@ auto prev_block_info = PrevBlockInfo{};
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
-
-auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
-    -> void;
-
-auto print_block_info(InstructionBlock const &block) -> void;
 
 auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
 
@@ -189,11 +182,15 @@ int main(int argc, char **argv) {
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
     cpu.registers[zero] = 0;
-    clint.update();
-    handle_interrupts(cpu);
+
+    if (!(cpu.instruction_count % interrupt_interval)) {
+      // TODO: very expensive
+      clint.update();
+      handle_interrupts(cpu);
+    }
 
 #ifndef INTERPRETED
-    if (current_jit.done) {
+    if (current_jit.done && current_jit.initialized) {
       compile_jit(current_jit, false, 0);
     }
 #endif
@@ -222,15 +219,7 @@ int main(int argc, char **argv) {
       continue;
     }
     auto const block = instruction_block_vector[i];
-    // auto const n_i = block.n_instructions;
-    // auto const n_e = n_block_executions[i];
     cuml_ct += block.comptime;
-    // std::printf("> ID %lu: %.4f CT, %lux, %lu instructions per block, 0x%08lx
-    // "
-    //             "- 0x%08lx\n",
-    //             i, block.comptime, n_e, n_i,
-    //             static_cast<uint64_t>(block.first_pc),
-    //             static_cast<uint64_t>(block.last_pc));
     total_block_executions += n_block_executions[i];
   }
   std::printf("[Main] Total compiled blocks executed: %lu\n",
@@ -264,51 +253,11 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-auto print_registers_slice(CPU const &cpu, size_t const min, size_t const max)
-    -> void {
-  for (size_t i = min; i <= std::min(cpu.registers.size() - 1, max); ++i) {
-    std::printf("    X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
-                cpu.registers[i], cpu.registers[i],
-                static_cast<int32_t>(cpu.registers[i]));
-  }
-}
-
-auto print_block_info(InstructionBlock const &block) -> void {
-  std::printf("-----\nBlock ID: %lu\nPC Range: %08lx - %08lx\n# "
-              "Instructions: %lu\nCan branch? %s\nBranch target PC: 0x%lx\nHas "
-              "chain? %s, ID %lu\nHas branch chain? %s, ID %lu\n-----\n",
-              block.id, static_cast<uint64_t>(block.first_pc),
-              static_cast<uint64_t>(block.last_pc), block.n_instructions,
-              yes_no(block.chain_info.end_branch),
-              static_cast<uint64_t>(block.chain_info.jump_target_pc),
-              yes_no(block.chain_info.has_chain), block.chain_info.chain_id,
-              yes_no(block.chain_info.has_branch_chain),
-              block.chain_info.branch_chain_id);
-}
-
 auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
-  if (!jit.initialized) {
-    return;
-  }
-  auto const chain_info = ChainInfo{.end_branch = jit.end_branch,
-                                    .end_pc_rel_jump = jit.end_pc_rel_jump,
-                                    .has_chain = direct_chain,
-                                    .has_branch_chain = false,
-                                    .jump_target_pc = jit.jump_target_pc,
-                                    .chain_id = chain_id,
-                                    .branch_chain_id = 0};
-  auto const block_comp_start = std::chrono::steady_clock::now();
-  InstructionBlock block = {.first_pc = jit.first_pc,
-                            .last_pc = jit.last_pc,
-                            .id = jit.index,
-                            .n_instructions = jit.n_instructions,
-                            .chain_info = chain_info,
-                            .f = jit.compile()};
-  auto const block_comp_stop = std::chrono::steady_clock::now();
-  auto const block_comptime =
-      std::chrono::duration<double>{block_comp_stop - block_comp_start}.count();
-  block.comptime = block_comptime;
-  comptime += block_comptime;
+  InstructionBlock block = jit.compile();
+  block.chain_info.has_chain = direct_chain;
+  block.chain_info.chain_id = chain_id;
+  comptime += block.comptime;
 
   // Create new JIT context
   jit = JIT(++jit_index, jit.parent);

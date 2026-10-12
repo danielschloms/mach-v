@@ -24,7 +24,6 @@ inline constexpr auto prelude(JIT &jit, reg_t pc,
 
   // Update last pc
   jit.last_pc = pc;
-  jit.n_instructions++;
 
   // Create a new block
   return gcc_jit_function_new_block(jit.function, name);

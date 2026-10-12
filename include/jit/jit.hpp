@@ -9,6 +9,7 @@
 
 #include <architecture/riscv.hpp>
 #include <array>
+#include <chrono>
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -32,16 +33,16 @@ struct ChainInfo {
 };
 
 struct InstructionBlock {
-  reg_t first_pc = 0;
-  reg_t last_pc = 0;
   size_t id = 0;
-  uint64_t n_instructions = 0;
-  ChainInfo chain_info = ChainInfo{};
-  BlockFunction f = nullptr;
   double comptime = 0.0;
-  inline constexpr auto contains(reg_t const pc) -> bool {
-    return (first_pc <= pc) && (pc <= last_pc);
-  }
+  BlockFunction f;
+  gcc_jit_result *jit_result;
+  ChainInfo chain_info = ChainInfo{};
+};
+
+struct PrevBlockInfo {
+  bool active_prev_block = false;
+  size_t prev_block_id = 0;
 };
 
 static constexpr auto block_vector_reserve = 20;
@@ -212,23 +213,21 @@ struct JITParent {
 
 struct JIT {
 
+  bool initialized = false;
+  bool done = false;
+  bool end_branch = false;
+  bool end_pc_rel_jump = false;
+
   JITParent *parent;
   std::string name;
   size_t index;
 
   std::vector<BlockInfo> block_vector{};
   std::vector<gcc_jit_case *> case_vector{};
-  std::vector<std::string> asm_strings;
-
-  bool initialized = false;
-  bool done = false;
-  bool end_branch = false;
-  bool end_pc_rel_jump = false;
 
   reg_t first_pc = 0;
   reg_t last_pc = 0;
   reg_t jump_target_pc = 0;
-  uint64_t n_instructions = 0;
 
   gcc_jit_param *pc_param = nullptr;
   gcc_jit_context *context = nullptr;
@@ -285,28 +284,28 @@ struct JIT {
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
-  inline constexpr auto
-  cond_signed_reg_rval(unsigned reg, bool is_signed) -> gcc_jit_rvalue * {
+  inline constexpr auto cond_signed_reg_rval(unsigned reg, bool is_signed)
+      -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  inline constexpr auto to_64_t(gcc_jit_rvalue *rval,
-                                bool is_signed) -> gcc_jit_rvalue * {
+  inline constexpr auto to_64_t(gcc_jit_rvalue *rval, bool is_signed)
+      -> gcc_jit_rvalue * {
     return is_signed
                ? gcc_jit_context_new_cast(context, NULL, rval, parent->i64_type)
                : gcc_jit_context_new_cast(context, NULL, rval,
                                           parent->u64_type);
   }
 
-  inline constexpr auto
-  to_signed_reg_t_bitcast(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+  inline constexpr auto to_signed_reg_t_bitcast(gcc_jit_rvalue *rval)
+      -> gcc_jit_rvalue * {
     return gcc_jit_context_new_bitcast(context, NULL, rval,
                                        parent->signed_reg_type);
   }
 
-  inline constexpr auto
-  to_reg_t_bitcast(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+  inline constexpr auto to_reg_t_bitcast(gcc_jit_rvalue *rval)
+      -> gcc_jit_rvalue * {
     return gcc_jit_context_new_bitcast(context, NULL, rval, parent->reg_type);
   }
 
@@ -314,38 +313,39 @@ struct JIT {
     return gcc_jit_context_new_cast(context, NULL, rval, parent->reg_type);
   }
 
-  inline constexpr auto
-  to_cond_signed_reg_t(gcc_jit_rvalue *rval,
-                       bool const is_signed) -> gcc_jit_rvalue * {
+  inline constexpr auto to_cond_signed_reg_t(gcc_jit_rvalue *rval,
+                                             bool const is_signed)
+      -> gcc_jit_rvalue * {
     return is_signed ? gcc_jit_context_new_cast(context, NULL, rval,
                                                 parent->signed_reg_type)
                      : gcc_jit_context_new_cast(context, NULL, rval,
                                                 parent->reg_type);
   }
 
-  inline constexpr auto
-  to_signed_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
+  inline constexpr auto to_signed_reg_t(gcc_jit_rvalue *rval)
+      -> gcc_jit_rvalue * {
     return gcc_jit_context_new_cast(context, NULL, rval,
                                     parent->signed_reg_type);
   }
 
-  inline constexpr auto
-  cond_signed_reg_t(bool const is_signed) -> gcc_jit_type * {
+  inline constexpr auto cond_signed_reg_t(bool const is_signed)
+      -> gcc_jit_type * {
     return is_signed ? parent->signed_reg_type : parent->reg_type;
   }
 
-  inline constexpr auto imm_rval(reg_t const imm,
-                                 bool const is_signed) -> gcc_jit_rvalue * {
+  inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
+      -> gcc_jit_rvalue * {
     auto *rval =
         gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, imm);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  auto compile() -> BlockFunction {
+  auto compile() -> InstructionBlock {
     if (block_vector.empty()) {
       std::printf("JIT Error: compile() called with empty block_vector!\n");
       std::exit(EXIT_FAILURE);
     }
+    auto const start = std::chrono::steady_clock::now();
     // JIT.done is set if conditional branch / JALR was hit
     // Then we compile the context
     for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
@@ -367,7 +367,7 @@ struct JIT {
           context, NULL, GCC_JIT_COMPARISON_EQ, pc_rval(),
           imm_rval(jump_target_pc, false));
       for (size_t i = 0; i < block_vector.size(); ++i) {
-        // Can this loop be made more efficiend with a map?
+        // TODO: can this be more efficient?
         if (block_vector[i].target_pc == jump_target_pc) {
           gcc_jit_block_end_with_conditional(
               block_vector[block_vector.size() - 1].block, NULL,
@@ -408,6 +408,21 @@ struct JIT {
     auto f = reinterpret_cast<BlockFunction>(
         gcc_jit_result_get_code(block_result, name.c_str()));
 
-    return f;
+    auto const elapsed =
+        std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
+            .count();
+    return InstructionBlock{
+        .id = index,
+        .comptime = elapsed,
+        .f = f,
+        .jit_result = block_result,
+        .chain_info = ChainInfo{.end_branch = end_branch,
+                                .end_pc_rel_jump = end_pc_rel_jump,
+                                .has_chain = false,
+                                .has_branch_chain = false,
+                                .jump_target_pc = jump_target_pc,
+                                .chain_id = 0,
+                                .branch_chain_id = 0},
+    };
   }
 };
