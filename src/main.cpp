@@ -49,13 +49,6 @@ auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
 
 auto handle_interrupts(CPU &cpu) -> void;
 
-#define MEASURE(desc, code)                                                    \
-  auto const start_##desc = std::chrono::steady_clock::now();                  \
-  code auto const stop_##desc = std::chrono::steady_clock::now();              \
-  auto const elapsed_##desc =                                                  \
-      std::chrono::duration<double>{stop_##desc - start_##desc};               \
-  std::printf("%s took %.4f s\n", #desc, elapsed_##desc.count());
-
 // --- main ---
 
 int main(int argc, char **argv) {

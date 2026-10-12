@@ -480,7 +480,6 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 
 #ifdef RV64
-  // TODO: Use Karatsuba algorithm
   std::printf("[JIT - mulh] Error, RV64 version of mulh not implemented\n");
   std::exit(EXIT_FAILURE);
 #else // RV32
