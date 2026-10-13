@@ -47,6 +47,15 @@ auto memory_regions = std::vector<SegmentInfo>{};
 // Cache of the last matched memory region index, to speed up the (very hot)
 // access-check fast path. Invalidated whenever a region is registered.
 auto cached_region_index = size_t{static_cast<size_t>(-1)};
+// Dedicated cache of the (single) executable region, used by the instruction
+// fetch. The interpreter fetches from the code region very frequently while
+// data accesses target a different region, so the shared cache above thrashes
+// between them. This lets the hot fetch skip the region lookup entirely.
+auto cached_code_base = reg_t{0};
+// Exclusive upper bound of the valid fetch range: a 4-byte instruction at pc
+// must lie fully inside the region, so the last fetchable PC is base + size - 4.
+auto cached_code_end = reg_t{0};
+auto cached_code_valid = false;
 auto main_memory = std::array<uint8_t, memory_size>{0};
 
 // --- Private function declarations ---
@@ -140,6 +149,7 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
 
   // Invalidate any cached lookup.
   cached_region_index = size_t{static_cast<size_t>(-1)};
+  cached_code_valid = false;
   return true;
 }
 
@@ -180,10 +190,23 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
 }
 
 auto fetch(reg_t const pc, Instruction &out) -> bool {
+  // Fast path: PC is inside the last validated executable region. The shared
+  // access-check cache thrashes between the code and data regions on every
+  // instruction, so the hot fetch uses this dedicated cache to skip the
+  // region lookup entirely.
+  if (cached_code_valid && pc >= cached_code_base &&
+      pc <= cached_code_end - 4) {
+    out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
+    return true;
+  }
   if (!check_memory_access(pc, x_access_flag, 4)) {
     std::printf("[MMU] Warning, instruction access fault\n");
     return false;
   }
+  auto const &seg = memory_regions[cached_region_index];
+  cached_code_base = seg.base_address;
+  cached_code_end = seg.base_address + seg.size;
+  cached_code_valid = true;
   out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
   return true;
 }
