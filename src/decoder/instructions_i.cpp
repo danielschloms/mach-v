@@ -638,8 +638,11 @@ auto insn_jalr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_ebreak(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   // TODO: now we just naively check PC - 4, but this does not consider a
   // jump to EBREAK that skips the entry NOP
-  if (MMU::fetch(cpu.pc - pc_increment) == semihosting_entry_nop &&
-      MMU::fetch(cpu.pc + pc_increment) == semihosting_exit_nop) {
+  if (Instruction entry_nop{}, exit_nop{};
+      MMU::fetch(cpu.pc - pc_increment, entry_nop) &&
+      entry_nop == semihosting_entry_nop &&
+      MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
+      exit_nop == semihosting_exit_nop) {
     semihosting_call(cpu);
     jit.done = true;
   }

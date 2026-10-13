@@ -11,7 +11,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <elfloader/elfloader.hpp>
-#include <optional>
 #include <periphery/memory_mapped_device.hpp>
 
 namespace MMU {
@@ -37,7 +36,13 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
 auto load(reg_t const address, void const *src, size_t const n_bytes,
           AccessFlags access_flags) -> bool;
 
-auto fetch(reg_t const pc) -> std::optional<Instruction>;
+/**
+ * @brief Fetch a 32-bit instruction from the given PC.
+ * @returns True on success, in which case @a out is filled with the decoded
+ *          instruction. Returns false (and @a out is untouched) on an access
+ *          fault.
+ */
+auto fetch(reg_t const pc, Instruction &out) -> bool;
 
 // We probably need C linkage to import these functions into a JIT context
 extern "C" {

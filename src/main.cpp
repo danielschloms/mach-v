@@ -103,13 +103,12 @@ int main(int argc, char **argv) {
   while (!cpu.exit) {
 
     // Fetch instructions
-    auto const instruction_opt = MMU::fetch(cpu.pc);
-    if (!instruction_opt) {
+    Instruction instruction;
+    if (!MMU::fetch(cpu.pc, instruction)) {
       // TODO: should trap
       std::printf("[Main] Error, instruction access fault\n");
       break;
     }
-    auto const instruction = instruction_opt.value();
 
 #ifndef INTERPRETED
     if (cpu.pc_target_map.contains(cpu.pc)) {

@@ -844,8 +844,11 @@ auto decode_SYSTEM(CPU &cpu, Instruction const instruction,
       // Check semihosting sequence
       // TODO: now we just naively check PC - 4, but this does not consider a
       // jump to EBREAK that skips the entry NOP
-      if (MMU::fetch(cpu.pc - 4) == semihosting_entry_nop &&
-          MMU::fetch(cpu.pc + 4) == semihosting_exit_nop) {
+      if (Instruction entry_nop{}, exit_nop{};
+          MMU::fetch(cpu.pc - 4, entry_nop) &&
+          entry_nop == semihosting_entry_nop &&
+          MMU::fetch(cpu.pc + 4, exit_nop) &&
+          exit_nop == semihosting_exit_nop) {
         semihosting_call(cpu);
         jit.done = true;
       }

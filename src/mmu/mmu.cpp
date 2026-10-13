@@ -179,12 +179,13 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
   return true;
 }
 
-auto fetch(reg_t const pc) -> std::optional<Instruction> {
+auto fetch(reg_t const pc, Instruction &out) -> bool {
   if (!check_memory_access(pc, x_access_flag, 4)) {
     std::printf("[MMU] Warning, instruction access fault\n");
-    return {};
+    return false;
   }
-  return *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
+  out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
+  return true;
 }
 
 extern "C" {
