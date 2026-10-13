@@ -187,8 +187,10 @@ int main(int argc, char **argv) {
 #endif
 
     // No block found? Decode
+#ifndef INTERPRETED
     prev_block_info.active_prev_block = false;
     prev_block_info.prev_block_id = 0;
+#endif
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
 
@@ -218,7 +220,7 @@ int main(int argc, char **argv) {
               static_cast<double>(cpu.instruction_count) / 1'000'000);
 
 #ifndef INTERPRETED
-  std::printf("[Main] Compiled %lu blocks\n", jit_index);
+  std::printf("[Main] Created %lu blocks\n", jit_index);
   std::printf("[Main] Compilation time: %.4f s\n", comptime);
   std::printf("[Main] Simulation time: %.4f s\n", elapsed_exec - comptime);
   size_t total_block_executions = 0;
