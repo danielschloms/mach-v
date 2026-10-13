@@ -16,6 +16,7 @@
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <jit/jit.hpp>
+#include <memory>
 #include <mmu/mmu.hpp>
 #include <periphery/clint/clint.hpp>
 #include <periphery/uart/tohost.hpp>
@@ -40,12 +41,18 @@ size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
 auto instruction_block_vector = std::vector<InstructionBlock>{};
 auto prev_block_info = PrevBlockInfo{};
+// JITs of blocks that have been built but not yet compiled. Indexed by block id.
+// A block is compiled lazily, the first time it is re-entered, so cold blocks
+// (which are never re-entered) are never compiled at all.
+auto pending_jits = std::vector<std::unique_ptr<JIT>>{};
 
 // --- Private function declarations ---
 
 auto print_registers(CPU const &cpu) -> void;
 
-auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void;
+auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void;
+
+auto compile_pending_block(size_t block_id) -> void;
 
 auto handle_interrupts(CPU &cpu) -> void;
 
@@ -73,10 +80,10 @@ int main(int argc, char **argv) {
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
-  auto cpus = std::to_array({&cpu});
+  // auto cpus = std::to_array({&cpu});
 
-  auto clint = Clint(0x90000000, "clint", cpus);
-  MMU::register_device(&clint);
+  // auto clint = Clint(0x90000000, "clint", cpus);
+  // MMU::register_device(&clint);
   auto tohost = ToHostExit(0x80000000, "tohost");
   MMU::register_device(&tohost);
   // auto video = SimpleVideo<64, 32>(0x80001000, "video");
@@ -106,11 +113,16 @@ int main(int argc, char **argv) {
 
 #ifndef INTERPRETED
     if (cpu.pc_target_map.contains(cpu.pc)) {
-      auto cur_block = instruction_block_vector[cpu.pc_target_map[cpu.pc]];
+      auto const cur_block_id = cpu.pc_target_map[cpu.pc];
+      // Compile the block lazily, the first time it is re-entered.
+      if (!instruction_block_vector[cur_block_id].is_compiled) {
+        compile_pending_block(cur_block_id);
+      }
+      auto cur_block = instruction_block_vector[cur_block_id];
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
-        compile_jit(current_jit, true, cur_block.id);
+        finish_block(current_jit, true, cur_block.id);
       }
 
       // Chain block if we come here from another compiled block
@@ -143,6 +155,12 @@ int main(int argc, char **argv) {
       // Walk the block chain
       bool end_of_chain = false;
       do {
+        // Ensure the (chained) block is compiled before executing it. Chains
+        // normally only reference already-compiled blocks, but this guards
+        // against dispatching to a block that was produced but not yet compiled.
+        if (!cur_block.is_compiled) {
+          compile_pending_block(cur_block.id);
+        }
         cur_block.f(cpu.pc);
         n_block_executions[cur_block.id]++;
         if (cur_block.chain_info.has_branch_chain &&
@@ -174,17 +192,16 @@ int main(int argc, char **argv) {
     prev_block_info.prev_block_id = 0;
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
-    cpu.registers[zero] = 0;
 
-    if (!(cpu.instruction_count % interrupt_interval)) {
-      // TODO: very expensive
-      clint.update();
-      handle_interrupts(cpu);
-    }
+    // if (!(cpu.instruction_count % interrupt_interval)) {
+    //   // TODO: very expensive
+    //   clint.update();
+    //   handle_interrupts(cpu);
+    // }
 
 #ifndef INTERPRETED
     if (current_jit.done && current_jit.initialized) {
-      compile_jit(current_jit, false, 0);
+      finish_block(current_jit, false, 0);
     }
 #endif
   }
@@ -220,6 +237,14 @@ int main(int argc, char **argv) {
   std::printf("[Main] Executed blocks took %.4f s out of %.4f s of total block "
               "compilation time (%.2f %%)\n",
               cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
+  size_t n_executed_blocks = 0;
+  for (auto const count : n_block_executions) {
+    if (count > 0) {
+      ++n_executed_blocks;
+    }
+  }
+  std::printf("[Main] Executed blocks: %lu of %lu\n", n_executed_blocks,
+              instruction_block_vector.size());
 #endif
 
   auto const mips_raw =
@@ -246,19 +271,39 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-auto compile_jit(JIT &jit, bool direct_chain, size_t chain_id) -> void {
-  InstructionBlock block = jit.compile();
-  block.chain_info.has_chain = direct_chain;
-  block.chain_info.chain_id = chain_id;
-  comptime += block.comptime;
+auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void {
+  // The block is finished, but compilation is deferred. Store the JIT so it can
+  // be compiled lazily when the block is first re-entered.
+  auto const id = jit.index;
+  auto *const parent = jit.parent;
+  if (pending_jits.size() <= id) {
+    pending_jits.resize(id + 1);
+  }
+  pending_jits[id] = std::make_unique<JIT>(std::move(jit));
+  pending_jits[id]->pending_has_chain = direct_chain;
+  pending_jits[id]->pending_chain_id = chain_id;
 
-  // Create new JIT context
-  jit = JIT(++jit_index, jit.parent);
-
-  // Debug/statistics
+  // Create a placeholder block (marked not-yet-compiled). The real block is
+  // filled in by compile_pending_block when it is first dispatched to.
   n_block_executions.push_back(0);
+  instruction_block_vector.push_back(
+      InstructionBlock{.id = id, .f = nullptr, .jit_result = nullptr,
+                       .is_compiled = false});
 
-  instruction_block_vector.push_back(block);
+  // Create a new JIT context for the next block.
+  jit = JIT(++jit_index, parent);
+}
+
+auto compile_pending_block(size_t block_id) -> void {
+  auto &block = instruction_block_vector[block_id];
+  auto &cached_jit = *pending_jits[block_id];
+  block = cached_jit.compile();
+  // Apply the chain that was recorded when the block was finished.
+  block.chain_info.has_chain = cached_jit.pending_has_chain;
+  block.chain_info.chain_id = cached_jit.pending_chain_id;
+  block.is_compiled = true;
+  comptime += block.comptime;
+  pending_jits[block_id].reset();
 }
 
 auto handle_interrupts(CPU &cpu) -> void {

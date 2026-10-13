@@ -454,7 +454,12 @@ auto insn_lb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_load_bytes = 1;
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+  }
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
@@ -472,7 +477,12 @@ auto insn_lbu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_load_bytes = 1;
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+  }
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
@@ -490,7 +500,12 @@ auto insn_lh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_load_bytes = 2;
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+  }
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
@@ -508,7 +523,12 @@ auto insn_lhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_load_bytes = 2;
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+  }
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
@@ -526,7 +546,12 @@ auto insn_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
   constexpr auto n_load_bytes = 4;
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+  }
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);

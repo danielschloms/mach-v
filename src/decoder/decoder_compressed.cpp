@@ -230,7 +230,12 @@ inline auto decode_compressed_lw(CPU &cpu, Instruction const instruction,
   auto const reg_val = cpu.read_reg(rs1);
   auto const memory_address = reg_val + simm;
 
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), bytes_word, true);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), bytes_word, true);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, bytes_word);
+  }
 
 // #ifdef PRINT_ASM
 //   cpu.asm_string =
@@ -258,7 +263,12 @@ inline auto decode_compressed_lwsp(CPU &cpu, Instruction const instruction,
   auto const reg_val = cpu.read_reg(sp);
   auto const memory_address = reg_val + simm;
 
-  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), bytes_word, true);
+  if (rd != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), bytes_word, true);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, bytes_word);
+  }
 
 // #ifdef PRINT_ASM
 //   cpu.asm_string =

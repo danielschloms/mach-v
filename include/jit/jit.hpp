@@ -38,6 +38,9 @@ struct InstructionBlock {
   BlockFunction f;
   gcc_jit_result *jit_result;
   ChainInfo chain_info = ChainInfo{};
+  // Whether the block has been compiled yet. Blocks are compiled lazily, when
+  // they are first re-entered, so that cold blocks are never compiled.
+  bool is_compiled = false;
 };
 
 struct PrevBlockInfo {
@@ -234,9 +237,17 @@ struct JIT {
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
 
-  // TODO: currently leaking context and result pointers!
   JIT() = delete;
-  JIT(JIT &x) = delete;
+  JIT(JIT const &) = delete;
+  JIT &operator=(JIT const &) = delete;
+  JIT(JIT &&) = default;
+  JIT &operator=(JIT &&) = default;
+
+  // When compilation is deferred, these carry the fall-through chain to apply
+  // to the block once it is compiled (populated in finish_block).
+  bool pending_has_chain = false;
+  size_t pending_chain_id = 0;
+
   JIT(size_t index, JITParent *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
         index(index) {
