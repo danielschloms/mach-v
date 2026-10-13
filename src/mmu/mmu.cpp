@@ -4,6 +4,7 @@
  * @brief This file implements a basic MMU.
  */
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
@@ -19,13 +20,15 @@
 #include <unistd.h>
 #include <unordered_map>
 #include <utility/utility.hpp>
+#include <vector>
 
 namespace MMU {
 
 // --- Private constants & structs ---
 
 struct SegmentInfo {
-  unsigned size_to_end;
+  reg_t base_address;
+  unsigned size;
   AccessFlags flags;
 };
 
@@ -40,7 +43,10 @@ auto const page_mask = page_size - 1;
 // --- Private globals ---
 
 auto mmio_device_map = std::unordered_map<reg_t, MemoryMappedDevice *>{};
-auto memory_region_map = std::unordered_map<reg_t, SegmentInfo>{};
+auto memory_regions = std::vector<SegmentInfo>{};
+// Cache of the last matched memory region index, to speed up the (very hot)
+// access-check fast path. Invalidated whenever a region is registered.
+auto cached_region_index = size_t{static_cast<size_t>(-1)};
 auto main_memory = std::array<uint8_t, memory_size>{0};
 
 // --- Private function declarations ---
@@ -116,33 +122,41 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
     std::printf("[MMU] Error, memory region aligned to 0x%x", page_size);
     std::exit(EXIT_FAILURE);
   }
-  auto const n_pages = (size + page_size - 1) / page_size;
+  // Reject overlapping regions.
+  auto const new_end = base_address + size;
+  for (auto const &seg : memory_regions) {
+    auto const old_end = seg.base_address + seg.size;
+    if (base_address < old_end && new_end > seg.base_address) {
+      std::printf("[MMU] Error, another memory region overlaps 0x%08lx\n",
+                  static_cast<uint64_t>(base_address));
+      std::exit(EXIT_FAILURE);
+    }
+  }
   std::printf("[MMU] Register 0x%08x - 0x%08x with access flags %s\n",
               base_address, base_address + size,
               ELFIO::dump::str_segment_flag(access_flags).c_str());
-  for (unsigned page = 0; page < n_pages; ++page) {
-    auto const address = base_address + (page * page_size);
-    if (memory_region_map.contains(address)) {
-      std::printf(
-          "[MMU] Error, another memory region is already registered at 0x%08lx",
-          static_cast<uint64_t>(address));
-      std::exit(EXIT_FAILURE);
-    }
-    memory_region_map[address] = SegmentInfo{
-        .size_to_end = (base_address + size) - address, .flags = access_flags};
-  }
+  memory_regions.push_back(
+      SegmentInfo{.base_address = base_address, .size = size, .flags = access_flags});
+
+  // Invalidate any cached lookup.
+  cached_region_index = size_t{static_cast<size_t>(-1)};
   return true;
 }
 
 auto load(reg_t const address, void const *src, size_t const n_bytes,
           AccessFlags access_flags) -> bool {
-  auto const it = memory_region_map.find(address);
-  if (it == memory_region_map.end()) {
+  auto const it = std::find_if(memory_regions.begin(), memory_regions.end(),
+                               [address](auto const &seg) {
+                                 auto const offset = address - seg.base_address;
+                                 return (address >= seg.base_address) &&
+                                        offset < seg.size;
+                               });
+  if (it == memory_regions.end()) {
     std::printf("[MMU] Error, cannot load at 0x%08x, no segment found\n",
                 address);
     std::exit(EXIT_FAILURE);
   }
-  auto const memory_region_access_flags = it->second.flags;
+  auto const memory_region_access_flags = it->flags;
   bool const has_access =
       (memory_region_access_flags & access_flags) == access_flags;
   if (!has_access) {
@@ -152,12 +166,13 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
         ELFIO::dump::str_segment_flag(memory_region_access_flags).c_str());
     std::exit(EXIT_FAILURE);
   }
-  bool const in_range = n_bytes <= it->second.size_to_end;
+  auto const offset = address - it->base_address;
+  bool const in_range = n_bytes <= (it->size - offset);
   if (!in_range) {
     std::printf(
         "[MMU] Error, cannot load segment from 0x%08x - 0x%08lx, memory "
         "region ends at 0x%08x\n",
-        address, address + n_bytes, address + it->second.size_to_end);
+        address, address + n_bytes, address + it->size);
     std::exit(EXIT_FAILURE);
   }
   std::memcpy(main_memory.data() + address, src, n_bytes);
@@ -275,16 +290,32 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
                          unsigned const required_bytes) -> bool {
   // TODO: What about reads that cross memory region boundaries?
-  auto const offset = address & page_mask;
-  auto const base_address = address & ~page_mask;
-  auto const it = memory_region_map.find(base_address);
-  [[unlikely]] if (it == memory_region_map.end()) {
-    std::printf("[MMU] No segment at 0x%08x\n", base_address);
+  // Fast path: the vast majority of accesses hit the same region. Check the
+  // cached region first, then fall back to a linear scan over the (very few)
+  // registered segments. This avoids an unordered_map lookup on the hot path.
+  if (cached_region_index < memory_regions.size()) {
+    auto const &seg = memory_regions[cached_region_index];
+    auto const offset = address - seg.base_address;
+    if (address >= seg.base_address && offset < seg.size &&
+        required_bytes <= (seg.size - offset) &&
+        (seg.flags & required_flags) == required_flags) {
+      return true;
+    }
+  }
+  for (size_t i = 0; i < memory_regions.size(); ++i) {
+    auto const &seg = memory_regions[i];
+    auto const offset = address - seg.base_address;
+    if (address >= seg.base_address && offset < seg.size &&
+        required_bytes <= (seg.size - offset) &&
+        (seg.flags & required_flags) == required_flags) {
+      cached_region_index = i;
+      return true;
+    }
+  }
+  [[unlikely]] {
+    std::printf("[MMU] No segment at 0x%08x\n", address);
     return false;
   }
-  bool const has_access = (it->second.flags & required_flags) == required_flags;
-  bool const in_range = offset + required_bytes <= it->second.size_to_end;
-  return has_access && in_range;
 }
 
 } // namespace MMU
