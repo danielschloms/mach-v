@@ -1,29 +1,105 @@
 # RISC-V Machine
 
+The RISC-V Machine is a fast instruction set simulator (ISS) for RISC-V.
+In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/riscv-isa-sim), [ETISS](https://github.com/tum-ei-eda/etiss), [VP++](https://github.com/ics-jku/riscv-vp-plusplus), or [QEMU](https://www.qemu.org/), this simulator can run both in an interpreted mode, i.e. a fetch, decode, dispatch loop, as well as with dynamic binary translation using `libgccjit` as the JIT-backend, with both versions currently being built separately.
+
 ## Requirements
 
++ `gcc`/`g++` with C++23 support
 + `libgccjit`
++ `qemu-system-riscv32` (only for the `scripts/bench.sh` QEMU comparison)
++ The [RISC-V GNU Compiler Toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) for your desired architecture
 
-## Tasks / Wishlist
+## Features
 
-+ [x] Working dynamic binary translation
-+ [x] RV32I (excl. ECALL/EBREAK)
-+ [ ] CSRs
-+ [ ] Semihosting - WIP
-+ [ ] Stable set of tests/benchmarks with proper CRT & linker setup
-+ [ ] Acceptable performance for JIT execution
-+ [ ] Alternative JIT backends
-    + [ ] LLVM ORC
-    + [ ] TCC (C strings)
-    + [ ] GCC with C strings
-    + [ ] LLVM with C strings
-+ [ ] Support RV32GCV (Vector is ready with softvector library)
-+ [ ] JIT-compiled performance estimation (adapt ETISS plugin or C++ model?)
-+ [ ] Proper memory system (gem5?)
-+ [ ] 64 Bit
-+ [ ] Full system emulation
-+ [ ] Run Doom
-+ [ ] Run Linux
++ Interpreted execution of RISC-V programs
++ DBT execution of RISC-V programs
++ CLINT (interpreted only currently)
++ Arbitrary memory mapped devices through `MemoryMappedDevice`
++ [Semihosting](https://github.com/ARM-software/abi-aa/blob/main/semihosting/semihosting.rst) (RISC-V re-uses ARM specification) - Partial
+
+## Setup & Running Programs
+
+```sh
+# Clone the repository.
+git clone git@github.com:danielschloms/risc-v-machine.git
+
+# Build the simulators.
+scripts/tvbuild.sh
+
+# Build the example programs.
+scripts/pbuild.sh
+
+# Run.
+build/toy-v(-interpreted) <path-to-risc-v-elf>
+
+# Alternatively, run example programs with ctest.
+ctest --test-dir programs/build -j$(nproc)
+```
+
+### Profile-Guided Optimization
+
+Profile-Guided Optimization utilizes 2 compiler passes with a profiling run inbetween, so the first compiler pass instruments the code, while the second uses the profile generated during the run to build to optimize the final program.
+For now, the embench-iot benchmark suite is used to generate the profile.
+
+```sh
+# Build the example programs (includes embench-iot).
+scripts/pbuild.sh
+
+# Build with instrumentation (-fprofile-generate), then run the simulator over
+# every embench-iot benchmark to write .gcda profiles.
+scripts/pgo.sh generate
+
+# Rebuild with the collected profiles (-fprofile-use).
+scripts/pgo.sh use
+
+# Or, after building the programs, call the PGO script once with "all" to both
+# generate and use the profile.
+scripts/pgo.sh all
+```
+The training set can be restricted with with `--targets crc32 md5sum`, to skip the
+interpreted simulator use `--skip-interpreted`.
+
+The PGO mode is also exposed as a CMake cache variable (`OFF`, `GENERATE`, or
+`USE`) and can set directly with `scripts/tvbuild.sh --pgo <mode>`.
+The `USE` phase passes `-fprofile-partial-training`, so code paths outside the
+training set are not treated as never-executed and the simulator stays correct
+for workloads other than the embench-iot benchmarks.
+
+## Benchmarking
+
+`scripts/bench.sh` runs every embench-iot benchmark under all of the available
+simulators, computes MIPS for each, and writes a comparison table to
+`bench-results.txt` (also printed to stdout). It compares:
+
+| Simulator           | Description                                                        |
+|---------------------|--------------------------------------------------------------------|
+| `toy-v`             | libgccjit DBT simulator. Raw and simulated MIPS are reported by RISC-V-Machine itself. |
+| `toy-v-interpreted` | Interpreted mode, with raw MIPS == simulated MIPS. |
+| `qemu`              | `qemu-system-riscv32` with `virt` machine. MIPS = target instructions / wall time. |
+
+For the JIT simulator, raw MIPS is the number of executed instructions divided by the full execution time (after setup and loading the executable), while the simulated MIPS subtracts compilation time.
+Binaries for QEMU are built separately in programs/build-qemu.
+
+```sh
+scripts/bench.sh
+```
+
+Run a subset and tune timing with `--targets`, `--runs`, and `--out`.
+The target instruction count used for the QEMU MIPS figure is reported by the toy-v JIT run
+(the same target code, just linked at a different address).
+
+## Goals
+
++ Full semihosting implementation
++ Alternative JIT backends
++ Support RV32GCV
++ Virtual addressing
++ Run RTOS (e.g. Zephyr)
++ Run Linux
++ RV64
++ Multi-core
++ Performance estimation with CorePerfDSL
 
 ## Supported Architectures/Extensions
 
@@ -36,6 +112,10 @@
 
 #### Extensions
 
++ M
 + C
++ Zicsr
++ Zifencei (currently as NOP)
+
 
 
