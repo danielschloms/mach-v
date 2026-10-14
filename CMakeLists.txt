@@ -47,4 +47,28 @@ add_compile_options(
 #     -Wl,--gc-sections
 # )
 
+# Profile-Guided Optimization:
+# See scripts/pgo.sh
+# OFF       - Don't use
+# GENERATE  - Instrument programs to generate a profile afterwards
+# USE       - Use generated profile for compilation
+set(PGO "OFF" CACHE STRING "PGO mode: OFF, GENERATE, or USE")
+set_property(CACHE PGO PROPERTY STRINGS OFF GENERATE USE)
+# Normalize to uppercase
+string(TOUPPER "${PGO}" PGO)
+
+if(PGO STREQUAL "GENERATE")
+    add_compile_options(-fprofile-generate)
+    add_link_options(-fprofile-generate)
+elseif(PGO STREQUAL "USE")
+    # -fprofile-partial-training keeps code outside the training set from being
+    # treated as never-executed, which is appropriate since the emulator must
+    # remain correct for workloads other than the embench-iot training set
+    add_compile_options(
+        -fprofile-use
+        -fprofile-partial-training
+        -Wno-missing-profile
+    )
+endif()
+
 add_subdirectory(src)

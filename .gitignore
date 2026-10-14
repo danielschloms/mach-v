@@ -1,7 +1,16 @@
 .cache
 build
+build-qemu
 .clangd
 .vscode
 
 opencode.json
 instr_dict.json
+
+# Profile-Guided Optimization artifacts
+*.gcda
+*.gcno
+*.gcov
+
+# Benchmark results
+bench-results.txt

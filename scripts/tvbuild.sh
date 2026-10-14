@@ -8,6 +8,9 @@ PRINT_ASM="Off"
 PRINT_RW="Off"
 BUILD_TYPE="Release"
 GENERATOR="Ninja"
+# When set (via --pgo), pass -DPGO=<mode> to CMake. When empty, leave the
+# cached PGO value untouched so a staged PGO workflow isn't clobbered.
+PGO=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -29,6 +32,11 @@ while [[ $# -gt 0 ]]; do
             shift
             shift
             ;;
+        --pgo)
+            PGO="$2"
+            shift
+            shift
+            ;;
         -* | --*)
             >&2 echo "Unknown option $1"
             exit 1
@@ -40,6 +48,19 @@ CMAKE_ARGS="-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
 CMAKE_ARGS+=" -G ${GENERATOR}"
 # CMAKE_ARGS+=" -DPRINT_ASM=${PRINT_ASM}"
 # CMAKE_ARGS+=" -DPRINT_RW=${PRINT_RW}"
+
+if [[ -n "${PGO}" ]]; then
+    PGO="${PGO^^}"
+    case "${PGO}" in
+        OFF | GENERATE | USE)
+            CMAKE_ARGS+=" -DPGO=${PGO}"
+            ;;
+        *)
+            >&2 echo "Invalid --pgo value '${PGO}' (expected OFF, GENERATE, or USE)"
+            exit 1
+            ;;
+    esac
+fi
 
 cmake -S $PROJECT_ROOT_DIR -B $BUILD_DIR $CMAKE_ARGS
 cmake --build $BUILD_DIR -j$(nproc)
