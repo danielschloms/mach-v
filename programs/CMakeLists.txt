@@ -31,5 +31,12 @@ set(LDSCRIPT_NO_GP "${CRT_DIR}/link_no_gp.ld")
 set(SIMULATOR_JIT "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/toy-v")
 set(SIMULATOR_INTERPRETED "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/toy-v-interpreted")
 
+# The QEMU virt machine expects a different memory layout (RAM at 0x80000000),
+# so just provide a different linker script
+option(QEMU "Build embench-iot for QEMU RISC-V virt machine" OFF)
+if(QEMU)
+    set(LDSCRIPT "${CRT_DIR}/link_qemu.ld")
+endif()
+
 add_subdirectory(runtime)
 add_subdirectory(src)

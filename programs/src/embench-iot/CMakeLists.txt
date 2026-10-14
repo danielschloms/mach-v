@@ -36,18 +36,21 @@ foreach(BENCHMARK ${SUBDIRS})
         set_property(TARGET ${BENCHMARK} PROPERTY C_STANDARD 17)
     endif()
 
-    add_test(NAME ${BENCHMARK}_embench_jit
-        COMMAND
-        ${SIMULATOR_JIT}
-        ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
-        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-    )
+    # Don't register QEMU targets as tests
+    if(NOT QEMU)
+        add_test(NAME ${BENCHMARK}_embench_jit
+            COMMAND
+            ${SIMULATOR_JIT}
+            ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
+            WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+        )
 
-    add_test(NAME ${BENCHMARK}_embench_int
-        COMMAND
-        ${SIMULATOR_INTERPRETED}
-        ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
-        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-    )
+        add_test(NAME ${BENCHMARK}_embench_int
+            COMMAND
+            ${SIMULATOR_INTERPRETED}
+            ${CMAKE_CURRENT_BINARY_DIR}/${BENCHMARK}
+            WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+        )
+    endif()
 
 endforeach()

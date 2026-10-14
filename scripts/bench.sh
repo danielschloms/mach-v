@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+
+BUILD_DIR="$PROJECT_ROOT_DIR/build"
+EXE_TOYV="$BUILD_DIR/src/toy-v"
+EXE_INT="$BUILD_DIR/src/toy-v-interpreted"
+
+PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
+EMBENCH_TOYV_DIR="$PROGRAMS_DIR/build/src/embench-iot"
+EMBENCH_QEMU_DIR="$PROGRAMS_DIR/build-qemu/src/embench-iot"
+
+QEMU="${QEMU:-qemu-system-riscv32}"
+# QEMU 'virt' RAM base is 0x80000000; the QEMU-linked benchmarks (build-qemu)
+# are linked against that base with semihosting exit.
+QEMU_CONF="-machine virt -m 256M -bios none -nographic -semihosting-config enable=on,target=native"
+
+BENCH_SRC_DIR="$PROGRAMS_DIR/src/embench-iot/embench-iot/src"
+
+# Defaults
+TARGETS=""
+OUT_FILE="$PROJECT_ROOT_DIR/bench-results.txt"
+RUNS_QEMU="${RUNS_QEMU:-3}"
+
+usage() {
+    cat <<EOF
+Usage: scripts/bench.sh [options]
+
+Runs every embench-iot benchmark under the available emulators and writes a
+MIPS comparison to $OUT_FILE (also printed to stdout).
+
+Emulators:
+  toy-v            The libgccjit JIT emulator (reports both raw MIPS and the
+                   higher SIM MIPS, where SIM MIPS excludes block compilation).
+  toy-v-interp     The toy-v interpreter build.
+  qemu             qemu-system-riscv32 'virt' (TCG). MIPS = guest instructions /
+                   wall time.
+
+Options:
+  --targets <b1 ...>  Run only the listed benchmarks (default: all).
+  --out <file>        Result file (default: $OUT_FILE).
+  --runs <n>          QEMU timing runs per benchmark (default: $RUNS_QEMU).
+  -h, --help          Show this help.
+
+The emulator and the embench-iot programs are built on demand via
+scripts/tvbuild.sh and scripts/pbuild.sh; build the QEMU target layout with
+scripts/pbuild.sh --qemu.
+EOF
+}
+
+# --- Build helpers ----------------------------------------------------------
+
+ensure_emulator() {
+    if [[ ! -x "$EXE_TOYV" || ! -x "$EXE_INT" ]]; then
+        echo ">> Building emulator (toy-v / toy-v-interpreted)"
+        bash "$SCRIPTS_DIR/tvbuild.sh"
+    fi
+}
+
+ensure_programs() {
+    if [[ ! -d "$EMBENCH_TOYV_DIR" ]]; then
+        echo ">> Building embench-iot (toy-v)"
+        bash "$SCRIPTS_DIR/pbuild.sh"
+    fi
+    if [[ ! -d "$EMBENCH_QEMU_DIR" ]]; then
+        echo ">> Building embench-iot (qemu)"
+        bash "$SCRIPTS_DIR/pbuild.sh" --qemu
+    fi
+}
+
+# --- Benchmark names --------------------------------------------------------
+
+get_benchmarks() {
+    if [[ -n "${TARGETS}" ]]; then
+        printf '%s\n' ${TARGETS}
+        return
+    fi
+    local d
+    for d in "$BENCH_SRC_DIR"/*; do
+        [[ -d "$d" ]] || continue
+        basename "$d"
+    done | sort
+}
+
+# --- Measurement helpers ----------------------------------------------------
+
+# Parse toy-v (JIT) output: instruction count + raw MIPS + SIM MIPS.
+# Sets globals: INSTR, RAW_MIPS, SIM_MIPS.
+parse_toyv() {
+    local out
+    out="$("$EXE_TOYV" "$1" 2>&1)"
+    INSTR="$(echo "$out" | grep -oE '[0-9]+ instructions' | grep -oE '[0-9]+' | head -1)"
+    RAW_MIPS="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
+    SIM_MIPS="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
+}
+
+# Run toy-v-interpreted; sets INT_MIPS (raw == sim for the interpreter).
+parse_interp() {
+    local out
+    out="$("$EXE_INT" "$1" 2>&1)"
+    INT_MIPS="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
+}
+
+# Median wall-clock time (seconds) over n invocations of "$@".
+# Prints the median time, or "FAIL" if any invocation exited non-zero (which
+# would make the measured time meaningless, e.g. a benchmark crash).
+measure_median() {
+    local n="$1"; shift
+    local times=() i s e anyfail=0
+    for ((i=0;i<n;i++)); do
+        s=$(date +%s.%N)
+        "$@" >/dev/null 2>&1 || anyfail=1
+        e=$(date +%s.%N)
+        times+=("$(echo "$e - $s" | bc -l)")
+    done
+    if [[ "$anyfail" -eq 1 || ${#times[@]} -eq 0 ]]; then
+        echo "FAIL"
+        return 1
+    fi
+    printf '%s\n' "${times[@]}" | sort -n | awk -v n="${#times[@]}" \
+        'NR==int((n+1)/2){printf "%.9f", $1}'
+}
+
+# MIPS = guest instructions / millions of seconds of wall time.
+compute_mips() {
+    local instr="$1" time_s="$2"
+    if [[ -n "$instr" && "$instr" -gt 0 && -n "$time_s" && "$time_s" != "FAIL" ]]; then
+        awk -v i="$instr" -v t="$time_s" \
+            'BEGIN{if(t>0) printf "%.2f", i/(t*1000000); else printf "NA"}'
+    else
+        printf "NA"
+    fi
+}
+
+# --- Run all benchmarks ------------------------------------------------------
+
+run_benchmarks() {
+    local bench bin_toyv bin_qemu
+    local t_qemu mips_qemu
+    # These are set by parse_toyv/parse_interp (bash dynamic scoping).
+    local INSTR RAW_MIPS SIM_MIPS INT_MIPS
+
+    {
+        echo "# embench-iot benchmark comparison"
+        echo "# host: $(uname -srm)"
+        echo "# qemu: $("$QEMU" --version | head -1)"
+        echo "# toy-v raw MIPS = guest instructions / total wall time"
+        echo "# toy-v SIM MIPS = guest instructions / (wall time - block compilation time)"
+        echo "# qemu MIPS      = guest instructions / qemu wall time (instructions from toy-v)"
+        echo
+        printf "%-16s %10s %10s %10s %10s %12s\n" \
+            "benchmark" "toyv_raw" "toyv_sim" "toyv_int" "qemu" "instr"
+    }
+
+    for bench in $(get_benchmarks); do
+        bin_toyv="$EMBENCH_TOYV_DIR/$bench"
+        bin_qemu="$EMBENCH_QEMU_DIR/$bench"
+
+        if [[ ! -x "$bin_toyv" ]]; then
+            echo "Warn: toy-v benchmark '$bench' missing at $bin_toyv, skipping" >&2
+            continue
+        fi
+
+        # toy-v (JIT): instruction count + raw + SIM MIPS
+        parse_toyv "$bin_toyv"
+
+        # toy-v-interpreted
+        parse_interp "$bin_toyv"
+
+        # qemu
+        t_qemu="$(measure_median "$RUNS_QEMU" "$QEMU" $QEMU_CONF -kernel "$bin_qemu")"
+        mips_qemu="$(compute_mips "$INSTR" "$t_qemu")"
+
+        printf "%-16s %10s %10s %10s %10s %12s\n" \
+            "$bench" \
+            "$RAW_MIPS" "$SIM_MIPS" "$INT_MIPS" \
+            "$mips_qemu" "$INSTR"
+    done
+}
+
+# --- Argument parsing --------------------------------------------------------
+
+DO_TARGETS=0
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --targets)
+            # Consume the following non-option tokens as benchmark names
+            DO_TARGETS=1
+            shift
+            ;;
+        --out)
+            OUT_FILE="$2"
+            shift
+            shift
+            ;;
+        --runs)
+            RUNS_QEMU="$2"
+            shift
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -*)
+            >&2 echo "Unknown option $1"
+            usage
+            exit 1
+            ;;
+        *)
+            if [[ "$DO_TARGETS" -eq 1 ]]; then
+                TARGETS="${TARGETS}${TARGETS:+ }$1"
+                shift
+            else
+                >&2 echo "Unexpected argument $1"
+                usage
+                exit 1
+            fi
+            ;;
+    esac
+done
+
+ensure_emulator
+ensure_programs
+
+run_benchmarks | tee "$OUT_FILE"
+
+echo
+echo ">> Results written to $OUT_FILE"
