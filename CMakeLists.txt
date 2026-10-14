@@ -11,7 +11,6 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-
 set(CMAKE_EXPORT_COMPILE_COMMANDS On)
 set(CMAKE_CXX_STANDARD 23)
 
@@ -22,7 +21,30 @@ set(THIRDPARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
 set(ELFIO_DIR ${THIRDPARTY_DIR}/ELFIO)
 set(RAYLIB_INCLUDE ${THIRDPARTY_DIR}/raylib/src)
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic -Wswitch-default")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -Ofast -march=native -mtune=native")
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_compile_options(
+        -Ofast
+        -march=native
+        -mtune=native
+    )
+endif()
+
+add_compile_options(
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wswitch-default
+)
+
+add_compile_options(
+    # -ffunction-sections
+    # -fdata-sections
+    -fno-exceptions
+    -fno-rtti
+)
+
+# add_link_options(
+#     -Wl,--gc-sections
+# )
 
 add_subdirectory(src)
