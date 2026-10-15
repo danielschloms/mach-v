@@ -34,6 +34,7 @@ add_compile_options(
     -Wextra
     -Wpedantic
     -Wswitch-default
+    -Werror
 )
 
 add_compile_options(
