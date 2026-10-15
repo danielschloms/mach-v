@@ -644,7 +644,9 @@ auto insn_ebreak(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
       MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
       exit_nop == semihosting_exit_nop) {
     semihosting_call(cpu);
+#ifndef INTERPRETED
     jit.done = true;
+#endif
   }
   cpu.write_pc_rel(pc_increment);
 }

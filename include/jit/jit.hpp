@@ -55,6 +55,16 @@ struct BlockInfo {
   gcc_jit_block *block = nullptr;
 };
 
+#ifdef INTERPRETED
+struct JITParent {
+  JITParent([[maybe_unused]] CPU &cpu) {}
+};
+
+struct JIT {
+  JIT([[maybe_unused]] size_t const index, [[maybe_unused]] JITParent *parent) {
+  }
+};
+#else
 struct JITParent {
   // Numeric types
   gcc_jit_type *void_type = nullptr;
@@ -248,7 +258,7 @@ struct JIT {
   bool pending_has_chain = false;
   size_t pending_chain_id = 0;
 
-  JIT(size_t index, JITParent *parent)
+  JIT(size_t const index, JITParent *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
         index(index) {
 
@@ -437,3 +447,4 @@ struct JIT {
     };
   }
 };
+#endif

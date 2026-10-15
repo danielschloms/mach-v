@@ -272,6 +272,7 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
+#ifndef INTERPRETED
 auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.
@@ -306,6 +307,7 @@ auto compile_pending_block(size_t block_id) -> void {
   comptime += block.comptime;
   pending_jits[block_id].reset();
 }
+#endif
 
 auto handle_interrupts(CPU &cpu) -> void {
   // Return if machine interrupts are disabled

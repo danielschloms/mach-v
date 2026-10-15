@@ -12,6 +12,7 @@ EXE_INT="$BUILD_DIR/src/toy-v-interpreted"
 TIMEOUT="${PGO_TIMEOUT:-120}"
 TARGETS=""
 SKIP_INTERPRETED=""
+SKIP_JIT=""
 
 usage() {
     cat <<EOF
@@ -96,7 +97,10 @@ generate() {
     for name in ${benchmarks}; do
         binary="$EMBENCH_DIR/$name"
         echo "  - $name"
-        run_one "$EXE" "$binary" "$name"
+        # run_one "$EXE" "$binary" "$name"
+        if [[ -z "${SKIP_JIT}" ]]; then
+            run_one "$EXE" "$binary" "$name"
+        fi
         if [[ -z "${SKIP_INTERPRETED}" ]]; then
             run_one "$EXE_INT" "$binary" "$name"
         fi
@@ -125,6 +129,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --skip-interpreted)
             SKIP_INTERPRETED=1
+            shift
+            ;;
+        --skip-jit)
+            SKIP_JIT=1
             shift
             ;;
         --max-time)
