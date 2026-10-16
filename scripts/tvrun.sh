@@ -4,8 +4,8 @@ SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 EXE="$PROJECT_ROOT_DIR/build/src/toy-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
-PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/periphery"
-TARGET="mtimer"
+PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/doom"
+TARGET="doom"
 PERF=""
 
 while [[ $# -gt 0 ]]; do

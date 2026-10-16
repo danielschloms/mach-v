@@ -33,9 +33,9 @@ struct SegmentInfo {
 };
 
 constexpr auto rom_start = 0x0;
-constexpr auto rom_size = 0x100000;
+constexpr auto rom_size = 0x01000000;
 constexpr auto ram_start = rom_start + rom_size;
-constexpr auto ram_size = 0x100000;
+constexpr auto ram_size = 0x01000000;
 constexpr auto memory_size = ram_start + ram_size;
 auto const page_size = static_cast<unsigned>(getpagesize());
 auto const page_mask = page_size - 1;

@@ -23,7 +23,7 @@ public:
   SimpleVideo(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {
     SetTraceLogLevel(LOG_WARNING);
-    InitWindow(width * 4, height * 4, name);
+    InitWindow(width * 2, height * 2, name);
     img_ = Image{.data = framebuffer_.data(),
                  .width = width,
                  .height = height,
@@ -59,7 +59,7 @@ public:
       {
         UpdateTexture(tex_, framebuffer_.data());
         BeginDrawing();
-        DrawTextureEx(tex_, Vector2{0, 0}, 0, 4.0f, WHITE);
+        DrawTextureEx(tex_, Vector2{0, 0}, 0, 2.0f, WHITE);
         EndDrawing();
       }
       buffer_position_ = 0;

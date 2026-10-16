@@ -41,9 +41,9 @@ size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
 auto instruction_block_vector = std::vector<InstructionBlock>{};
 auto prev_block_info = PrevBlockInfo{};
-// JITs of blocks that have been built but not yet compiled. Indexed by block id.
-// A block is compiled lazily, the first time it is re-entered, so cold blocks
-// (which are never re-entered) are never compiled at all.
+// JITs of blocks that have been built but not yet compiled. Indexed by block
+// id. A block is compiled lazily, the first time it is re-entered, so cold
+// blocks (which are never re-entered) are never compiled at all.
 auto pending_jits = std::vector<std::unique_ptr<JIT>>{};
 
 // --- Private function declarations ---
@@ -80,14 +80,14 @@ int main(int argc, char **argv) {
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
-  // auto cpus = std::to_array({&cpu});
+  auto cpus = std::to_array({&cpu});
 
-  // auto clint = Clint(0x90000000, "clint", cpus);
-  // MMU::register_device(&clint);
+  auto clint = Clint(0x90000000, "clint", cpus);
+  MMU::register_device(&clint);
   auto tohost = ToHostExit(0x80000000, "tohost");
   MMU::register_device(&tohost);
-  // auto video = SimpleVideo<64, 32>(0x80001000, "video");
-  // MMU::register_device(&video);
+  auto video = SimpleVideo<640, 400>(0x80001000, "video");
+  MMU::register_device(&video);
 
   auto jit_parent = JITParent(cpu);
   auto current_jit = JIT(jit_index, &jit_parent);
@@ -156,7 +156,8 @@ int main(int argc, char **argv) {
       do {
         // Ensure the (chained) block is compiled before executing it. Chains
         // normally only reference already-compiled blocks, but this guards
-        // against dispatching to a block that was produced but not yet compiled.
+        // against dispatching to a block that was produced but not yet
+        // compiled.
         if (!cur_block.is_compiled) {
           compile_pending_block(cur_block.id);
         }
@@ -194,11 +195,11 @@ int main(int argc, char **argv) {
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
 
-    // if (!(cpu.instruction_count % interrupt_interval)) {
-    //   // TODO: very expensive
-    //   clint.update();
-    //   handle_interrupts(cpu);
-    // }
+    if (!(cpu.instruction_count % interrupt_interval)) {
+      // TODO: very expensive
+      clint.update();
+      handle_interrupts(cpu);
+    }
 
 #ifndef INTERPRETED
     if (current_jit.done && current_jit.initialized) {
@@ -288,9 +289,8 @@ auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void {
   // Create a placeholder block (marked not-yet-compiled). The real block is
   // filled in by compile_pending_block when it is first dispatched to.
   n_block_executions.push_back(0);
-  instruction_block_vector.push_back(
-      InstructionBlock{.id = id, .f = nullptr, .jit_result = nullptr,
-                       .is_compiled = false});
+  instruction_block_vector.push_back(InstructionBlock{
+      .id = id, .f = nullptr, .jit_result = nullptr, .is_compiled = false});
 
   // Create a new JIT context for the next block.
   jit = JIT(++jit_index, parent);
