@@ -1,23 +1,26 @@
 #pragma once
 
+#include "architecture/riscv.hpp"
+#include "mmu/mmu.hpp"
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <periphery/memory_mapped_device.hpp>
 #include <raylib.h>
-#include <vector>
 
 using RGBA8Pixel = uint32_t;
 
 template <int width, int height> class SimpleVideo : public MemoryMappedDevice {
 private:
   size_t buffer_position_ = 0;
-  std::array<RGBA8Pixel, width * height> framebuffer_{0};
   Texture2D tex_;
   Image img_;
   int width_;
   int height_;
-  size_t dma_wr_bytes_ = 0;
+  reg_t dma_wr_bytes_ = 0;
+  reg_t dma_buffer_src_ = 0;
+  uint8_t *const memory_ = MMU::get_memory_pointer();
+  std::array<RGBA8Pixel, width * height> framebuffer_{0};
 
 public:
   SimpleVideo(reg_t const base_address, char const *name)
@@ -68,23 +71,39 @@ public:
       // Reset buffer position
       buffer_position_ = 0;
       return true;
-    case 3: {
+    case 3:
+      // Set buffer position
+      buffer_position_ = 0;
+      std::memcpy(&buffer_position_, src,
+                  std::min(sizeof(buffer_position_), n_bytes));
+      return true;
+    case 4: {
       // Clear
       ClearBackground(BLACK);
       return true;
     }
-    case 4:
+    case 5:
+      // Set buffer address
+      dma_buffer_src_ = 0;
+      std::memcpy(&dma_buffer_src_, src,
+                  std::min(sizeof(dma_buffer_src_), n_bytes));
+      return true;
+    case 6:
       // Set # of bytes to write (multi write)
       dma_wr_bytes_ = 0;
       std::memcpy(&dma_wr_bytes_, src,
                   std::min(sizeof(dma_wr_bytes_), n_bytes));
       return true;
-    case 5:
-      // Multi write to framebuffer
-      dma_wr_bytes_ =
-          std::min(dma_wr_bytes_, framebuffer_.size() - buffer_position_);
-      std::memcpy(framebuffer_.data() + buffer_position_, src, dma_wr_bytes_);
+    case 7: {
+      // DMA write to framebuffer
+      auto const bytes_to_write = std::min(
+          static_cast<size_t>(dma_wr_bytes_),
+          (framebuffer_.size() - buffer_position_) * sizeof(framebuffer_[0]));
+      std::memcpy(framebuffer_.data() + buffer_position_,
+                  memory_ + dma_buffer_src_, bytes_to_write);
+      buffer_position_ += bytes_to_write;
       return true;
+    }
     default:
       return false;
     }

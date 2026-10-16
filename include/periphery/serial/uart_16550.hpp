@@ -8,13 +8,12 @@
 #pragma once
 
 #include <architecture/riscv.hpp>
-#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <mmu/memory_mapped_device.hpp>
-#include <periphery/uart/host_tty.hpp>
+#include <periphery/memory_mapped_device.hpp>
+#include <periphery/serial/host_tty.hpp>
 
 inline constexpr auto offset_rbr = 0x0; // R
 inline constexpr auto offset_thr = 0x0; // W
@@ -59,13 +58,10 @@ private:
 public:
   Uart_16550(reg_t const base_address, char const *name, const char *tty_path)
       : MemoryMappedDevice(base_address, device_size, name),
-        host_tty_(tty_path, Baudrate::baud_115200) {
-    std::printf("[Uart_16550] Creating UART at address 0x%08lx",
-                static_cast<uint64_t>(base_address));
-  }
+        host_tty_(tty_path, Baudrate::baud_115200) {}
 
-  auto read(reg_t const offset, void *dest,
-            size_t const n_bytes) -> bool override {
+  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+      -> bool override {
 
     if (n_bytes != 1) {
       std::printf("[Uart_16550] Warning, only bytewise reads are supported, 1 "
@@ -109,8 +105,8 @@ public:
     return true;
   }
 
-  auto write(reg_t const offset, void const *src,
-             size_t const n_bytes) -> bool override {
+  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+      -> bool override {
 
     if (n_bytes != 1) {
       std::printf("[UART] Warning, only bytewise writes are supported, 1 "

@@ -4,7 +4,6 @@
  * @brief This file provides the simulator program entry.
  */
 
-#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
@@ -19,7 +18,8 @@
 #include <memory>
 #include <mmu/mmu.hpp>
 #include <periphery/clint/clint.hpp>
-#include <periphery/uart/tohost.hpp>
+#include <periphery/serial/keyboard.hpp>
+#include <periphery/serial/tohost.hpp>
 #include <periphery/video/simplevideo.hpp>
 #include <stdalign.h>
 #include <utility/utility.hpp>
@@ -88,6 +88,8 @@ int main(int argc, char **argv) {
   MMU::register_device(&tohost);
   auto video = SimpleVideo<640, 400>(0x80001000, "video");
   MMU::register_device(&video);
+  auto keyboard = Keyboard(0x80002000, "keyboard");
+  MMU::register_device(&keyboard);
 
   auto jit_parent = JITParent(cpu);
   auto current_jit = JIT(jit_index, &jit_parent);
