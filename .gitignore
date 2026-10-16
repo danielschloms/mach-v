@@ -15,5 +15,5 @@ instr_dict.json
 # Benchmark results
 bench-results.txt
 
-# Not sure if sharing this is allowed
-doom1.wad
+# Not sure if sharing .wad files is allowed
+*.wad

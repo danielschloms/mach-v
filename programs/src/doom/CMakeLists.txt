@@ -34,7 +34,7 @@ add_executable(doom
     ${CMAKE_CURRENT_SOURCE_DIR}/i_video_fix.c
 )
 
-target_compile_definitions(doom PRIVATE WAD_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/doom1.wad\")
+target_compile_definitions(doom PRIVATE WAD_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/doomu.wad\")
 
 target_include_directories(doom PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
