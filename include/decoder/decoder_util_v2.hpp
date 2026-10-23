@@ -36,6 +36,10 @@ inline constexpr auto extract_rs2(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 20, 5);
 }
 
+inline constexpr auto extract_rs3(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 27, 5);
+}
+
 inline constexpr auto extract_imm12(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 20, 12);
 }
@@ -109,6 +113,10 @@ inline constexpr auto extract_bimm12lo(Instruction const instruction) -> reg_t {
 inline constexpr auto extract_bimm12hilo(Instruction const instruction)
     -> reg_t {
   return extract_bimm12hi(instruction) | extract_bimm12lo(instruction);
+}
+
+inline constexpr auto extract_rm(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 12, 3);
 }
 
 // --- Compressed specific ---
