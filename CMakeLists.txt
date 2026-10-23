@@ -16,10 +16,11 @@ set(CMAKE_CXX_STANDARD 23)
 
 add_subdirectory(thirdparty)
 
-set(INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include)
 set(THIRDPARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
-set(ELFIO_DIR ${THIRDPARTY_DIR}/ELFIO)
+set(PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/include)
+set(ELFIO_INCLUDE ${THIRDPARTY_DIR}/ELFIO)
 set(RAYLIB_INCLUDE ${THIRDPARTY_DIR}/raylib/src)
+set(SOFTFLOAT_INCLUDE ${THIRDPARTY_DIR}/softfloat/berkeley-softfloat-3/source/include)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_options(

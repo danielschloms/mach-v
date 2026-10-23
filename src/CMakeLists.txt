@@ -7,20 +7,22 @@ add_library(decoder-interpreted STATIC)
 add_library(jit STATIC)
 add_library(semihosting STATIC)
 add_library(mmu STATIC)
+# add_library(architecture INTERFACE)
 
 # TODO: use CMake header only targets (e.g. elfio::elfio)
 # target_include_directories(elfloader PRIVATE )
-include_directories(${INCLUDE_DIR} ${ELFIO_DIR} ${RAYLIB_INCLUDE})
+include_directories(
+  ${PROJECT_INCLUDE}
+  ${ELFIO_INCLUDE}
+  ${RAYLIB_INCLUDE}
+  ${SOFTFLOAT_INCLUDE}
+)
 
 add_subdirectory(elfloader)
 add_subdirectory(decoder)
 add_subdirectory(jit)
 add_subdirectory(semihosting)
 add_subdirectory(mmu)
-
-target_link_libraries(jit PRIVATE gccjit mmu)
-target_link_libraries(decoder PRIVATE jit semihosting mmu)
-target_link_libraries(decoder-interpreted PRIVATE jit semihosting mmu)
 
 target_link_libraries(toy-v PRIVATE
   elfloader
