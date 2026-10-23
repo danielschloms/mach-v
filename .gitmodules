@@ -20,9 +20,6 @@
 [submodule "programs/src/doom/doomgeneric"]
 	path = programs/src/doom/doomgeneric
 	url = git@github.com:ozkl/doomgeneric.git
-[submodule "thirdparty/berkeley-softfloat-3"]
-	path = thirdparty/berkeley-softfloat-3
-	url = git@github.com:ucb-bar/berkeley-softfloat-3.git
 [submodule "thirdparty/softfloat/berkeley-softfloat-3"]
 	path = thirdparty/softfloat/berkeley-softfloat-3
 	url = git@github.com:ucb-bar/berkeley-softfloat-3.git
