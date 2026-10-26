@@ -186,30 +186,48 @@ auto insn_fnmsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
 
 auto insn_fsgnj_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
+  cpu->write_freg_f32(
+      rd, f32_sgnj(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fsgnjn_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
+  cpu->write_freg_f32(
+      rd, f32_sgnjn(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fsgnjx_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
+  cpu->write_freg_f32(
+      rd, f32_sgnjx(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fsqrt_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
     -> void {
+  cpu->write_freg_f32(
+      rd, f32_sqrt(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
                  reg_t const rm) -> void {
+  cpu->write_freg_f32(
+      rd, f32_sub(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
   cpu->write_pc_rel(pc_increment);
 }
 
-auto insn_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
+auto insn_fsw(CPU &cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
     -> void {
-  cpu->write_pc_rel(pc_increment);
+  auto const rs1_val = cpu.read_reg(rs1);
+  auto const simm = sign_extend(imm12, 12);
+  auto const memory_address = rs1_val + simm;
+  constexpr auto n_store_bytes = 4;
+  MMU::mmu_write(memory_address, cpu.freg_ptr(rs2), n_store_bytes);
+#ifndef INTERPRETED
+  // jit_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
+#endif
+  cpu.write_pc_rel(pc_increment);
 }
