@@ -37,7 +37,7 @@ SCRIPT_DIR = pathlib.Path(__file__).parent
 ROOT_DIR = SCRIPT_DIR.parent
 DECODER_SRC = ROOT_DIR / "src" / "decoder"
 DECODER_INCL = ROOT_DIR / "include" / "decoder"
-DECODER_PATH = DECODER_SRC / "decoder.cpp"
+DECODER_PATH = DECODER_SRC / "decoder_gen.cpp"
 ONES = 0xFFFFFFFF
 COMPRESSED_MASK = 0x3
 OPCODE_MAJOR_MASK = 0x7C
@@ -202,10 +202,19 @@ class Node:
                 )
                 varfields = self.instr_dict_[insn]["variable_fields"]
                 varfield_args = ""
+                hilo=""
                 for varfield in varfields:
+                    if varfield.endswith("hi") or varfield.endswith("lo"):
+                        # print(f"Hilo {varfield}")
+                        hilo = varfield[:-2] + "hilo"
+                        continue
                     varfield_args += f", extract_{varfield}(insn)"
+                if hilo != "":
+                    varfield_args += f", extract_{hilo}(insn)"
+                # for varfield in varfields:
+                #     varfield_args += f", extract_{varfield}(insn)"
                 decoder_cpp.write(f"{indent_p}insn_{insn}(cpu, jit{varfield_args});\n")
-                decoder_cpp.write(f"{indent_p}break;\n")
+                # decoder_cpp.write(f"{indent_p}break;\n")
                 decoder_cpp.write(f"{indent}}}\n")
 
     def print_decided_insns(self, depth: int):
@@ -224,6 +233,7 @@ class Node:
                 hilo = ""
                 for varfield in varfields:
                     if varfield.endswith("hi") or varfield.endswith("lo"):
+                        # print(f"Hilo {varfield}")
                         hilo = varfield[:-2] + "hilo"
                         continue
                     varfield_args += f", extract_{varfield}(insn)"
@@ -277,7 +287,7 @@ def cpp_header() -> str:
 
 def gen_insn_decls(sorted_dict: dict, unique_exts: set) -> None:
 
-    with open(DECODER_INCL / "instructions.hpp", "w", encoding="utf-8") as insn_hpp:
+    with open(DECODER_INCL / "instructions_gen.hpp", "w", encoding="utf-8") as insn_hpp:
         insn_hpp.write(f"// AUTO-GENERATED {UTC_NOW}\n")
         insn_hpp.write(f"// Extensions {unique_exts}\n\n")
         insn_hpp.write("#pragma once\n\n")

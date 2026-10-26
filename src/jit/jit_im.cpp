@@ -269,7 +269,7 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t taken_offset, reg_t not_taken_offset,
                    gcc_jit_comparison const cmp_op, bool const signed_op)
     -> void {
-
+  // TODO: rs2 == zero -> beqz/bnez/...
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
 
