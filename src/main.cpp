@@ -32,7 +32,7 @@ static_assert(std::endian::native == std::endian::little,
 
 // For interpreted execution, after how many instructions is CLINT updated and
 // checked?
-constexpr auto interrupt_interval = 20;
+// constexpr auto interrupt_interval = 20;
 
 // --- Private globals ---
 
@@ -80,16 +80,16 @@ int main(int argc, char **argv) {
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
-  auto cpus = std::to_array({&cpu});
+  // auto cpus = std::to_array({&cpu});
 
-  auto clint = Clint(0x90000000, "clint", cpus);
-  MMU::register_device(&clint);
-  auto tohost = ToHostExit(0x80000000, "tohost");
-  MMU::register_device(&tohost);
-  auto video = SimpleVideo<640, 400>(0x80001000, "video");
-  MMU::register_device(&video);
-  auto keyboard = Keyboard(0x80002000, "keyboard");
-  MMU::register_device(&keyboard);
+  // auto clint = Clint(0x90000000, "clint", cpus);
+  // MMU::register_device(&clint);
+  // auto tohost = ToHostExit(0x80000000, "tohost");
+  // MMU::register_device(&tohost);
+  // auto video = SimpleVideo<640, 400>(0x80001000, "video");
+  // MMU::register_device(&video);
+  // auto keyboard = Keyboard(0x80002000, "keyboard");
+  // MMU::register_device(&keyboard);
 
   auto jit_parent = JITParent(cpu);
   auto current_jit = JIT(jit_index, &jit_parent);
@@ -197,11 +197,13 @@ int main(int argc, char **argv) {
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
 
+#ifdef INTERRUPTS
     if (!(cpu.instruction_count % interrupt_interval)) {
       // TODO: very expensive
       clint.update();
       handle_interrupts(cpu);
     }
+#endif
 
 #ifndef INTERPRETED
     if (current_jit.done && current_jit.initialized) {

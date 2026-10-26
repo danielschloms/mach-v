@@ -341,7 +341,7 @@ auto insn_lui(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_auipc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                 reg_t const imm20) -> void {
   auto const simm = sign_extend(imm20, 32);
-  cpu.write_reg(rd, cpu.read_pc() + simm);
+  cpu.write_reg(rd, cpu.pc + simm);
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_static_assignment(jit, cpu, rd, cpu.pc + simm, pc_increment);
@@ -609,7 +609,7 @@ auto insn_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
 auto insn_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
               reg_t const jimm20) -> void {
   auto const simm = sign_extend(jimm20, 21);
-  cpu.write_reg(rd, cpu.read_pc() + pc_increment);
+  cpu.write_reg(rd, cpu.pc + pc_increment);
 #ifndef INTERPRETED
   jit.done = true;
   jit.end_pc_rel_jump = true;
@@ -624,7 +624,7 @@ auto insn_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_jalr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
-  auto const link_pc = cpu.read_pc() + pc_increment;
+  auto const link_pc = cpu.pc + pc_increment;
 #ifndef INTERPRETED
   jit.done = true;
   jit_jalr_op(jit, cpu, rd, rs1, simm, pc_increment);

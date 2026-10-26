@@ -1,4 +1,4 @@
-set(FAST_INT64_PRIMITIVES_SOURCES
+set(PRIMITIVES_SOURCES
   s_eq128.c
   s_le128.c
   s_lt128.c
@@ -312,4 +312,9 @@ set(OTHERS_SOURCES
   f128M_eq_signaling.c
   f128M_le_quiet.c
   f128M_lt_quiet.c
+)
+
+set(PATCHES_SOURCES
+  f32_classify.c
+  f32_mulSub.c
 )

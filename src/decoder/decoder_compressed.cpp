@@ -544,7 +544,7 @@ inline constexpr auto decode_CR(CPU &cpu, Instruction const instruction,
     //                           instruction, rd_rs1);
     // #endif
 
-    auto const link_pc = cpu.read_pc() + 2;
+    auto const link_pc = cpu.pc + 2;
     cpu.write_pc_abs(cpu.read_reg(rd_rs1));
     cpu.write_reg(ra * funct4_bit, link_pc);
   } else {
@@ -578,7 +578,7 @@ inline constexpr auto decode_compressed_jal(CPU &cpu,
   //       cpu.pc,
   //                   instruction, ra, cpu.pc + static_cast<int64_t>(simm));
   // #endif
-  cpu.write_reg(ra, cpu.read_pc() + 2);
+  cpu.write_reg(ra, cpu.pc + 2);
   cpu.write_pc_rel(simm);
 }
 

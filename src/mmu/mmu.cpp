@@ -5,6 +5,7 @@
  */
 
 #include <algorithm>
+#include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
@@ -15,7 +16,6 @@
 #include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
 #include <mmu/mmu.hpp>
-#include <optional>
 #include <periphery/memory_mapped_device.hpp>
 #include <unistd.h>
 #include <unordered_map>
@@ -33,9 +33,9 @@ struct SegmentInfo {
 };
 
 constexpr auto rom_start = 0x0;
-constexpr auto rom_size = 0x01000000;
+constexpr auto rom_size = 0x00100000;
 constexpr auto ram_start = rom_start + rom_size;
-constexpr auto ram_size = 0x01000000;
+constexpr auto ram_size = 0x00100000;
 constexpr auto memory_size = ram_start + ram_size;
 auto const page_size = static_cast<unsigned>(getpagesize());
 auto const page_mask = page_size - 1;
@@ -51,10 +51,11 @@ auto cached_region_index = size_t{static_cast<size_t>(-1)};
 // fetch. The interpreter fetches from the code region very frequently while
 // data accesses target a different region, so the shared cache above thrashes
 // between them. This lets the hot fetch skip the region lookup entirely.
-auto cached_code_base = reg_t{0};
+auto cached_code_base = 0_reg;
 // Exclusive upper bound of the valid fetch range: a 4-byte instruction at pc
-// must lie fully inside the region, so the last fetchable PC is base + size - 4.
-auto cached_code_end = reg_t{0};
+// must lie fully inside the region, so the last fetchable PC is base + size
+// - 4.
+auto cached_code_end = 0_reg;
 auto cached_code_valid = false;
 auto main_memory = std::array<uint8_t, memory_size>{0};
 
@@ -144,8 +145,8 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
   std::printf("[MMU] Register 0x%08x - 0x%08x with access flags %s\n",
               base_address, base_address + size,
               ELFIO::dump::str_segment_flag(access_flags).c_str());
-  memory_regions.push_back(
-      SegmentInfo{.base_address = base_address, .size = size, .flags = access_flags});
+  memory_regions.push_back(SegmentInfo{
+      .base_address = base_address, .size = size, .flags = access_flags});
 
   // Invalidate any cached lookup.
   cached_region_index = size_t{static_cast<size_t>(-1)};
@@ -155,12 +156,11 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
 
 auto load(reg_t const address, void const *src, size_t const n_bytes,
           AccessFlags access_flags) -> bool {
-  auto const it = std::find_if(memory_regions.begin(), memory_regions.end(),
-                               [address](auto const &seg) {
-                                 auto const offset = address - seg.base_address;
-                                 return (address >= seg.base_address) &&
-                                        offset < seg.size;
-                               });
+  auto const it = std::find_if(
+      memory_regions.begin(), memory_regions.end(), [address](auto const &seg) {
+        auto const offset = address - seg.base_address;
+        return (address >= seg.base_address) && offset < seg.size;
+      });
   if (it == memory_regions.end()) {
     std::printf("[MMU] Error, cannot load at 0x%08x, no segment found\n",
                 address);
@@ -273,6 +273,9 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     case 4:
       *dest = *reinterpret_cast<uint32_t const *>(src);
       break;
+    case 8:
+      *dest = *reinterpret_cast<uint64_t const *>(src);
+      break;
     default:
       *dest = 0;
       std::memcpy(dest, src, n_bytes);
@@ -280,6 +283,42 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     }
     if (is_signed && n_bytes < 4) {
       *dest = sign_extend(*dest, n_bytes << 3);
+    }
+    return true;
+  } else {
+    // MMIO
+    auto const base_address = address & ~page_mask;
+    auto const it = mmio_device_map.find(base_address);
+    if (it == mmio_device_map.end()) {
+      std::printf("[MMU] Warning, (MMIO) load access fault\n");
+      return false;
+    }
+    auto *const device = it->second;
+    return device->read(address & page_mask, dest, n_bytes);
+  }
+}
+
+auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
+    -> bool {
+  if (!(address & mmio_low_address)) {
+    // Regular memory access
+    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+      std::printf("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+                  static_cast<uint64_t>(address));
+      return false;
+    }
+    auto const *src = main_memory.data() + address;
+    switch (n_bytes) {
+    case 4:
+      dest->v = *reinterpret_cast<uint32_t const *>(src);
+      break;
+    case 8:
+      dest->v = *reinterpret_cast<uint64_t const *>(src);
+      break;
+    default:
+      dest->v = 0;
+      std::memcpy(dest, src, n_bytes);
+      break;
     }
     return true;
   } else {
