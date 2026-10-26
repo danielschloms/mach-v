@@ -21,7 +21,7 @@ auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 
   // Save CSR value
   auto *tmp = gcc_jit_function_new_local(jit.function, NULL,
-                                         jit.parent->reg_type, "tmp_csrrw");
+                                         jit.parent->types.reg_type, "tmp_csrrw");
   gcc_jit_block_add_assignment(jit_block, NULL, tmp, jit.csr_rval(csr));
 
   // Move rs1 value into CSR
@@ -54,7 +54,7 @@ auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 
   // Compute masking result
   auto *result_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR, jit.parent->reg_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR, jit.parent->types.reg_type,
       jit.csr_rval(csr), jit.reg_rval(rs1));
 
 #ifdef PRINT_RW
@@ -88,11 +88,11 @@ auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
   // Compute masking result
   // Note: high bits in rs1 are to be cleared in the CSR, i.e. C[csr] &= ~X[rs1]
   auto *result_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_AND, jit.parent->reg_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_AND, jit.parent->types.reg_type,
       jit.csr_rval(csr),
       gcc_jit_context_new_unary_op(jit.context, NULL,
                                    GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-                                   jit.parent->reg_type, jit.reg_rval(rs1)));
+                                   jit.parent->types.reg_type, jit.reg_rval(rs1)));
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -148,7 +148,7 @@ auto jit_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 
   // Compute masking result
   auto *result_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR, jit.parent->reg_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR, jit.parent->types.reg_type,
       jit.csr_rval(csr), jit.imm_rval(imm, false));
 
   // Move old CSR value into rd
@@ -175,11 +175,11 @@ auto jit_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   // Compute masking result
   // Note: high bits in rs1 are to be cleared in the CSR, i.e. C[csr] &= ~X[rs1]
   auto *result_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_AND, jit.parent->reg_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_AND, jit.parent->types.reg_type,
       jit.csr_rval(csr),
       gcc_jit_context_new_unary_op(
           jit.context, NULL, GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-          jit.parent->reg_type, jit.imm_rval(imm, false)));
+          jit.parent->types.reg_type, jit.imm_rval(imm, false)));
 
   // Move old CSR value into rd
   gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),

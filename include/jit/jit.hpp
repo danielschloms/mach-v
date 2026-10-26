@@ -12,7 +12,6 @@
 #include <chrono>
 #include <cpu/cpu.hpp>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <libgccjit.h>
@@ -55,17 +54,7 @@ struct BlockInfo {
   gcc_jit_block *block = nullptr;
 };
 
-#ifdef INTERPRETED
-struct JITParent {
-  JITParent([[maybe_unused]] CPU &cpu) {}
-};
-
-struct JIT {
-  JIT([[maybe_unused]] size_t const index, [[maybe_unused]] JITParent *parent) {
-  }
-};
-#else
-struct JITParent {
+struct JITTypes {
   // Numeric types
   gcc_jit_type *void_type = nullptr;
   gcc_jit_type *bool_type = nullptr;
@@ -86,6 +75,40 @@ struct JITParent {
   gcc_jit_type *u32_ptr_type = nullptr;
   gcc_jit_type *u64_ptr_type = nullptr;
   gcc_jit_type *const_char_ptr_type = nullptr;
+};
+
+#ifdef INTERPRETED
+struct JITParent {
+  JITParent([[maybe_unused]] CPU &cpu) {}
+};
+
+struct JIT {
+  JIT([[maybe_unused]] size_t const index, [[maybe_unused]] JITParent *parent) {
+  }
+};
+#else
+struct JITParent {
+  JITTypes types;
+  // // Numeric types
+  // gcc_jit_type *void_type = nullptr;
+  // gcc_jit_type *bool_type = nullptr;
+  // gcc_jit_type *u8_type = nullptr;
+  // gcc_jit_type *u16_type = nullptr;
+  // gcc_jit_type *u32_type = nullptr;
+  // gcc_jit_type *u64_type = nullptr;
+  // gcc_jit_type *i64_type = nullptr;
+  // gcc_jit_type *uintptr_type = nullptr;
+  // gcc_jit_type *reg_type = nullptr;
+  // gcc_jit_type *signed_reg_type = nullptr;
+
+  // // Pointer types
+  // gcc_jit_type *reg_ptr_type = nullptr;
+  // gcc_jit_type *void_ptr_type = nullptr;
+  // gcc_jit_type *u8_ptr_type = nullptr;
+  // gcc_jit_type *u16_ptr_type = nullptr;
+  // gcc_jit_type *u32_ptr_type = nullptr;
+  // gcc_jit_type *u64_ptr_type = nullptr;
+  // gcc_jit_type *const_char_ptr_type = nullptr;
 
   // Parent context & result
   gcc_jit_context *context = nullptr;
@@ -108,120 +131,7 @@ struct JITParent {
   gcc_jit_rvalue *jit_const_1_rval = nullptr;
 
   JITParent() = delete;
-  JITParent(CPU &cpu) {
-    // Create new parent context
-    context = gcc_jit_context_acquire();
-
-    // Set O3 optimization level
-    gcc_jit_context_set_int_option(context,
-                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
-
-    // Set -march=native, -mtune=native
-    gcc_jit_context_add_driver_option(context, "-march=native");
-    gcc_jit_context_add_driver_option(context, "-mtune=native");
-    // gcc_jit_context_add_driver_option(context, "-Ofast");
-
-    // Create necessary types
-    void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
-    bool_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_BOOL);
-    u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
-    u16_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
-    u32_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
-    u64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT64_T);
-    i64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT64_T);
-    uintptr_type =
-        gcc_jit_context_get_int_type(context, sizeof(uintptr_t), false);
-    const_char_ptr_type =
-        gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR);
-    reg_type = gcc_jit_context_get_type(context, JIT_REG_TYPE);
-    signed_reg_type = gcc_jit_context_get_type(context, JIT_SIGNED_REG_TYPE);
-
-    // Pointer types
-    reg_ptr_type = gcc_jit_type_get_pointer(reg_type);
-    void_ptr_type = gcc_jit_type_get_pointer(void_type);
-    u8_ptr_type = gcc_jit_type_get_pointer(u8_type);
-    u16_ptr_type = gcc_jit_type_get_pointer(u16_type);
-    u32_ptr_type = gcc_jit_type_get_pointer(u32_type);
-    u64_ptr_type = gcc_jit_type_get_pointer(u64_type);
-
-    // Common CPU lvals & rvals
-    // PC
-    auto *const jit_pc_ptr =
-        gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type, &cpu.pc);
-    jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, NULL);
-
-    // Memory address
-    jit_mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-        context, u8_ptr_type, MMU::get_memory_pointer());
-    // gcc_jit_context_new_rvalue_from_ptr(context, u8_ptr_type, cpu.memory);
-    // TODO: this should probably be uintptr_type
-    jit_mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
-        context, NULL, jit_mem_base_ptr_rval, u64_type);
-
-    // Registers
-    auto *const jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-        context, reg_ptr_type, cpu.registers.data());
-    for (size_t i = 0; i < jit_reg_lvals.size(); ++i) {
-      auto *const index_rval =
-          gcc_jit_context_new_rvalue_from_long(context, reg_type, i);
-      jit_reg_lvals[i] = gcc_jit_context_new_array_access(
-          context, NULL, jit_register_ptr_rval, index_rval);
-    }
-
-    // CSRs
-    csrs_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(context, reg_ptr_type,
-                                                        cpu.csrs.data());
-
-    // Instruction counter
-    auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
-        context, u64_ptr_type, &cpu.instruction_count);
-    jit_instruction_count_lval =
-        gcc_jit_rvalue_dereference(jit_instruction_count_ptr, NULL);
-
-    // Constants
-    jit_const_1_rval =
-        gcc_jit_context_new_rvalue_from_long(context, u64_type, 1U);
-
-    // Printf
-    gcc_jit_param *param_format =
-        gcc_jit_context_new_param(context, NULL, const_char_ptr_type, "format");
-    jit_printf = gcc_jit_context_new_function(
-        context, NULL, GCC_JIT_FUNCTION_IMPORTED,
-        gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT), "printf", 1,
-        &param_format, 1);
-
-    // MMU read to register
-    gcc_jit_param *param_read_to_reg_address =
-        gcc_jit_context_new_param(context, NULL, reg_type, "read_address");
-    gcc_jit_param *param_read_to_reg_dest_ptr =
-        gcc_jit_context_new_param(context, NULL, void_ptr_type, "dest");
-    gcc_jit_param *param_read_to_reg_n_bytes =
-        gcc_jit_context_new_param(context, NULL, u32_type, "read_n_bytes");
-    gcc_jit_param *param_read_to_reg_is_signed =
-        gcc_jit_context_new_param(context, NULL, bool_type, "is_signed");
-    auto params_mmu_read_to_reg =
-        std::to_array({param_read_to_reg_address, param_read_to_reg_dest_ptr,
-                       param_read_to_reg_n_bytes, param_read_to_reg_is_signed});
-    jit_mmu_read_to_reg = gcc_jit_context_new_function(
-        context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_read_to_reg",
-        params_mmu_read_to_reg.size(), params_mmu_read_to_reg.data(), false);
-
-    // MMU write
-    gcc_jit_param *param_write_address =
-        gcc_jit_context_new_param(context, NULL, reg_type, "write_address");
-    gcc_jit_param *param_src_ptr =
-        gcc_jit_context_new_param(context, NULL, void_ptr_type, "src");
-    gcc_jit_param *param_write_n_bytes =
-        gcc_jit_context_new_param(context, NULL, u32_type, "write_n_bytes");
-    auto params_mmu_write = std::to_array(
-        {param_write_address, param_src_ptr, param_write_n_bytes});
-    jit_mmu_write = gcc_jit_context_new_function(
-        context, NULL, GCC_JIT_FUNCTION_IMPORTED, bool_type, "mmu_write", 3,
-        params_mmu_write.data(), false);
-
-    // Compile, so children can use it
-    result = gcc_jit_context_compile(context);
-  }
+  JITParent(CPU &cpu);
 };
 
 struct JIT {
@@ -271,9 +181,9 @@ struct JIT {
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
     // Create instruction block function
-    pc_param = gcc_jit_context_new_param(context, NULL, parent->reg_type, "PC");
+    pc_param = gcc_jit_context_new_param(context, NULL, parent->types.reg_type, "PC");
     function = gcc_jit_context_new_function(
-        context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->void_type,
+        context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
         name.c_str(), 1, &pc_param, 0);
     jump_block = gcc_jit_function_new_block(function, "jump_block");
   }
@@ -296,7 +206,7 @@ struct JIT {
 
   inline constexpr auto csr_lval(unsigned csr) -> gcc_jit_lvalue * {
     auto *index_rval =
-        gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, csr);
+        gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type, csr);
     return gcc_jit_context_new_array_access(context, NULL,
                                             parent->csrs_ptr_rval, index_rval);
   }
@@ -314,50 +224,50 @@ struct JIT {
   inline constexpr auto to_64_t(gcc_jit_rvalue *rval, bool is_signed)
       -> gcc_jit_rvalue * {
     return is_signed
-               ? gcc_jit_context_new_cast(context, NULL, rval, parent->i64_type)
+               ? gcc_jit_context_new_cast(context, NULL, rval, parent->types.i64_type)
                : gcc_jit_context_new_cast(context, NULL, rval,
-                                          parent->u64_type);
+                                          parent->types.u64_type);
   }
 
   inline constexpr auto to_signed_reg_t_bitcast(gcc_jit_rvalue *rval)
       -> gcc_jit_rvalue * {
     return gcc_jit_context_new_bitcast(context, NULL, rval,
-                                       parent->signed_reg_type);
+                                       parent->types.signed_reg_type);
   }
 
   inline constexpr auto to_reg_t_bitcast(gcc_jit_rvalue *rval)
       -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_bitcast(context, NULL, rval, parent->reg_type);
+    return gcc_jit_context_new_bitcast(context, NULL, rval, parent->types.reg_type);
   }
 
   inline constexpr auto to_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_cast(context, NULL, rval, parent->reg_type);
+    return gcc_jit_context_new_cast(context, NULL, rval, parent->types.reg_type);
   }
 
   inline constexpr auto to_cond_signed_reg_t(gcc_jit_rvalue *rval,
                                              bool const is_signed)
       -> gcc_jit_rvalue * {
     return is_signed ? gcc_jit_context_new_cast(context, NULL, rval,
-                                                parent->signed_reg_type)
+                                                parent->types.signed_reg_type)
                      : gcc_jit_context_new_cast(context, NULL, rval,
-                                                parent->reg_type);
+                                                parent->types.reg_type);
   }
 
   inline constexpr auto to_signed_reg_t(gcc_jit_rvalue *rval)
       -> gcc_jit_rvalue * {
     return gcc_jit_context_new_cast(context, NULL, rval,
-                                    parent->signed_reg_type);
+                                    parent->types.signed_reg_type);
   }
 
   inline constexpr auto cond_signed_reg_t(bool const is_signed)
       -> gcc_jit_type * {
-    return is_signed ? parent->signed_reg_type : parent->reg_type;
+    return is_signed ? parent->types.signed_reg_type : parent->types.reg_type;
   }
 
   inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
       -> gcc_jit_rvalue * {
     auto *rval =
-        gcc_jit_context_new_rvalue_from_long(context, parent->reg_type, imm);
+        gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type, imm);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 

@@ -1,4 +1,5 @@
 target_sources(jit PRIVATE
+    jit.cpp
     jit_im.cpp
     jit_zicsr.cpp
 )

@@ -65,7 +65,7 @@ inline auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
 
   // Result is new PC
   auto *new_pc_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->reg_type,
+      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
       jit.pc_rval(), jit.imm_rval(increment, false));
 
   gcc_jit_block_add_assignment(block, NULL, jit.parent->jit_pc_lval,
