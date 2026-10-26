@@ -43,7 +43,7 @@ auto insn_fadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
 }
 
 auto insn_fclass_s(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
-  cpu->write_reg(rd, f32_classify(cpu.read_freg_f32(rs1)));
+  cpu->write_reg(rd, f32_classify(cpu->read_freg_f32(rs1)));
   cpu->write_pc_rel(pc_increment);
 }
 
@@ -166,21 +166,34 @@ auto insn_fmul_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
   cpu->write_pc_rel(pc_increment);
 }
 
+// reg -> freg
 auto insn_fmv_w_x(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
+  cpu->write_freg_f32(
+      rd, float32_t{.v = static_cast<uint32_t>(cpu->read_reg(rs1))});
   cpu->write_pc_rel(pc_increment);
 }
 
+// freg -> reg
 auto insn_fmv_x_w(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
+  cpu->write_sreg_i32(rd, cpu->read_freg_f32(rs1).v);
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fnmadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
                    reg_t const rs3, reg_t const rm) -> void {
+  softfloat_roundingMode = to_softfloat_rm(cpu, rm);
+  cpu->write_freg_f32(rd, f32_mulNAdd(cpu->read_freg_f32(rs1),
+                                      cpu->read_freg_f32(rs2),
+                                      cpu->read_freg_f32(rs3)));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fnmsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
                    reg_t const rs3, reg_t const rm) -> void {
+  softfloat_roundingMode = to_softfloat_rm(cpu, rm);
+  cpu->write_freg_f32(rd, f32_mulNSub(cpu->read_freg_f32(rs1),
+                                      cpu->read_freg_f32(rs2),
+                                      cpu->read_freg_f32(rs3)));
   cpu->write_pc_rel(pc_increment);
 }
 
@@ -207,13 +220,14 @@ auto insn_fsgnjx_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
 
 auto insn_fsqrt_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
     -> void {
-  cpu->write_freg_f32(
-      rd, f32_sqrt(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
+  softfloat_roundingMode = to_softfloat_rm(cpu, rm);
+  cpu->write_freg_f32(rd, f32_sqrt(cpu->read_freg_f32(rs1)));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto insn_fsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
                  reg_t const rm) -> void {
+  softfloat_roundingMode = to_softfloat_rm(cpu, rm);
   cpu->write_freg_f32(
       rd, f32_sub(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
   cpu->write_pc_rel(pc_increment);

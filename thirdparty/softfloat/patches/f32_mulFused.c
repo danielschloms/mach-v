@@ -34,27 +34,66 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 =============================================================================*/
 
-#include <stdint.h>
+// clang-format off
+// This needs to be included first
 #include "platform.h"
+// clang-format on
 #include "internals.h"
 #include "softfloat_patches.h"
+#include "softfloat_types.h"
+#include <stdint.h>
 
-float32_t f32_mulSub( float32_t a, float32_t b, float32_t c )
-{
-    union ui32_f32 uA;
-    uint_fast32_t uiA;
-    union ui32_f32 uB;
-    uint_fast32_t uiB;
-    union ui32_f32 uC;
-    uint_fast32_t uiC;
+#define F32_SIGN_BIT (1 << 31)
 
-    uA.f = a;
-    uiA = uA.ui;
-    uB.f = b;
-    uiB = uB.ui;
-    uC.f = c;
-    uiC = uC.ui;
-    return softfloat_mulAddF32( uiA, uiB, uiC, softfloat_mulAdd_subC );
+float32_t f32_mulSub(float32_t a, float32_t b, float32_t c) {
+  union ui32_f32 uA;
+  uint_fast32_t uiA;
+  union ui32_f32 uB;
+  uint_fast32_t uiB;
+  union ui32_f32 uC;
+  uint_fast32_t uiC;
 
+  uA.f = a;
+  uiA = uA.ui;
+  uB.f = b;
+  uiB = uB.ui;
+  uC.f = c;
+  uiC = uC.ui;
+  return softfloat_mulAddF32(uiA, uiB, uiC, softfloat_mulAdd_subC);
 }
 
+float32_t f32_mulNSub(float32_t a, float32_t b, float32_t c) {
+  union ui32_f32 uA;
+  uint_fast32_t uiA;
+  union ui32_f32 uB;
+  uint_fast32_t uiB;
+  union ui32_f32 uC;
+  uint_fast32_t uiC;
+
+  uA.f = a;
+  uiA = uA.ui;
+  uB.f = b;
+  uiB = uB.ui;
+  uC.f = c;
+  uiC = uC.ui;
+  return softfloat_mulAddF32(uiA, uiB, uiC, softfloat_mulAdd_subProd);
+}
+
+float32_t f32_mulNAdd(float32_t a, float32_t b, float32_t c) {
+  union ui32_f32 uA;
+  uint_fast32_t uiA;
+  union ui32_f32 uB;
+  uint_fast32_t uiB;
+  union ui32_f32 uC;
+  uint_fast32_t uiC;
+
+  uA.f = a;
+  uiA = uA.ui;
+  uB.f = b;
+  uiB = uB.ui;
+  // Negate c
+  c.v ^= F32_SIGN_BIT;
+  uC.f = c;
+  uiC = uC.ui;
+  return softfloat_mulAddF32(uiA, uiB, uiC, softfloat_mulAdd_subProd);
+}

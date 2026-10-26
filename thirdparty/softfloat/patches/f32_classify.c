@@ -4,6 +4,7 @@
 #include "platform.h"
 // clang-format on
 #include "internals.h"
+#include "softfloat_patches.h"
 #include "specialize.h"
 #include <stdbool.h>
 #include <stdint.h>

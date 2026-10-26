@@ -1,3 +1,4 @@
+#include "softfloat_patches.h"
 #include "softfloat_types.h"
 #include <stdbool.h>
 #include <stdint.h>
