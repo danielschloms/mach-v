@@ -1,12 +1,12 @@
+extern "C" {
 #include "softfloat.h"
 #include "softfloat_patches.h"
+}
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <jit/jit.hpp>
-
-// TODO: F JIT instructions
 
 // --- Private globals ---
 
@@ -233,8 +233,8 @@ auto insn_fsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
   cpu->write_pc_rel(pc_increment);
 }
 
-auto insn_fsw(CPU &cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
-    -> void {
+auto insn_fsw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+              reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
   auto const memory_address = rs1_val + simm;
