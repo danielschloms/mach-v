@@ -211,10 +211,11 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
                      gcc_jit_context_new_rvalue_from_int(
                          jit.context, jit.parent->types.bool_type, is_signed)});
 
-  gcc_jit_block_add_eval(jit_block, NULL,
-                         gcc_jit_context_new_call(
-                             jit.context, NULL, jit.parent->jit_mmu_read_to_reg,
-                             args.size(), args.data()));
+  gcc_jit_block_add_eval(
+      jit_block, NULL,
+      gcc_jit_context_new_call(jit.context, NULL,
+                               jit.parent->functions.jit_mmu_read_to_reg,
+                               args.size(), args.data()));
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -244,10 +245,11 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
       std::to_array({address_rval, rs2_ptr_rval,
                      gcc_jit_context_new_rvalue_from_long(
                          jit.context, jit.parent->types.u32_type, n_bytes)});
-  gcc_jit_block_add_eval(jit_block, NULL,
-                         gcc_jit_context_new_call(jit.context, NULL,
-                                                  jit.parent->jit_mmu_write,
-                                                  args.size(), args.data()));
+  gcc_jit_block_add_eval(
+      jit_block, NULL,
+      gcc_jit_context_new_call(jit.context, NULL,
+                               jit.parent->functions.jit_mmu_write, args.size(),
+                               args.data()));
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -309,7 +311,7 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // auto args = std::to_array({format, jit_is_branch_taken_rval,
   // jit.pc_rval()}); gcc_jit_block_add_eval(jit_block, NULL,
   //                        gcc_jit_context_new_call(jit.context, NULL,
-  //                                                 jit.parent->jit_printf,
+  //                                                 jit.parent->functions.jit_printf,
   //                                                 args.size(), args.data()));
 
 #ifdef PRINT_RW

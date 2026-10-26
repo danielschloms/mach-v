@@ -42,7 +42,7 @@ inline constexpr auto postlude(JIT &jit, CPU &cpu,
       gcc_jit_context_new_string_literal(jit.context, cpu.asm_string.c_str())};
   gcc_jit_block_add_eval(block, NULL,
                          gcc_jit_context_new_call(jit.context, NULL,
-                                                  jit.parent->jit_printf, 1,
+                                                  jit.parent->functions.jit_printf, 1,
                                                   args));
 #endif
 
@@ -85,7 +85,7 @@ inline auto jit_print_write(JIT &jit, gcc_jit_block *block,
     auto args = std::to_array({format, rd_reg, rd_uval, rd_uval, rd_uval});
     gcc_jit_block_add_eval(block, NULL,
                            gcc_jit_context_new_call(jit.context, NULL,
-                                                    jit.parent->jit_printf,
+                                                    jit.parent->functions.jit_printf,
                                                     args.size(), args.data()));
   }
 }
@@ -103,7 +103,7 @@ inline auto jit_print_read_two(JIT &jit, gcc_jit_block *block,
                              rs2_reg, rs2_uval, rs2_uval, rs2_uval});
   gcc_jit_block_add_eval(block, NULL,
                          gcc_jit_context_new_call(jit.context, NULL,
-                                                  jit.parent->jit_printf,
+                                                  jit.parent->functions.jit_printf,
                                                   args.size(), args.data()));
 }
 
@@ -118,7 +118,7 @@ inline auto jit_print_read_one(JIT &jit, gcc_jit_block *block,
     auto args = std::to_array({format, rs1_reg, rs1_uval, rs1_uval, rs1_uval});
     gcc_jit_block_add_eval(block, NULL,
                            gcc_jit_context_new_call(jit.context, NULL,
-                                                    jit.parent->jit_printf,
+                                                    jit.parent->functions.jit_printf,
                                                     args.size(), args.data()));
   }
 }
@@ -131,7 +131,7 @@ inline auto jit_print_read_mem(JIT &jit, gcc_jit_block *block,
   auto args = std::to_array({format, mem_addr, mem_val, mem_val, mem_val});
   gcc_jit_block_add_eval(block, NULL,
                          gcc_jit_context_new_call(jit.context, NULL,
-                                                  jit.parent->jit_printf,
+                                                  jit.parent->functions.jit_printf,
                                                   args.size(), args.data()));
 }
 
@@ -143,6 +143,6 @@ inline auto jit_print_write_mem(JIT &jit, gcc_jit_block *block,
   auto args = std::to_array({format, mem_addr, mem_val, mem_val, mem_val});
   gcc_jit_block_add_eval(block, NULL,
                          gcc_jit_context_new_call(jit.context, NULL,
-                                                  jit.parent->jit_printf,
+                                                  jit.parent->functions.jit_printf,
                                                   args.size(), args.data()));
 }

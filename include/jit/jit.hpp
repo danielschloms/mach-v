@@ -77,6 +77,12 @@ struct JITTypes {
   gcc_jit_type *const_char_ptr_type = nullptr;
 };
 
+struct JITImportedFunctions {
+  gcc_jit_function *jit_printf = nullptr;
+  gcc_jit_function *jit_mmu_read_to_reg = nullptr;
+  gcc_jit_function *jit_mmu_write = nullptr;
+};
+
 #ifdef INTERPRETED
 struct JITParent {
   JITParent([[maybe_unused]] CPU &cpu) {}
@@ -88,36 +94,10 @@ struct JIT {
 };
 #else
 struct JITParent {
-  JITTypes types;
-  // // Numeric types
-  // gcc_jit_type *void_type = nullptr;
-  // gcc_jit_type *bool_type = nullptr;
-  // gcc_jit_type *u8_type = nullptr;
-  // gcc_jit_type *u16_type = nullptr;
-  // gcc_jit_type *u32_type = nullptr;
-  // gcc_jit_type *u64_type = nullptr;
-  // gcc_jit_type *i64_type = nullptr;
-  // gcc_jit_type *uintptr_type = nullptr;
-  // gcc_jit_type *reg_type = nullptr;
-  // gcc_jit_type *signed_reg_type = nullptr;
-
-  // // Pointer types
-  // gcc_jit_type *reg_ptr_type = nullptr;
-  // gcc_jit_type *void_ptr_type = nullptr;
-  // gcc_jit_type *u8_ptr_type = nullptr;
-  // gcc_jit_type *u16_ptr_type = nullptr;
-  // gcc_jit_type *u32_ptr_type = nullptr;
-  // gcc_jit_type *u64_ptr_type = nullptr;
-  // gcc_jit_type *const_char_ptr_type = nullptr;
-
+  public:
   // Parent context & result
   gcc_jit_context *context = nullptr;
   gcc_jit_result *result = nullptr;
-
-  // Imported functions
-  gcc_jit_function *jit_printf = nullptr;
-  gcc_jit_function *jit_mmu_read_to_reg = nullptr;
-  gcc_jit_function *jit_mmu_write = nullptr;
 
   // CPU lvals & rvals
   gcc_jit_lvalue *jit_pc_lval = nullptr;
@@ -129,6 +109,12 @@ struct JITParent {
 
   // Common constants
   gcc_jit_rvalue *jit_const_1_rval = nullptr;
+
+  // Used types
+  JITTypes types;
+
+  // Imported functions
+  JITImportedFunctions functions;
 
   JITParent() = delete;
   JITParent(CPU &cpu);
@@ -181,7 +167,8 @@ struct JIT {
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
     // Create instruction block function
-    pc_param = gcc_jit_context_new_param(context, NULL, parent->types.reg_type, "PC");
+    pc_param =
+        gcc_jit_context_new_param(context, NULL, parent->types.reg_type, "PC");
     function = gcc_jit_context_new_function(
         context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
         name.c_str(), 1, &pc_param, 0);
@@ -205,8 +192,8 @@ struct JIT {
   }
 
   inline constexpr auto csr_lval(unsigned csr) -> gcc_jit_lvalue * {
-    auto *index_rval =
-        gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type, csr);
+    auto *index_rval = gcc_jit_context_new_rvalue_from_long(
+        context, parent->types.reg_type, csr);
     return gcc_jit_context_new_array_access(context, NULL,
                                             parent->csrs_ptr_rval, index_rval);
   }
@@ -223,10 +210,10 @@ struct JIT {
 
   inline constexpr auto to_64_t(gcc_jit_rvalue *rval, bool is_signed)
       -> gcc_jit_rvalue * {
-    return is_signed
-               ? gcc_jit_context_new_cast(context, NULL, rval, parent->types.i64_type)
-               : gcc_jit_context_new_cast(context, NULL, rval,
-                                          parent->types.u64_type);
+    return is_signed ? gcc_jit_context_new_cast(context, NULL, rval,
+                                                parent->types.i64_type)
+                     : gcc_jit_context_new_cast(context, NULL, rval,
+                                                parent->types.u64_type);
   }
 
   inline constexpr auto to_signed_reg_t_bitcast(gcc_jit_rvalue *rval)
@@ -237,11 +224,13 @@ struct JIT {
 
   inline constexpr auto to_reg_t_bitcast(gcc_jit_rvalue *rval)
       -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_bitcast(context, NULL, rval, parent->types.reg_type);
+    return gcc_jit_context_new_bitcast(context, NULL, rval,
+                                       parent->types.reg_type);
   }
 
   inline constexpr auto to_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_cast(context, NULL, rval, parent->types.reg_type);
+    return gcc_jit_context_new_cast(context, NULL, rval,
+                                    parent->types.reg_type);
   }
 
   inline constexpr auto to_cond_signed_reg_t(gcc_jit_rvalue *rval,
@@ -266,8 +255,8 @@ struct JIT {
 
   inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
       -> gcc_jit_rvalue * {
-    auto *rval =
-        gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type, imm);
+    auto *rval = gcc_jit_context_new_rvalue_from_long(
+        context, parent->types.reg_type, imm);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
