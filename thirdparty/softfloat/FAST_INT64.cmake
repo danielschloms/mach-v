@@ -317,4 +317,6 @@ set(OTHERS_SOURCES
 set(PATCHES_SOURCES
   f32_classify.c
   f32_mulSub.c
+  f32_sgnj.c
+  f64_sgnj.c
 )
