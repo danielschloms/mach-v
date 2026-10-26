@@ -50,9 +50,10 @@ auto pending_jits = std::vector<std::unique_ptr<JIT>>{};
 
 auto print_registers(CPU const &cpu) -> void;
 
-auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void;
+auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
+    -> void;
 
-auto compile_pending_block(size_t block_id) -> void;
+auto compile_pending_block(size_t const block_id) -> void;
 
 auto handle_interrupts(CPU &cpu) -> void;
 
@@ -278,7 +279,8 @@ auto print_registers(CPU const &cpu) -> void {
 }
 
 #ifndef INTERPRETED
-auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void {
+auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
+    -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.
   auto const id = jit.index;
@@ -300,13 +302,10 @@ auto finish_block(JIT &jit, bool direct_chain, size_t chain_id) -> void {
   jit = JIT(++jit_index, parent);
 }
 
-auto compile_pending_block(size_t block_id) -> void {
+auto compile_pending_block(size_t const block_id) -> void {
   auto &block = instruction_block_vector[block_id];
   auto &cached_jit = *pending_jits[block_id];
   block = cached_jit.compile();
-  // Apply the chain that was recorded when the block was finished.
-  block.chain_info.has_chain = cached_jit.pending_has_chain;
-  block.chain_info.chain_id = cached_jit.pending_chain_id;
   block.is_compiled = true;
   comptime += block.comptime;
   pending_jits[block_id].reset();

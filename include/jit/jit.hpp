@@ -262,7 +262,7 @@ struct JIT {
 
   auto compile() -> InstructionBlock {
     if (block_vector.empty()) {
-      std::printf("JIT Error: compile() called with empty block_vector!\n");
+      std::printf("[JIT] Error, compile() called with empty block_vector\n");
       std::exit(EXIT_FAILURE);
     }
     auto const start = std::chrono::steady_clock::now();
@@ -338,10 +338,10 @@ struct JIT {
         .jit_result = block_result,
         .chain_info = ChainInfo{.end_branch = end_branch,
                                 .end_pc_rel_jump = end_pc_rel_jump,
-                                .has_chain = false,
+                                .has_chain = pending_has_chain,
                                 .has_branch_chain = false,
                                 .jump_target_pc = jump_target_pc,
-                                .chain_id = 0,
+                                .chain_id = pending_chain_id,
                                 .branch_chain_id = 0},
     };
   }
