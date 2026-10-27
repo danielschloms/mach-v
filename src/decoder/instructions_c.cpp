@@ -27,6 +27,8 @@ constexpr auto pc_increment = 2;
 
 // --- Public function definitions ---
 
+// rv_c
+
 auto insn_c_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
                 reg_t const c_rs2_n0) -> void {
   cpu.write_reg(rd_rs1_n0, (cpu.read_reg(rd_rs1_n0) + cpu.read_reg(c_rs2_n0)));
@@ -201,13 +203,47 @@ auto insn_c_lui(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n2,
 }
 
 auto insn_c_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_p,
-               reg_t const rs1_p, reg_t const c_uimm7) -> void {}
+               reg_t const rs1_p, reg_t const c_uimm7) -> void {
+  auto const memory_address = cpu.read_reg(rs1_p) + c_uimm7;
+  constexpr auto n_load_bytes = 4;
+  if (rd_p != zero) {
+    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd_p), n_load_bytes, true);
+  } else {
+    reg_t discard = 0;
+    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+  }
+#ifndef INTERPRETED
+  if (rd_p != zero) {
+    jit_load(jit, cpu, rd_p, rs1_p, c_uimm7, n_load_bytes, pc_increment, true);
+  } else {
+    // TODO: Reading can still cause side effects in memory mapped devices
+    jit_nop(jit, cpu, pc_increment);
+  }
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
 
 auto insn_c_lwsp(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0,
-                 reg_t const c_uimm8sp) -> void {}
+                 reg_t const c_uimm8sp) -> void {
+  auto const memory_address = cpu.read_reg(sp) + c_uimm8sp;
+  // TODO: rd is nonzero, check?
+  MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd_n0), bytes_word, true);
+#ifndef INTERPRETED
+  jit_load(jit, cpu, rd_n0, sp, c_uimm8sp, bytes_word, pc_increment, true);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
 
 auto insn_c_mv(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0,
-               reg_t const c_rs2_n0) -> void {}
+               reg_t const c_rs2_n0) -> void {
+  cpu.write_reg(rd_n0, cpu.read_reg(c_rs2_n0));
+#ifndef INTERPRETED
+  jit.done = jit.initialized;
+  jit_binary_op(jit, cpu, zero, c_rs2_n0, rd_n0, GCC_JIT_BINARY_OP_PLUS, false,
+                pc_increment);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
 
 auto insn_c_nop(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_nzimm6)
     -> void {
@@ -240,18 +276,34 @@ auto insn_c_sub(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p,
   if (rd_rs1_p == zero) {
     jit_nop(jit, cpu, pc_increment);
   } else {
-    jit_binary_op(jit, cpu, rd_rs1_p, rs2_p, rd_rs1_p,
-                  GCC_JIT_BINARY_OP_BITWISE_MINUS, false, pc_increment);
+    jit_binary_op(jit, cpu, rd_rs1_p, rs2_p, rd_rs1_p, GCC_JIT_BINARY_OP_MINUS,
+                  false, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_c_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p,
-               reg_t const rs2_p, reg_t const c_uimm7) -> void {}
+               reg_t const rs2_p, reg_t const c_uimm7) -> void {
+  auto const memory_address = cpu.read_reg(rs1_p) + c_uimm7;
+  constexpr auto n_store_bytes = 4;
+  MMU::mmu_write(memory_address, cpu.reg_ptr(rs2_p), n_store_bytes);
+#ifndef INTERPRETED
+  jit_store(jit, cpu, rs2_p, rs1_p, c_uimm7, n_store_bytes, pc_increment);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
 
 auto insn_c_swsp(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_rs2,
-                 reg_t const c_uimm8sp_s) -> void {}
+                 reg_t const c_uimm8sp_s) -> void {
+  auto const memory_address = cpu.read_reg(sp) + c_uimm8sp_s;
+  constexpr auto n_store_bytes = 4;
+  MMU::mmu_write(memory_address, cpu.reg_ptr(c_rs2), n_store_bytes);
+#ifndef INTERPRETED
+  jit_store(jit, cpu, c_rs2, sp, c_uimm8sp_s, n_store_bytes, pc_increment);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
 
 auto insn_c_xor(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p,
                 reg_t const rs2_p) -> void {
@@ -262,6 +314,60 @@ auto insn_c_xor(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p,
   } else {
     jit_binary_op(jit, cpu, rd_rs1_p, rs2_p, rd_rs1_p,
                   GCC_JIT_BINARY_OP_BITWISE_XOR, false, pc_increment);
+  }
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+// Extension: rv32_c
+
+auto insn_c_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_imm12)
+    -> void {
+  auto const simm = sign_extend(c_imm12, 12);
+#ifndef INTERPRETED
+  jit_jal_op(jit, cpu, ra, simm, pc_increment);
+#endif
+  cpu.write_pc_rel(simm);
+}
+
+auto insn_c_slli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
+                 reg_t const c_nzuimm6) -> void {
+  // TODO: shamt[5] must be 0 for XLEN 32
+  cpu.write_reg(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) << c_nzuimm6);
+#ifndef INTERPRETED
+  // TODO: rd nonzero
+  jit_imm_binary_op(jit, cpu, rd_rs1_n0, c_nzuimm6, rd_rs1_n0,
+                    GCC_JIT_BINARY_OP_LSHIFT, false, pc_increment);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_c_srai(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p,
+                 reg_t const c_nzuimm5) -> void {
+  // TODO: shamt[5] must be 0 for XLEN 32
+  cpu.write_reg(rd_rs1_p,
+                static_cast<signed_reg_t>(cpu.read_reg(rd_rs1_p)) >> c_nzuimm5);
+#ifndef INTERPRETED
+  if (rd_rs1_p != zero) {
+    jit_imm_binary_op(jit, cpu, rd_rs1_p, c_nzuimm5, rd_rs1_p,
+                      GCC_JIT_BINARY_OP_RSHIFT, true, pc_increment);
+  } else {
+    jit_nop(jit, cpu, pc_increment);
+  }
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+auto insn_c_srli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p,
+                 reg_t const c_nzuimm5) -> void {
+  // TODO: shamt[5] must be 0 for XLEN 32
+  cpu.write_reg(rd_rs1_p, cpu.read_reg(rd_rs1_p) >> c_nzuimm5);
+#ifndef INTERPRETED
+  if (rd_rs1_p != zero) {
+    jit_imm_binary_op(jit, cpu, rd_rs1_p, c_nzuimm5, rd_rs1_p,
+                      GCC_JIT_BINARY_OP_RSHIFT, false, pc_increment);
+  } else {
+    jit_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);

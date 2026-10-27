@@ -13,10 +13,10 @@
 #include <utility/utility.hpp>
 
 auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
-  // if ((insn & 0x3) != 0x3) {
-  //   decode_compressed(cpu, jit, insn);
-  //   return;
-  // }
+  if ((insn & 0x3) != 0x3) {
+    decode_compressed(cpu, jit, insn);
+    return;
+  }
 
   switch (extract_bits(insn, 0, 7)) {
   // Decided at depth 0

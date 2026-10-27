@@ -3,20 +3,15 @@
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <utility/utility.hpp>
+#include <decoder/decoder_compressed.hpp>
 #include <decoder/decoder_util_v2.hpp>
 #include <decoder/instructions_c.hpp>
-#include <decoder/decoder_compressed.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>
+#include <utility/utility.hpp>
 
-auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
-  if ((insn & 0x3) != 0x3) {
-    decode_compressed(cpu, jit, insn);
-    return;
-  }
-
+auto decode_compressed(CPU &cpu, JIT &jit, Instruction const insn) -> void {
   if ((insn & 0xef83) == 0x1) {
     insn_c_nop(cpu, jit, extract_c_nzimm6hilo(insn));
   }
@@ -50,7 +45,8 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
     insn_c_li(cpu, jit, extract_rd_n0(insn), extract_c_imm6hilo(insn));
     break;
   case 0x8:
-    insn_c_lw(cpu, jit, extract_rd_p(insn), extract_rs1_p(insn), extract_c_uimm7hilo(insn));
+    insn_c_lw(cpu, jit, extract_rd_p(insn), extract_rs1_p(insn),
+              extract_c_uimm7hilo(insn));
     break;
   case 0xa:
     insn_c_lwsp(cpu, jit, extract_rd_n0(insn), extract_c_uimm8sphilo(insn));
@@ -59,7 +55,8 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
     insn_c_slli(cpu, jit, extract_rd_rs1_n0(insn), extract_c_nzuimm6hilo(insn));
     break;
   case 0x18:
-    insn_c_sw(cpu, jit, extract_rs1_p(insn), extract_rs2_p(insn), extract_c_uimm7hilo(insn));
+    insn_c_sw(cpu, jit, extract_rs1_p(insn), extract_rs2_p(insn),
+              extract_c_uimm7hilo(insn));
     break;
   case 0x1a:
     insn_c_swsp(cpu, jit, extract_c_rs2(insn), extract_c_uimm8sp_s(insn));
@@ -85,7 +82,7 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
       // Illegal instruction
       break;
     }
-  break;
+    break;
   case 0x11:
     switch (extract_bits(insn, 10, 2)) {
     // Decided at depth 1
@@ -117,12 +114,12 @@ auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
         // Illegal instruction
         break;
       }
-    break;
+      break;
     default:
       // Illegal instruction
       break;
     }
-  break;
+    break;
   default:
     // Illegal instruction
     break;
