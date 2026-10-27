@@ -134,7 +134,7 @@ auto insn_c_bnez(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p,
   jit.jump_target_pc = cpu.pc + simm;
   // TODO: JIT function for zero comparison branches
   jit_branch_op(jit, cpu, rs1_p, zero, simm, pc_increment,
-                GCC_JIT_COMPARISON_EQ, false);
+                GCC_JIT_COMPARISON_NE, false);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
