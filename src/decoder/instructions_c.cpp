@@ -73,8 +73,8 @@ auto insn_c_addi4spn(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_p,
                      reg_t const c_nzuimm10) -> void {
   cpu.write_reg(rd_p, cpu.read_reg(sp) + c_nzuimm10);
 #ifndef INTERPRETED
-  jit_imm_binary_op(jit, cpu, sp, c_nzuimm10, sp, GCC_JIT_BINARY_OP_PLUS, false,
-                    pc_increment);
+  jit_imm_binary_op(jit, cpu, sp, c_nzuimm10, rd_p, GCC_JIT_BINARY_OP_PLUS,
+                    false, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
