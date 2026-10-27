@@ -315,7 +315,7 @@ inline constexpr auto extract_c_nzimm18hi(Instruction const instruction)
 
 inline constexpr auto extract_c_nzimm18lo(Instruction const instruction)
     -> reg_t {
-  return extract_bits(instruction, 2, 5);
+  return extract_bits(instruction, 2, 5) << 12;
 }
 
 inline constexpr auto extract_c_nzimm18hilo(Instruction const instruction)

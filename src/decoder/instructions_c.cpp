@@ -45,10 +45,11 @@ auto insn_c_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
 
 auto insn_c_addi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
                  reg_t const c_nzimm6) -> void {
-  cpu.write_reg(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) + c_nzimm6);
+  auto const simm = sign_extend(c_nzimm6, 6);
+  cpu.write_reg(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) + simm);
 #ifndef INTERPRETED
   if (rd_rs1_n0 != zero) {
-    jit_imm_binary_op(jit, cpu, rd_rs1_n0, c_nzimm6, rd_rs1_n0,
+    jit_imm_binary_op(jit, cpu, rd_rs1_n0, simm, rd_rs1_n0,
                       GCC_JIT_BINARY_OP_PLUS, false, pc_increment);
   } else {
     jit_nop(jit, cpu, pc_increment);
