@@ -57,15 +57,15 @@ public:
   CPU(reg_t const entry) : pc(entry) {}
   CPU() = default;
 
-  auto reg_ptr(unsigned reg) -> reg_t * { return registers.data() + reg; }
+  auto reg_ptr(unsigned const reg) -> reg_t * { return registers.data() + reg; }
 
-  auto freg_ptr(unsigned reg) -> freg_t * { return f_registers.data() + reg; }
+  auto freg_ptr(unsigned const reg) -> freg_t * { return f_registers.data() + reg; }
 
-  auto read_reg(unsigned reg) -> reg_t { return registers[reg]; }
+  auto read_reg(unsigned const reg) -> reg_t { return registers[reg]; }
 
-  auto read_freg(unsigned reg) -> freg_t { return f_registers[reg]; }
+  auto read_freg(unsigned const reg) -> freg_t { return f_registers[reg]; }
 
-  auto read_freg_f32(unsigned reg) -> float32_t {
+  auto read_freg_f32(unsigned const reg) -> float32_t {
 #ifdef RV64
     return f64_to_f32(f_registers[reg]);
 #else
@@ -73,29 +73,29 @@ public:
 #endif
   }
 
-  auto read_reg_signed(unsigned reg) -> signed_reg_t {
+  auto read_reg_signed(unsigned const reg) -> signed_reg_t {
     return static_cast<signed_reg_t>(registers[reg]);
   }
 
-  auto write_reg(size_t reg, reg_t value) -> void {
+  auto write_reg(unsigned const reg, reg_t const value) -> void {
     // Writes to the hardwired zero (x0) register are discarded.
     if (reg != zero) {
       registers[reg] = value;
     }
   }
 
-  auto write_sreg_i32(size_t reg, int32_t value) -> void {
+  auto write_sreg_i32(unsigned const reg, int32_t value) -> void {
     // Writes to the hardwired zero (x0) register are discarded.
     if (reg != zero) {
       registers[reg] = static_cast<signed_reg_t>(value);
     }
   }
 
-  auto write_freg(size_t reg, freg_t value) -> void {
+  auto write_freg(unsigned const reg, freg_t const value) -> void {
     f_registers[reg] = value;
   }
 
-  auto write_freg_f32(size_t reg, float32_t value) -> void {
+  auto write_freg_f32(unsigned const reg, float32_t const value) -> void {
 #ifdef RV64
     f_registers[reg] = f32_to_f64(value);
 #else
@@ -103,7 +103,7 @@ public:
 #endif
   }
 
-  auto write_pc_abs(reg_t value) -> void { pc = value; }
+  auto write_pc_abs(reg_t const value) -> void { pc = value; }
 
-  auto write_pc_rel(reg_t offset) -> void { pc += offset; }
+  auto write_pc_rel(reg_t const offset) -> void { pc += offset; }
 };

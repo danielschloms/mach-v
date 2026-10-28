@@ -89,12 +89,12 @@ struct JITParent {
 };
 
 struct JIT {
-  JIT([[maybe_unused]] size_t const index, [[maybe_unused]] JITParent *parent) {
-  }
+  JIT([[maybe_unused]] size_t const index,
+      [[maybe_unused]] JITParent const *parent) {}
 };
 #else
 struct JITParent {
-  public:
+public:
   // Parent context & result
   gcc_jit_context *context = nullptr;
   gcc_jit_result *result = nullptr;
@@ -127,7 +127,7 @@ struct JIT {
   bool end_branch = false;
   bool end_pc_rel_jump = false;
 
-  JITParent *parent;
+  JITParent const *parent;
   std::string name;
   size_t index;
 
@@ -154,7 +154,7 @@ struct JIT {
   bool pending_has_chain = false;
   size_t pending_chain_id = 0;
 
-  JIT(size_t const index, JITParent *parent)
+  JIT(size_t const index, JITParent const *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
         index(index) {
 
