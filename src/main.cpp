@@ -59,6 +59,8 @@ auto handle_interrupts(CPU &cpu) -> void;
 
 auto execute(CPU &cpu, JITParent const &jit_parent) -> void;
 
+auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
+
 // --- main ---
 
 int main(int argc, char **argv) {
@@ -87,8 +89,8 @@ int main(int argc, char **argv) {
 
   // auto clint = Clint(0x90000000, "clint", cpus);
   // MMU::register_device(&clint);
-  auto tohost = ToHostExit(0x80000000, "tohost");
-  MMU::register_device(&tohost);
+  // auto tohost = ToHostExit(0x80000000, "tohost");
+  // MMU::register_device(&tohost);
   // auto video = SimpleVideo<640, 400>(0x80001000, "video");
   // MMU::register_device(&video);
   // auto keyboard = Keyboard(0x80002000, "keyboard");
@@ -103,13 +105,13 @@ int main(int argc, char **argv) {
               "execution\n");
   std::printf("----------------------------------------\n");
 
+  // Main execution loop
   auto const start_exec = std::chrono::steady_clock::now();
   execute(cpu, jit_parent);
   auto const stop_exec = std::chrono::steady_clock::now();
+
   auto const elapsed_exec =
       std::chrono::duration<double>{stop_exec - start_exec}.count();
-
-  // print_registers(cpu);
 
   std::printf("----------------------------------------\n");
   std::printf("[Main] Done\n");
@@ -188,7 +190,7 @@ auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
   // filled in by compile_pending_block when it is first dispatched to.
   n_block_executions.push_back(0);
   instruction_block_vector.push_back(InstructionBlock{
-      .id = id, .f = nullptr, .jit_result = nullptr, .is_compiled = false});
+      .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
 
   // Create a new JIT context for the next block.
   jit = JIT(++jit_index, parent);
@@ -198,7 +200,6 @@ auto compile_pending_block(size_t const block_id) -> void {
   auto &block = instruction_block_vector[block_id];
   auto &cached_jit = *pending_jits[block_id];
   block = cached_jit.compile();
-  block.is_compiled = true;
   comptime += block.comptime;
   pending_jits[block_id].reset();
 }
@@ -231,7 +232,7 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
   while (!cpu.exit) {
 
     // Fetch instructions
-    Instruction instruction;
+    Instruction instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {
       // TODO: should trap
       std::printf("[Main] Error, instruction access fault\n");
@@ -245,11 +246,10 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
       if (!instruction_block_vector[cur_block_id].is_compiled) {
         compile_pending_block(cur_block_id);
       }
-      auto cur_block = instruction_block_vector[cur_block_id];
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
-        finish_block(current_jit, true, cur_block.id);
+        finish_block(current_jit, true, cur_block_id);
       }
 
       // Chain block if we come here from another compiled block
@@ -264,53 +264,24 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
                             .chain_info.jump_target_pc) {
             // Branch was taken, so chain this block as the branch
             // target to the previous block
-            prev_block.chain_info.branch_chain_id = cur_block.id;
+            prev_block.chain_info.branch_chain_id = cur_block_id;
             prev_block.chain_info.has_branch_chain = true;
           } else {
             // Branch not taken
-            prev_block.chain_info.chain_id = cur_block.id;
+            prev_block.chain_info.chain_id = cur_block_id;
             prev_block.chain_info.has_chain = true;
           }
 
         } else if (prev_block.chain_info.end_pc_rel_jump) {
           // Previous block is valid and ends in PC-relative jump
-          prev_block.chain_info.chain_id = cur_block.id;
+          prev_block.chain_info.chain_id = cur_block_id;
           prev_block.chain_info.has_chain = true;
         }
       }
 
-      // Walk the block chain
-      bool end_of_chain = false;
-      do {
-        // Ensure the (chained) block is compiled before executing it. Chains
-        // normally only reference already-compiled blocks, but this guards
-        // against dispatching to a block that was produced but not yet
-        // compiled.
-        if (!cur_block.is_compiled) {
-          compile_pending_block(cur_block.id);
-        }
-        cur_block.f(cpu.pc);
-        n_block_executions[cur_block.id]++;
-        if (cur_block.chain_info.has_branch_chain &&
-            cpu.pc == cur_block.chain_info.jump_target_pc) {
-          // There is a valid branch chain and the PC matches the branch
-          // target
-          cur_block =
-              instruction_block_vector[cur_block.chain_info.branch_chain_id];
-        } else if (cur_block.chain_info.has_chain &&
-                   (!cur_block.chain_info.end_branch ||
-                    cpu.pc != cur_block.chain_info.jump_target_pc)) {
-          // There is a valid chain for successive instructions if it's not a
-          // branch instruction, or if the target of a branch instruction is not
-          // the jump target
-          cur_block = instruction_block_vector[cur_block.chain_info.chain_id];
-        } else {
-          end_of_chain = true;
-        }
-      } while (!end_of_chain);
-
+      // Walk the block chain; returns the id of the last block executed.
+      prev_block_info.prev_block_id = walk_block_chain(cpu, cur_block_id);
       prev_block_info.active_prev_block = true;
-      prev_block_info.prev_block_id = cur_block.id;
       continue;
     }
 #endif
@@ -337,4 +308,32 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
     }
 #endif
   }
+}
+
+auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t {
+  size_t id = block_id;
+  while (true) {
+    auto &cur = instruction_block_vector[id];
+    // Compile if block is not already compiled
+    if (!cur.is_compiled) {
+      compile_pending_block(id);
+    }
+    cur.f(cpu.pc);
+
+    auto const pc = cpu.pc;
+    auto const &chain_info = cur.chain_info;
+    if (chain_info.has_branch_chain && pc == chain_info.jump_target_pc) {
+      // There is a valid branch chain and the PC matches the branch target
+      id = chain_info.branch_chain_id;
+    } else if (chain_info.has_chain &&
+               (!chain_info.end_branch || pc != chain_info.jump_target_pc)) {
+      // There is a valid chain for successive instructions if it's not a
+      // branch instruction, or if the target of a branch instruction is not
+      // the jump target
+      id = chain_info.chain_id;
+    } else {
+      break;
+    }
+  }
+  return id;
 }

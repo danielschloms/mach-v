@@ -32,14 +32,14 @@ struct ChainInfo {
 };
 
 struct InstructionBlock {
+  // Whether the block has been compiled yet. Blocks are compiled lazily, when
+  // they are first re-entered, so that cold blocks are never compiled.
+  bool is_compiled = false;
   size_t id = 0;
   double comptime = 0.0;
   BlockFunction f;
   gcc_jit_result *jit_result;
   ChainInfo chain_info = ChainInfo{};
-  // Whether the block has been compiled yet. Blocks are compiled lazily, when
-  // they are first re-entered, so that cold blocks are never compiled.
-  bool is_compiled = false;
 };
 
 struct PrevBlockInfo {
@@ -332,6 +332,7 @@ struct JIT {
         std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
             .count();
     return InstructionBlock{
+        .is_compiled = true,
         .id = index,
         .comptime = elapsed,
         .f = f,
