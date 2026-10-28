@@ -6,7 +6,7 @@
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <decoder/decoder_util_v2.hpp>
+#include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>

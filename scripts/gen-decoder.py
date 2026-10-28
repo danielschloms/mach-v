@@ -214,7 +214,7 @@ class Node:
                 # for varfield in varfields:
                 #     varfield_args += f", extract_{varfield}(insn)"
                 decoder_cpp.write(f"{indent_p}insn_{insn}(cpu, jit{varfield_args});\n")
-                # decoder_cpp.write(f"{indent_p}break;\n")
+                decoder_cpp.write(f"{indent_p}return;\n")
                 decoder_cpp.write(f"{indent}}}\n")
 
     def print_decided_insns(self, depth: int):
@@ -242,7 +242,7 @@ class Node:
                 decoder_cpp.write(
                     f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
                 )
-                decoder_cpp.write(f"{indent_p}break;\n")
+                decoder_cpp.write(f"{indent_p}return;\n")
 
     def print_children(self, depth: int):
         indent = " " * (2 * depth + 2)
@@ -253,7 +253,7 @@ class Node:
                 f"{indent}case 0x{compress_bits(group, self.decider_):x}:\n"
             )
             cnode.gen_decoder(depth + 1)
-            decoder_cpp.write(f"{indent}break;\n")
+            decoder_cpp.write(f"{indent}return;\n")
 
     def gen_decoder(self, depth: int = 0):
         indent = " " * (2 * depth + 2)
@@ -266,7 +266,7 @@ class Node:
 
         decoder_cpp.write(f"{indent}default:\n")
         decoder_cpp.write(f"{indent_p}// Illegal instruction\n")
-        decoder_cpp.write(f"{indent_p}break;\n")
+        decoder_cpp.write(f"{indent_p}return;\n")
         decoder_cpp.write(f"{indent}}}\n")
 
 
@@ -275,7 +275,7 @@ def cpp_header() -> str:
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <utility/utility.hpp>
-#include <decoder/decoder_util_v2.hpp>
+#include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <decoder/decoder_compressed.hpp>
 #include <jit/jit.hpp>

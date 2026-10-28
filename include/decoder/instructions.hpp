@@ -1,5 +1,5 @@
-// AUTO-GENERATED 2026-10-26 19:46:43.671423+00:00
-// Extensions {'rv_system', 'rv_zifencei', 'rv_zicsr', 'rv_i', 'rv32_i', 'rv_f', 'rv_m'}
+// AUTO-GENERATED 2026-10-28 13:47:21.787307+00:00
+// Extensions {'rv_zifencei', 'rv_zicsr', 'rv32_i', 'rv32_c', 'rv_system', 'rv_m', 'rv_c', 'rv_i'}
 
 #pragma once
 
@@ -7,40 +7,44 @@
 #include <architecture/riscv.hpp>
 #include <jit/jit.hpp>
 
+// Extension: rv32_c
+
+auto insn_c_jal (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_imm12) -> void;
+auto insn_c_slli (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0, reg_t const c_nzuimm6) -> void;
+auto insn_c_srai (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const c_nzuimm5) -> void;
+auto insn_c_srli (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const c_nzuimm5) -> void;
+
 // Extension: rv32_i
 
 auto insn_slli (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const shamtw) -> void;
 auto insn_srai (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const shamtw) -> void;
 auto insn_srli (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const shamtw) -> void;
 
-// Extension: rv_f
+// Extension: rv_c
 
-auto insn_fadd_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rm) -> void;
-auto insn_fclass_s (CPU *cpu, reg_t const rd, reg_t const rs1) -> void;
-auto insn_fcvt_s_w (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm) -> void;
-auto insn_fcvt_s_wu (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm) -> void;
-auto insn_fcvt_w_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm) -> void;
-auto insn_fcvt_wu_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm) -> void;
-auto insn_fdiv_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rm) -> void;
-auto insn_feq_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_fle_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_flt_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_flw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
-auto insn_fmadd_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rs3, reg_t const rm) -> void;
-auto insn_fmax_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_fmin_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_fmsub_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rs3, reg_t const rm) -> void;
-auto insn_fmul_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rm) -> void;
-auto insn_fmv_w_x (CPU *cpu, reg_t const rd, reg_t const rs1) -> void;
-auto insn_fmv_x_w (CPU *cpu, reg_t const rd, reg_t const rs1) -> void;
-auto insn_fnmadd_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rs3, reg_t const rm) -> void;
-auto insn_fnmsub_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rs3, reg_t const rm) -> void;
-auto insn_fsgnj_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_fsgnjn_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_fsgnjx_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
-auto insn_fsqrt_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm) -> void;
-auto insn_fsub_s (CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2, reg_t const rm) -> void;
-auto insn_fsw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1, reg_t const rs2, reg_t const imm12) -> void;
+auto insn_c_add (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0, reg_t const c_rs2_n0) -> void;
+auto insn_c_addi (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0, reg_t const c_nzimm6) -> void;
+auto insn_c_addi16sp (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_nzimm10) -> void;
+auto insn_c_addi4spn (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_p, reg_t const c_nzuimm10) -> void;
+auto insn_c_and (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const rs2_p) -> void;
+auto insn_c_andi (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const c_imm6) -> void;
+auto insn_c_beqz (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p, reg_t const c_bimm9) -> void;
+auto insn_c_bnez (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p, reg_t const c_bimm9) -> void;
+auto insn_c_ebreak (CPU &cpu, [[maybe_unused]] JIT &jit) -> void;
+auto insn_c_j (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_imm12) -> void;
+auto insn_c_jalr (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_rs1_n0) -> void;
+auto insn_c_jr (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_n0) -> void;
+auto insn_c_li (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0, reg_t const c_imm6) -> void;
+auto insn_c_lui (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n2, reg_t const c_nzimm18) -> void;
+auto insn_c_lw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_p, reg_t const rs1_p, reg_t const c_uimm7) -> void;
+auto insn_c_lwsp (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0, reg_t const c_uimm8sp) -> void;
+auto insn_c_mv (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0, reg_t const c_rs2_n0) -> void;
+auto insn_c_nop (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_nzimm6) -> void;
+auto insn_c_or (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const rs2_p) -> void;
+auto insn_c_sub (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const rs2_p) -> void;
+auto insn_c_sw (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p, reg_t const rs2_p, reg_t const c_uimm7) -> void;
+auto insn_c_swsp (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_rs2, reg_t const c_uimm8sp_s) -> void;
+auto insn_c_xor (CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_p, reg_t const rs2_p) -> void;
 
 // Extension: rv_i
 
