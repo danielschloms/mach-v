@@ -277,7 +277,6 @@ def cpp_header() -> str:
 #include <utility/utility.hpp>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
-#include <decoder/decoder_compressed.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>\n
