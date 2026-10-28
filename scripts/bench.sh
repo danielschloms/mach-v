@@ -23,6 +23,7 @@ BENCH_SRC_DIR="$PROGRAMS_DIR/src/embench-iot/embench-iot/src"
 TARGETS=""
 OUT_FILE="$PROJECT_ROOT_DIR/bench-results.txt"
 RUNS_QEMU="${RUNS_QEMU:-3}"
+RUNS_TOYV="${RUNS_TOYV:-3}"
 
 usage() {
     cat <<EOF
@@ -42,6 +43,9 @@ Options:
   --targets <b1 ...>  Run only the listed benchmarks (default: all).
   --out <file>        Result file (default: $OUT_FILE).
   --runs <n>          QEMU timing runs per benchmark (default: $RUNS_QEMU).
+  --runs-toyv <n>     toy-v / toy-v-interpreter runs per benchmark, with the
+                      MIPS reported being the median across runs
+                      (default: $RUNS_TOYV).
   -h, --help          Show this help.
 
 The emulator and the embench-iot programs are built on demand via
@@ -86,21 +90,49 @@ get_benchmarks() {
 
 # --- Measurement helpers ----------------------------------------------------
 
-# Parse toy-v (JIT) output: instruction count + raw MIPS + SIM MIPS.
-# Sets globals: INSTR, RAW_MIPS, SIM_MIPS.
-parse_toyv() {
-    local out
-    out="$("$EXE_TOYV" "$1" 2>&1)"
-    INSTR="$(echo "$out" | grep -oE '[0-9]+ instructions' | grep -oE '[0-9]+' | head -1)"
-    RAW_MIPS="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
-    SIM_MIPS="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
+# Print the median of the given numeric values, or "NA" if none are numeric.
+median_of() {
+    local x nums=()
+    for x in "$@"; do
+        [[ "$x" =~ ^[0-9.]+$ ]] && nums+=("$x")
+    done
+    if [[ ${#nums[@]} -eq 0 ]]; then
+        echo "NA"
+        return
+    fi
+    printf '%s\n' "${nums[@]}" | sort -n | awk -v n="${#nums[@]}" \
+        'NR==int((n+1)/2){printf "%.9f", $1}'
 }
 
-# Run toy-v-interpreted; sets INT_MIPS (raw == sim for the interpreter).
+# Parse toy-v (JIT) output over RUNS_TOYV runs: instruction count + the medians
+# of raw MIPS and SIM MIPS. Sets globals: INSTR, RAW_MIPS, SIM_MIPS.
+parse_toyv() {
+    local out i mips sim instr
+    local -a raws=() sims=()
+    for ((i=0;i<RUNS_TOYV;i++)); do
+        out="$("$EXE_TOYV" "$1" 2>&1)"
+        instr="$(echo "$out" | grep -oE '[0-9]+ instructions' | grep -oE '[0-9]+' | head -1)"
+        mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
+        sim="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
+        [[ -n "$instr" ]] && INSTR="$instr"
+        [[ -n "$mips" ]] && raws+=("$mips")
+        [[ -n "$sim" ]] && sims+=("$sim")
+    done
+    RAW_MIPS="$(median_of "${raws[@]}")"
+    SIM_MIPS="$(median_of "${sims[@]}")"
+}
+
+# Run toy-v-interpreted over RUNS_TOYV runs; sets INT_MIPS to the median
+# (raw == sim for the interpreter).
 parse_interp() {
-    local out
-    out="$("$EXE_INT" "$1" 2>&1)"
-    INT_MIPS="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
+    local out i mips
+    local -a vals=()
+    for ((i=0;i<RUNS_TOYV;i++)); do
+        out="$("$EXE_INT" "$1" 2>&1)"
+        mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
+        [[ -n "$mips" ]] && vals+=("$mips")
+    done
+    INT_MIPS="$(median_of "${vals[@]}")"
 }
 
 # Median wall-clock time (seconds) over n invocations of "$@".
@@ -197,6 +229,11 @@ while [[ $# -gt 0 ]]; do
             ;;
         --runs)
             RUNS_QEMU="$2"
+            shift
+            shift
+            ;;
+        --runs-toyv)
+            RUNS_TOYV="$2"
             shift
             shift
             ;;
