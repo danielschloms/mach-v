@@ -158,9 +158,6 @@ auto insn_c_j(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_imm12)
     -> void {
   auto const simm = sign_extend(c_imm12, 12);
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_pc_rel_jump = true;
-  jit.jump_target_pc = cpu.pc + simm;
   jit_jal_op(jit, cpu, zero, simm, pc_increment);
 #endif
   cpu.write_pc_rel(simm);
@@ -332,9 +329,6 @@ auto insn_c_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_imm12)
   auto const simm = sign_extend(c_imm12, 12);
   auto const link_pc = cpu.pc + pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_pc_rel_jump = true;
-  jit.jump_target_pc = cpu.pc + simm;
   jit_jal_op(jit, cpu, ra, simm, pc_increment);
 #endif
   cpu.write_pc_rel(simm);

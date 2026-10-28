@@ -615,10 +615,6 @@ auto insn_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   // relative jumps. Jumping into an already compiled block will simply cause a
   // valid direct chain. The only "downside" would be simple infinite loops
   // where we never break out of JIT execution, which are rarely useful
-
-  // jit.done = true;
-  // jit.end_pc_rel_jump = true;
-  // jit.jump_target_pc = cpu.pc + simm;
   jit_jal_op(jit, cpu, rd, simm, pc_increment);
 #endif
   cpu.write_pc_rel(simm);
