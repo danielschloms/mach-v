@@ -53,7 +53,7 @@ auto print_registers(CPU const &cpu) -> void;
 auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
     -> void;
 
-auto compile_pending_block(size_t const block_id) -> void;
+auto compile_pending_block(size_t const block_id, CPU &cpu) -> void;
 
 auto handle_interrupts(CPU &cpu) -> void;
 
@@ -196,10 +196,18 @@ auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
   jit = JIT(++jit_index, parent);
 }
 
-auto compile_pending_block(size_t const block_id) -> void {
+auto compile_pending_block(size_t const block_id, CPU &cpu) -> void {
   auto &block = instruction_block_vector[block_id];
+  auto const jump_rel =
+      block.chain_info.end_branch || block.chain_info.end_pc_rel_jump;
+  // Is a relative jump, to a valid PC, that is inside this block
+  // => jump to self
+  auto const jump_self =
+      jump_rel && cpu.pc_target_map.contains(block.chain_info.jump_target_pc) &&
+      (cpu.pc_target_map[block.chain_info.jump_target_pc] == block_id);
+
   auto &cached_jit = *pending_jits[block_id];
-  block = cached_jit.compile();
+  block = cached_jit.compile(jump_self);
   comptime += block.comptime;
   pending_jits[block_id].reset();
 }
@@ -244,7 +252,7 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
       auto const cur_block_id = cpu.pc_target_map[cpu.pc];
       // Compile the block lazily, the first time it is re-entered.
       if (!instruction_block_vector[cur_block_id].is_compiled) {
-        compile_pending_block(cur_block_id);
+        compile_pending_block(cur_block_id, cpu);
       }
       // If a block is currently being built, finish it and directly chain it
       // to this block
@@ -316,10 +324,10 @@ auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t {
     auto &cur = instruction_block_vector[id];
     // Compile if block is not already compiled
     if (!cur.is_compiled) {
-      compile_pending_block(id);
+      compile_pending_block(id, cpu);
     }
     cur.f(cpu.pc);
-
+    n_block_executions[id]++;
     auto const pc = cpu.pc;
     auto const &chain_info = cur.chain_info;
     if (chain_info.has_branch_chain && pc == chain_info.jump_target_pc) {

@@ -166,6 +166,14 @@ struct JIT {
     gcc_jit_context_set_int_option(context,
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
+    // gcc_jit_context_add_driver_option(context, "-march=native");
+    // gcc_jit_context_add_driver_option(context, "-mtune=native");
+    // gcc_jit_context_add_command_line_option(context, "-fomit-frame-pointer");
+    // gcc_jit_context_add_command_line_option(context, "-fno-semantic-interposition");
+    // gcc_jit_context_add_command_line_option(context, "-fno-plt");
+    // gcc_jit_context_add_command_line_option(context, "-flto");
+    // gcc_jit_context_add_command_line_option(context, "-Ofast");
+
     // Create instruction block function
     pc_param =
         gcc_jit_context_new_param(context, NULL, parent->types.reg_type, "PC");
@@ -260,7 +268,7 @@ struct JIT {
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  auto compile() -> InstructionBlock {
+  auto compile(bool const jump_self) -> InstructionBlock {
     if (block_vector.empty()) {
       std::printf("[JIT] Error, compile() called with empty block_vector\n");
       std::exit(EXIT_FAILURE);
@@ -273,9 +281,6 @@ struct JIT {
       gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
                                   block_vector[i_blk + 1].block);
     }
-
-    auto const jump_self =
-        jump_target_pc >= first_pc && jump_target_pc <= last_pc;
 
     if (end_branch && jump_self) {
       // Last block has a branch into itself, end block with conditional.
