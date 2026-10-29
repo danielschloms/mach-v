@@ -154,3 +154,46 @@ auto register_imported_functions(gcc_jit_context *const context,
                               .jit_mmu_read_to_reg = jit_mmu_read_to_reg,
                               .jit_mmu_write = jit_mmu_write};
 }
+
+auto JIT::handle_branch_chaining(gcc_jit_block *return_block,
+                                 BlockInfo const &block_info) -> bool {
+  auto const taken_target_pc = block_info.taken_target;
+  auto const not_taken_target_pc = block_info.not_taken_target;
+  auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
+      context, NULL, GCC_JIT_COMPARISON_EQ, pc_rval(),
+      imm_rval(taken_target_pc, false));
+  auto found_taken_target = false;
+  auto found_not_taken_target = false;
+  auto taken_target_index = 0;
+  auto not_taken_target_index = 0;
+  for (size_t i = 0; i < block_vector.size(); ++i) {
+    // TODO: can this be more efficient?
+    if (block_vector[i].target_pc == taken_target_pc) {
+      // Branch target found within block
+      found_taken_target = true;
+      taken_target_index = i;
+    }
+    if (block_vector[i].target_pc == not_taken_target_pc) {
+      // Branch target found within block
+      found_not_taken_target = true;
+      not_taken_target_index = i;
+    }
+  }
+  if (found_taken_target || found_not_taken_target) {
+    // If a self chain on either taken, not taken, or both was found, end on
+    // conditional and jump to appropriate blocks
+    gcc_jit_block_end_with_conditional(
+        block_info.block, NULL, jit_branch_taken_rval,
+        found_taken_target ? block_vector[taken_target_index].block
+                           : return_block,
+        found_not_taken_target ? block_vector[not_taken_target_index].block
+                               : return_block);
+    return true;
+  }
+  
+  return false;
+//   else {
+//     // Otherwise end with void return
+//     gcc_jit_block_end_with_void_return(block_info.block, NULL);
+//   }
+}

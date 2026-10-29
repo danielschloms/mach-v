@@ -360,11 +360,11 @@ auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_EQ,
-                false);
+                false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -375,11 +375,11 @@ auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_NE,
-                false);
+                false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -391,11 +391,11 @@ auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_LT,
-                true);
+                true, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -407,11 +407,11 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_GE,
-                true);
+                true, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -422,11 +422,11 @@ auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_LT,
-                false);
+                false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -437,11 +437,11 @@ auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const simm = sign_extend(bimm12, 13);
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_GE,
-                false);
+                false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
