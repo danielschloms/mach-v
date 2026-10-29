@@ -107,12 +107,12 @@ auto insn_c_beqz(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p,
   auto const taken = cpu.read_reg(rs1_p) == 0;
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   // TODO: JIT function for zero comparison branches
   jit_branch_op(jit, cpu, rs1_p, zero, simm, pc_increment,
-                GCC_JIT_COMPARISON_EQ, false);
+                GCC_JIT_COMPARISON_EQ, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -123,12 +123,12 @@ auto insn_c_bnez(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_p,
   auto const taken = cpu.read_reg(rs1_p) != 0;
   auto const pc_offset = taken ? simm : pc_increment;
 #ifndef INTERPRETED
-  jit.done = true;
-  jit.end_branch = true;
-  jit.jump_target_pc = cpu.pc + simm;
+  // jit.done = true;
+  // jit.end_branch = true;
+  // jit.jump_target_pc = cpu.pc + simm;
   // TODO: JIT function for zero comparison branches
   jit_branch_op(jit, cpu, rs1_p, zero, simm, pc_increment,
-                GCC_JIT_COMPARISON_NE, false);
+                GCC_JIT_COMPARISON_NE, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }

@@ -266,9 +266,9 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 
 // Doing the branch operation itself can also be JIT compiled
 auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                   reg_t taken_offset, reg_t not_taken_offset,
-                   gcc_jit_comparison const cmp_op, bool const signed_op)
-    -> void {
+                   reg_t const taken_offset, reg_t const not_taken_offset,
+                   gcc_jit_comparison const cmp_op, bool const signed_op,
+                   bool const initial_taken) -> void {
   // TODO: rs2 == zero -> beqz/bnez/...
   // Create a new block
   auto *jit_block = prelude(jit, cpu.pc, "branch");
@@ -319,7 +319,9 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   jit_print_read_one(jit, jit_block, rs2);
 #endif
 
-  postlude(jit, cpu, jit_block);
+  // postlude(jit, cpu, jit_block);
+  postlude_branch(jit, cpu, jit_block, initial_taken, cpu.pc + taken_offset,
+                  cpu.pc + not_taken_offset);
 }
 
 auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,

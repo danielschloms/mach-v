@@ -52,6 +52,10 @@ static constexpr auto block_vector_reserve = 20;
 struct BlockInfo {
   reg_t target_pc = 0;
   gcc_jit_block *block = nullptr;
+  bool branch_block = false;
+  bool initial_taken = false;
+  reg_t taken_target = 0;
+  reg_t not_taken_target = 0;
 };
 
 struct JITTypes {
@@ -121,11 +125,21 @@ public:
 };
 
 struct JIT {
+private:
+  /**
+   * @brief Handle self chaining of branch blocks
+   * @returns true if there is a self chain, either taken or not taken, false if
+   * not
+   */
+  auto handle_branch_chaining(gcc_jit_block *return_block,
+                              BlockInfo const &block_info) -> bool;
 
+public:
   bool initialized = false;
   bool done = false;
-  bool end_branch = false;
+  // bool end_branch = false;
   bool end_pc_rel_jump = false;
+  bool has_branches = false;
 
   JITParent const *parent;
   std::string name;
@@ -169,7 +183,8 @@ struct JIT {
     // gcc_jit_context_add_driver_option(context, "-march=native");
     // gcc_jit_context_add_driver_option(context, "-mtune=native");
     // gcc_jit_context_add_command_line_option(context, "-fomit-frame-pointer");
-    // gcc_jit_context_add_command_line_option(context, "-fno-semantic-interposition");
+    // gcc_jit_context_add_command_line_option(context,
+    // "-fno-semantic-interposition");
     // gcc_jit_context_add_command_line_option(context, "-fno-plt");
     // gcc_jit_context_add_command_line_option(context, "-flto");
     // gcc_jit_context_add_command_line_option(context, "-Ofast");
@@ -274,46 +289,63 @@ struct JIT {
       std::exit(EXIT_FAILURE);
     }
     auto const start = std::chrono::steady_clock::now();
-    // JIT.done is set if conditional branch / JALR was hit
-    // Then we compile the context
-    for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
-      // Each block (except the last one) targets the next block
-      gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
-                                  block_vector[i_blk + 1].block);
+
+    gcc_jit_block *return_block = nullptr;
+    if (has_branches) {
+      return_block = gcc_jit_function_new_block(function, "branch_return");
+      gcc_jit_block_end_with_void_return(return_block, NULL);
     }
 
-    if (end_branch && jump_self) {
-      // Last block has a branch into itself, end block with conditional.
-      // Either go to target block, or go to dummy return block.
-      auto *jit_dummy_return =
-          gcc_jit_function_new_block(function, "dummy_return");
-      gcc_jit_block_end_with_void_return(jit_dummy_return, NULL);
-      auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
-          context, NULL, GCC_JIT_COMPARISON_EQ, pc_rval(),
-          imm_rval(jump_target_pc, false));
-      for (size_t i = 0; i < block_vector.size(); ++i) {
-        // TODO: can this be more efficient?
-        if (block_vector[i].target_pc == jump_target_pc) {
-          gcc_jit_block_end_with_conditional(
-              block_vector[block_vector.size() - 1].block, NULL,
-              jit_branch_taken_rval, block_vector[i].block, jit_dummy_return);
-          break;
-        }
+    for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
+      if (!block_vector[i_blk].branch_block) {
+        // Non-branch blocks (except the last one) target the next block
+        gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
+                                    block_vector[i_blk + 1].block);
+      } else {
+        // Branch blocks target the next block and a return block. Whether we
+        // return on taken or not taken depends on the first time the branch was
+        // hit, as only the initial path is in the DBT block
+
+        // Do this for now (slightly inefficient)
+        // Result can be discarded, a branch that's not at the end guarantees
+        // that either the taken or not taken path is in the same block
+        (void)handle_branch_chaining(return_block, block_vector[i_blk]);
+
+        // auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
+        //     context, NULL, GCC_JIT_COMPARISON_EQ, pc_rval(),
+        //     imm_rval(block_vector[i_blk].taken_target, false));
+        // gcc_jit_block_end_with_conditional(
+        //     block_vector[i_blk].block, NULL, jit_branch_taken_rval,
+        //     block_vector[i_blk].initial_taken ? block_vector[i_blk + 1].block
+        //                                       : return_block,
+        //     block_vector[i_blk].initial_taken ? return_block
+        //                                       : block_vector[i_blk +
+        //                                       1].block);
       }
-    } else if (end_pc_rel_jump && jump_self) {
-      // Last block unconditionally jumps to itself.
+    }
+
+    auto const last_block_info = block_vector.back();
+    auto const end_branch = last_block_info.branch_block;
+    if (end_branch) {
+      auto const self_chain =
+          handle_branch_chaining(return_block, block_vector.back());
+      if (!self_chain) {
+        // Self chaining happens in handle_branch_chaining()
+        // No chain -> handle here
+        gcc_jit_block_end_with_void_return(last_block_info.block, NULL);
+      }
+    } else if (jump_self) {
+      // Last block unconditionally jumps/runs into itself
       for (size_t i = 0; i < block_vector.size(); ++i) {
         if (block_vector[i].target_pc == jump_target_pc) {
-          gcc_jit_block_end_with_jump(
-              block_vector[block_vector.size() - 1].block, NULL,
-              block_vector[i].block);
+          gcc_jit_block_end_with_jump(block_vector.back().block, NULL,
+                                      block_vector[i].block);
           break;
         }
       }
     } else {
       // Otherwise end with void return
-      gcc_jit_block_end_with_void_return(
-          block_vector[block_vector.size() - 1].block, NULL);
+      gcc_jit_block_end_with_void_return(block_vector.back().block, NULL);
     }
 
     // Jump block ends witch switch
