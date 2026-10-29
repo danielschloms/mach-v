@@ -31,14 +31,11 @@ constexpr auto pc_increment = 2;
 
 auto insn_c_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
                 reg_t const c_rs2_n0) -> void {
-  cpu.write_reg(rd_rs1_n0, (cpu.read_reg(rd_rs1_n0) + cpu.read_reg(c_rs2_n0)));
+  cpu.write_reg_nonzero(rd_rs1_n0,
+                        (cpu.read_reg(rd_rs1_n0) + cpu.read_reg(c_rs2_n0)));
 #ifndef INTERPRETED
-  if (rd_rs1_n0 != zero) {
-    jit_binary_op(jit, cpu, rd_rs1_n0, c_rs2_n0, rd_rs1_n0,
-                  GCC_JIT_BINARY_OP_PLUS, false, pc_increment);
-  } else {
-    jit_nop(jit, cpu, pc_increment);
-  }
+  jit_binary_op(jit, cpu, rd_rs1_n0, c_rs2_n0, rd_rs1_n0,
+                GCC_JIT_BINARY_OP_PLUS, false, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -46,14 +43,10 @@ auto insn_c_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
 auto insn_c_addi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
                  reg_t const c_nzimm6) -> void {
   auto const simm = sign_extend(c_nzimm6, 6);
-  cpu.write_reg(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) + simm);
+  cpu.write_reg_nonzero(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) + simm);
 #ifndef INTERPRETED
-  if (rd_rs1_n0 != zero) {
-    jit_imm_binary_op(jit, cpu, rd_rs1_n0, simm, rd_rs1_n0,
-                      GCC_JIT_BINARY_OP_PLUS, false, pc_increment);
-  } else {
-    jit_nop(jit, cpu, pc_increment);
-  }
+  jit_imm_binary_op(jit, cpu, rd_rs1_n0, simm, rd_rs1_n0,
+                    GCC_JIT_BINARY_OP_PLUS, false, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -61,7 +54,7 @@ auto insn_c_addi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
 auto insn_c_addi16sp(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_nzimm10)
     -> void {
   auto const simm = sign_extend(c_nzimm10, 10);
-  cpu.write_reg(sp, cpu.read_reg(sp) + simm);
+  cpu.write_reg_nonzero(sp, cpu.read_reg(sp) + simm);
 #ifndef INTERPRETED
   jit_imm_binary_op(jit, cpu, sp, simm, sp, GCC_JIT_BINARY_OP_PLUS, false,
                     pc_increment);
@@ -171,7 +164,7 @@ auto insn_c_jalr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_rs1_n0)
   jit_jalr_op(jit, cpu, ra, c_rs1_n0, 0, pc_increment);
 #endif
   cpu.write_pc_abs(cpu.read_reg(c_rs1_n0));
-  cpu.write_reg(ra, link_pc);
+  cpu.write_reg_nonzero(ra, link_pc);
 }
 
 auto insn_c_jr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_n0)
@@ -186,7 +179,7 @@ auto insn_c_jr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1_n0)
 auto insn_c_li(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0,
                reg_t const c_imm6) -> void {
   auto const simm = sign_extend(c_imm6, 6);
-  cpu.write_reg(rd_n0, simm);
+  cpu.write_reg_nonzero(rd_n0, simm);
 #ifndef INTERPRETED
   // TODO: rd should be guaranteed nonzero
   jit_static_assignment(jit, cpu, rd_n0, simm, pc_increment);
@@ -239,7 +232,7 @@ auto insn_c_lwsp(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0,
 
 auto insn_c_mv(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_n0,
                reg_t const c_rs2_n0) -> void {
-  cpu.write_reg(rd_n0, cpu.read_reg(c_rs2_n0));
+  cpu.write_reg_nonzero(rd_n0, cpu.read_reg(c_rs2_n0));
 #ifndef INTERPRETED
   jit.done = jit.initialized;
   jit_binary_op(jit, cpu, zero, c_rs2_n0, rd_n0, GCC_JIT_BINARY_OP_PLUS, false,
@@ -332,13 +325,13 @@ auto insn_c_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const c_imm12)
   jit_jal_op(jit, cpu, ra, simm, pc_increment);
 #endif
   cpu.write_pc_rel(simm);
-  cpu.write_reg(ra, link_pc);
+  cpu.write_reg_nonzero(ra, link_pc);
 }
 
 auto insn_c_slli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_rs1_n0,
                  reg_t const c_nzuimm6) -> void {
   // TODO: shamt[5] must be 0 for XLEN 32
-  cpu.write_reg(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) << c_nzuimm6);
+  cpu.write_reg_nonzero(rd_rs1_n0, cpu.read_reg(rd_rs1_n0) << c_nzuimm6);
 #ifndef INTERPRETED
   // TODO: rd nonzero
   jit_imm_binary_op(jit, cpu, rd_rs1_n0, c_nzuimm6, rd_rs1_n0,

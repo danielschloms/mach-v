@@ -59,7 +59,9 @@ public:
 
   auto reg_ptr(unsigned const reg) -> reg_t * { return registers.data() + reg; }
 
-  auto freg_ptr(unsigned const reg) -> freg_t * { return f_registers.data() + reg; }
+  auto freg_ptr(unsigned const reg) -> freg_t * {
+    return f_registers.data() + reg;
+  }
 
   auto read_reg(unsigned const reg) -> reg_t { return registers[reg]; }
 
@@ -82,6 +84,11 @@ public:
     if (reg != zero) {
       registers[reg] = value;
     }
+  }
+
+  auto write_reg_nonzero(unsigned const reg, reg_t const value) -> void {
+    // Only use for guaranteed non-zero register writes!
+    registers[reg] = value;
   }
 
   auto write_sreg_i32(unsigned const reg, int32_t value) -> void {
