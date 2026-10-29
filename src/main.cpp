@@ -50,16 +50,19 @@ auto pending_jits = std::vector<std::unique_ptr<JIT>>{};
 
 auto print_registers(CPU const &cpu) -> void;
 
-auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
-    -> void;
-
-auto compile_pending_block(size_t const block_id, CPU &cpu) -> void;
-
 auto handle_interrupts(CPU &cpu) -> void;
 
 auto execute(CPU &cpu, JITParent const &jit_parent) -> void;
 
+// DBT-only functions
+#ifndef INTERPRETED
+auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
+    -> void;
+
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
+
+auto compile_pending_block(size_t const block_id, CPU &cpu) -> void;
+#endif
 
 // --- main ---
 
@@ -172,47 +175,6 @@ auto print_registers(CPU const &cpu) -> void {
   }
 }
 
-#ifndef INTERPRETED
-auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
-    -> void {
-  // The block is finished, but compilation is deferred. Store the JIT so it can
-  // be compiled lazily when the block is first re-entered.
-  auto const id = jit.index;
-  auto *const parent = jit.parent;
-  if (pending_jits.size() <= id) {
-    pending_jits.resize(id + 1);
-  }
-  pending_jits[id] = std::make_unique<JIT>(std::move(jit));
-  pending_jits[id]->pending_has_chain = direct_chain;
-  pending_jits[id]->pending_chain_id = chain_id;
-
-  // Create a placeholder block (marked not-yet-compiled). The real block is
-  // filled in by compile_pending_block when it is first dispatched to.
-  n_block_executions.push_back(0);
-  instruction_block_vector.push_back(InstructionBlock{
-      .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
-
-  // Create a new JIT context for the next block.
-  jit = JIT(++jit_index, parent);
-}
-
-auto compile_pending_block(size_t const block_id, CPU &cpu) -> void {
-  auto &block = instruction_block_vector[block_id];
-  auto const jump_rel =
-      block.chain_info.end_branch || block.chain_info.end_pc_rel_jump;
-  // Is a relative jump, to a valid PC, that is inside this block
-  // => jump to self
-  auto const jump_self =
-      jump_rel && cpu.pc_target_map.contains(block.chain_info.jump_target_pc) &&
-      (cpu.pc_target_map[block.chain_info.jump_target_pc] == block_id);
-
-  auto &cached_jit = *pending_jits[block_id];
-  block = cached_jit.compile(jump_self);
-  comptime += block.comptime;
-  pending_jits[block_id].reset();
-}
-#endif
-
 auto handle_interrupts(CPU &cpu) -> void {
   // Return if machine interrupts are disabled
   if (!((cpu.csrs[mstatus] >> mstatus_mie) & 1)) {
@@ -318,6 +280,47 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
   }
 }
 
+// DBT-only functions
+#ifndef INTERPRETED
+auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
+    -> void {
+  // The block is finished, but compilation is deferred. Store the JIT so it can
+  // be compiled lazily when the block is first re-entered.
+  auto const id = jit.index;
+  auto *const parent = jit.parent;
+  if (pending_jits.size() <= id) {
+    pending_jits.resize(id + 1);
+  }
+  pending_jits[id] = std::make_unique<JIT>(std::move(jit));
+  pending_jits[id]->pending_has_chain = direct_chain;
+  pending_jits[id]->pending_chain_id = chain_id;
+
+  // Create a placeholder block (marked not-yet-compiled). The real block is
+  // filled in by compile_pending_block when it is first dispatched to.
+  n_block_executions.push_back(0);
+  instruction_block_vector.push_back(InstructionBlock{
+      .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
+
+  // Create a new JIT context for the next block.
+  jit = JIT(++jit_index, parent);
+}
+
+auto compile_pending_block(size_t const block_id, CPU &cpu) -> void {
+  auto &block = instruction_block_vector[block_id];
+  auto const jump_rel =
+      block.chain_info.end_branch || block.chain_info.end_pc_rel_jump;
+  // Is a relative jump, to a valid PC, that is inside this block
+  // => jump to self
+  auto const jump_self =
+      jump_rel && cpu.pc_target_map.contains(block.chain_info.jump_target_pc) &&
+      (cpu.pc_target_map[block.chain_info.jump_target_pc] == block_id);
+
+  auto &cached_jit = *pending_jits[block_id];
+  block = cached_jit.compile(jump_self);
+  comptime += block.comptime;
+  pending_jits[block_id].reset();
+}
+
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t {
   size_t id = block_id;
   while (true) {
@@ -345,3 +348,4 @@ auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t {
   }
   return id;
 }
+#endif
