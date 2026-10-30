@@ -56,12 +56,11 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void;
 
 // DBT-only functions
 #ifndef INTERPRETED
-auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
-    -> void;
+auto finish_block(JIT &jit) -> void;
 
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
 
-auto compile_pending_block(size_t const block_id, CPU &cpu) -> void;
+auto compile_pending_block(size_t const block_id) -> void;
 #endif
 
 // --- main ---
@@ -92,8 +91,8 @@ int main(int argc, char **argv) {
 
   // auto clint = Clint(0x90000000, "clint", cpus);
   // MMU::register_device(&clint);
-  auto tohost = ToHostExit(0x80000000, "tohost");
-  MMU::register_device(&tohost);
+  // auto tohost = ToHostExit(0x80000000, "tohost");
+  // MMU::register_device(&tohost);
   // auto video = SimpleVideo<640, 400>(0x80001000, "video");
   // MMU::register_device(&video);
   // auto keyboard = Keyboard(0x80002000, "keyboard");
@@ -208,28 +207,17 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
 #ifndef INTERPRETED
     while (cpu.pc_target_map.contains(cpu.pc)) {
       auto const cur_block_id = cpu.pc_target_map[cpu.pc];
-      // std::printf("[Main] PC 0x%x contained in block %lu\n", cpu.pc,
-      //             cur_block_id);
-
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
-        finish_block(current_jit, true, cur_block_id);
+        finish_block(current_jit);
       }
-
-      // Compile the block lazily, the first time it is re-entered.
-      if (!instruction_block_vector[cur_block_id].is_compiled) {
-        compile_pending_block(cur_block_id, cpu);
-      }
-
-      // std::printf("[Main] Run block %lu\n", cur_block_id);
       auto &cur = instruction_block_vector[cur_block_id];
       // Compile if block is not already compiled
       if (!cur.is_compiled) {
-        compile_pending_block(cur_block_id, cpu);
+        compile_pending_block(cur_block_id);
       }
       cur.f(cpu.pc);
-      // std::printf("[Main] PC after JIT 0x%x\n", cpu.pc);
       n_block_executions[cur_block_id]++;
     }
 #endif
@@ -271,7 +259,7 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
 
 #ifndef INTERPRETED
     if (current_jit.done && current_jit.initialized) {
-      finish_block(current_jit, false, 0);
+      finish_block(current_jit);
     }
 #endif
   }
@@ -279,19 +267,15 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
 
 // DBT-only functions
 #ifndef INTERPRETED
-auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
-    -> void {
+auto finish_block(JIT &jit) -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.
   auto const id = jit.index;
-  // std::printf("[Main] Finish block %lu\n", id);
   auto *const parent = jit.parent;
   if (pending_jits.size() <= id) {
     pending_jits.resize(id + 1);
   }
   pending_jits[id] = std::make_unique<JIT>(std::move(jit));
-  pending_jits[id]->pending_has_chain = direct_chain;
-  pending_jits[id]->pending_chain_id = chain_id;
 
   // Create a placeholder block (marked not-yet-compiled). The real block is
   // filled in by compile_pending_block when it is first dispatched to.
@@ -303,54 +287,11 @@ auto finish_block(JIT &jit, bool const direct_chain, size_t const chain_id)
   jit = JIT(++jit_index, parent);
 }
 
-auto compile_pending_block(size_t const block_id, CPU &cpu) -> void {
-  // std::printf("[Main] Hit compile() on 0x%08x\n", cpu.pc);
+auto compile_pending_block(size_t const block_id) -> void {
   auto &block = instruction_block_vector[block_id];
-  auto const jump_rel =
-      block.chain_info.end_branch || block.chain_info.end_pc_rel_jump;
-  // Is a relative jump, to a valid PC, that is inside this block
-  // => jump to self
-  auto const jump_self =
-      jump_rel && cpu.pc_target_map.contains(block.chain_info.jump_target_pc) &&
-      (cpu.pc_target_map[block.chain_info.jump_target_pc] == block_id);
-
   auto &cached_jit = *pending_jits[block_id];
-  block = cached_jit.compile(jump_self);
+  block = cached_jit.compile();
   comptime += block.comptime;
   pending_jits[block_id].reset();
-}
-
-auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t {
-  size_t id = block_id;
-  while (true) {
-    // std::printf("[Main] Run block %lu\n", id);
-    auto &cur = instruction_block_vector[id];
-    // Compile if block is not already compiled
-    if (!cur.is_compiled) {
-      compile_pending_block(id, cpu);
-    }
-    cur.f(cpu.pc);
-    // std::printf("[Main] PC after JIT 0x%x\n", cpu.pc);
-    n_block_executions[id]++;
-    auto const pc = cpu.pc;
-    auto const &chain_info = cur.chain_info;
-    if (chain_info.has_branch_chain && pc == chain_info.jump_target_pc) {
-      // There is a valid branch chain and the PC matches the branch target
-      // std::printf("[Main] Branch chain to 0x%x\n",
-      // chain_info.jump_target_pc);
-      id = chain_info.branch_chain_id;
-    } else if (chain_info.has_chain &&
-               (!chain_info.end_branch || pc != chain_info.jump_target_pc)) {
-      // There is a valid chain for successive instructions if it's not a
-      // branch instruction, or if the target of a branch instruction is not
-      // the jump target
-      id = chain_info.chain_id;
-      // std::printf("[Main] Jump chain to 0x%x, ID %lu\n",
-      // chain_info.jump_target_pc, id);
-    } else {
-      break;
-    }
-  }
-  return id;
 }
 #endif
