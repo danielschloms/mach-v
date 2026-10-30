@@ -39,7 +39,6 @@ struct InstructionBlock {
   double comptime = 0.0;
   BlockFunction f;
   gcc_jit_result *jit_result;
-  ChainInfo chain_info = ChainInfo{};
 };
 
 struct PrevBlockInfo {
@@ -180,11 +179,6 @@ public:
   JIT(JIT &&) = default;
   JIT &operator=(JIT &&) = default;
 
-  // When compilation is deferred, these carry the fall-through chain to apply
-  // to the block once it is compiled (populated in finish_block).
-  bool pending_has_chain = false;
-  size_t pending_chain_id = 0;
-
   JIT(size_t const index, JITParent const *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
         index(index) {
@@ -300,7 +294,7 @@ public:
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  auto compile(bool const jump_self) -> InstructionBlock {
+  auto compile() -> InstructionBlock {
     if (block_vector.empty()) {
       std::printf("[JIT] Error, compile() called with empty block_vector\n");
       std::exit(EXIT_FAILURE);
@@ -308,9 +302,7 @@ public:
     auto const start = std::chrono::steady_clock::now();
 
     for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
-      // std::printf("Block %lu: ", i_blk);
       if (!block_vector[i_blk].branch_block) {
-        // std::printf(" regular\n");
         // Non-branch blocks (except the last one) target the next block
         gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
                                     block_vector[i_blk + 1].block);
@@ -322,8 +314,6 @@ public:
         // Do this for now (slightly inefficient)
         // Result can be discarded, a branch that's not at the end guarantees
         // that either the taken or not taken path is in the same block
-        // std::printf(" branch\n");
-        // std::printf("[JIT] Handle middle branch\n");
         (void)handle_branch_chaining(block_vector[i_blk]);
       }
     }
@@ -331,21 +321,11 @@ public:
     auto const last_block_info = block_vector.back();
     auto const end_branch = last_block_info.branch_block;
     if (end_branch) {
-      // std::printf("[JIT] Handle end branch\n");
       auto const self_chain = handle_branch_chaining(block_vector.back());
       if (!self_chain) {
         // Self chaining happens in handle_branch_chaining()
         // No chain -> handle here
         gcc_jit_block_end_with_void_return(last_block_info.block, NULL);
-      }
-    } else if (jump_self) {
-      // Last block unconditionally jumps/runs into itself
-      for (size_t i = 0; i < block_vector.size(); ++i) {
-        if (block_vector[i].target_pc == jump_target_pc) {
-          gcc_jit_block_end_with_jump(block_vector.back().block, NULL,
-                                      block_vector[i].block);
-          break;
-        }
       }
     } else {
       // Otherwise end with void return
@@ -378,13 +358,6 @@ public:
         .comptime = elapsed,
         .f = f,
         .jit_result = block_result,
-        .chain_info = ChainInfo{.end_branch = end_branch,
-                                .end_pc_rel_jump = end_pc_rel_jump,
-                                .has_chain = pending_has_chain,
-                                .has_branch_chain = false,
-                                .jump_target_pc = jump_target_pc,
-                                .chain_id = pending_chain_id,
-                                .branch_chain_id = 0},
     };
   }
 };

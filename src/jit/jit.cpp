@@ -173,19 +173,14 @@ auto JIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
       // Branch target found within block
       found_taken_target = true;
       taken_target_index = i;
-      //   std::printf("[JIT] Chain branch @ 0x%x to self 0x%x (taken)\n",
-      //               block_info.target_pc, taken_target_pc);
     }
     if (block_vector[i].target_pc == not_taken_target_pc) {
       // Branch target found within block
       found_not_taken_target = true;
       not_taken_target_index = i;
-      //   std::printf("[JIT] Chain branch @ 0x%x to self 0x%x (not taken)\n",
-      //               block_info.target_pc, not_taken_target_pc);
     }
   }
   if (found_taken_target || found_not_taken_target) {
-    // std::printf("[JIT] Found a branch chain to self\n");
     // If a self chain on either taken, not taken, or both was found, end on
     // conditional and jump to appropriate blocks
     gcc_jit_block_end_with_conditional(
@@ -196,6 +191,5 @@ auto JIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
                                : get_return_block());
     return true;
   }
-  //   std::printf("[JIT] Found no branch chain to self\n");
   return false;
 }
