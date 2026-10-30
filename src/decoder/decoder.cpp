@@ -10,8 +10,22 @@
 #include <jit/jit_im.hpp>
 #include <jit/jit_zicsr.hpp>
 #include <utility/utility.hpp>
+#ifdef PRINT_ASM
+#include <format>
+#include <string>
+#endif
 
 auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
+
+#ifdef PRINT_ASM
+  auto const compressed = (insn & 3) != 3;
+  if (compressed) {
+    cpu.asm_string = std::format("{:08x}    {:04x}", cpu.pc, insn);
+  } else {
+    cpu.asm_string = std::format("{:08x}    {:08x}", cpu.pc, insn);
+  }
+#endif
+
   switch (extract_bits(insn, 0, 2)) {
   case 0x3:
     switch (extract_bits(insn, 2, 5)) {

@@ -38,8 +38,8 @@ inline constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block)
 
 #ifdef PRINT_ASM
   // Optionally print ASM
-  gcc_jit_rvalue *args[1] = {
-      gcc_jit_context_new_string_literal(jit.context, cpu.asm_string.c_str())};
+  gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
+      jit.context, (cpu.asm_string + "\n").c_str())};
   gcc_jit_block_add_eval(
       block, NULL,
       gcc_jit_context_new_call(jit.context, NULL,
@@ -75,8 +75,8 @@ inline constexpr auto postlude_branch(JIT &jit, CPU &cpu, gcc_jit_block *block,
 
 #ifdef PRINT_ASM
   // Optionally print ASM
-  gcc_jit_rvalue *args[1] = {
-      gcc_jit_context_new_string_literal(jit.context, cpu.asm_string.c_str())};
+  gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
+      jit.context, (cpu.asm_string + "\n").c_str())};
   gcc_jit_block_add_eval(
       block, NULL,
       gcc_jit_context_new_call(jit.context, NULL,
@@ -189,6 +189,18 @@ inline auto jit_print_write_mem(JIT &jit, gcc_jit_block *block,
   auto *format = gcc_jit_context_new_string_literal(
       jit.context, "Write M[0x%x] <- [ 0x%x | %u | %i ]\n");
   auto args = std::to_array({format, mem_addr, mem_val, mem_val, mem_val});
+  gcc_jit_block_add_eval(
+      block, NULL,
+      gcc_jit_context_new_call(jit.context, NULL,
+                               jit.parent->functions.jit_printf, args.size(),
+                               args.data()));
+}
+
+inline auto jit_print_dash(JIT &jit, gcc_jit_block *block) -> void {
+
+  auto *format =
+      gcc_jit_context_new_string_literal(jit.context, "==========\n");
+  auto args = std::to_array({format});
   gcc_jit_block_add_eval(
       block, NULL,
       gcc_jit_context_new_call(jit.context, NULL,

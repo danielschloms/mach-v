@@ -12,9 +12,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
-#include <cstring>
 #include <mmu/mmu.hpp>
+#include <string>
 #include <unordered_map>
 #include <utility/utility.hpp>
 
@@ -54,6 +53,12 @@ public:
   CSRFile csrs{};
   std::unordered_map<reg_t, size_t> pc_target_map{};
 
+#ifdef PRINT_ASM
+  std::string asm_string;
+  std::string reads;
+  std::string writes;
+#endif
+
   CPU(reg_t const entry) : pc(entry) {}
   CPU() = default;
 
@@ -63,7 +68,14 @@ public:
     return f_registers.data() + reg;
   }
 
-  auto read_reg(unsigned const reg) -> reg_t { return registers[reg]; }
+  auto read_reg(unsigned const reg) -> reg_t {
+#ifdef PRINT_RW
+    reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
+                         abi_name_table[reg], registers[reg], registers[reg],
+                         static_cast<signed_reg_t>(registers[reg]));
+#endif
+    return registers[reg];
+  }
 
   auto read_freg(unsigned const reg) -> freg_t { return f_registers[reg]; }
 
@@ -76,18 +88,33 @@ public:
   }
 
   auto read_reg_signed(unsigned const reg) -> signed_reg_t {
+#ifdef PRINT_RW
+    reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
+                         abi_name_table[reg], registers[reg], registers[reg],
+                         static_cast<signed_reg_t>(registers[reg]));
+#endif
     return static_cast<signed_reg_t>(registers[reg]);
   }
 
   auto write_reg(unsigned const reg, reg_t const value) -> void {
     // Writes to the hardwired zero (x0) register are discarded.
     if (reg != zero) {
+#ifdef PRINT_RW
+      writes +=
+          std::format("Write {} <- [ 0x{:x} | {} | {} ]\n", abi_name_table[reg],
+                      value, value, static_cast<signed_reg_t>(value));
+#endif
       registers[reg] = value;
     }
   }
 
   auto write_reg_nonzero(unsigned const reg, reg_t const value) -> void {
-    // Only use for guaranteed non-zero register writes!
+// Only use for guaranteed non-zero register writes!
+#ifdef PRINT_RW
+    writes +=
+        std::format("Write {} <- [ 0x{:x} | {} | {} ]\n", abi_name_table[reg],
+                    value, value, static_cast<signed_reg_t>(value));
+#endif
     registers[reg] = value;
   }
 

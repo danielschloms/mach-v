@@ -24,6 +24,9 @@ auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   auto *jit_block = prelude(jit, cpu.pc, "nop");
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
+#ifdef PRINT_RW
+  jit_print_dash(jit, jit_block);
+#endif
 }
 
 auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
@@ -57,6 +60,7 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -92,6 +96,7 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -126,6 +131,7 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -159,6 +165,7 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -182,6 +189,7 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -222,6 +230,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -260,7 +269,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
-  // jit_print_write_mem(jit, jit_block, jit_result, mem_offset_rval);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -308,13 +317,14 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // auto *format =
   //     gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
-  // auto args = std::to_array({format, jit_is_branch_taken_rval,
-  // jit.pc_rval()}); gcc_jit_block_add_eval(jit_block, NULL,
-  //                        gcc_jit_context_new_call(jit.context, NULL,
-  //                                                 jit.parent->functions.jit_printf,
-  //                                                 args.size(), args.data()));
+  // auto args = std::to_array({format, jit_is_branch_taken_rval, jit.pc_rval()});
+  // gcc_jit_block_add_eval(
+  //     jit_block, NULL,
+  //     gcc_jit_context_new_call(jit.context, NULL,
+  //                              jit.parent->functions.jit_printf, args.size(),
+  //                              args.data()));
 
-#ifdef PRINT_RW
+#ifdef PRINT_ASM
   jit_print_read_one(jit, jit_block, rs1);
   jit_print_read_one(jit, jit_block, rs2);
 #endif
@@ -322,6 +332,10 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // postlude(jit, cpu, jit_block);
   postlude_branch(jit, cpu, jit_block, initial_taken, cpu.pc + taken_offset,
                   cpu.pc + not_taken_offset);
+
+#ifdef PRINT_RW
+  jit_print_dash(jit, jit_block);
+#endif
 }
 
 auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
@@ -347,6 +361,7 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -382,6 +397,7 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -468,6 +484,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -508,6 +525,7 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
+  jit_print_dash(jit, jit_block);
 #endif
 }
 
@@ -531,6 +549,9 @@ auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
                                jit.csr_rval(xtvec_csr));
 
   postlude(jit, cpu, jit_block);
+#ifdef PRINT_RW
+  jit_print_dash(jit, jit_block);
+#endif
 }
 
 auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
@@ -543,4 +564,7 @@ auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
                                jit.csr_rval(csr));
 
   postlude(jit, cpu, jit_block);
+#ifdef PRINT_RW
+  jit_print_dash(jit, jit_block);
+#endif
 }
