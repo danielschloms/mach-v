@@ -126,13 +126,30 @@ public:
 
 struct JIT {
 private:
+  gcc_jit_block *return_block = nullptr;
+
+  auto get_return_block() -> gcc_jit_block * {
+    if (!return_block) {
+      return_block = gcc_jit_function_new_block(function, "branch_return");
+      // auto *format = gcc_jit_context_new_string_literal(
+      //     context, "Return from JIT due to branch to %x\n");
+      // auto args = std::to_array({format, pc_rval()});
+      // gcc_jit_block_add_eval(
+      //     return_block, NULL,
+      //     gcc_jit_context_new_call(context, NULL,
+      //     parent->functions.jit_printf,
+      //                              args.size(), args.data()));
+      gcc_jit_block_end_with_void_return(return_block, NULL);
+    }
+    return return_block;
+  }
+
   /**
    * @brief Handle self chaining of branch blocks
    * @returns true if there is a self chain, either taken or not taken, false if
    * not
    */
-  auto handle_branch_chaining(gcc_jit_block *return_block,
-                              BlockInfo const &block_info) -> bool;
+  auto handle_branch_chaining(BlockInfo const &block_info) -> bool;
 
 public:
   bool initialized = false;
@@ -290,14 +307,10 @@ public:
     }
     auto const start = std::chrono::steady_clock::now();
 
-    gcc_jit_block *return_block = nullptr;
-    if (has_branches) {
-      return_block = gcc_jit_function_new_block(function, "branch_return");
-      gcc_jit_block_end_with_void_return(return_block, NULL);
-    }
-
     for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
+      // std::printf("Block %lu: ", i_blk);
       if (!block_vector[i_blk].branch_block) {
+        // std::printf(" regular\n");
         // Non-branch blocks (except the last one) target the next block
         gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
                                     block_vector[i_blk + 1].block);
@@ -309,26 +322,17 @@ public:
         // Do this for now (slightly inefficient)
         // Result can be discarded, a branch that's not at the end guarantees
         // that either the taken or not taken path is in the same block
-        (void)handle_branch_chaining(return_block, block_vector[i_blk]);
-
-        // auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
-        //     context, NULL, GCC_JIT_COMPARISON_EQ, pc_rval(),
-        //     imm_rval(block_vector[i_blk].taken_target, false));
-        // gcc_jit_block_end_with_conditional(
-        //     block_vector[i_blk].block, NULL, jit_branch_taken_rval,
-        //     block_vector[i_blk].initial_taken ? block_vector[i_blk + 1].block
-        //                                       : return_block,
-        //     block_vector[i_blk].initial_taken ? return_block
-        //                                       : block_vector[i_blk +
-        //                                       1].block);
+        // std::printf(" branch\n");
+        // std::printf("[JIT] Handle middle branch\n");
+        (void)handle_branch_chaining(block_vector[i_blk]);
       }
     }
 
     auto const last_block_info = block_vector.back();
     auto const end_branch = last_block_info.branch_block;
     if (end_branch) {
-      auto const self_chain =
-          handle_branch_chaining(return_block, block_vector.back());
+      // std::printf("[JIT] Handle end branch\n");
+      auto const self_chain = handle_branch_chaining(block_vector.back());
       if (!self_chain) {
         // Self chaining happens in handle_branch_chaining()
         // No chain -> handle here

@@ -205,14 +205,11 @@ class Node:
                 hilo=""
                 for varfield in varfields:
                     if varfield.endswith("hi") or varfield.endswith("lo"):
-                        # print(f"Hilo {varfield}")
                         hilo = varfield[:-2] + "hilo"
                         continue
                     varfield_args += f", extract_{varfield}(insn)"
                 if hilo != "":
                     varfield_args += f", extract_{hilo}(insn)"
-                # for varfield in varfields:
-                #     varfield_args += f", extract_{varfield}(insn)"
                 decoder_cpp.write(f"{indent_p}insn_{insn}(cpu, jit{varfield_args});\n")
                 decoder_cpp.write(f"{indent_p}return;\n")
                 decoder_cpp.write(f"{indent}}}\n")

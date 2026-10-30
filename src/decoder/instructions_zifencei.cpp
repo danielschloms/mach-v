@@ -34,6 +34,9 @@ auto insn_fence_i(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12,
   (void)imm12;
   (void)rs1;
   (void)rd;
+#ifdef PRINT_ASM
+  cpu.asm_string += "    fence.i";
+#endif
 #ifndef INTERPRETED
   jit_nop(jit, cpu, pc_increment);
 #endif

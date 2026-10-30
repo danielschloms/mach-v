@@ -27,6 +27,10 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != 0) {
     cpu.write_reg(rd, val);
   }
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    csrrw {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], csr_name(csr));
+#endif
 #ifndef INTERPRETED
   jit_csrrw(jit, cpu, rs1, csr, rd);
 #endif
@@ -40,6 +44,10 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     cpu.csrs[csr] |= cpu.read_reg(rs1);
   }
   cpu.write_reg(rd, val);
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    csrrs {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], csr_name(csr));
+#endif
 #ifndef INTERPRETED
   jit_csrrs(jit, cpu, rs1, csr, rd);
 #endif
@@ -53,6 +61,10 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     cpu.csrs[csr] &= ~cpu.read_reg(rs1);
   }
   cpu.write_reg(rd, val);
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    csrrc {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], csr_name(csr));
+#endif
 #ifndef INTERPRETED
   jit_csrrc(jit, cpu, rs1, csr, rd);
 #endif
@@ -66,6 +78,10 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   if (rd != 0) {
     cpu.write_reg(rd, val);
   }
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    csrrwi {}, {}, {}", abi_name_table[rd],
+                                zimm5, csr_name(csr));
+#endif
 #ifndef INTERPRETED
   jit_csrrwi(jit, cpu, zimm5, csr, rd);
 #endif
@@ -79,6 +95,10 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     cpu.csrs[csr] |= zimm5;
   }
   cpu.write_reg(rd, val);
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    csrrsi {}, {}, {}", abi_name_table[rd],
+                                zimm5, csr_name(csr));
+#endif
 #ifndef INTERPRETED
   jit_csrrsi(jit, cpu, zimm5, csr, rd);
 #endif
@@ -92,6 +112,10 @@ auto insn_csrrci(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     cpu.csrs[csr] &= ~zimm5;
   }
   cpu.write_reg(rd, val);
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    csrrci {}, {}, {}", abi_name_table[rd],
+                                zimm5, csr_name(csr));
+#endif
 #ifndef INTERPRETED
   jit_csrrci(jit, cpu, zimm5, csr, rd);
 #endif

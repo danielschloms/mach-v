@@ -32,6 +32,10 @@ auto insn_div(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   } else {
     cpu.write_reg(rd, dividend / divisor);
   }
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    div {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, true);
@@ -51,6 +55,10 @@ auto insn_divu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   } else {
     cpu.write_reg(rd, dividend / divisor);
   }
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    divu {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, false);
@@ -70,6 +78,10 @@ auto insn_rem(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   } else {
     cpu.write_reg(rd, dividend % divisor);
   }
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    rem {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, true);
@@ -89,6 +101,10 @@ auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   } else {
     cpu.write_reg(rd, dividend % divisor);
   }
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    remu {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_div_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, false);
@@ -102,6 +118,10 @@ auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) * cpu.read_reg(rs2));
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    mul {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MULT, false,
@@ -120,6 +140,10 @@ auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
               (static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs1)) *
                static_cast<wide_signed_reg_t>(cpu.read_reg_signed(rs2))) >>
               XLEN));
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    mulh {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, true);
@@ -135,6 +159,10 @@ auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_reg(rd, (static_cast<wide_signed_reg_t>(cpu.read_reg(rs1)) *
                      static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
                         XLEN);
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    mulhsu {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, true, false);
@@ -150,6 +178,10 @@ auto insn_mulhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_reg(rd, (static_cast<wide_reg_t>(cpu.read_reg(rs1)) *
                      static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
                         XLEN);
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    mulhu {}, {}, {}", abi_name_table[rd],
+                                abi_name_table[rs1], abi_name_table[rs2]);
+#endif
 #ifndef INTERPRETED
   if (rd != zero) {
     jit_mulh_op(jit, cpu, rs1, rs2, rd, false, false);
