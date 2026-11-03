@@ -31,7 +31,7 @@ struct ChainInfo {
   size_t branch_chain_id = 0;
 };
 
-struct InstructionBlock {
+struct alignas(64) InstructionBlock {
   // Whether the block has been compiled yet. Blocks are compiled lazily, when
   // they are first re-entered, so that cold blocks are never compiled.
   bool is_compiled = false;
@@ -153,8 +153,6 @@ private:
 public:
   bool initialized = false;
   bool done = false;
-  // bool end_branch = false;
-  bool end_pc_rel_jump = false;
   bool has_branches = false;
 
   JITParent const *parent;
@@ -163,10 +161,6 @@ public:
 
   std::vector<BlockInfo> block_vector{};
   std::vector<gcc_jit_case *> case_vector{};
-
-  reg_t first_pc = 0;
-  reg_t last_pc = 0;
-  reg_t jump_target_pc = 0;
 
   gcc_jit_param *pc_param = nullptr;
   gcc_jit_context *context = nullptr;

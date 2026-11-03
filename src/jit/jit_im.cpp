@@ -27,7 +27,7 @@
 auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   // This exists solely as a jump target
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "nop");
+  auto *jit_block = prelude(jit, "nop");
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 #ifdef PRINT_RW
@@ -40,7 +40,7 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    bool const arith_shift, reg_t const pc_increment) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "bin");
+  auto *jit_block = prelude(jit, "bin");
 
   // Calculate result
   auto *result_type = arith_shift ? jit.parent->types.signed_reg_type
@@ -76,7 +76,7 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                        reg_t const pc_increment) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "imm_bin");
+  auto *jit_block = prelude(jit, "imm_bin");
 
   // Calculate result
   auto *result_type = arith_shift ? jit.parent->types.signed_reg_type
@@ -112,7 +112,7 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
                        reg_t const pc_increment) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "bin_cmp");
+  auto *jit_block = prelude(jit, "bin_cmp");
 
   // Calculate result
   auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
@@ -148,7 +148,7 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
     -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "imm_bin_cmp");
+  auto *jit_block = prelude(jit, "imm_bin_cmp");
 
   // Calculate result
   auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
@@ -181,7 +181,7 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
     -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "assign");
+  auto *jit_block = prelude(jit, "assign");
 
   // Calculate result
   auto *jit_result = gcc_jit_context_new_rvalue_from_int(
@@ -204,7 +204,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
               reg_t const pc_increment, bool const is_signed) -> void {
 
   // TODO: check illegal address
-  auto *jit_block = prelude(jit, cpu.pc, "load");
+  auto *jit_block = prelude(jit, "load");
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->types.reg_type, offset);
@@ -246,7 +246,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 
   // TODO: check illegal address
   // TODO: change to jit_mmu_write
-  auto *jit_block = prelude(jit, cpu.pc, "store");
+  auto *jit_block = prelude(jit, "store");
 
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->types.reg_type, offset);
@@ -286,7 +286,7 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    bool const initial_taken) -> void {
   // TODO: rs2 == zero -> beqz/bnez/...
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "branch");
+  auto *jit_block = prelude(jit, "branch");
 
   // Calculate branch taken or not
   auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
@@ -323,8 +323,8 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // auto *format =
   //     gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
-  // auto args = std::to_array({format, jit_is_branch_taken_rval, jit.pc_rval()});
-  // gcc_jit_block_add_eval(
+  // auto args = std::to_array({format, jit_is_branch_taken_rval,
+  // jit.pc_rval()}); gcc_jit_block_add_eval(
   //     jit_block, NULL,
   //     gcc_jit_context_new_call(jit.context, NULL,
   //                              jit.parent->functions.jit_printf, args.size(),
@@ -348,7 +348,7 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
                 reg_t const pc_increment) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "jal");
+  auto *jit_block = prelude(jit, "jal");
 
   if (rd != zero) {
     // JAL, otherwise just J
@@ -376,7 +376,7 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
   // TODO: zero out lowest address bit
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "jalr");
+  auto *jit_block = prelude(jit, "jalr");
 
   // Offset rs1 + simm
   auto *target_pc_rval = gcc_jit_context_new_binary_op(
@@ -412,7 +412,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                 bool const is_signed) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "div");
+  auto *jit_block = prelude(jit, "div");
 
   // Branchless solution:
   // Check if divisor is 0, increment by one if it is, multiply both the
@@ -454,7 +454,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   default:
     zdiv_result = jit.imm_rval(0, is_signed);
     CPRINTF("[JIT - Division] Warning, this function is meant for division "
-                "and remainder, zero division result set to 0\n");
+            "and remainder, zero division result set to 0\n");
     break;
   }
 
@@ -500,7 +500,7 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // TODO: Fix, check out decoder/interpreted version!
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "mulh");
+  auto *jit_block = prelude(jit, "mulh");
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -539,7 +539,7 @@ auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
                       uint32_t const xcause_csr, reg_t const code) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "exception");
+  auto *jit_block = prelude(jit, "exception");
 
   // Write cause CSR
   gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(xcause_csr),
@@ -563,7 +563,7 @@ auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
 auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
 
   // Create a new block
-  auto *jit_block = prelude(jit, cpu.pc, "jump_csr");
+  auto *jit_block = prelude(jit, "jump_csr");
 
   // Assign jump target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(),

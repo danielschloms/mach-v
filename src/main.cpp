@@ -40,7 +40,6 @@ double comptime = 0.0f;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
 auto instruction_block_vector = std::vector<InstructionBlock>{};
-auto prev_block_info = PrevBlockInfo{};
 // JITs of blocks that have been built but not yet compiled. Indexed by block
 // id. A block is compiled lazily, the first time it is re-entered, so cold
 // blocks (which are never re-entered) are never compiled at all.
@@ -217,10 +216,6 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
 #endif
 
     // No block found? Decode
-#ifndef INTERPRETED
-    prev_block_info.active_prev_block = false;
-    prev_block_info.prev_block_id = 0;
-#endif
     // Fetch instruction
     Instruction instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {

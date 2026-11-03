@@ -15,15 +15,8 @@
 
 // --- Public function definitions ---
 
-inline constexpr auto prelude(JIT &jit, reg_t pc, char const *name)
-    -> gcc_jit_block * {
-  // If this is the first instruction of the C_GCCJIT context, initialize it and
-  // set first PC to this PC
-  jit.first_pc |= (!jit.initialized) * pc;
+inline constexpr auto prelude(JIT &jit, char const *name) -> gcc_jit_block * {
   jit.initialized = true;
-
-  // Update last pc
-  jit.last_pc = pc;
 
   // Create a new block
   return gcc_jit_function_new_block(jit.function, name);
