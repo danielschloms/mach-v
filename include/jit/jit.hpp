@@ -19,17 +19,7 @@
 #include <string>
 #include <vector>
 
-using BlockFunction = void (*)(reg_t);
-
-struct ChainInfo {
-  bool end_branch = false;
-  bool end_pc_rel_jump = false;
-  bool has_chain = false;
-  bool has_branch_chain = false;
-  reg_t jump_target_pc = 0;
-  size_t chain_id = 0;
-  size_t branch_chain_id = 0;
-};
+using BlockFunction = void (*)(reg_t const);
 
 struct alignas(64) InstructionBlock {
   // Whether the block has been compiled yet. Blocks are compiled lazily, when
@@ -39,11 +29,6 @@ struct alignas(64) InstructionBlock {
   double comptime = 0.0;
   BlockFunction f;
   gcc_jit_result *jit_result;
-};
-
-struct PrevBlockInfo {
-  bool active_prev_block = false;
-  size_t prev_block_id = 0;
 };
 
 static constexpr auto block_vector_reserve = 20;
