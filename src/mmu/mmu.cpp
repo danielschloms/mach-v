@@ -24,6 +24,12 @@
 
 namespace MMU {
 
+#ifdef VERBOSE
+#define CPRINTF(...) std::printf(__VA_ARGS__)
+#else
+#define CPRINTF(...)
+#endif
+
 // --- Private constants & structs ---
 
 struct SegmentInfo {
@@ -80,32 +86,31 @@ auto register_device(MemoryMappedDevice *device) -> bool {
   auto const base_address = device->get_base_address();
 
   if (base_address < mmio_low_address) {
-    std::printf("[MMU] Warning, base address of device '%s' "
-                "((0x%lx)) "
-                "is below MMIO region (0x%lx), skipping device\n",
-                device->get_name(), static_cast<uint64_t>(base_address),
-                static_cast<uint64_t>(mmio_low_address));
+    CPRINTF("[MMU] Warning, base address of device '%s' "
+            "((0x%lx)) "
+            "is below MMIO region (0x%lx), skipping device\n",
+            device->get_name(), static_cast<uint64_t>(base_address),
+            static_cast<uint64_t>(mmio_low_address));
     return false;
   }
 
   if (base_address & page_mask) {
-    std::printf("[MMU] Warning, base address of device '%s' "
-                "is not page-aligned, skipping device\n",
-                device->get_name());
+    CPRINTF("[MMU] Warning, base address of device '%s' "
+            "is not page-aligned, skipping device\n",
+            device->get_name());
     return false;
   }
 
-  auto const device_pages = device->get_n_pages();
-  std::printf("[MMU] Register memory mapped device '%s' at 0x%08x - 0x%08lx\n",
-              device->get_name(), base_address,
-              base_address + (device_pages * page_size));
+  CPRINTF("[MMU] Register memory mapped device '%s' at 0x%08x - 0x%08lx\n",
+          device->get_name(), base_address,
+          base_address + (device->get_n_pages() * page_size));
   for (size_t page = 0; page < device->get_n_pages(); ++page) {
     auto const address = base_address + page * page_size;
     if (mmio_device_map.contains(address)) {
-      std::printf("[MMU] Warning, another device '%s' is already "
-                  "registered at address 0x%lx, skipping device\n",
-                  mmio_device_map[address]->get_name(),
-                  static_cast<uint64_t>(address));
+      CPRINTF("[MMU] Warning, another device '%s' is already "
+              "registered at address 0x%lx, skipping device\n",
+              mmio_device_map[address]->get_name(),
+              static_cast<uint64_t>(address));
 
       // Unregister device from previously assigned addresses
       for (size_t unreg_page = 0; unreg_page < page; ++unreg_page) {
@@ -124,12 +129,12 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
                             AccessFlags const access_flags) -> bool {
 
   if (size % page_size != 0) {
-    std::printf("[MMU] Error, memory region size must be a multiple of 0x%x",
-                page_size);
+    CPRINTF("[MMU] Error, memory region size must be a multiple of 0x%x",
+            page_size);
     std::exit(EXIT_FAILURE);
   }
   if (base_address % page_size != 0) {
-    std::printf("[MMU] Error, memory region aligned to 0x%x", page_size);
+    CPRINTF("[MMU] Error, memory region aligned to 0x%x", page_size);
     std::exit(EXIT_FAILURE);
   }
   // Reject overlapping regions.
@@ -137,14 +142,14 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
   for (auto const &seg : memory_regions) {
     auto const old_end = seg.base_address + seg.size;
     if (base_address < old_end && new_end > seg.base_address) {
-      std::printf("[MMU] Error, another memory region overlaps 0x%08lx\n",
-                  static_cast<uint64_t>(base_address));
+      CPRINTF("[MMU] Error, another memory region overlaps 0x%08lx\n",
+              static_cast<uint64_t>(base_address));
       std::exit(EXIT_FAILURE);
     }
   }
-  std::printf("[MMU] Register 0x%08x - 0x%08x with access flags %s\n",
-              base_address, base_address + size,
-              ELFIO::dump::str_segment_flag(access_flags).c_str());
+  CPRINTF("[MMU] Register 0x%08x - 0x%08x with access flags %s\n", base_address,
+          base_address + size,
+          ELFIO::dump::str_segment_flag(access_flags).c_str());
   memory_regions.push_back(SegmentInfo{
       .base_address = base_address, .size = size, .flags = access_flags});
 
@@ -162,27 +167,24 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
         return (address >= seg.base_address) && offset < seg.size;
       });
   if (it == memory_regions.end()) {
-    std::printf("[MMU] Error, cannot load at 0x%08x, no segment found\n",
-                address);
+    CPRINTF("[MMU] Error, cannot load at 0x%08x, no segment found\n", address);
     std::exit(EXIT_FAILURE);
   }
   auto const memory_region_access_flags = it->flags;
   bool const has_access =
       (memory_region_access_flags & access_flags) == access_flags;
   if (!has_access) {
-    std::printf(
-        "[MMU] Error, cannot load %s segment in %s memory region\n",
-        ELFIO::dump::str_segment_flag(access_flags).c_str(),
-        ELFIO::dump::str_segment_flag(memory_region_access_flags).c_str());
+    CPRINTF("[MMU] Error, cannot load %s segment in %s memory region\n",
+            ELFIO::dump::str_segment_flag(access_flags).c_str(),
+            ELFIO::dump::str_segment_flag(memory_region_access_flags).c_str());
     std::exit(EXIT_FAILURE);
   }
   auto const offset = address - it->base_address;
   bool const in_range = n_bytes <= (it->size - offset);
   if (!in_range) {
-    std::printf(
-        "[MMU] Error, cannot load segment from 0x%08x - 0x%08lx, memory "
-        "region ends at 0x%08x\n",
-        address, address + n_bytes, address + it->size);
+    CPRINTF("[MMU] Error, cannot load segment from 0x%08x - 0x%08lx, memory "
+            "region ends at 0x%08x\n",
+            address, address + n_bytes, address + it->size);
     std::exit(EXIT_FAILURE);
   }
   std::memcpy(main_memory.data() + address, src, n_bytes);
@@ -200,7 +202,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
     return true;
   }
   if (!check_memory_access(pc, x_access_flag, 4)) {
-    std::printf("[MMU] Warning, instruction access fault\n");
+    CPRINTF("[MMU] Warning, instruction access fault\n");
     return false;
   }
   auto const &seg = memory_regions[cached_region_index];
@@ -217,16 +219,16 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   if (!(address & mmio_low_address)) {
     // Regular memory access
     if (!check_memory_access(address, r_access_flag, n_bytes)) {
-      std::printf("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-                  static_cast<uint64_t>(address));
+      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
       return false;
     }
 #ifdef PRINT_RW
     reg_t val = 0;
     std::memcpy(&val, main_memory.data() + address, n_bytes);
-    std::printf("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-                static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-                static_cast<uint64_t>(val), static_cast<int64_t>(val));
+    CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
+            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+            static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
     std::memcpy(dest, main_memory.data() + address, n_bytes);
     return true;
@@ -235,7 +237,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
     auto const base_address = address & ~page_mask;
     auto const it = mmio_device_map.find(base_address);
     if (it == mmio_device_map.end()) {
-      std::printf("[MMU] Warning, (MMIO) load access fault\n");
+      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
       return false;
     }
     auto *const device = it->second;
@@ -248,16 +250,16 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
   if (!(address & mmio_low_address)) {
     // Regular memory access
     if (!check_memory_access(address, r_access_flag, n_bytes)) {
-      std::printf("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-                  static_cast<uint64_t>(address));
+      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
       return false;
     }
 #ifdef PRINT_RW
     reg_t val = 0;
     std::memcpy(&val, main_memory.data() + address, n_bytes);
-    std::printf("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-                static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-                static_cast<uint64_t>(val), static_cast<int64_t>(val));
+    CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
+            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+            static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
     // Small direct reads avoid the call overhead of std::memcpy and the
     // redundant zeroing of the destination register. Assigning a smaller width
@@ -290,7 +292,7 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     auto const base_address = address & ~page_mask;
     auto const it = mmio_device_map.find(base_address);
     if (it == mmio_device_map.end()) {
-      std::printf("[MMU] Warning, (MMIO) load access fault\n");
+      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
       return false;
     }
     auto *const device = it->second;
@@ -303,8 +305,8 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
   if (!(address & mmio_low_address)) {
     // Regular memory access
     if (!check_memory_access(address, r_access_flag, n_bytes)) {
-      std::printf("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-                  static_cast<uint64_t>(address));
+      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
       return false;
     }
     auto const *src = main_memory.data() + address;
@@ -326,7 +328,7 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     auto const base_address = address & ~page_mask;
     auto const it = mmio_device_map.find(base_address);
     if (it == mmio_device_map.end()) {
-      std::printf("[MMU] Warning, (MMIO) load access fault\n");
+      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
       return false;
     }
     auto *const device = it->second;
@@ -339,16 +341,16 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
   if (!(address & mmio_low_address)) {
     // Regular memory access
     if (!check_memory_access(address, w_access_flag, n_bytes)) {
-      std::printf("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
-                  static_cast<uint64_t>(address));
+      CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
       return false;
     }
 #ifdef PRINT_RW
     reg_t val = 0;
     std::memcpy(&val, src, n_bytes);
-    std::printf("Write M[0x%lx] <- [ 0x%lx | %lu | %li ]\n",
-                static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-                static_cast<uint64_t>(val), static_cast<int64_t>(val));
+    CPRINTF("Write M[0x%lx] <- [ 0x%lx | %lu | %li ]\n",
+            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+            static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
     // Small direct writes avoid the call overhead of std::memcpy.
     auto *const dst = main_memory.data() + address;
@@ -373,7 +375,7 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     auto const base_address = address & ~page_mask;
     auto const it = mmio_device_map.find(base_address);
     if (it == mmio_device_map.end()) {
-      std::printf("[MMU] Warning, (MMIO) store access fault\n");
+      CPRINTF("[MMU] Warning, (MMIO) store access fault\n");
       return false;
     }
     auto *const device = it->second;
@@ -410,7 +412,7 @@ auto check_memory_access(reg_t const address, AccessFlags const required_flags,
     }
   }
   [[unlikely]] {
-    std::printf("[MMU] No segment at 0x%08x\n", address);
+    CPRINTF("[MMU] No segment at 0x%08x\n", address);
     return false;
   }
 }
