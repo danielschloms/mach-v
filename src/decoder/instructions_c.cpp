@@ -206,7 +206,7 @@ auto insn_c_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd_p,
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd_p), n_load_bytes, true);
   } else {
     reg_t discard = 0;
-    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
   }
 #ifndef INTERPRETED
   if (rd_p != zero) {
