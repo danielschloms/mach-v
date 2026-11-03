@@ -16,6 +16,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility/utility.hpp>
+#include <vector>
 
 consteval auto is_legal_vlen(unsigned const vlen) -> bool {
   static constexpr auto min_vlen = 64U;
@@ -39,10 +40,10 @@ constexpr auto n_vector_field_bytes = (vlen >> 3) * n_vector_registers;
 
 using RegisterFile = std::array<reg_t, n_registers>;
 using FloatRegisterFile = std::array<freg_t, n_registers>;
-using CSRFile = std::array<reg_t, n_csrs>;
+using CSRFile = std::vector<reg_t>;
 using VectorField = std::array<uint8_t, n_vector_field_bytes>;
 
-class CPU {
+class alignas(64) CPU {
 public:
   bool exit = false;
   signed_reg_t exit_code = 0;
@@ -50,7 +51,7 @@ public:
   uint64_t instruction_count = 0;
   RegisterFile registers{};
   FloatRegisterFile f_registers{};
-  CSRFile csrs{};
+  CSRFile csrs = CSRFile(n_csrs, 0);
   std::unordered_map<reg_t, size_t> pc_target_map{};
 
 #ifdef PRINT_ASM
