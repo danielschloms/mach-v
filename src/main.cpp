@@ -197,12 +197,6 @@ auto handle_interrupts(CPU &cpu) -> void {
 
 auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
   auto current_jit = JIT(jit_index, &jit_parent);
-  Instruction instruction = 0;
-  if (!MMU::fetch(cpu.pc, instruction)) {
-    // TODO: should trap
-    std::printf("[Main] Error, instruction access fault\n");
-    return;
-  }
   while (!cpu.exit) {
 #ifndef INTERPRETED
     while (cpu.pc_target_map.contains(cpu.pc)) {
@@ -228,6 +222,7 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
     prev_block_info.prev_block_id = 0;
 #endif
     // Fetch instruction
+    Instruction instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {
       // TODO: should trap
       std::printf("[Main] Error, instruction access fault\n");
