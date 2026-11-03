@@ -70,6 +70,12 @@ auto main_memory = std::array<uint8_t, memory_size>{0};
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
                          unsigned const required_bytes) -> bool;
 
+auto check_x_access(reg_t const address) -> bool;
+
+auto check_r_access(reg_t const address, reg_t const n_bytes) -> bool;
+
+auto check_w_access(reg_t const address, reg_t const n_bytes) -> bool;
+
 // --- Public function definitions ---
 
 auto init() -> void {
@@ -192,6 +198,11 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
 }
 
 auto fetch(reg_t const pc, Instruction &out) -> bool {
+#ifdef NO_MMU
+  if (!check_x_access(pc)) {
+    return false;
+  }
+#else
   // Fast path: PC is inside the last validated executable region. The shared
   // access-check cache thrashes between the code and data regions on every
   // instruction, so the hot fetch uses this dedicated cache to skip the
@@ -209,6 +220,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   cached_code_base = seg.base_address;
   cached_code_end = seg.base_address + seg.size;
   cached_code_valid = true;
+#endif
   out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
   return true;
 }
@@ -248,12 +260,20 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                      bool const is_signed) -> bool {
   if (!(address & mmio_low_address)) {
-    // Regular memory access
+// Regular memory access
+#ifdef NO_MMU
+    if (!check_r_access(address, n_bytes)) {
+      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
+      return false;
+    }
+#else
     if (!check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return false;
     }
+#endif
 #ifdef PRINT_RW
     reg_t val = 0;
     std::memcpy(&val, main_memory.data() + address, n_bytes);
@@ -262,8 +282,8 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
             static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
     // Small direct reads avoid the call overhead of std::memcpy and the
-    // redundant zeroing of the destination register. Assigning a smaller width
-    // into `reg_t` (32-bit) zero-extends the upper bits.
+    // redundant zeroing of the destination register. Assigning a smaller
+    // width into `reg_t` (32-bit) zero-extends the upper bits.
     auto const *src = main_memory.data() + address;
     switch (n_bytes) {
     case 1:
@@ -339,12 +359,20 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool {
   if (!(address & mmio_low_address)) {
-    // Regular memory access
+// Regular memory access
+#ifdef NO_MMU
+    if (!check_w_access(address, n_bytes)) {
+      CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
+      return false;
+    }
+#else
     if (!check_memory_access(address, w_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return false;
     }
+#endif
 #ifdef PRINT_RW
     reg_t val = 0;
     std::memcpy(&val, src, n_bytes);
@@ -385,6 +413,19 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
 } // extern "C"
 
 // --- Private function definitions ---
+
+auto check_x_access(reg_t const address) -> bool {
+  return address >= rom_start && (address + 4) <= rom_start + rom_size;
+}
+
+auto check_r_access(reg_t const address, reg_t const n_bytes) -> bool {
+  return (address >= rom_start && (address + n_bytes) <= rom_start + rom_size) |
+         (address >= ram_start && (address + n_bytes) <= ram_start + ram_size);
+}
+
+auto check_w_access(reg_t const address, reg_t const n_bytes) -> bool {
+  return address >= ram_start && (address + n_bytes) <= ram_start + ram_size;
+}
 
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
                          unsigned const required_bytes) -> bool {

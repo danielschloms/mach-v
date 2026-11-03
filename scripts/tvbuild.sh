@@ -6,6 +6,7 @@ BUILD_DIR=$PROJECT_ROOT_DIR/build
 
 PRINT_ASM="Off"
 PRINT_RW="Off"
+NO_MMU="Off"
 BUILD_TYPE="Release"
 GENERATOR="Ninja"
 # When set (via --pgo), pass -DPGO=<mode> to CMake. When empty, leave the
@@ -37,6 +38,10 @@ while [[ $# -gt 0 ]]; do
             shift
             shift
             ;;
+        --no_mmu)
+            NO_MMU="On"
+            shift
+            ;;
         -* | --*)
             >&2 echo "Unknown option $1"
             exit 1
@@ -48,6 +53,7 @@ CMAKE_ARGS="-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
 CMAKE_ARGS+=" -G ${GENERATOR}"
 CMAKE_ARGS+=" -DPRINT_ASM=${PRINT_ASM}"
 CMAKE_ARGS+=" -DPRINT_RW=${PRINT_RW}"
+CMAKE_ARGS+=" -DNO_MMU=${NO_MMU}"
 
 if [[ -n "${PGO}" ]]; then
     PGO="${PGO^^}"

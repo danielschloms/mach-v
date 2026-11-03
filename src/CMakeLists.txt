@@ -42,12 +42,16 @@ target_link_libraries(toy-v-interpreted PRIVATE
 
 set(PRINT_ASM Off CACHE BOOL "Print assembly")
 set(PRINT_RW Off CACHE BOOL "Print register reads and writes")
+set(NO_MMU Off CACHE BOOL "No virtual addressing, simple access checking")
 
 if(PRINT_ASM)
   add_compile_definitions(PRINT_ASM)
 endif()
 if(PRINT_RW)
   add_compile_definitions(PRINT_RW)
+endif()
+if(NO_MMU)
+  add_compile_definitions(NO_MMU)
 endif()
 
 target_compile_definitions(toy-v-interpreted PUBLIC INTERPRETED)
