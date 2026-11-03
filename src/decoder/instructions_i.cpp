@@ -577,7 +577,7 @@ auto insn_lb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
   } else {
     reg_t discard = 0;
-    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
   }
 #ifdef PRINT_ASM
   cpu.asm_string +=
@@ -605,7 +605,7 @@ auto insn_lbu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
   } else {
     reg_t discard = 0;
-    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
   }
 #ifdef PRINT_ASM
   cpu.asm_string +=
@@ -633,7 +633,7 @@ auto insn_lh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
   } else {
     reg_t discard = 0;
-    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
   }
 #ifdef PRINT_ASM
   cpu.asm_string +=
@@ -661,7 +661,7 @@ auto insn_lhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
   } else {
     reg_t discard = 0;
-    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
   }
 #ifdef PRINT_ASM
   cpu.asm_string +=
@@ -689,7 +689,7 @@ auto insn_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
   } else {
     reg_t discard = 0;
-    MMU::mmu_read(memory_address, &discard, n_load_bytes);
+    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
   }
 #ifdef PRINT_ASM
   cpu.asm_string +=
