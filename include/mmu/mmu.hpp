@@ -52,9 +52,6 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool;
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                      bool const is_signed) -> bool;
 
-auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
-    -> bool;
-
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool;
 }

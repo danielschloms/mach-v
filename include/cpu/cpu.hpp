@@ -78,13 +78,15 @@ public:
     return registers[reg];
   }
 
-  auto read_freg(unsigned const reg) -> freg_t { return f_registers[reg]; }
+  auto read_freg(unsigned const reg) -> float_flen_t {
+    return float_flen_t{f_registers[reg]};
+  }
 
   auto read_freg_f32(unsigned const reg) -> float32_t {
 #ifdef RV64
-    return f64_to_f32(f_registers[reg]);
+    return f64_to_f32(float64_t{f_registers[reg]});
 #else
-    return f_registers[reg];
+    return float32_t{f_registers[reg]};
 #endif
   }
 
@@ -126,15 +128,15 @@ public:
     }
   }
 
-  auto write_freg(unsigned const reg, freg_t const value) -> void {
-    f_registers[reg] = value;
+  auto write_freg(unsigned const reg, float_flen_t const value) -> void {
+    f_registers[reg] = value.v;
   }
 
   auto write_freg_f32(unsigned const reg, float32_t const value) -> void {
 #ifdef RV64
     f_registers[reg] = f32_to_f64(value);
 #else
-    f_registers[reg] = value;
+    f_registers[reg] = value.v;
 #endif
   }
 

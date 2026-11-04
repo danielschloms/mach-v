@@ -330,7 +330,6 @@ def main():
         decoder_cpp.write(
             "auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {\n"
         )
-        decoder_cpp.write("  if ((insn & 0x3) != 0x3) {\n    decode_compressed(cpu, jit, insn);\n    return;\n  }\n\n")
         root.gen_decoder()
         decoder_cpp.write("}\n")
 

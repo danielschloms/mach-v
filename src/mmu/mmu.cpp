@@ -320,42 +320,6 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
   }
 }
 
-auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
-    -> bool {
-  if (!(address & mmio_low_address)) {
-    // Regular memory access
-    if (!check_memory_access(address, r_access_flag, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
-      return false;
-    }
-    auto const *src = main_memory.data() + address;
-    switch (n_bytes) {
-    case 4:
-      dest->v = *reinterpret_cast<uint32_t const *>(src);
-      break;
-    case 8:
-      dest->v = *reinterpret_cast<uint64_t const *>(src);
-      break;
-    default:
-      dest->v = 0;
-      std::memcpy(dest, src, n_bytes);
-      break;
-    }
-    return true;
-  } else {
-    // MMIO
-    auto const base_address = address & ~page_mask;
-    auto const it = mmio_device_map.find(base_address);
-    if (it == mmio_device_map.end()) {
-      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-      return false;
-    }
-    auto *const device = it->second;
-    return device->read(address & page_mask, dest, n_bytes);
-  }
-}
-
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool {
   if (!(address & mmio_low_address)) {

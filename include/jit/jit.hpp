@@ -115,14 +115,6 @@ private:
   auto get_return_block() -> gcc_jit_block * {
     if (!return_block) {
       return_block = gcc_jit_function_new_block(function, "branch_return");
-      // auto *format = gcc_jit_context_new_string_literal(
-      //     context, "Return from JIT due to branch to %x\n");
-      // auto args = std::to_array({format, pc_rval()});
-      // gcc_jit_block_add_eval(
-      //     return_block, NULL,
-      //     gcc_jit_context_new_call(context, NULL,
-      //     parent->functions.jit_printf,
-      //                              args.size(), args.data()));
       gcc_jit_block_end_with_void_return(return_block, NULL);
     }
     return return_block;
