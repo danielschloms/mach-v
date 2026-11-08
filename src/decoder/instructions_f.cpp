@@ -7,6 +7,7 @@ extern "C" {
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <jit/jit.hpp>
+#include <mmu/mmu.hpp>
 
 // --- Private globals ---
 

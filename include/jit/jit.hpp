@@ -260,6 +260,7 @@ public:
 
   inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
       -> gcc_jit_rvalue * {
+    // TODO: not all rvals are reg_t, could do with more specialization
     auto *rval = gcc_jit_context_new_rvalue_from_long(
         context, parent->types.reg_type, imm);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;

@@ -320,6 +320,66 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
   }
 }
 
+auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
+    -> bool {
+  if (!(address & mmio_low_address)) {
+// Regular memory access
+#ifdef NO_MMU
+    if (!check_r_access(address, n_bytes)) {
+      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
+      return false;
+    }
+#else
+    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
+              static_cast<uint64_t>(address));
+      return false;
+    }
+#endif
+#ifdef PRINT_RW
+    freg_t val = 0;
+    std::memcpy(&val, main_memory.data() + address, n_bytes);
+    CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
+            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
+            static_cast<uint64_t>(val), static_cast<int64_t>(val));
+#endif
+    // Small direct reads avoid the call overhead of std::memcpy and the
+    // redundant zeroing of the destination register. Assigning a smaller
+    // width into `reg_t` (32-bit) zero-extends the upper bits.
+    auto const *src = main_memory.data() + address;
+    switch (n_bytes) {
+    case 1:
+      *dest = *src;
+      break;
+    case 2:
+      *dest = *reinterpret_cast<uint16_t const *>(src);
+      break;
+    case 4:
+      *dest = *reinterpret_cast<uint32_t const *>(src);
+      break;
+    case 8:
+      *dest = *reinterpret_cast<uint64_t const *>(src);
+      break;
+    default:
+      *dest = 0;
+      std::memcpy(dest, src, n_bytes);
+      break;
+    }
+    return true;
+  } else {
+    // MMIO
+    auto const base_address = address & ~page_mask;
+    auto const it = mmio_device_map.find(base_address);
+    if (it == mmio_device_map.end()) {
+      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
+      return false;
+    }
+    auto *const device = it->second;
+    return device->read(address & page_mask, dest, n_bytes);
+  }
+}
+
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool {
   if (!(address & mmio_low_address)) {

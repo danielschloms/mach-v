@@ -45,12 +45,15 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
  */
 auto fetch(reg_t const pc, Instruction &out) -> bool;
 
-// We probably need C linkage to import these functions into a JIT context
+// We need C linkage to import these functions into a JIT context
 extern "C" {
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool;
 
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                      bool const is_signed) -> bool;
+
+auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
+    -> bool;
 
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool;
