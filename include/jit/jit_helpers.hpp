@@ -7,6 +7,7 @@
 
 #pragma once
 
+#ifndef INTERPRETED
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstddef>
@@ -200,3 +201,5 @@ inline auto jit_print_dash(JIT &jit, gcc_jit_block *block) -> void {
                                jit.parent->functions.jit_printf, args.size(),
                                args.data()));
 }
+
+#endif

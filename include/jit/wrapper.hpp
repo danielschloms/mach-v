@@ -1,8 +1,10 @@
 #pragma once
 
-#include "jit/jit.hpp"
-#include "jit/jit_helpers.hpp"
+#ifndef INTERPRETED
+#include <cpu/cpu.hpp>
 #include <cstdint>
+#include <jit/jit.hpp>
+#include <jit/jit_helpers.hpp>
 #include <libgccjit.h>
 #include <tuple>
 #include <type_traits>
@@ -27,6 +29,10 @@ template <typename T> struct JITType {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_INT32_T);
     else if constexpr (std::is_same_v<U, int64_t>)
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_INT64_T);
+    else if constexpr (std::is_same_v<U, CPU *>)
+      return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_VOID_PTR);
+    else if constexpr (std::is_same_v<U, void>)
+      return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_VOID);
     else if constexpr (std::is_pointer_v<U>)
       return gcc_jit_type_get_pointer(
           JITType<std::remove_pointer_t<U>>::get(ctx));
@@ -46,33 +52,40 @@ struct FunctionTraitsImpl<R (*)(Args...)> {
 };
 template <auto F> struct FunctionTraits : FunctionTraitsImpl<decltype(F)> {};
 
-template <typename... Args>
-auto make_params(gcc_jit_context *context)
-    -> std::array<gcc_jit_param *, sizeof...(Args)> {
-  return std::array<gcc_jit_param *, sizeof...(Args)>{gcc_jit_context_new_param(
-      context, nullptr, JITType<Args>::get(context), "")...};
+template <typename Tuple, std::size_t... I>
+auto make_params_impl(gcc_jit_context *context, std::index_sequence<I...>) {
+  return std::array<gcc_jit_param *, sizeof...(I)>{gcc_jit_context_new_param(
+      context, nullptr, JITType<std::tuple_element_t<I, Tuple>>::get(context),
+      "")...};
+}
+
+template <typename Tuple> auto make_params(gcc_jit_context *context) {
+  return make_params_impl<Tuple>(
+      context, std::make_index_sequence<std::tuple_size_v<Tuple>>{});
 }
 
 template <auto F>
-auto wrap_jit(gcc_jit_context *context, char const *name)
+auto jit_import(gcc_jit_context *context, char const *name)
     -> gcc_jit_function * {
   using args = typename FunctionTraits<F>::args;
   using return_type = typename FunctionTraits<F>::return_type;
-  auto const params = make_params<args>(context);
+  auto params = make_params<args>(context);
+  auto params_ptr = const_cast<gcc_jit_param **>(params.data());
   return gcc_jit_context_new_function(context, NULL, GCC_JIT_FUNCTION_IMPORTED,
                                       JITType<return_type>::get(context), name,
-                                      params.size(), params.data(), false);
+                                      params.size(), params_ptr, false);
 }
 
-template <auto F, typename Signature = decltype(F)> class WrappedFunction;
+template <auto F, typename Signature = decltype(F)> class WrappedInstruction;
 
 // Specialization for function pointers
 template <auto F, typename R, typename... Args>
-class WrappedFunction<F, R (*)(Args...)> {
+class WrappedInstruction<F, R (*)(CPU *, Args...)> {
 private:
   // --- Private variables ---
   const char *name_;
   gcc_jit_function *jit_fun_;
+  unsigned const pc_increment_;
 
   // --- Private functions ---
   template <typename T> gcc_jit_rvalue *process_arg(JIT &jit, T &&arg) {
@@ -88,27 +101,39 @@ private:
     } else {
       static_assert(false, "Invalid argument type");
     }
-    std::unreachable();
     return nullptr;
   }
 
 public:
   // --- Public functions ---
-  WrappedFunction() = delete;
-  WrappedFunction(gcc_jit_context *context, const char *name)
-      : name_(name), jit_fun_(wrap_jit<F>(context, name)) {}
+  WrappedInstruction() = delete;
+  WrappedInstruction(gcc_jit_context *context, const char *name,
+                     unsigned const pc_increment)
+      : name_(name), jit_fun_(jit_import<F>(context, name)),
+        pc_increment_(pc_increment) {}
 
-  template <typename... CallArgs> auto jit_add(JIT &jit, CallArgs &&...args) {
+  template <typename... CallArgs>
+  auto jit_add(JIT &jit, CPU *cpu, CallArgs &&...args) {
     static_assert(sizeof...(Args) == sizeof...(CallArgs),
                   "Invalid number of arguments");
 
     static_assert((std::is_convertible_v<CallArgs &&, Args> && ...),
                   "Incompatible argument types");
 
-    std::array<gcc_jit_rvalue *, sizeof...(Args)> jit_args{
+    auto *jit_block = prelude(jit, name_);
+
+    std::array<gcc_jit_rvalue *, sizeof...(Args) + 1> jit_args{
+        process_arg(jit, cpu),
         process_arg(jit, std::forward<CallArgs>(args))...};
 
-    // TODO: add JIT function
+    gcc_jit_block_add_eval(jit_block, NULL,
+                           gcc_jit_context_new_call(jit.context, NULL, jit_fun_,
+                                                    jit_args.size(),
+                                                    jit_args.data()));
+
+    jit_increment_pc(jit, jit_block, pc_increment_);
+    postlude(jit, *cpu, jit_block);
     return jit_args;
   }
 };
+#endif
