@@ -12,11 +12,43 @@ Instruction set simulation is done with different degrees separation from actual
 + For RTL simulators, simulating behavior is just the byproduct of simulating the full behavior of a hardware implementation, and they require a full hardware description, e.g. in VHDL
 + Inbetween we can find simulators that model memory or other peripherals, processor components at a higher abstraction level (e.g. emulators), timing behavior, etc.
 
-Implementation can be done in 2 major ways, with pros and cons for both approaches.
-The simple approach is to fetch, decode, dispatch, and execute instructions in a loop.
-Obvious advantages here are the simplicity of implementation, and that functionality can easily be inserted at any point during execution, e.g. trapping for exceptions. However, while interpreted execution can be made very fast, with VP++ claiming 400+ MIPS for one benchmark, executing this way is generally slower than using *Dynamic Binary Translation (DBT)*.
+Implementation can be done in 2 major ways, either through an interpreter, or with *Dynamic Binary Translation (DBT)*, with advantages and disadvantages for both options.
 
-## Classic DBT
+### Interpreted Simulation
+
+The simple approach is to fetch, decode, dispatch, and execute instructions in a loop.
+An example for a possible implementation can be found below.
+
+```c++
+pc = entry;
+while (true) {
+  // Fetch
+  insn = fetch(pc);
+  // Decode
+  [op, rd, rs1, rs2, ...] = decode(insn);
+  // Dispatch & Execute
+  switch (op) {
+    case ADD:
+      X[rd] = X[rs1] + X[rs2];
+      pc = pc + 4;
+      break;
+    case SUB:
+      X[rd] = X[rs1] - X[rs2];
+      pc = pc + 4;
+      break;
+    ...
+    default:
+      // Illegal instruction
+      ...
+  }
+}
+```
+
+Obvious advantages here are the simplicity of implementation, and that functionality can easily be inserted at any point during execution, e.g. trapping for exceptions. The disadvantage is execution speed, as each step is executed for each instruction, which can be avoided with DBT. However, using smart optimizations, such as computed goto, interpreted execution can still be very fast, with [VP++](https://github.com/ics-jku/riscv-vp-plusplus) claiming 400+ MIPS for one of their benchmarks.
+
+### Dynamic Binary Translation
+
+### Classic DBT
 
 ## DBT Using `libgccjit`
 

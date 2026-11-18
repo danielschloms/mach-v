@@ -66,7 +66,7 @@ auto compile_pending_block(size_t const block_id) -> void;
 
 int main(int argc, char **argv) {
   if (argc != 2) {
-    std::printf("Usage: toy-v <elf_file>\n");
+    std::printf("Usage: mach-v <elf_file>\n");
     return -1;
   }
 

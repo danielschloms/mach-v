@@ -5,8 +5,8 @@ SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 
 BUILD_DIR="$PROJECT_ROOT_DIR/build"
-EXE_TOYV="$BUILD_DIR/src/toy-v"
-EXE_INT="$BUILD_DIR/src/toy-v-interpreted"
+EXE_TOYV="$BUILD_DIR/src/mach-v"
+EXE_INT="$BUILD_DIR/src/mach-v-interpreted"
 
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 EMBENCH_TOYV_DIR="$PROGRAMS_DIR/build/src/embench-iot"
@@ -33,9 +33,9 @@ Runs every embench-iot benchmark under the available emulators and writes a
 MIPS comparison to $OUT_FILE (also printed to stdout).
 
 Emulators:
-  toy-v            The libgccjit JIT emulator (reports both raw MIPS and the
+  mach-v            The libgccjit JIT emulator (reports both raw MIPS and the
                    higher SIM MIPS, where SIM MIPS excludes block compilation).
-  toy-v-interp     The toy-v interpreter build.
+  mach-v-interp     The mach-v interpreter build.
   qemu             qemu-system-riscv32 'virt' (TCG). MIPS = guest instructions /
                    wall time.
 
@@ -43,7 +43,7 @@ Options:
   --targets <b1 ...>  Run only the listed benchmarks (default: all).
   --out <file>        Result file (default: $OUT_FILE).
   --runs <n>          QEMU timing runs per benchmark (default: $RUNS_QEMU).
-  --runs-toyv <n>     toy-v / toy-v-interpreter runs per benchmark, with the
+  --runs-toyv <n>     mach-v / mach-v-interpreter runs per benchmark, with the
                       MIPS reported being the median across runs
                       (default: $RUNS_TOYV).
   -h, --help          Show this help.
@@ -58,14 +58,14 @@ EOF
 
 ensure_emulator() {
     if [[ ! -x "$EXE_TOYV" || ! -x "$EXE_INT" ]]; then
-        echo ">> Building emulator (toy-v / toy-v-interpreted)"
+        echo ">> Building emulator (mach-v / mach-v-interpreted)"
         bash "$SCRIPTS_DIR/tvbuild.sh"
     fi
 }
 
 ensure_programs() {
     if [[ ! -d "$EMBENCH_TOYV_DIR" ]]; then
-        echo ">> Building embench-iot (toy-v)"
+        echo ">> Building embench-iot (mach-v)"
         bash "$SCRIPTS_DIR/pbuild.sh"
     fi
     if [[ ! -d "$EMBENCH_QEMU_DIR" ]]; then
@@ -104,7 +104,7 @@ median_of() {
         'NR==int((n+1)/2){printf "%.9f", $1}'
 }
 
-# Parse toy-v (JIT) output over RUNS_TOYV runs: instruction count + the medians
+# Parse mach-v (JIT) output over RUNS_TOYV runs: instruction count + the medians
 # of raw MIPS and SIM MIPS. Sets globals: INSTR, RAW_MIPS, SIM_MIPS.
 parse_toyv() {
     local out i mips sim instr
@@ -122,7 +122,7 @@ parse_toyv() {
     SIM_MIPS="$(median_of "${sims[@]}")"
 }
 
-# Run toy-v-interpreted over RUNS_TOYV runs; sets INT_MIPS to the median
+# Run mach-v-interpreted over RUNS_TOYV runs; sets INT_MIPS to the median
 # (raw == sim for the interpreter).
 parse_interp() {
     local out i mips
@@ -178,9 +178,9 @@ run_benchmarks() {
         echo "# embench-iot benchmark comparison"
         echo "# host: $(uname -srm)"
         echo "# qemu: $("$QEMU" --version | head -1)"
-        echo "# toy-v raw MIPS = guest instructions / total wall time"
-        echo "# toy-v SIM MIPS = guest instructions / (wall time - block compilation time)"
-        echo "# qemu MIPS      = guest instructions / qemu wall time (instructions from toy-v)"
+        echo "# mach-v raw MIPS = guest instructions / total wall time"
+        echo "# mach-v SIM MIPS = guest instructions / (wall time - block compilation time)"
+        echo "# qemu MIPS      = guest instructions / qemu wall time (instructions from mach-v)"
         echo
         printf "%-16s %10s %10s %10s %10s %12s\n" \
             "benchmark" "toyv_raw" "toyv_sim" "toyv_int" "qemu" "instr"
@@ -191,14 +191,14 @@ run_benchmarks() {
         bin_qemu="$EMBENCH_QEMU_DIR/$bench"
 
         if [[ ! -x "$bin_toyv" ]]; then
-            echo "Warn: toy-v benchmark '$bench' missing at $bin_toyv, skipping" >&2
+            echo "Warn: mach-v benchmark '$bench' missing at $bin_toyv, skipping" >&2
             continue
         fi
 
-        # toy-v (JIT): instruction count + raw + SIM MIPS
+        # mach-v (JIT): instruction count + raw + SIM MIPS
         parse_toyv "$bin_toyv"
 
-        # toy-v-interpreted
+        # mach-v-interpreted
         parse_interp "$bin_toyv"
 
         # qemu

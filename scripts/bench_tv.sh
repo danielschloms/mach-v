@@ -10,7 +10,7 @@ MODE="${1:-jit}"
 RUNS="${2:-10}"
 TARGET="${TARGET:-crc32}"
 
-EXE="$PROJECT_ROOT_DIR/build/src/toy-v"
+EXE="$PROJECT_ROOT_DIR/build/src/mach-v"
 if [[ "$MODE" == "interpreted" ]]; then
   EXE="$EXE-interpreted"
 fi

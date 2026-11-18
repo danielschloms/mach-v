@@ -1,6 +1,6 @@
-# RISC-V Machine
+# Mach-V
 
-The RISC-V Machine is a fast instruction set simulator (ISS) for RISC-V.
+Mach-V is a fast instruction set simulator (ISS) for RISC-V.
 In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/riscv-isa-sim), [ETISS](https://github.com/tum-ei-eda/etiss), [VP++](https://github.com/ics-jku/riscv-vp-plusplus), or [QEMU](https://www.qemu.org/), this simulator can run both in an interpreted mode, i.e. a fetch, decode, dispatch loop, as well as with dynamic binary translation using `libgccjit` as the JIT-backend, with both versions currently being built separately.
 
 ## Requirements
@@ -31,7 +31,7 @@ scripts/tvbuild.sh
 scripts/pbuild.sh
 
 # Run.
-build/toy-v(-interpreted) <path-to-risc-v-elf>
+build/mach-v(-interpreted) <path-to-risc-v-elf>
 
 # Alternatively, run example programs with ctest.
 ctest --test-dir programs/build -j$(nproc)
@@ -74,8 +74,8 @@ simulators, computes MIPS for each, and writes a comparison table to
 
 | Simulator           | Description                                                        |
 |---------------------|--------------------------------------------------------------------|
-| `toy-v`             | libgccjit DBT simulator. Raw and simulated MIPS are reported by RISC-V-Machine itself. |
-| `toy-v-interpreted` | Interpreted mode, with raw MIPS == simulated MIPS. |
+| `mach-v`             | libgccjit DBT simulator. Raw and simulated MIPS are reported by Mach-V itself. |
+| `mach-v-interpreted` | Interpreted mode, with raw MIPS == simulated MIPS. |
 | `qemu`              | `qemu-system-riscv32` with `virt` machine. MIPS = target instructions / wall time. |
 
 For the JIT simulator, raw MIPS is the number of executed instructions divided by the full execution time (after setup and loading the executable), while the simulated MIPS subtracts compilation time.
@@ -86,7 +86,7 @@ scripts/bench.sh
 ```
 
 Run a subset and tune timing with `--targets`, `--runs`, and `--out`.
-The target instruction count used for the QEMU MIPS figure is reported by the toy-v JIT run
+The target instruction count used for the QEMU MIPS figure is reported by the Mach-V JIT run
 (the same target code, just linked at a different address).
 
 ## Goals

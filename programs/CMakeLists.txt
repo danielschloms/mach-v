@@ -28,8 +28,8 @@ set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${ARCH_ABI_FLAGS}")
 
 set(LDSCRIPT "${CRT_DIR}/link.ld")
 set(LDSCRIPT_NO_GP "${CRT_DIR}/link_no_gp.ld")
-set(SIMULATOR_JIT "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/toy-v")
-set(SIMULATOR_INTERPRETED "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/toy-v-interpreted")
+set(SIMULATOR_JIT "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/mach-v")
+set(SIMULATOR_INTERPRETED "${CMAKE_CURRENT_SOURCE_DIR}/../build/src/mach-v-interpreted")
 
 # The QEMU virt machine expects a different memory layout (RAM at 0x80000000),
 # so just provide a different linker script

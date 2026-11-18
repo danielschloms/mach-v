@@ -1,5 +1,5 @@
-add_executable(toy-v main.cpp)
-add_executable(toy-v-interpreted main.cpp)
+add_executable(${PROJECT_NAME} main.cpp)
+add_executable(${PROJECT_NAME}-interpreted main.cpp)
 
 add_library(elfloader STATIC)
 add_library(decoder STATIC)
@@ -24,16 +24,16 @@ add_subdirectory(jit)
 add_subdirectory(semihosting)
 add_subdirectory(mmu)
 
-target_link_libraries(toy-v PRIVATE
+target_link_libraries(${PROJECT_NAME} PRIVATE
   elfloader
   decoder
   mmu
   raylib_static
 )
 
-set_target_properties(toy-v PROPERTIES ENABLE_EXPORTS TRUE)
+set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS TRUE)
 
-target_link_libraries(toy-v-interpreted PRIVATE
+target_link_libraries(${PROJECT_NAME}-interpreted PRIVATE
   elfloader
   decoder-interpreted
   mmu
@@ -54,5 +54,5 @@ if(NO_MMU)
   add_compile_definitions(NO_MMU)
 endif()
 
-target_compile_definitions(toy-v-interpreted PUBLIC INTERPRETED)
+target_compile_definitions(${PROJECT_NAME}-interpreted PUBLIC INTERPRETED)
 target_compile_definitions(decoder-interpreted PUBLIC INTERPRETED)

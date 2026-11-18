@@ -6,8 +6,8 @@ PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 BUILD_DIR="$PROJECT_ROOT_DIR/build"
 EMBENCH_DIR="$PROJECT_ROOT_DIR/programs/build/src/embench-iot"
 BENCH_SRC_DIR="$PROJECT_ROOT_DIR/programs/src/embench-iot/embench-iot/src"
-EXE="$BUILD_DIR/src/toy-v"
-EXE_INT="$BUILD_DIR/src/toy-v-interpreted"
+EXE="$BUILD_DIR/src/mach-v"
+EXE_INT="$BUILD_DIR/src/mach-v-interpreted"
 
 TIMEOUT="${PGO_TIMEOUT:-120}"
 TARGETS=""
@@ -33,7 +33,7 @@ Commands:
 
 Options:
   --targets <b1 b2 ...>  Only run the listed benchmarks (default: all).
-  --skip-interpreted     Do not run toy-v-interpreted while generating.
+  --skip-interpreted     Do not run mach-v-interpreted while generating.
   --max-time <seconds>   Per-benchmark timeout (default: ${TIMEOUT}s).
 
 The embench-iot programs must already be built (see scripts/pbuild.sh).
