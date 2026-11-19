@@ -14,6 +14,8 @@
 #include <semihosting/semihosting.hpp>
 #include <utility/utility.hpp>
 
+// NOLINTBEGIN(bugprone-easily-swappable-parameters)
+
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
 // https://riscv.github.io/riscv-isa-manual/snapshot/spec
@@ -175,8 +177,9 @@ auto insn_sra(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_slt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
-                        static_cast<signed_reg_t>(cpu.read_reg(rs2)));
+  cpu.write_reg(
+      rd, static_cast<reg_t>(static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
+                             static_cast<signed_reg_t>(cpu.read_reg(rs2))));
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    slt {}, {}, {}", abi_name_table[rd],
                                 abi_name_table[rs1], abi_name_table[rs2]);
@@ -194,7 +197,7 @@ auto insn_slt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 auto insn_sltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) < cpu.read_reg(rs2));
+  cpu.write_reg(rd, static_cast<reg_t>(cpu.read_reg(rs1) < cpu.read_reg(rs2)));
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    sltu {}, {}, {}", abi_name_table[rd],
                                 abi_name_table[rs1], abi_name_table[rs2]);
@@ -369,8 +372,9 @@ auto insn_srai(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_slti(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
-                        static_cast<signed_reg_t>(simm));
+  cpu.write_reg(
+      rd, static_cast<reg_t>(static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
+                             static_cast<signed_reg_t>(simm)));
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    slti {}, {}, {}", abi_name_table[rd],
@@ -390,7 +394,7 @@ auto insn_slti(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_sltiu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, cpu.read_reg(rs1) < simm);
+  cpu.write_reg(rd, static_cast<reg_t>(cpu.read_reg(rs1) < simm));
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    sltiu {}, {}, {}", abi_name_table[rd],
@@ -452,18 +456,15 @@ auto insn_auipc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) == cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? simm : pc_increment;
+  auto const taken_offset = sign_extend(bimm12, 13);
+  auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    beq {}, {} <0x{:x}>", abi_name_table[rs1],
                                 abi_name_table[rs2], cpu.pc + simm);
 #endif
 #ifndef INTERPRETED
-  // jit.done = true;
-  // jit.end_branch = true;
-  // jit.jump_target_pc = cpu.pc + simm;
-  jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_EQ,
-                false, taken);
+  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                GCC_JIT_COMPARISON_EQ, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -471,18 +472,15 @@ auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
 auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) != cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? simm : pc_increment;
+  auto const taken_offset = sign_extend(bimm12, 13);
+  auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bne {}, {} <0x{:x}>", abi_name_table[rs1],
                                 abi_name_table[rs2], cpu.pc + simm);
 #endif
 #ifndef INTERPRETED
-  // jit.done = true;
-  // jit.end_branch = true;
-  // jit.jump_target_pc = cpu.pc + simm;
-  jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_NE,
-                false, taken);
+  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                GCC_JIT_COMPARISON_NE, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -491,18 +489,15 @@ auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
                       static_cast<signed_reg_t>(cpu.read_reg(rs2)));
-  auto const simm = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? simm : pc_increment;
+  auto const taken_offset = sign_extend(bimm12, 13);
+  auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    blt {}, {} <0x{:x}>", abi_name_table[rs1],
                                 abi_name_table[rs2], cpu.pc + simm);
 #endif
 #ifndef INTERPRETED
-  // jit.done = true;
-  // jit.end_branch = true;
-  // jit.jump_target_pc = cpu.pc + simm;
-  jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_LT,
-                true, taken);
+  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                GCC_JIT_COMPARISON_LT, true, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -511,18 +506,15 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) >=
                       static_cast<signed_reg_t>(cpu.read_reg(rs2)));
-  auto const simm = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? simm : pc_increment;
+  auto const taken_offset = sign_extend(bimm12, 13);
+  auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bge {}, {} <0x{:x}>", abi_name_table[rs1],
                                 abi_name_table[rs2], cpu.pc + simm);
 #endif
 #ifndef INTERPRETED
-  // jit.done = true;
-  // jit.end_branch = true;
-  // jit.jump_target_pc = cpu.pc + simm;
-  jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_GE,
-                true, taken);
+  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                GCC_JIT_COMPARISON_GE, true, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -530,18 +522,15 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
 auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) < cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? simm : pc_increment;
+  auto const taken_offset = sign_extend(bimm12, 13);
+  auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bltu {}, {} <0x{:x}>", abi_name_table[rs1],
                                 abi_name_table[rs2], cpu.pc + simm);
 #endif
 #ifndef INTERPRETED
-  // jit.done = true;
-  // jit.end_branch = true;
-  // jit.jump_target_pc = cpu.pc + simm;
-  jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_LT,
-                false, taken);
+  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                GCC_JIT_COMPARISON_LT, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -549,18 +538,15 @@ auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
 auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) >= cpu.read_reg(rs2));
-  auto const simm = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? simm : pc_increment;
+  auto const taken_offset = sign_extend(bimm12, 13);
+  auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bgeu {}, {} <0x{:x}>", abi_name_table[rs1],
                                 abi_name_table[rs2], cpu.pc + simm);
 #endif
 #ifndef INTERPRETED
-  // jit.done = true;
-  // jit.end_branch = true;
-  // jit.jump_target_pc = cpu.pc + simm;
-  jit_branch_op(jit, cpu, rs1, rs2, simm, pc_increment, GCC_JIT_COMPARISON_GE,
-                false, taken);
+  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                GCC_JIT_COMPARISON_GE, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -823,6 +809,7 @@ auto insn_ebreak(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   cpu.write_pc_rel(pc_increment);
 }
 
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 auto insn_ecall(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   // TODO: Differentiate between privilege levels
   cpu.csrs[mcause] = m_environment_call_m;
@@ -853,6 +840,7 @@ auto insn_mret(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   // Jump to mepc
   cpu.write_pc_abs(cpu.csrs[mepc]);
 }
+// NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
 auto insn_wfi(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 // TODO: For now implemented as NOP
@@ -884,3 +872,5 @@ auto insn_fence(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const fm,
 #endif
   cpu.write_pc_rel(pc_increment);
 }
+
+// NOLINTEND(bugprone-easily-swappable-parameters)

@@ -18,6 +18,10 @@
 #include <utility/utility.hpp>
 #include <vector>
 
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic,
+// cppcoreguidelines-pro-bounds-constant-array-index,
+// cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+
 consteval auto is_legal_vlen(unsigned const vlen) -> bool {
   static constexpr auto min_vlen = 64U;
   static constexpr auto max_vlen = 1U << 16;
@@ -52,7 +56,7 @@ public:
   RegisterFile registers{};
   FloatRegisterFile f_registers{};
   CSRFile csrs = CSRFile(n_csrs, 0);
-  std::unordered_map<reg_t, size_t> pc_target_map{};
+  std::unordered_map<reg_t, size_t> pc_target_map;
 
 #ifdef PRINT_ASM
   std::string asm_string;
@@ -144,3 +148,7 @@ public:
 
   auto write_pc_rel(reg_t const offset) -> void { pc += offset; }
 };
+
+// NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic,
+// cppcoreguidelines-pro-bounds-constant-array-index,
+// cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
