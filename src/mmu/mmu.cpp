@@ -138,7 +138,8 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
     CPRINTF("[MMU] Error, memory region aligned to 0x%x", page_size);
     std::exit(EXIT_FAILURE);
   }
-  // Reject overlapping regions.
+
+  // Reject overlapping regions
   auto const new_end = base_address + size;
   for (auto const &seg : memory_regions) {
     auto const old_end = seg.base_address + seg.size;
@@ -152,9 +153,12 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
           base_address + size,
           ELFIO::dump::str_segment_flag(access_flags).c_str());
   memory_regions.push_back(SegmentInfo{
-      .base_address = base_address, .size = size, .flags = access_flags});
+      .base_address = base_address,
+      .size = size,
+      .flags = access_flags,
+  });
 
-  // Invalidate any cached lookup.
+  // Invalidate any cached lookup
   cached_region_index = static_cast<size_t>(-1);
   cached_code_valid = false;
   return true;
@@ -188,6 +192,7 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
             address, address + n_bytes, address + it->size);
     std::exit(EXIT_FAILURE);
   }
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   std::memcpy(main_memory.data() + address, src, n_bytes);
   return true;
 }
@@ -198,27 +203,17 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
     return false;
   }
 #else
-  // Dedicated cache of the (single) executable region, used by the instruction
-  // fetch. The interpreter fetches from the code region very frequently while
-  // data accesses target a different region, so the shared cache above thrashes
-  // between them. This lets the hot fetch skip the region lookup entirely.
-
-  // Exclusive upper bound of the valid fetch range: a 4-byte instruction at pc
-  // must lie fully inside the region, so the last fetchable PC is base + size
-  // - 4.
+  // Base and upper bound of the cached executable region
   static auto cached_code_base = 0_reg;
   static auto cached_code_end = 0_reg;
-  // Fast path: PC is inside the last validated executable region. The shared
-  // access-check cache thrashes between the code and data regions on every
-  // instruction, so the hot fetch uses this dedicated cache to skip the
-  // region lookup entirely.
 
   // The PC range of an executable region is cached, so we can skip access
   // checks. This works out nicely because there is usually just one contiguous
   // executable region.
   if (cached_code_valid && pc >= cached_code_base &&
       pc <= cached_code_end - 4) {
-    out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+    std::memcpy(&out, main_memory.data() + pc, sizeof(out));
     return true;
   }
   if (!check_memory_access(pc, x_access_flag, 4)) {
@@ -231,7 +226,8 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   cached_code_end = seg.base_address + seg.size;
   cached_code_valid = true;
 #endif
-  out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+  std::memcpy(&out, main_memory.data() + pc, sizeof(out));
   return true;
 }
 
@@ -252,6 +248,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
             static_cast<uint64_t>(address), static_cast<uint64_t>(val),
             static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     std::memcpy(dest, main_memory.data() + address, n_bytes);
     return true;
   }
@@ -268,7 +265,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
 
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                      bool const is_signed) -> bool {
-  if (!(address & mmio_low_address)) {
+  if ((address & mmio_low_address) == 0U) {
 // Regular memory access
 #ifdef NO_MMU
     if (!check_r_access(address, n_bytes)) {
@@ -290,27 +287,32 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
             static_cast<uint64_t>(address), static_cast<uint64_t>(val),
             static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
-    // Small direct reads avoid the call overhead of std::memcpy and the
-    // redundant zeroing of the destination register. Assigning a smaller
-    // width into `reg_t` (32-bit) zero-extends the upper bits.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto const *src = main_memory.data() + address;
     switch (n_bytes) {
     case 1:
       *dest = *src;
       break;
-    case 2:
-      *dest = *reinterpret_cast<uint16_t const *>(src);
+    case 2: {
+      uint16_t val = 0;
+      std::memcpy(&val, src, 2);
+      *dest = val;
       break;
-    case 4:
-      *dest = *reinterpret_cast<uint32_t const *>(src);
+    }
+    case 4: {
+      uint32_t val = 0;
+      std::memcpy(&val, src, 4);
+      *dest = val;
       break;
-    case 8:
-      *dest = *reinterpret_cast<uint64_t const *>(src);
+    }
+    case 8: {
+      uint64_t val = 0;
+      std::memcpy(&val, src, 8);
+      *dest = val;
       break;
+    }
     default:
-      *dest = 0;
-      std::memcpy(dest, src, n_bytes);
-      break;
+      return false;
     }
     if (is_signed && n_bytes < 4) {
       *dest = sign_extend(*dest, n_bytes << 3U);
@@ -330,7 +332,7 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
 
 auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     -> bool {
-  if (!(address & mmio_low_address)) {
+  if ((address & mmio_low_address) == 0U) {
 // Regular memory access
 #ifdef NO_MMU
     if (!check_r_access(address, n_bytes)) {
@@ -352,27 +354,32 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
             static_cast<uint64_t>(address), static_cast<uint64_t>(val),
             static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
-    // Small direct reads avoid the call overhead of std::memcpy and the
-    // redundant zeroing of the destination register. Assigning a smaller
-    // width into `reg_t` (32-bit) zero-extends the upper bits.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto const *src = main_memory.data() + address;
     switch (n_bytes) {
     case 1:
       *dest = *src;
       break;
-    case 2:
-      *dest = *reinterpret_cast<uint16_t const *>(src);
+    case 2: {
+      uint16_t val = 0;
+      std::memcpy(&val, src, 2);
+      *dest = val;
       break;
-    case 4:
-      *dest = *reinterpret_cast<uint32_t const *>(src);
+    }
+    case 4: {
+      uint32_t val = 0;
+      std::memcpy(&val, src, 4);
+      *dest = val;
       break;
-    case 8:
-      *dest = *reinterpret_cast<uint64_t const *>(src);
+    }
+    case 8: {
+      uint64_t val = 0;
+      std::memcpy(&val, src, 8);
+      *dest = val;
       break;
+    }
     default:
-      *dest = 0;
-      std::memcpy(dest, src, n_bytes);
-      break;
+      return false;
     }
     return true;
   }
@@ -411,19 +418,20 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
             static_cast<uint64_t>(address), static_cast<uint64_t>(val),
             static_cast<uint64_t>(val), static_cast<int64_t>(val));
 #endif
-    // Small direct writes avoid the call overhead of std::memcpy.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto *const dst = main_memory.data() + address;
     switch (n_bytes) {
     case 1:
       *dst = *static_cast<uint8_t const *>(src);
       break;
     case 2:
-      *reinterpret_cast<uint16_t *>(dst) =
-          *reinterpret_cast<uint16_t const *>(src);
+      std::memcpy(dst, src, 2);
       break;
     case 4:
-      *reinterpret_cast<uint32_t *>(dst) =
-          *reinterpret_cast<uint32_t const *>(src);
+      std::memcpy(dst, src, 4);
+      break;
+    case 8:
+      std::memcpy(dst, src, 8);
       break;
     default:
       std::memcpy(dst, src, n_bytes);
