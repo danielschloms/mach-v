@@ -38,7 +38,7 @@ auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                  gcc_jit_lvalue_as_rvalue(tmp));
   }
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -71,7 +71,7 @@ auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                  result_rval);
   }
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -108,7 +108,7 @@ auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                  result_rval);
   }
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -132,7 +132,7 @@ auto jit_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(csr),
                                jit.imm_rval(imm, false));
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -159,7 +159,7 @@ auto jit_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(csr),
                                result_rval);
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -190,7 +190,7 @@ auto jit_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(csr),
                                result_rval);
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW

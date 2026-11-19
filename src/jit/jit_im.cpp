@@ -14,6 +14,7 @@
 #include <decoder/decoder.hpp>
 #include <jit/jit.hpp>
 #include <jit/jit_helpers.hpp>
+#include <jit/jit_im.hpp>
 #include <libgccjit.h>
 
 #ifdef VERBOSE
@@ -28,7 +29,7 @@ auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   // This exists solely as a jump target
   // Create a new block
   auto *jit_block = prelude(jit, "nop");
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 #ifdef PRINT_RW
   jit_print_dash(jit, jit_block);
@@ -38,7 +39,6 @@ auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
 auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    uint32_t const rd, gcc_jit_binary_op const op,
                    bool const arith_shift, reg_t const pc_increment) -> void {
-
   // Create a new block
   auto *jit_block = prelude(jit, "bin");
 
@@ -63,7 +63,7 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit_result);
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -100,7 +100,8 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit_result);
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  // (void)pc_increment;
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -136,7 +137,7 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit_result);
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -171,7 +172,7 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit_result);
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -192,7 +193,7 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit.imm_rval(value, false));
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -236,7 +237,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
                                jit.parent->functions.jit_mmu_read_to_reg,
                                args.size(), args.data()));
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -276,7 +277,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   jit_print_read_one(jit, jit_block, rs2);
 #endif
 
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -366,7 +367,7 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
                                  jit_link_pc_rval);
   }
 
-  jit_increment_pc(jit, jit_block, simm);
+  jit_increment_pc(jit, cpu, jit_block, simm);
 
   postlude(jit, cpu, jit_block);
 
@@ -492,7 +493,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit.to_reg_t(final_result));
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
@@ -533,7 +534,7 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                jit.to_reg_t(shifted_result));
 #endif
 
-  jit_increment_pc(jit, jit_block, 4);
+  jit_increment_pc(jit, cpu, jit_block, 4);
   postlude(jit, cpu, jit_block);
 
 #ifdef PRINT_RW

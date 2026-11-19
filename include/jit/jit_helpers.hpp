@@ -98,16 +98,12 @@ constexpr auto postlude_branch(JIT &jit, CPU &cpu, gcc_jit_block *block,
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
 }
 
-constexpr auto jit_increment_pc(JIT &jit, gcc_jit_block *block,
+constexpr auto jit_increment_pc(JIT &jit, CPU const &cpu, gcc_jit_block *block,
                                 reg_t const increment) -> void {
-
-  // Result is new PC
-  auto *new_pc_rval = gcc_jit_context_new_binary_op(
-      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
-      jit.pc_rval(), jit.imm_rval(increment, false));
-
+  // Use constant new PC instead of calculating each time, way faster
+  auto *pc_rval = jit.imm_rval(cpu.pc + increment, false);
   gcc_jit_block_add_assignment(block, nullptr, jit.parent->jit_pc_lval,
-                               new_pc_rval);
+                               pc_rval);
 }
 
 // Register + value printing

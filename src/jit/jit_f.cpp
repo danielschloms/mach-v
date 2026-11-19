@@ -430,7 +430,7 @@ auto jit_fadd_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fadd_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -448,7 +448,7 @@ auto jit_fclass_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fclass_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -468,7 +468,7 @@ auto jit_fcvt_s_w(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fcvt_s_w,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -488,7 +488,7 @@ auto jit_fcvt_s_wu(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fcvt_s_wu,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -508,7 +508,7 @@ auto jit_fcvt_w_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fcvt_w_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -528,7 +528,7 @@ auto jit_fcvt_wu_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fcvt_wu_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -551,7 +551,7 @@ auto jit_fdiv_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fdiv_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -571,7 +571,7 @@ auto jit_feq_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_feq_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -591,7 +591,7 @@ auto jit_fle_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fle_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -611,7 +611,7 @@ auto jit_flt_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_flt_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -637,7 +637,7 @@ auto jit_fmadd_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fmadd_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -657,7 +657,7 @@ auto jit_fmax_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fmax_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -677,7 +677,7 @@ auto jit_fmin_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fmin_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -703,7 +703,7 @@ auto jit_fmsub_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fmsub_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -726,7 +726,7 @@ auto jit_fmul_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fmul_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -744,7 +744,7 @@ auto jit_fmv_w_x(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fmv_w_x,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -762,7 +762,7 @@ auto jit_fmv_x_w(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fmv_x_w,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -788,7 +788,7 @@ auto jit_fnmadd_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fnmadd_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -814,7 +814,7 @@ auto jit_fnmsub_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fnmsub_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -834,7 +834,7 @@ auto jit_fsgnj_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fsgnj_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -854,7 +854,7 @@ auto jit_fsgnjn_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fsgnjn_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -874,7 +874,7 @@ auto jit_fsgnjx_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fsgnjx_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -894,7 +894,7 @@ auto jit_fsqrt_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
       jit_block, NULL,
       gcc_jit_context_new_call(jit.context, NULL, jit_fun_fsqrt_s,
                                params.size(), params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
 
@@ -917,6 +917,6 @@ auto jit_fsub_s(CPU *cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                          gcc_jit_context_new_call(jit.context, NULL,
                                                   jit_fun_fsub_s, params.size(),
                                                   params.data()));
-  jit_increment_pc(jit, jit_block, pc_increment);
+  jit_increment_pc(jit, cpu, jit_block, pc_increment);
   postlude(jit, *cpu, jit_block);
 }
