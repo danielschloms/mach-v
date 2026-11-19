@@ -460,7 +460,7 @@ auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    beq {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + simm);
+                                abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
   jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
@@ -476,7 +476,7 @@ auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bne {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + simm);
+                                abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
   jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
@@ -493,7 +493,7 @@ auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    blt {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + simm);
+                                abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
   jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
@@ -510,7 +510,7 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bge {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + simm);
+                                abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
   jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
@@ -526,7 +526,7 @@ auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bltu {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + simm);
+                                abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
   jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
@@ -542,7 +542,7 @@ auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   auto const pc_offset = taken ? taken_offset : pc_increment;
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    bgeu {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + simm);
+                                abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
   jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,

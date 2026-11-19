@@ -9,7 +9,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
@@ -21,7 +20,7 @@
 #include <periphery/serial/keyboard.hpp>
 #include <periphery/serial/tohost.hpp>
 #include <periphery/video/simplevideo.hpp>
-#include <stdalign.h>
+#include <print>
 #include <utility/utility.hpp>
 #include <vector>
 
@@ -64,9 +63,9 @@ auto compile_pending_block(size_t const block_id) -> void;
 
 // --- main ---
 
-int main(int argc, char **argv) {
+auto main(int argc, char **argv) -> int {
   if (argc != 2) {
-    std::printf("Usage: mach-v <elf_file>\n");
+    std::println("Usage: mach-v <elf_file>");
     return -1;
   }
 
@@ -82,7 +81,7 @@ int main(int argc, char **argv) {
   auto const entry = entry_opt.value();
   auto const elapsed_load =
       std::chrono::duration<double>{stop_load - start_load}.count();
-  std::printf("[Main] ELF load time: %.4f s\n", elapsed_load);
+  std::println("[Main] ELF load time: {:.4f} s", elapsed_load);
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
@@ -101,10 +100,9 @@ int main(int argc, char **argv) {
   auto const stop_setup = std::chrono::steady_clock::now();
   auto const elapsed_setup =
       std::chrono::duration<double>{stop_setup - start_setup}.count();
-  std::printf("[Main] Setup time: %.4f s\n", elapsed_setup);
-  std::printf("[Main] Starting "
-              "execution\n");
-  std::printf("----------------------------------------\n");
+  std::println("[Main] Setup time: {:.4f} s", elapsed_setup);
+  std::println("[Main] Starting execution");
+  std::println("----------------------------------------");
 
   // Main execution loop
   auto const start_exec = std::chrono::steady_clock::now();
@@ -114,16 +112,16 @@ int main(int argc, char **argv) {
   auto const elapsed_exec =
       std::chrono::duration<double>{stop_exec - start_exec}.count();
 
-  std::printf("----------------------------------------\n");
-  std::printf("[Main] Done\n");
-  std::printf("[Main] Executed %lu instructions in %.4f s (%.4f Million)\n",
-              cpu.instruction_count, elapsed_exec,
-              static_cast<double>(cpu.instruction_count) / 1'000'000);
+  std::println("----------------------------------------");
+  std::println("[Main] Done");
+  std::println("[Main] Executed {} instructions in {:.4f} s ({:.4f} Million)",
+               cpu.instruction_count, elapsed_exec,
+               static_cast<double>(cpu.instruction_count) / 1'000'000);
 
 #ifndef INTERPRETED
-  std::printf("[Main] Created %lu blocks\n", jit_index);
-  std::printf("[Main] Compilation time: %.4f s\n", comptime);
-  std::printf("[Main] Simulation time: %.4f s\n", elapsed_exec - comptime);
+  std::println("[Main] Created {} blocks", jit_index);
+  std::println("[Main] Compilation time: {:.4f} s", comptime);
+  std::println("[Main] Simulation time: {:.4f} s", elapsed_exec - comptime);
   size_t total_block_executions = 0;
   double cuml_ct = 0.0;
   for (size_t i = 0; i < n_block_executions.size(); ++i) {
@@ -134,19 +132,19 @@ int main(int argc, char **argv) {
     cuml_ct += block.comptime;
     total_block_executions += n_block_executions[i];
   }
-  std::printf("[Main] Total compiled blocks executed: %lu\n",
-              total_block_executions);
-  std::printf("[Main] Executed blocks took %.4f s out of %.4f s of total block "
-              "compilation time (%.2f %%)\n",
-              cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
+  std::println("[Main] Total compiled blocks executed: {}",
+               total_block_executions);
+  std::println("[Main] Executed blocks took {:.4f} s out of {:.4f} s of total "
+               "block compilation time ({:.2f} %)",
+               cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
   size_t n_executed_blocks = 0;
   for (auto const count : n_block_executions) {
     if (count > 0) {
       ++n_executed_blocks;
     }
   }
-  std::printf("[Main] Executed blocks: %lu of %lu\n", n_executed_blocks,
-              instruction_block_vector.size());
+  std::println("[Main] Executed blocks: {} of {}", n_executed_blocks,
+               instruction_block_vector.size());
 #endif
 
   auto const mips_raw =
@@ -157,8 +155,8 @@ int main(int argc, char **argv) {
       (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) /
       (elapsed_exec - comptime);
 
-  std::printf("[Main] %.4f MIPS\n", mips_raw);
-  std::printf("[Main] %.4f SIM MIPS\n", mips_sim);
+  std::println("[Main] {:.4f} MIPS", mips_raw);
+  std::println("[Main] {:.4f} SIM MIPS", mips_sim);
 
   return cpu.exit_code;
 }
@@ -167,9 +165,9 @@ int main(int argc, char **argv) {
 
 auto print_registers(CPU const &cpu) -> void {
   for (size_t i = 0; i < cpu.registers.size(); ++i) {
-    std::printf("X[%lu] (%s) = { 0x%x | %u | %i }\n", i, abi_name_table[i],
-                cpu.registers[i], cpu.registers[i],
-                static_cast<int32_t>(cpu.registers[i]));
+    std::println("X[{}] ({}) = {{ 0x{:x} | {} | {} }}", i, abi_name_table[i],
+                 cpu.registers[i], cpu.registers[i],
+                 static_cast<int32_t>(cpu.registers[i]));
   }
 }
 
@@ -220,7 +218,7 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
     Instruction instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {
       // TODO: should trap
-      std::printf("[Main] Error, instruction access fault\n");
+      // std::println("[Main] Error, instruction access fault");
       break;
     }
     cpu.instruction_count++;
@@ -228,14 +226,14 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
 
 #ifdef PRINT_ASM
 #ifdef PRINT_RW
-    std::printf("%s", cpu.reads.c_str());
+    std::print("{}", cpu.reads);
     cpu.reads = "";
 #endif
-    std::printf("%s\n", cpu.asm_string.c_str());
+    std::println("{}", cpu.asm_string);
 #ifdef PRINT_RW
-    std::printf("%s", cpu.writes.c_str());
+    std::print("{}", cpu.writes);
     cpu.writes = "";
-    std::printf("==========\n");
+    std::println("==========");
 #endif
 #endif
 

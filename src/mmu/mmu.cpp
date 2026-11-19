@@ -167,7 +167,8 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
 auto load(reg_t const address, void const *src, size_t const n_bytes,
           AccessFlags access_flags) -> bool {
   auto const it = std::ranges::find_if(
-      memory_regions.begin(), memory_regions.end(), [address](auto const &seg) {
+      memory_regions.begin(), memory_regions.end(),
+      [address](auto const &seg) -> bool {
         auto const offset = address - seg.base_address;
         return (address >= seg.base_address) && offset < seg.size;
       });

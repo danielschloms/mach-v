@@ -45,11 +45,12 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // Calculate result
   auto *result_type = arith_shift ? jit.parent->types.signed_reg_type
                                   : jit.parent->types.reg_type;
-  auto *jit_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type, jit.reg_rval(rs1), jit.reg_rval(rs2));
+  auto *jit_result =
+      gcc_jit_context_new_binary_op(jit.context, nullptr, op, result_type,
+                                    jit.reg_rval(rs1), jit.reg_rval(rs2));
 
   if (arith_shift) {
-    jit_result = gcc_jit_context_new_bitcast(jit.context, NULL, jit_result,
+    jit_result = gcc_jit_context_new_bitcast(jit.context, nullptr, jit_result,
                                              jit.parent->types.reg_type);
   }
 
@@ -59,7 +60,8 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
+                               jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -82,11 +84,11 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   auto *result_type = arith_shift ? jit.parent->types.signed_reg_type
                                   : jit.parent->types.reg_type;
   auto *jit_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type, jit.reg_rval(rs1),
+      jit.context, nullptr, op, result_type, jit.reg_rval(rs1),
       jit.imm_rval(imm, false));
 
   if (arith_shift) {
-    jit_result = gcc_jit_context_new_bitcast(jit.context, NULL, jit_result,
+    jit_result = gcc_jit_context_new_bitcast(jit.context, nullptr, jit_result,
                                              jit.parent->types.reg_type);
   }
 
@@ -95,7 +97,8 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
+                               jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -118,10 +121,10 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
   auto *rs2_rval = jit.cond_signed_reg_rval(rs2, signed_op);
 
-  auto *jit_result = gcc_jit_context_new_comparison(jit.context, NULL, cmp_op,
-                                                    rs1_rval, rs2_rval);
+  auto *jit_result = gcc_jit_context_new_comparison(jit.context, nullptr,
+                                                    cmp_op, rs1_rval, rs2_rval);
 
-  jit_result = gcc_jit_context_new_cast(jit.context, NULL, jit_result,
+  jit_result = gcc_jit_context_new_cast(jit.context, nullptr, jit_result,
                                         jit.parent->types.reg_type);
 
 #ifdef PRINT_RW
@@ -130,7 +133,8 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
+                               jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -153,10 +157,10 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
   // Calculate result
   auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
   auto *imm_rval = jit.imm_rval(imm, signed_op);
-  auto *jit_result = gcc_jit_context_new_comparison(jit.context, NULL, cmp_op,
-                                                    rs1_rval, imm_rval);
+  auto *jit_result = gcc_jit_context_new_comparison(jit.context, nullptr,
+                                                    cmp_op, rs1_rval, imm_rval);
 
-  jit_result = gcc_jit_context_new_cast(jit.context, NULL, jit_result,
+  jit_result = gcc_jit_context_new_cast(jit.context, nullptr, jit_result,
                                         jit.parent->types.reg_type);
 
 #ifdef PRINT_RW
@@ -164,7 +168,8 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
+                               jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -188,7 +193,8 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
       jit.context, jit.parent->types.reg_type, value);
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd), jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
+                               jit_result);
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -209,7 +215,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->types.reg_type, offset);
   auto *address_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
       jit.reg_rval(rs1), offset_rval);
   auto *rd_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       jit.context, jit.parent->types.void_ptr_type, cpu.registers.data() + rd);
@@ -226,8 +232,8 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
                          jit.context, jit.parent->types.bool_type, is_signed)});
 
   gcc_jit_block_add_eval(
-      jit_block, NULL,
-      gcc_jit_context_new_call(jit.context, NULL,
+      jit_block, nullptr,
+      gcc_jit_context_new_call(jit.context, nullptr,
                                jit.parent->functions.jit_mmu_read_to_reg,
                                args.size(), args.data()));
 
@@ -251,7 +257,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   auto *offset_rval = gcc_jit_context_new_rvalue_from_long(
       jit.context, jit.parent->types.reg_type, offset);
   auto *address_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
       jit.reg_rval(rs1), offset_rval);
   auto *rs2_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       jit.context, jit.parent->types.void_ptr_type, cpu.registers.data() + rs2);
@@ -261,8 +267,8 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
                      gcc_jit_context_new_rvalue_from_long(
                          jit.context, jit.parent->types.u32_type, n_bytes)});
   gcc_jit_block_add_eval(
-      jit_block, NULL,
-      gcc_jit_context_new_call(jit.context, NULL,
+      jit_block, nullptr,
+      gcc_jit_context_new_call(jit.context, nullptr,
                                jit.parent->functions.jit_mmu_write, args.size(),
                                args.data()));
 
@@ -294,10 +300,10 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // Get taken, !taken
   auto *jit_is_branch_taken_rval = jit.to_reg_t(gcc_jit_context_new_comparison(
-      jit.context, NULL, cmp_op, rs1_rval, rs2_rval));
+      jit.context, nullptr, cmp_op, rs1_rval, rs2_rval));
 
   auto *jit_is_branch_not_taken_rval = gcc_jit_context_new_unary_op(
-      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE,
+      jit.context, nullptr, GCC_JIT_UNARY_OP_LOGICAL_NEGATE,
       jit.parent->types.reg_type, jit_is_branch_taken_rval);
 
   // Offset +simm or +2/+4
@@ -306,27 +312,27 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // offset = taken * simm | !taken * [2, 4]
   auto *taken_final_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_MULT, jit.parent->types.reg_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, jit.parent->types.reg_type,
       jit_is_branch_taken_rval, taken_offset_rval);
 
   auto *not_taken_final_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_MULT, jit.parent->types.reg_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, jit.parent->types.reg_type,
       jit_is_branch_not_taken_rval, not_taken_offset_rval);
 
   auto *final_offset_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_BITWISE_OR,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR,
       jit.parent->types.reg_type, taken_final_rval, not_taken_final_rval);
 
   // Assign branch target to PC lvalue
-  gcc_jit_block_add_assignment_op(jit_block, NULL, jit.pc_lval(),
+  gcc_jit_block_add_assignment_op(jit_block, nullptr, jit.pc_lval(),
                                   GCC_JIT_BINARY_OP_PLUS, final_offset_rval);
 
   // auto *format =
   //     gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
   // auto args = std::to_array({format, jit_is_branch_taken_rval,
   // jit.pc_rval()}); gcc_jit_block_add_eval(
-  //     jit_block, NULL,
-  //     gcc_jit_context_new_call(jit.context, NULL,
+  //     jit_block, nullptr,
+  //     gcc_jit_context_new_call(jit.context, nullptr,
   //                              jit.parent->functions.jit_printf, args.size(),
   //                              args.data()));
 
@@ -355,9 +361,9 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
     auto *jit_pc_increment_rval = gcc_jit_context_new_rvalue_from_long(
         jit.context, jit.parent->types.reg_type, pc_increment);
     auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
-        jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
-        jit.pc_rval(), jit_pc_increment_rval);
-    gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+        jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS,
+        jit.parent->types.reg_type, jit.pc_rval(), jit_pc_increment_rval);
+    gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                  jit_link_pc_rval);
   }
 
@@ -380,15 +386,16 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
   // Offset rs1 + simm
   auto *target_pc_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
       jit.reg_rval(rs1), jit.imm_rval(simm, false));
 
   if (rd != zero) {
     // JALR, otherwise just JR
     auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
-        jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
-        jit.pc_rval(), jit.imm_rval(pc_increment, false));
-    gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+        jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS,
+        jit.parent->types.reg_type, jit.pc_rval(),
+        jit.imm_rval(pc_increment, false));
+    gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                  jit_link_pc_rval);
   }
 
@@ -397,7 +404,8 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 #endif
 
   // Assign jump target to PC lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(), target_pc_rval);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(),
+                               target_pc_rval);
 
   postlude(jit, cpu, jit_block);
 
@@ -427,19 +435,19 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // Check if we have a division by zero
   auto *zero_div = jit.to_cond_signed_reg_t(
-      gcc_jit_context_new_comparison(jit.context, NULL, GCC_JIT_COMPARISON_EQ,
-                                     jit.cond_signed_reg_rval(rs2, is_signed),
-                                     jit.imm_rval(0, is_signed)),
+      gcc_jit_context_new_comparison(
+          jit.context, nullptr, GCC_JIT_COMPARISON_EQ,
+          jit.cond_signed_reg_rval(rs2, is_signed), jit.imm_rval(0, is_signed)),
       is_signed);
 
   auto *zero_div_neg = gcc_jit_context_new_unary_op(
-      jit.context, NULL, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, result_type,
+      jit.context, nullptr, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, result_type,
       zero_div);
 
   // Add this check to the divisor, so no exception can occur on hosts that trap
   // on division by zero
   auto *divisor_rval = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_PLUS, result_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, result_type,
       jit.cond_signed_reg_rval(rs2, is_signed), zero_div);
 
   // Calculate result
@@ -459,22 +467,22 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   }
 
   // If zero_div is true, this result will be used
-  zdiv_result =
-      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_MULT,
-                                    result_type, zdiv_result, zero_div);
+  zdiv_result = gcc_jit_context_new_binary_op(
+      jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, result_type, zdiv_result,
+      zero_div);
 
   auto *regular_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, op, result_type,
+      jit.context, nullptr, op, result_type,
       jit.cond_signed_reg_rval(rs1, is_signed), divisor_rval);
 
   // This result will be used if not dividing by zero
-  regular_result =
-      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_MULT,
-                                    result_type, regular_result, zero_div_neg);
+  regular_result = gcc_jit_context_new_binary_op(
+      jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, result_type, regular_result,
+      zero_div_neg);
 
-  auto *final_result =
-      gcc_jit_context_new_binary_op(jit.context, NULL, GCC_JIT_BINARY_OP_PLUS,
-                                    result_type, regular_result, zdiv_result);
+  auto *final_result = gcc_jit_context_new_binary_op(
+      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, result_type, regular_result,
+      zdiv_result);
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -482,7 +490,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit.to_reg_t(final_result));
 
   jit_increment_pc(jit, jit_block, 4);
@@ -513,16 +521,16 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #else // RV32
   // Use 64 bit wide register
   auto *wide_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_MULT, jit.parent->types.u64_type,
+      jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, jit.parent->types.u64_type,
       jit.to_64_t(jit.cond_signed_reg_rval(rs1, signed_rs1), signed_rs1),
       jit.to_64_t(jit.cond_signed_reg_rval(rs2, signed_rs2), signed_rs2));
 
   // Shift out lower 32 bits and assign to rd
   auto *shift = jit.to_64_t(jit.imm_rval(32, false), false);
   auto *shifted_result = gcc_jit_context_new_binary_op(
-      jit.context, NULL, GCC_JIT_BINARY_OP_RSHIFT, jit.parent->types.u64_type,
-      wide_result, shift);
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.reg_lval(rd),
+      jit.context, nullptr, GCC_JIT_BINARY_OP_RSHIFT,
+      jit.parent->types.u64_type, wide_result, shift);
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
                                jit.to_reg_t(shifted_result));
 #endif
 
@@ -542,16 +550,16 @@ auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
   auto *jit_block = prelude(jit, "exception");
 
   // Write cause CSR
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(xcause_csr),
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(xcause_csr),
                                jit.imm_rval(code, false));
 
   // Write mepc CSR
   // TODO: check if this works
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.csr_lval(mepc),
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(mepc),
                                jit.pc_rval());
 
   // Jump to exception handler
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(),
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(),
                                jit.csr_rval(xtvec_csr));
 
   postlude(jit, cpu, jit_block);
@@ -566,7 +574,7 @@ auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
   auto *jit_block = prelude(jit, "jump_csr");
 
   // Assign jump target to PC lvalue
-  gcc_jit_block_add_assignment(jit_block, NULL, jit.pc_lval(),
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(),
                                jit.csr_rval(csr));
 
   postlude(jit, cpu, jit_block);
