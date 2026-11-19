@@ -31,10 +31,10 @@ auto get_memory_size() -> size_t;
  */
 auto register_device(MemoryMappedDevice *device) -> bool;
 
-auto register_memory_region(reg_t const base_address, unsigned const size,
-                            AccessFlags const access_flags) -> bool;
+auto register_memory_region(reg_t base_address, unsigned size,
+                            AccessFlags access_flags) -> bool;
 
-auto load(reg_t const address, void const *src, size_t const n_bytes,
+auto load(reg_t address, void const *src, size_t n_bytes,
           AccessFlags access_flags) -> bool;
 
 /**

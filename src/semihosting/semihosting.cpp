@@ -100,6 +100,7 @@ inline constexpr auto sh_string(reg_t const op_number) -> char const * {
   }
 }
 
+// NOLINTBEGIN(readability-identifier-naming)
 // SYS_EXIT reason codes
 // Hardware vector reason codes
 constexpr auto ADP_Stopped_BranchThroughZero = 0x20000;
@@ -123,7 +124,16 @@ constexpr auto ADP_Stopped_StackOverflow = 0x20027;
 constexpr auto ADP_Stopped_DivisionByZero = 0x20028;
 constexpr auto ADP_Stopped_OSSpecific = 0x20029;
 
-inline constexpr auto exit_reason_string(reg_t const reason) {
+// Semihosting feature bits
+constexpr uint8_t SHFB_MAGIC_0 = 0x53;
+constexpr uint8_t SHFB_MAGIC_1 = 0x48;
+constexpr uint8_t SHFB_MAGIC_2 = 0x46;
+constexpr uint8_t SHFB_MAGIC_3 = 0x42;
+constexpr uint8_t SHFB_EXT_EXIT_EXTENDED = 0b1;
+constexpr uint8_t SHFB_EXT_STDOUT_STDERR = 0b10;
+// NOLINTEND(readability-identifier-naming)
+
+constexpr auto exit_reason_string(reg_t const reason) {
   switch (reason) {
   case ADP_Stopped_BranchThroughZero:
     return "ADP_Stopped_BranchThroughZero";
@@ -166,13 +176,6 @@ inline constexpr auto exit_reason_string(reg_t const reason) {
   }
 }
 
-// Semihosting feature bits
-constexpr uint8_t SHFB_MAGIC_0 = 0x53;
-constexpr uint8_t SHFB_MAGIC_1 = 0x48;
-constexpr uint8_t SHFB_MAGIC_2 = 0x46;
-constexpr uint8_t SHFB_MAGIC_3 = 0x42;
-constexpr uint8_t SHFB_EXT_EXIT_EXTENDED = 0b1;
-constexpr uint8_t SHFB_EXT_STDOUT_STDERR = 0b10;
 constexpr uint8_t feature_byte_0 =
     SHFB_EXT_EXIT_EXTENDED | SHFB_EXT_STDOUT_STDERR;
 constexpr auto feature_bytes = std::to_array(
@@ -194,13 +197,15 @@ constexpr auto opening_mode_map = std::to_array(
 
 // --- Private globals ---
 
+namespace {
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 int sh_errno = 0;
 reg_t features_seek_pos = 0;
-
 // TODO: allow more (with map or growing vector?)
 constexpr auto max_files = 4096;
-auto lowest_fd = 0;
 auto file_map = std::array<HostFile, max_files>{HostFile{}};
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
+} // namespace
 
 // --- Private function declarations ---
 
@@ -213,17 +218,19 @@ auto find_lowest_available_fd() -> int;
 template <size_t n_fields>
 auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields>;
 
-auto handle_SYS_CLOSE(reg_t const param) -> reg_t;
-auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t;
-auto handle_SYS_FLEN(reg_t const param) -> reg_t;
-auto handle_SYS_ISTTY(reg_t const param) -> reg_t;
-auto handle_SYS_OPEN(reg_t const param) -> reg_t;
-auto handle_SYS_READ(reg_t const param) -> reg_t;
-auto handle_SYS_SEEK(reg_t const param) -> reg_t;
-auto handle_SYS_WRITE(reg_t const param) -> reg_t;
-auto handle_SYS_WRITEC(reg_t const param) -> reg_t;
-auto handle_SYS_WRITE0(reg_t const param) -> reg_t;
+// NOLINTBEGIN(readability-identifier-naming)
+auto handle_SYS_CLOSE(reg_t param) -> reg_t;
+auto handle_SYS_EXIT(CPU &cpu, reg_t param) -> reg_t;
+auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t param) -> reg_t;
+auto handle_SYS_FLEN(reg_t param) -> reg_t;
+auto handle_SYS_ISTTY(reg_t param) -> reg_t;
+auto handle_SYS_OPEN(reg_t param) -> reg_t;
+auto handle_SYS_READ(reg_t param) -> reg_t;
+auto handle_SYS_SEEK(reg_t param) -> reg_t;
+auto handle_SYS_WRITE(reg_t param) -> reg_t;
+auto handle_SYS_WRITEC(reg_t param) -> reg_t;
+auto handle_SYS_WRITE0(reg_t param) -> reg_t;
+// NOLINTEND(readability-identifier-naming)
 
 // --- Public function definitions ---
 
@@ -513,7 +520,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   // Open regular file
   file_map[fd].host_stream =
       std::fopen(file_name, opening_mode_map[opening_mode]);
-  if (!file_map[fd].host_stream) {
+  if (file_map[fd].host_stream == nullptr) {
     std::println("[Semihosting - SYS_OPEN] Warning, fopen() failed");
     sh_errno = errno;
     return -1_reg;

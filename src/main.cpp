@@ -148,11 +148,11 @@ auto main(int argc, char **argv) -> int {
 #endif
 
   auto const mips_raw =
-      (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) /
+      (static_cast<double>(cpu.instruction_count) / 1'000'000.0F) /
       elapsed_exec;
 
   auto const mips_sim =
-      (static_cast<double>(cpu.instruction_count) / 1'000'000.0f) /
+      (static_cast<double>(cpu.instruction_count) / 1'000'000.0F) /
       (elapsed_exec - comptime);
 
   std::println("[Main] {:.4f} MIPS", mips_raw);
@@ -173,12 +173,12 @@ auto print_registers(CPU const &cpu) -> void {
 
 auto handle_interrupts(CPU &cpu) -> void {
   // Return if machine interrupts are disabled
-  if (!((cpu.csrs[mstatus] >> mstatus_mie) & 1)) {
+  if (((cpu.csrs[mstatus] >> mstatus_mie) & 1) == 0U) {
     return;
   }
 
   // Currently only timer interrupt is considered (mip.MTI)
-  if (cpu.csrs[mip] & (1U << mti)) {
+  if ((cpu.csrs[mip] & (1U << mti)) != 0U) {
     // Set previous machine interrupt enable bit if machine interrupts are
     // enabled, i.e. set mstatus.MPIE bit if mstatus.MIE is set
     cpu.csrs[mstatus] &= clear_bit_mask(mstatus_mpie);
@@ -259,7 +259,7 @@ auto finish_block(JIT &jit) -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.
   auto const id = jit.index;
-  auto *const parent = jit.parent;
+  auto const *const parent = jit.parent;
   if (pending_jits.size() <= id) {
     pending_jits.resize(id + 1);
   }
@@ -280,6 +280,6 @@ auto compile_pending_block(size_t const block_id) -> void {
   auto &cached_jit = *pending_jits[block_id];
   block = cached_jit.compile();
   comptime += block.comptime;
-  pending_jits[block_id].reset();
+  pending_jits[block_id].reset(nullptr);
 }
 #endif

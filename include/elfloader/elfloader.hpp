@@ -7,8 +7,8 @@
 
 using AccessFlags = uint8_t;
 
-inline constexpr auto x_access_flag = 0b001;
-inline constexpr auto w_access_flag = 0b010;
-inline constexpr auto r_access_flag = 0b100;
+inline constexpr uint8_t x_access_flag = 0b001U;
+inline constexpr uint8_t w_access_flag = 0b010U;
+inline constexpr uint8_t r_access_flag = 0b100U;
 
 auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t>;

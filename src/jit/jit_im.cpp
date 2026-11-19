@@ -188,13 +188,9 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
   // Create a new block
   auto *jit_block = prelude(jit, "assign");
 
-  // Calculate result
-  auto *jit_result = gcc_jit_context_new_rvalue_from_int(
-      jit.context, jit.parent->types.reg_type, value);
-
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.reg_lval(rd),
-                               jit_result);
+                               jit.imm_rval(value, false));
 
   jit_increment_pc(jit, jit_block, pc_increment);
   postlude(jit, cpu, jit_block);
@@ -224,12 +220,15 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
   jit_print_read_one(jit, jit_block, rs1);
 #endif
 
-  auto args =
-      std::to_array({address_rval, rd_ptr_rval,
-                     gcc_jit_context_new_rvalue_from_long(
-                         jit.context, jit.parent->types.u32_type, n_bytes),
-                     gcc_jit_context_new_rvalue_from_int(
-                         jit.context, jit.parent->types.bool_type, is_signed)});
+  auto args = std::to_array({
+      address_rval,
+      rd_ptr_rval,
+      gcc_jit_context_new_rvalue_from_long(jit.context,
+                                           jit.parent->types.u32_type, n_bytes),
+      gcc_jit_context_new_rvalue_from_int(jit.context,
+                                          jit.parent->types.bool_type,
+                                          static_cast<int>(is_signed)),
+  });
 
   gcc_jit_block_add_eval(
       jit_block, nullptr,
@@ -451,7 +450,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
       jit.cond_signed_reg_rval(rs2, is_signed), zero_div);
 
   // Calculate result
-  gcc_jit_rvalue *zdiv_result;
+  gcc_jit_rvalue *zdiv_result = nullptr;
   switch (op) {
   case GCC_JIT_BINARY_OP_DIVIDE:
     zdiv_result = jit.imm_rval(-1, is_signed);

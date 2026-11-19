@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
+#include <print>
 #include <string>
 #include <vector>
 
@@ -27,8 +28,8 @@ struct alignas(64) InstructionBlock {
   bool is_compiled = false;
   size_t id = 0;
   double comptime = 0.0;
-  BlockFunction f;
-  gcc_jit_result *jit_result;
+  BlockFunction f{};
+  gcc_jit_result *jit_result{};
 };
 
 static constexpr auto block_vector_reserve = 20;
@@ -113,9 +114,9 @@ private:
   gcc_jit_block *return_block = nullptr;
 
   auto get_return_block() -> gcc_jit_block * {
-    if (!return_block) {
+    if (return_block == nullptr) {
       return_block = gcc_jit_function_new_block(function, "branch_return");
-      gcc_jit_block_end_with_void_return(return_block, NULL);
+      gcc_jit_block_end_with_void_return(return_block, nullptr);
     }
     return return_block;
   }
@@ -136,8 +137,8 @@ public:
   std::string name;
   size_t index;
 
-  std::vector<BlockInfo> block_vector{};
-  std::vector<gcc_jit_case *> case_vector{};
+  std::vector<BlockInfo> block_vector;
+  std::vector<gcc_jit_case *> case_vector;
 
   gcc_jit_param *pc_param = nullptr;
   gcc_jit_context *context = nullptr;
@@ -146,17 +147,17 @@ public:
 
   JIT() = delete;
   JIT(JIT const &) = delete;
-  JIT &operator=(JIT const &) = delete;
+  auto operator=(JIT const &) -> JIT & = delete;
   JIT(JIT &&) = default;
-  JIT &operator=(JIT &&) = default;
+  auto operator=(JIT &&) -> JIT & = default;
 
   JIT(size_t const index, JITParent const *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
-        index(index) {
+        index(index),
+        context(gcc_jit_context_new_child_context(parent->context)) {
 
     block_vector.reserve(block_vector_reserve);
     case_vector.reserve(block_vector_reserve);
-    context = gcc_jit_context_new_child_context(parent->context);
 
     // Set O3 optimization level
     gcc_jit_context_set_int_option(context,
@@ -172,93 +173,103 @@ public:
     // gcc_jit_context_add_command_line_option(context, "-Ofast");
 
     // Create instruction block function
-    pc_param =
-        gcc_jit_context_new_param(context, NULL, parent->types.reg_type, "PC");
+    pc_param = gcc_jit_context_new_param(context, nullptr,
+                                         parent->types.reg_type, "PC");
+
     function = gcc_jit_context_new_function(
-        context, NULL, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
+        context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
         name.c_str(), 1, &pc_param, 0);
+
     jump_block = gcc_jit_function_new_block(function, "jump_block");
   }
 
-  inline constexpr auto pc_lval() -> gcc_jit_lvalue * {
+  [[nodiscard]] constexpr auto pc_lval() const -> gcc_jit_lvalue * {
     return parent->jit_pc_lval;
   }
 
-  inline constexpr auto pc_rval() -> gcc_jit_rvalue * {
+  [[nodiscard]] constexpr auto pc_rval() const -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
   }
 
-  inline constexpr auto reg_lval(unsigned reg) -> gcc_jit_lvalue * {
+  [[nodiscard]] constexpr auto reg_lval(unsigned reg) const
+      -> gcc_jit_lvalue * {
     return parent->jit_reg_lvals[reg];
   }
 
-  inline constexpr auto reg_rval(unsigned reg) -> gcc_jit_rvalue * {
+  [[nodiscard]] constexpr auto reg_rval(unsigned reg) const
+      -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
-  inline constexpr auto csr_lval(unsigned csr) -> gcc_jit_lvalue * {
+  [[nodiscard]] constexpr auto csr_lval(unsigned csr) const
+      -> gcc_jit_lvalue * {
     auto *index_rval = gcc_jit_context_new_rvalue_from_long(
         context, parent->types.reg_type, csr);
-    return gcc_jit_context_new_array_access(context, NULL,
+    return gcc_jit_context_new_array_access(context, nullptr,
                                             parent->csrs_ptr_rval, index_rval);
   }
 
-  inline constexpr auto csr_rval(unsigned csr) -> gcc_jit_rvalue * {
+  [[nodiscard]] constexpr auto csr_rval(unsigned csr) const
+      -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
-  inline constexpr auto cond_signed_reg_rval(unsigned reg, bool is_signed)
+  [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned reg,
+                                                    bool is_signed) const
       -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  inline constexpr auto to_64_t(gcc_jit_rvalue *rval, bool is_signed)
+  [[nodiscard]] constexpr auto to_64_t(gcc_jit_rvalue *rval,
+                                       bool is_signed) const
       -> gcc_jit_rvalue * {
-    return is_signed ? gcc_jit_context_new_cast(context, NULL, rval,
+    return is_signed ? gcc_jit_context_new_cast(context, nullptr, rval,
                                                 parent->types.i64_type)
-                     : gcc_jit_context_new_cast(context, NULL, rval,
+                     : gcc_jit_context_new_cast(context, nullptr, rval,
                                                 parent->types.u64_type);
   }
 
-  inline constexpr auto to_signed_reg_t_bitcast(gcc_jit_rvalue *rval)
-      -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_bitcast(context, NULL, rval,
+  [[nodiscard]] constexpr auto
+  to_signed_reg_t_bitcast(gcc_jit_rvalue *rval) const -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_bitcast(context, nullptr, rval,
                                        parent->types.signed_reg_type);
   }
 
-  inline constexpr auto to_reg_t_bitcast(gcc_jit_rvalue *rval)
+  [[nodiscard]] constexpr auto to_reg_t_bitcast(gcc_jit_rvalue *rval) const
       -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_bitcast(context, NULL, rval,
+    return gcc_jit_context_new_bitcast(context, nullptr, rval,
                                        parent->types.reg_type);
   }
 
-  inline constexpr auto to_reg_t(gcc_jit_rvalue *rval) -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_cast(context, NULL, rval,
+  [[nodiscard]] constexpr auto to_reg_t(gcc_jit_rvalue *rval) const
+      -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_cast(context, nullptr, rval,
                                     parent->types.reg_type);
   }
 
-  inline constexpr auto to_cond_signed_reg_t(gcc_jit_rvalue *rval,
-                                             bool const is_signed)
+  [[nodiscard]] constexpr auto to_cond_signed_reg_t(gcc_jit_rvalue *rval,
+                                                    bool const is_signed) const
       -> gcc_jit_rvalue * {
-    return is_signed ? gcc_jit_context_new_cast(context, NULL, rval,
+    return is_signed ? gcc_jit_context_new_cast(context, nullptr, rval,
                                                 parent->types.signed_reg_type)
-                     : gcc_jit_context_new_cast(context, NULL, rval,
+                     : gcc_jit_context_new_cast(context, nullptr, rval,
                                                 parent->types.reg_type);
   }
 
-  inline constexpr auto to_signed_reg_t(gcc_jit_rvalue *rval)
+  [[nodiscard]] constexpr auto to_signed_reg_t(gcc_jit_rvalue *rval) const
       -> gcc_jit_rvalue * {
-    return gcc_jit_context_new_cast(context, NULL, rval,
+    return gcc_jit_context_new_cast(context, nullptr, rval,
                                     parent->types.signed_reg_type);
   }
 
-  inline constexpr auto cond_signed_reg_t(bool const is_signed)
+  [[nodiscard]] constexpr auto cond_signed_reg_t(bool const is_signed) const
       -> gcc_jit_type * {
     return is_signed ? parent->types.signed_reg_type : parent->types.reg_type;
   }
 
-  inline constexpr auto imm_rval(reg_t const imm, bool const is_signed)
+  [[nodiscard]] constexpr auto imm_rval(reg_t const imm,
+                                        bool const is_signed) const
       -> gcc_jit_rvalue * {
     // TODO: not all rvals are reg_t, could do with more specialization
     auto *rval = gcc_jit_context_new_rvalue_from_long(
@@ -268,7 +279,7 @@ public:
 
   auto compile() -> InstructionBlock {
     if (block_vector.empty()) {
-      std::printf("[JIT] Error, compile() called with empty block_vector\n");
+      std::println("[JIT] Error, compile() called with empty block_vector");
       std::exit(EXIT_FAILURE);
     }
     auto const start = std::chrono::steady_clock::now();
@@ -276,7 +287,7 @@ public:
     for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
       if (!block_vector[i_blk].branch_block) {
         // Non-branch blocks (except the last one) target the next block
-        gcc_jit_block_end_with_jump(block_vector[i_blk].block, NULL,
+        gcc_jit_block_end_with_jump(block_vector[i_blk].block, nullptr,
                                     block_vector[i_blk + 1].block);
       } else {
         // Branch blocks target the next block and a return block. Whether we
@@ -297,28 +308,28 @@ public:
       if (!self_chain) {
         // Self chaining happens in handle_branch_chaining()
         // No chain -> handle here
-        gcc_jit_block_end_with_void_return(last_block_info.block, NULL);
+        gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
       }
     } else {
       // Otherwise end with void return
-      gcc_jit_block_end_with_void_return(block_vector.back().block, NULL);
+      gcc_jit_block_end_with_void_return(block_vector.back().block, nullptr);
     }
 
     // Jump block ends witch switch
     gcc_jit_block_end_with_switch(
-        jump_block, NULL, gcc_jit_param_as_rvalue(pc_param),
+        jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
         block_vector[0].block, case_vector.size(), case_vector.data());
 
     // TODO: currently leaking the result
     auto *block_result = gcc_jit_context_compile(context);
     gcc_jit_context_release(context);
 
-    if (!block_result) {
-      std::printf("JIT-Compilation Error!\n");
+    if (block_result == nullptr) {
+      std::println("[JIT] Error, compilation failed");
       std::exit(EXIT_FAILURE);
     }
 
-    auto f = reinterpret_cast<BlockFunction>(
+    auto fun = reinterpret_cast<BlockFunction>(
         gcc_jit_result_get_code(block_result, name.c_str()));
 
     auto const elapsed =
@@ -328,7 +339,7 @@ public:
         .is_compiled = true,
         .id = index,
         .comptime = elapsed,
-        .f = f,
+        .f = fun,
         .jit_result = block_result,
     };
   }

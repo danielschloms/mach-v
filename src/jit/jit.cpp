@@ -8,14 +8,13 @@
 
 auto register_types(gcc_jit_context *context) -> JITTypes;
 
-auto register_imported_functions(gcc_jit_context *const context,
+auto register_imported_functions(gcc_jit_context *context,
                                  JITTypes const &types) -> JITImportedFunctions;
 
 // --- Public class function definitions ---
 
-JITParent::JITParent(CPU &cpu) {
+JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
   // Create new parent context
-  context = gcc_jit_context_acquire();
 
   // Set O3 optimization level
   gcc_jit_context_set_int_option(context, GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
@@ -94,7 +93,7 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .u64_type = u64_type,
       .i64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT64_T),
       .uintptr_type =
-          gcc_jit_context_get_int_type(context, sizeof(uintptr_t), false),
+          gcc_jit_context_get_int_type(context, sizeof(uintptr_t), 0),
       .reg_type = reg_type,
       .signed_reg_type = gcc_jit_context_get_type(context, JIT_SIGNED_REG_TYPE),
       // Pointer types
@@ -135,7 +134,7 @@ auto register_imported_functions(gcc_jit_context *const context,
   auto *const jit_mmu_read_to_reg = gcc_jit_context_new_function(
       context, nullptr, GCC_JIT_FUNCTION_IMPORTED, types.bool_type,
       "mmu_read_to_reg", params_mmu_read_to_reg.size(),
-      params_mmu_read_to_reg.data(), false);
+      params_mmu_read_to_reg.data(), 0);
 
   // MMU write
   gcc_jit_param *param_write_address = gcc_jit_context_new_param(
@@ -148,7 +147,7 @@ auto register_imported_functions(gcc_jit_context *const context,
       std::to_array({param_write_address, param_src_ptr, param_write_n_bytes});
   auto *const jit_mmu_write = gcc_jit_context_new_function(
       context, nullptr, GCC_JIT_FUNCTION_IMPORTED, types.bool_type, "mmu_write",
-      3, params_mmu_write.data(), false);
+      3, params_mmu_write.data(), 0);
 
   return JITImportedFunctions{.jit_printf = jit_printf,
                               .jit_mmu_read_to_reg = jit_mmu_read_to_reg,
