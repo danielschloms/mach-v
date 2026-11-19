@@ -48,33 +48,28 @@ auto const page_mask = page_size - 1;
 
 // --- Private globals ---
 
+namespace {
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 auto mmio_device_map = std::unordered_map<reg_t, MemoryMappedDevice *>{};
 auto memory_regions = std::vector<SegmentInfo>{};
 // Cache of the last matched memory region index, to speed up the (very hot)
 // access-check fast path. Invalidated whenever a region is registered.
-auto cached_region_index = size_t{static_cast<size_t>(-1)};
-// Dedicated cache of the (single) executable region, used by the instruction
-// fetch. The interpreter fetches from the code region very frequently while
-// data accesses target a different region, so the shared cache above thrashes
-// between them. This lets the hot fetch skip the region lookup entirely.
-auto cached_code_base = 0_reg;
-// Exclusive upper bound of the valid fetch range: a 4-byte instruction at pc
-// must lie fully inside the region, so the last fetchable PC is base + size
-// - 4.
-auto cached_code_end = 0_reg;
+auto cached_region_index = static_cast<size_t>(-1);
 auto cached_code_valid = false;
 auto main_memory = std::array<uint8_t, memory_size>{0};
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
+} // namespace
 
 // --- Private function declarations ---
 
-auto check_memory_access(reg_t const address, AccessFlags const required_flags,
-                         unsigned const required_bytes) -> bool;
+auto check_memory_access(reg_t address, AccessFlags required_flags,
+                         unsigned required_bytes) -> bool;
 
-auto check_x_access(reg_t const address) -> bool;
+auto check_x_access(reg_t address) -> bool;
 
-auto check_r_access(reg_t const address, reg_t const n_bytes) -> bool;
+auto check_r_access(reg_t address, reg_t n_bytes) -> bool;
 
-auto check_w_access(reg_t const address, reg_t const n_bytes) -> bool;
+auto check_w_access(reg_t address, reg_t n_bytes) -> bool;
 
 // --- Public function definitions ---
 
@@ -100,7 +95,7 @@ auto register_device(MemoryMappedDevice *device) -> bool {
     return false;
   }
 
-  if (base_address & page_mask) {
+  if ((base_address & page_mask) != 0U) {
     CPRINTF("[MMU] Warning, base address of device '%s' "
             "is not page-aligned, skipping device\n",
             device->get_name());
@@ -111,7 +106,7 @@ auto register_device(MemoryMappedDevice *device) -> bool {
           device->get_name(), base_address,
           base_address + (device->get_n_pages() * page_size));
   for (size_t page = 0; page < device->get_n_pages(); ++page) {
-    auto const address = base_address + page * page_size;
+    auto const address = base_address + (page * page_size);
     if (mmio_device_map.contains(address)) {
       CPRINTF("[MMU] Warning, another device '%s' is already "
               "registered at address 0x%lx, skipping device\n",
@@ -120,7 +115,7 @@ auto register_device(MemoryMappedDevice *device) -> bool {
 
       // Unregister device from previously assigned addresses
       for (size_t unreg_page = 0; unreg_page < page; ++unreg_page) {
-        auto const unreg_address = base_address + unreg_page * page_size;
+        auto const unreg_address = base_address + (unreg_page * page_size);
         mmio_device_map.erase(unreg_address);
       }
       return false;
@@ -160,14 +155,14 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
       .base_address = base_address, .size = size, .flags = access_flags});
 
   // Invalidate any cached lookup.
-  cached_region_index = size_t{static_cast<size_t>(-1)};
+  cached_region_index = static_cast<size_t>(-1);
   cached_code_valid = false;
   return true;
 }
 
 auto load(reg_t const address, void const *src, size_t const n_bytes,
           AccessFlags access_flags) -> bool {
-  auto const it = std::find_if(
+  auto const it = std::ranges::find_if(
       memory_regions.begin(), memory_regions.end(), [address](auto const &seg) {
         auto const offset = address - seg.base_address;
         return (address >= seg.base_address) && offset < seg.size;
@@ -203,10 +198,24 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
     return false;
   }
 #else
+  // Dedicated cache of the (single) executable region, used by the instruction
+  // fetch. The interpreter fetches from the code region very frequently while
+  // data accesses target a different region, so the shared cache above thrashes
+  // between them. This lets the hot fetch skip the region lookup entirely.
+
+  // Exclusive upper bound of the valid fetch range: a 4-byte instruction at pc
+  // must lie fully inside the region, so the last fetchable PC is base + size
+  // - 4.
+  static auto cached_code_base = 0_reg;
+  static auto cached_code_end = 0_reg;
   // Fast path: PC is inside the last validated executable region. The shared
   // access-check cache thrashes between the code and data regions on every
   // instruction, so the hot fetch uses this dedicated cache to skip the
   // region lookup entirely.
+
+  // The PC range of an executable region is cached, so we can skip access
+  // checks. This works out nicely because there is usually just one contiguous
+  // executable region.
   if (cached_code_valid && pc >= cached_code_base &&
       pc <= cached_code_end - 4) {
     out = *(reinterpret_cast<Instruction *>(main_memory.data() + pc));
@@ -216,6 +225,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
     CPRINTF("[MMU] Warning, instruction access fault\n");
     return false;
   }
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
   auto const &seg = memory_regions[cached_region_index];
   cached_code_base = seg.base_address;
   cached_code_end = seg.base_address + seg.size;
@@ -228,7 +238,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
 extern "C" {
 
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
-  if (!(address & mmio_low_address)) {
+  if ((address & mmio_low_address) == 0U) {
     // Regular memory access
     if (!check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
@@ -244,17 +254,16 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
 #endif
     std::memcpy(dest, main_memory.data() + address, n_bytes);
     return true;
-  } else {
-    // MMIO
-    auto const base_address = address & ~page_mask;
-    auto const it = mmio_device_map.find(base_address);
-    if (it == mmio_device_map.end()) {
-      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-      return false;
-    }
-    auto *const device = it->second;
-    return device->read(address & page_mask, dest, n_bytes);
   }
+  // MMIO
+  auto const base_address = address & ~page_mask;
+  auto const it = mmio_device_map.find(base_address);
+  if (it == mmio_device_map.end()) {
+    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
+    return false;
+  }
+  auto *const device = it->second;
+  return device->read(address & page_mask, dest, n_bytes);
 }
 
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
@@ -304,20 +313,19 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
       break;
     }
     if (is_signed && n_bytes < 4) {
-      *dest = sign_extend(*dest, n_bytes << 3);
+      *dest = sign_extend(*dest, n_bytes << 3U);
     }
     return true;
-  } else {
-    // MMIO
-    auto const base_address = address & ~page_mask;
-    auto const it = mmio_device_map.find(base_address);
-    if (it == mmio_device_map.end()) {
-      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-      return false;
-    }
-    auto *const device = it->second;
-    return device->read(address & page_mask, dest, n_bytes);
   }
+  // MMIO
+  auto const base_address = address & ~page_mask;
+  auto const it = mmio_device_map.find(base_address);
+  if (it == mmio_device_map.end()) {
+    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
+    return false;
+  }
+  auto *const device = it->second;
+  return device->read(address & page_mask, dest, n_bytes);
 }
 
 auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
@@ -367,22 +375,21 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
       break;
     }
     return true;
-  } else {
-    // MMIO
-    auto const base_address = address & ~page_mask;
-    auto const it = mmio_device_map.find(base_address);
-    if (it == mmio_device_map.end()) {
-      CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-      return false;
-    }
-    auto *const device = it->second;
-    return device->read(address & page_mask, dest, n_bytes);
   }
+  // MMIO
+  auto const base_address = address & ~page_mask;
+  auto const it = mmio_device_map.find(base_address);
+  if (it == mmio_device_map.end()) {
+    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
+    return false;
+  }
+  auto *const device = it->second;
+  return device->read(address & page_mask, dest, n_bytes);
 }
 
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool {
-  if (!(address & mmio_low_address)) {
+  if ((address & mmio_low_address) == 0U) {
 // Regular memory access
 #ifdef NO_MMU
     if (!check_w_access(address, n_bytes)) {
@@ -423,16 +430,15 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
       break;
     }
     return true;
-  } else {
-    auto const base_address = address & ~page_mask;
-    auto const it = mmio_device_map.find(base_address);
-    if (it == mmio_device_map.end()) {
-      CPRINTF("[MMU] Warning, (MMIO) store access fault\n");
-      return false;
-    }
-    auto *const device = it->second;
-    return device->write(address & page_mask, src, n_bytes);
   }
+  auto const base_address = address & ~page_mask;
+  auto const it = mmio_device_map.find(base_address);
+  if (it == mmio_device_map.end()) {
+    CPRINTF("[MMU] Warning, (MMIO) store access fault\n");
+    return false;
+  }
+  auto *const device = it->second;
+  return device->write(address & page_mask, src, n_bytes);
 }
 } // extern "C"
 
@@ -443,8 +449,10 @@ auto check_x_access(reg_t const address) -> bool {
 }
 
 auto check_r_access(reg_t const address, reg_t const n_bytes) -> bool {
-  return (address >= rom_start && (address + n_bytes) <= rom_start + rom_size) |
-         (address >= ram_start && (address + n_bytes) <= ram_start + ram_size);
+  return (address >= rom_start &&
+          ((address + n_bytes) <= rom_start + rom_size)) ||
+         (address >= ram_start &&
+          ((address + n_bytes) <= ram_start + ram_size));
 }
 
 auto check_w_access(reg_t const address, reg_t const n_bytes) -> bool {
@@ -458,6 +466,7 @@ auto check_memory_access(reg_t const address, AccessFlags const required_flags,
   // cached region first, then fall back to a linear scan over the (very few)
   // registered segments. This avoids an unordered_map lookup on the hot path.
   if (cached_region_index < memory_regions.size()) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     auto const &seg = memory_regions[cached_region_index];
     auto const offset = address - seg.base_address;
     if (address >= seg.base_address && offset < seg.size &&
@@ -467,6 +476,7 @@ auto check_memory_access(reg_t const address, AccessFlags const required_flags,
     }
   }
   for (size_t i = 0; i < memory_regions.size(); ++i) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     auto const &seg = memory_regions[i];
     auto const offset = address - seg.base_address;
     if (address >= seg.base_address && offset < seg.size &&

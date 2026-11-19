@@ -1,3 +1,5 @@
+# TODO: check https://github.com/aminya/project_options
+
 cmake_minimum_required(VERSION 3.16)
 project(
     mach-v
@@ -13,6 +15,19 @@ endif()
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 set(CMAKE_EXPORT_COMPILE_COMMANDS On)
 set(CMAKE_CXX_STANDARD 23)
+
+option(ENABLE_CLANG_TIDY "Enable clang-tidy" OFF)
+
+if(ENABLE_CLANG_TIDY)
+    find_program(CLANG_TIDY_EXE
+        NAMES clang-tidy
+        REQUIRED
+    )
+
+    set(CMAKE_CXX_CLANG_TIDY
+        "${CLANG_TIDY_EXE};--warnings-as-errors=*"
+    )
+endif()
 
 add_subdirectory(thirdparty)
 
