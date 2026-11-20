@@ -10,6 +10,7 @@ Checks: >
   cppcoreguidelines-*,
   -cppcoreguidelines-avoid-magic-numbers,
   -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-avoid-non-const-global-variables,
   -readability-magic-numbers,
   -bugprone-easily-swappable-parameters
 
@@ -21,9 +22,9 @@ CheckOptions:
   - key: readability-identifier-naming.ClassCase
     value: CamelCase
   - key: readability-identifier-naming.FunctionCase
-    value: snake_case
+    value: lower_case
   - key: readability-identifier-naming.VariableCase
-    value: snake_case
+    value: lower_case
 
   # Let parameters and variables be 2 characters long
   - key: readability-identifier-length.MinimumVariableNameLength
