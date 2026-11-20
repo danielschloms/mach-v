@@ -13,7 +13,7 @@
 #include <libgccjit.h>
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
+auto translate_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
   // Create a new block
@@ -46,7 +46,7 @@ auto jit_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
+auto translate_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
   // Create a new block
@@ -79,7 +79,7 @@ auto jit_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
+auto translate_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
   // Create a new block
@@ -116,7 +116,7 @@ auto jit_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto jit_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
+auto translate_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
   // Create a new block
@@ -140,7 +140,7 @@ auto jit_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 #endif
 }
 
-auto jit_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
+auto translate_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
   // Create a new block
@@ -167,7 +167,7 @@ auto jit_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 #endif
 }
 
-auto jit_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
+auto translate_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
   // Create a new block

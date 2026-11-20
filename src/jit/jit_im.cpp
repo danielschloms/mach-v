@@ -25,7 +25,7 @@
 
 // --- Public function definitions ---
 
-auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
+auto translate_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   // This exists solely as a jump target
   // Create a new block
   auto *jit_block = prelude(jit, "nop");
@@ -36,7 +36,7 @@ auto jit_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
 #endif
 }
 
-auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+auto translate_binary(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    uint32_t const rd, gcc_jit_binary_op const op,
                    bool const arith_shift, reg_t const pc_increment) -> void {
   // Create a new block
@@ -72,7 +72,7 @@ auto jit_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
+auto translate_binary_imm(JIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const imm, uint32_t const rd,
                        gcc_jit_binary_op const op, bool const arith_shift,
                        reg_t const pc_increment) -> void {
@@ -110,7 +110,7 @@ auto jit_imm_binary_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
+auto translate_binary_cmp(JIT &jit, CPU &cpu, uint32_t const rs1,
                        uint32_t const rs2, uint32_t const rd,
                        gcc_jit_comparison const cmp_op, bool const signed_op,
                        reg_t const pc_increment) -> void {
@@ -146,7 +146,7 @@ auto jit_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
+auto translate_binary_imm_cmp(JIT &jit, CPU &cpu, uint32_t const rs1,
                            uint32_t const imm, uint32_t const rd,
                            gcc_jit_comparison const cmp_op,
                            bool const signed_op, reg_t const pc_increment)
@@ -182,7 +182,7 @@ auto jit_imm_binary_cmp_op(JIT &jit, CPU &cpu, uint32_t const rs1,
 }
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
-auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
+auto translate_assign(JIT &jit, CPU &cpu, uint32_t const rd,
                            reg_t const value, reg_t const pc_increment)
     -> void {
 
@@ -202,7 +202,7 @@ auto jit_static_assignment(JIT &jit, CPU &cpu, uint32_t const rd,
 #endif
 }
 
-auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
+auto translate_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
               reg_t const offset, size_t const n_bytes,
               reg_t const pc_increment, bool const is_signed) -> void {
 
@@ -246,7 +246,7 @@ auto jit_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 #endif
 }
 
-auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
+auto translate_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
                reg_t const offset, size_t const n_bytes,
                reg_t const pc_increment) -> void {
 
@@ -286,7 +286,7 @@ auto jit_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 }
 
 // Doing the branch operation itself can also be JIT compiled
-auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+auto translate_branch(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                    reg_t const taken_offset, reg_t const not_taken_offset,
                    gcc_jit_comparison const cmp_op, bool const signed_op,
                    bool const initial_taken) -> void {
@@ -350,7 +350,7 @@ auto jit_branch_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
+auto translate_jal(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
                 reg_t const pc_increment) -> void {
 
   // Create a new block
@@ -377,7 +377,7 @@ auto jit_jal_op(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
 #endif
 }
 
-auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
+auto translate_jalr(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
                  reg_t const simm, reg_t const pc_increment) -> void {
 
   // TODO: zero out lowest address bit
@@ -415,7 +415,7 @@ auto jit_jalr_op(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 #endif
 }
 
-auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+auto translate_div(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                 uint32_t const rd, gcc_jit_binary_op const op,
                 bool const is_signed) -> void {
 
@@ -502,7 +502,7 @@ auto jit_div_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+auto translate_mulh(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                  uint32_t const rd, bool const signed_rs1,
                  bool const signed_rs2) -> void {
 
@@ -543,7 +543,7 @@ auto jit_mulh_op(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
+auto translate_ecall(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
                       uint32_t const xcause_csr, reg_t const code) -> void {
 
   // Create a new block
@@ -568,7 +568,7 @@ auto jit_exception_op(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
 #endif
 }
 
-auto jit_jump_csr_op(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
+auto translate_csr_jump(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "jump_csr");

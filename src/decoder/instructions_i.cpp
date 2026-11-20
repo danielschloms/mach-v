@@ -14,8 +14,6 @@
 #include <semihosting/semihosting.hpp>
 #include <utility/utility.hpp>
 
-// NOLINTBEGIN(bugprone-easily-swappable-parameters)
-
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
 // https://riscv.github.io/riscv-isa-manual/snapshot/spec
@@ -39,10 +37,10 @@ auto insn_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_PLUS, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_PLUS, false,
+                     pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -57,10 +55,10 @@ auto insn_sub(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MINUS, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MINUS, false,
+                     pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -75,10 +73,10 @@ auto insn_xor(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_XOR, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_XOR,
+                     false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -93,10 +91,10 @@ auto insn_or(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_OR, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_OR,
+                     false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -111,10 +109,10 @@ auto insn_and(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_AND, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_AND,
+                     false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -129,10 +127,10 @@ auto insn_sll(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_LSHIFT, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_LSHIFT, false,
+                     pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -147,10 +145,10 @@ auto insn_srl(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_RSHIFT, false,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_RSHIFT, false,
+                     pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -166,10 +164,10 @@ auto insn_sra(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_op(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_RSHIFT, true,
-                  pc_increment);
+    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_RSHIFT, true,
+                     pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -186,10 +184,10 @@ auto insn_slt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_cmp_op(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, true,
-                      pc_increment);
+    translate_binary_cmp(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, true,
+                         pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -204,10 +202,10 @@ auto insn_sltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_binary_cmp_op(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, false,
-                      pc_increment);
+    translate_binary_cmp(jit, cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, false,
+                         pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -226,10 +224,10 @@ auto insn_addi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_PLUS, false,
-                      pc_increment);
+    translate_binary_imm(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_PLUS, false,
+                         pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -246,10 +244,10 @@ auto insn_subi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_MINUS, false,
-                      pc_increment);
+    translate_binary_imm(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_MINUS,
+                         false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -266,10 +264,10 @@ auto insn_xori(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_XOR,
-                      false, pc_increment);
+    translate_binary_imm(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_XOR,
+                         false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -286,10 +284,10 @@ auto insn_ori(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_OR,
-                      false, pc_increment);
+    translate_binary_imm(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_OR,
+                         false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -306,10 +304,10 @@ auto insn_andi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_AND,
-                      false, pc_increment);
+    translate_binary_imm(jit, cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_AND,
+                         false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -324,10 +322,10 @@ auto insn_slli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_LSHIFT,
-                      false, pc_increment);
+    translate_binary_imm(jit, cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_LSHIFT,
+                         false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -342,10 +340,10 @@ auto insn_srli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_RSHIFT,
-                      false, pc_increment);
+    translate_binary_imm(jit, cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_RSHIFT,
+                         false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -360,10 +358,10 @@ auto insn_srai(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_op(jit, cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_RSHIFT, true,
-                      pc_increment);
+    translate_binary_imm(jit, cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_RSHIFT,
+                         true, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -382,10 +380,10 @@ auto insn_slti(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_cmp_op(jit, cpu, rs1, simm, rd, GCC_JIT_COMPARISON_LT, true,
-                          pc_increment);
+    translate_binary_imm_cmp(jit, cpu, rs1, simm, rd, GCC_JIT_COMPARISON_LT,
+                             true, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -402,10 +400,10 @@ auto insn_sltiu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_imm_binary_cmp_op(jit, cpu, rs1, simm, rd, GCC_JIT_COMPARISON_LT, false,
-                          pc_increment);
+    translate_binary_imm_cmp(jit, cpu, rs1, simm, rd, GCC_JIT_COMPARISON_LT,
+                             false, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -423,9 +421,9 @@ auto insn_lui(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(jit, cpu, rd, simm, pc_increment);
+    translate_assign(jit, cpu, rd, simm, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -443,9 +441,9 @@ auto insn_auipc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_static_assignment(jit, cpu, rd, cpu.pc + simm, pc_increment);
+    translate_assign(jit, cpu, rd, cpu.pc + simm, pc_increment);
   } else {
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -463,8 +461,8 @@ auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                                 abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
-  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
-                GCC_JIT_COMPARISON_EQ, false, taken);
+  translate_branch(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                   GCC_JIT_COMPARISON_EQ, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -479,8 +477,8 @@ auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                                 abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
-  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
-                GCC_JIT_COMPARISON_NE, false, taken);
+  translate_branch(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                   GCC_JIT_COMPARISON_NE, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -496,8 +494,8 @@ auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                                 abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
-  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
-                GCC_JIT_COMPARISON_LT, true, taken);
+  translate_branch(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                   GCC_JIT_COMPARISON_LT, true, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -513,8 +511,8 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                                 abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
-  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
-                GCC_JIT_COMPARISON_GE, true, taken);
+  translate_branch(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                   GCC_JIT_COMPARISON_GE, true, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -529,8 +527,8 @@ auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                                 abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
-  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
-                GCC_JIT_COMPARISON_LT, false, taken);
+  translate_branch(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                   GCC_JIT_COMPARISON_LT, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -545,8 +543,8 @@ auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                                 abi_name_table[rs2], cpu.pc + taken_offset);
 #endif
 #ifndef INTERPRETED
-  jit_branch_op(jit, cpu, rs1, rs2, taken_offset, pc_increment,
-                GCC_JIT_COMPARISON_GE, false, taken);
+  translate_branch(jit, cpu, rs1, rs2, taken_offset, pc_increment,
+                   GCC_JIT_COMPARISON_GE, false, taken);
 #endif
   cpu.write_pc_rel(pc_offset);
 }
@@ -572,10 +570,10 @@ auto insn_lb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
+    translate_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
   } else {
     // TODO: Reading can still cause side effects in memory mapped devices
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -600,10 +598,10 @@ auto insn_lbu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
+    translate_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
   } else {
     // TODO: Reading can still cause side effects in memory mapped devices
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -628,10 +626,10 @@ auto insn_lh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
+    translate_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
   } else {
     // TODO: Reading can still cause side effects in memory mapped devices
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -656,10 +654,10 @@ auto insn_lhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
+    translate_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
   } else {
     // TODO: Reading can still cause side effects in memory mapped devices
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -684,10 +682,10 @@ auto insn_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    jit_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
+    translate_load(jit, cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
   } else {
     // TODO: Reading can still cause side effects in memory mapped devices
-    jit_nop(jit, cpu, pc_increment);
+    translate_nop(jit, cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -708,7 +706,7 @@ auto insn_sb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                   static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
 #endif
 #ifndef INTERPRETED
-  jit_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
+  translate_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -726,7 +724,7 @@ auto insn_sh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                   static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
 #endif
 #ifndef INTERPRETED
-  jit_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
+  translate_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -744,7 +742,7 @@ auto insn_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
                   static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
 #endif
 #ifndef INTERPRETED
-  jit_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
+  translate_store(jit, cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -765,7 +763,7 @@ auto insn_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   // relative jumps. Jumping into an already compiled block will simply cause a
   // valid direct chain. The only "downside" would be simple infinite loops
   // where we never break out of JIT execution, which are rarely useful
-  jit_jal_op(jit, cpu, rd, simm, pc_increment);
+  translate_jal(jit, cpu, rd, simm, pc_increment);
 #endif
   cpu.write_pc_rel(simm);
 }
@@ -782,7 +780,7 @@ auto insn_jalr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   jit.done = true;
-  jit_jalr_op(jit, cpu, rd, rs1, simm, pc_increment);
+  translate_jalr(jit, cpu, rd, rs1, simm, pc_increment);
 #endif
   cpu.write_pc_abs(cpu.read_reg(rs1) + simm);
   cpu.write_reg(rd, link_pc);
@@ -815,11 +813,11 @@ auto insn_ecall(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   cpu.csrs[mcause] = m_environment_call_m;
   cpu.csrs[mepc] = cpu.pc;
 #ifdef PRINT_ASM
-  cpu.asm_string += "    ebreak";
+  cpu.asm_string += "    ecall";
 #endif
 #ifndef INTERPRETED
   jit.done = true;
-  jit_exception_op(jit, cpu, mtvec, mcause, m_environment_call_m);
+  translate_ecall(jit, cpu, mtvec, mcause, m_environment_call_m);
 #endif
   cpu.write_pc_abs(cpu.csrs[mtvec]);
 }
@@ -835,7 +833,7 @@ auto insn_mret(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 #endif
 #ifndef INTERPRETED
   jit.done = true;
-  jit_jump_csr_op(jit, cpu, mepc);
+  translate_csr_jump(jit, cpu, mepc);
 #endif
   // Jump to mepc
   cpu.write_pc_abs(cpu.csrs[mepc]);
@@ -848,7 +846,7 @@ auto insn_wfi(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   cpu.asm_string += "    wfi";
 #endif
 #ifndef INTERPRETED
-  jit_nop(jit, cpu, pc_increment);
+  translate_nop(jit, cpu, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -868,9 +866,7 @@ auto insn_fence(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const fm,
   cpu.asm_string += "    fence";
 #endif
 #ifndef INTERPRETED
-  jit_nop(jit, cpu, pc_increment);
+  translate_nop(jit, cpu, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
-
-// NOLINTEND(bugprone-easily-swappable-parameters)

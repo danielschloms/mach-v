@@ -38,7 +38,7 @@ auto insn_fence_i(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12,
   cpu.asm_string += "    fence.i";
 #endif
 #ifndef INTERPRETED
-  jit_nop(jit, cpu, pc_increment);
+  translate_nop(jit, cpu, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }

@@ -109,7 +109,7 @@ public:
   JITParent(CPU &cpu);
 };
 
-struct JIT {
+class JIT {
 private:
   gcc_jit_block *return_block = nullptr;
 
@@ -150,6 +150,7 @@ public:
   auto operator=(JIT const &) -> JIT & = delete;
   JIT(JIT &&) = default;
   auto operator=(JIT &&) -> JIT & = default;
+  ~JIT() = default;
 
   JIT(size_t const index, JITParent const *parent)
       : parent(parent), name(std::string("bf_") + std::to_string(index)),
@@ -163,24 +164,17 @@ public:
     gcc_jit_context_set_int_option(context,
                                    GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
 
-    // gcc_jit_context_add_driver_option(context, "-march=native");
-    // gcc_jit_context_add_driver_option(context, "-mtune=native");
-    // gcc_jit_context_add_command_line_option(context, "-fomit-frame-pointer");
-    // gcc_jit_context_add_command_line_option(context,
-    // "-fno-semantic-interposition");
-    // gcc_jit_context_add_command_line_option(context, "-fno-plt");
-    // gcc_jit_context_add_command_line_option(context, "-flto");
-    // gcc_jit_context_add_command_line_option(context, "-Ofast");
-
     // Create instruction block function
     pc_param = gcc_jit_context_new_param(context, nullptr,
                                          parent->types.reg_type, "PC");
 
+    // NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
     function = gcc_jit_context_new_function(
         context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
         name.c_str(), 1, &pc_param, 0);
 
     jump_block = gcc_jit_function_new_block(function, "jump_block");
+    // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
   }
 
   [[nodiscard]] constexpr auto pc_lval() const -> gcc_jit_lvalue * {
@@ -191,17 +185,17 @@ public:
     return gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
   }
 
-  [[nodiscard]] constexpr auto reg_lval(unsigned reg) const
+  [[nodiscard]] constexpr auto reg_lval(unsigned const reg) const
       -> gcc_jit_lvalue * {
     return parent->jit_reg_lvals[reg];
   }
 
-  [[nodiscard]] constexpr auto reg_rval(unsigned reg) const
+  [[nodiscard]] constexpr auto reg_rval(unsigned const reg) const
       -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
-  [[nodiscard]] constexpr auto csr_lval(unsigned csr) const
+  [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
       -> gcc_jit_lvalue * {
     auto *index_rval = gcc_jit_context_new_rvalue_from_long(
         context, parent->types.reg_type, csr);
@@ -209,20 +203,20 @@ public:
                                             parent->csrs_ptr_rval, index_rval);
   }
 
-  [[nodiscard]] constexpr auto csr_rval(unsigned csr) const
+  [[nodiscard]] constexpr auto csr_rval(unsigned const csr) const
       -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
-  [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned reg,
-                                                    bool is_signed) const
+  [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
+                                                    bool const is_signed) const
       -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
   [[nodiscard]] constexpr auto to_64_t(gcc_jit_rvalue *rval,
-                                       bool is_signed) const
+                                       bool const is_signed) const
       -> gcc_jit_rvalue * {
     return is_signed ? gcc_jit_context_new_cast(context, nullptr, rval,
                                                 parent->types.i64_type)
@@ -320,7 +314,6 @@ public:
         jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
         block_vector[0].block, case_vector.size(), case_vector.data());
 
-    // TODO: currently leaking the result
     auto *block_result = gcc_jit_context_compile(context);
     gcc_jit_context_release(context);
 
@@ -329,6 +322,7 @@ public:
       std::exit(EXIT_FAILURE);
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     auto fun = reinterpret_cast<BlockFunction>(
         gcc_jit_result_get_code(block_result, name.c_str()));
 
@@ -343,5 +337,7 @@ public:
         .jit_result = block_result,
     };
   }
+
+  // --- Instruction translation ---
 };
 #endif

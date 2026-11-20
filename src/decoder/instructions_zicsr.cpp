@@ -32,7 +32,7 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                                 abi_name_table[rs1], csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  jit_csrrw(jit, cpu, rs1, csr, rd);
+  translate_csrrw(jit, cpu, rs1, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -49,7 +49,7 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                                 abi_name_table[rs1], csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  jit_csrrs(jit, cpu, rs1, csr, rd);
+  translate_csrrs(jit, cpu, rs1, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -66,7 +66,7 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                                 abi_name_table[rs1], csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  jit_csrrc(jit, cpu, rs1, csr, rd);
+  translate_csrrc(jit, cpu, rs1, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -83,7 +83,7 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                                 zimm5, csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  jit_csrrwi(jit, cpu, zimm5, csr, rd);
+  translate_csrrwi(jit, cpu, zimm5, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -100,7 +100,7 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                                 zimm5, csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  jit_csrrsi(jit, cpu, zimm5, csr, rd);
+  translate_csrrsi(jit, cpu, zimm5, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -117,7 +117,7 @@ auto insn_csrrci(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
                                 zimm5, csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  jit_csrrci(jit, cpu, zimm5, csr, rd);
+  translate_csrrci(jit, cpu, zimm5, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
