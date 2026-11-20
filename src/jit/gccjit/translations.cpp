@@ -115,15 +115,15 @@ auto translate_binary_imm(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 
 auto translate_binary_cmp(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                           uint32_t const rs2, uint32_t const rd,
-                          gcc_jit_comparison const cmp_op, bool const signed_op,
+                          gcc_jit_comparison const cmp_op, bool const is_signed,
                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "bin_cmp");
 
   // Calculate result
-  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
-  auto *rs2_rval = jit.cond_signed_reg_rval(rs2, signed_op);
+  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, is_signed);
+  auto *rs2_rval = jit.cond_signed_reg_rval(rs2, is_signed);
 
   auto *jit_result = gcc_jit_context_new_comparison(jit.context, nullptr,
                                                     cmp_op, rs1_rval, rs2_rval);
@@ -152,15 +152,15 @@ auto translate_binary_cmp(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
 auto translate_binary_imm_cmp(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                               uint32_t const imm, uint32_t const rd,
                               gcc_jit_comparison const cmp_op,
-                              bool const signed_op, reg_t const pc_increment)
+                              bool const is_signed, reg_t const pc_increment)
     -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "imm_bin_cmp");
 
   // Calculate result
-  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, signed_op);
-  auto *imm_rval = jit.imm_rval(imm, signed_op);
+  auto *rs1_rval = jit.cond_signed_reg_rval(rs1, is_signed);
+  auto *imm_rval = jit.imm_rval(imm, is_signed);
   auto *jit_result = gcc_jit_context_new_comparison(jit.context, nullptr,
                                                     cmp_op, rs1_rval, imm_rval);
 

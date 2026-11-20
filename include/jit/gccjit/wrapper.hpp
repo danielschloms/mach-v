@@ -10,34 +10,37 @@
 #include <type_traits>
 #include <utility>
 
+namespace gccjit {
+
 template <typename T> struct JITType {
   static auto get(gcc_jit_context *ctx) -> gcc_jit_type * {
     using U = std::remove_cv_t<T>;
-    if constexpr (std::is_same_v<U, uint8_t>)
+    if constexpr (std::is_same_v<U, uint8_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_UINT8_T);
-    else if constexpr (std::is_same_v<U, uint16_t>)
+    } else if constexpr (std::is_same_v<U, uint16_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_UINT16_T);
-    else if constexpr (std::is_same_v<U, uint32_t>)
+    } else if constexpr (std::is_same_v<U, uint32_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_UINT32_T);
-    else if constexpr (std::is_same_v<U, uint64_t>)
+    } else if constexpr (std::is_same_v<U, uint64_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_UINT64_T);
-    else if constexpr (std::is_same_v<U, int8_t>)
+    } else if constexpr (std::is_same_v<U, int8_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_INT8_T);
-    else if constexpr (std::is_same_v<U, int16_t>)
+    } else if constexpr (std::is_same_v<U, int16_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_INT16_T);
-    else if constexpr (std::is_same_v<U, int32_t>)
+    } else if constexpr (std::is_same_v<U, int32_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_INT32_T);
-    else if constexpr (std::is_same_v<U, int64_t>)
+    } else if constexpr (std::is_same_v<U, int64_t>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_INT64_T);
-    else if constexpr (std::is_same_v<U, CPU *>)
+    } else if constexpr (std::is_same_v<U, CPU *>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_VOID_PTR);
-    else if constexpr (std::is_same_v<U, void>)
+    } else if constexpr (std::is_same_v<U, void>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_VOID);
-    else if constexpr (std::is_pointer_v<U>)
+    } else if constexpr (std::is_pointer_v<U>) {
       return gcc_jit_type_get_pointer(
           JITType<std::remove_pointer_t<U>>::get(ctx));
-    else
+    } else {
       static_assert(false, "[JIT] Error, unsupported JIT type");
+    }
   }
 };
 
@@ -137,4 +140,5 @@ public:
     return jit_args;
   }
 };
+} // namespace gccjit
 #endif

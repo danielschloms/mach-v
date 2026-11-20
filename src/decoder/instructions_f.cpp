@@ -112,19 +112,19 @@ auto insn_fdiv_s(CPU &cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
 
 auto insn_feq_s(CPU &cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
-  cpu.write_reg(rd, f32_eq(cpu.read_freg_f32(rs1), cpu.read_freg_f32(rs2)));
+  cpu.write_reg(rd, static_cast<reg_t>(f32_eq(cpu.read_freg_f32(rs1), cpu.read_freg_f32(rs2))));
   cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_fle_s(CPU &cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
-  cpu.write_reg(rd, f32_le(cpu.read_freg_f32(rs1), cpu.read_freg_f32(rs2)));
+  cpu.write_reg(rd, static_cast<reg_t>(f32_le(cpu.read_freg_f32(rs1), cpu.read_freg_f32(rs2))));
   cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_flt_s(CPU &cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
-  cpu.write_reg(rd, f32_lt(cpu.read_freg_f32(rs1), cpu.read_freg_f32(rs2)));
+  cpu.write_reg(rd, static_cast<reg_t>(f32_lt(cpu.read_freg_f32(rs1), cpu.read_freg_f32(rs2))));
   cpu.write_pc_rel(pc_increment);
 }
 
@@ -326,17 +326,17 @@ auto fdiv_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
 }
 
 auto feq_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  cpu->write_reg(rd, f32_eq(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
+  cpu->write_reg(rd, static_cast<reg_t>(f32_eq(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2))));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto fle_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  cpu->write_reg(rd, f32_le(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
+  cpu->write_reg(rd, static_cast<reg_t>(f32_le(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2))));
   cpu->write_pc_rel(pc_increment);
 }
 
 auto flt_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  cpu->write_reg(rd, f32_lt(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
+  cpu->write_reg(rd, static_cast<reg_t>(f32_lt(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2))));
   cpu->write_pc_rel(pc_increment);
 }
 
