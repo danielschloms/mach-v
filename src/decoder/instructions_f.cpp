@@ -8,7 +8,7 @@ extern "C" {
 #include <cstdint>
 #include <decoder/f_lib.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/wrapper.hpp>
+#include <jit/gccjit/wrapper.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 
