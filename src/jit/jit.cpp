@@ -1,8 +1,10 @@
 #include <architecture/riscv.hpp>
 #include <cstdint>
-#include <jit/jit.hpp>
+#include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
+
+namespace gccjit {
 
 // --- Private function declarations ---
 
@@ -154,7 +156,7 @@ auto register_imported_functions(gcc_jit_context *const context,
                               .jit_mmu_write = jit_mmu_write};
 }
 
-auto JIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
+auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
   auto const taken_target_pc = block_info.taken_target;
   auto const not_taken_target_pc = block_info.not_taken_target;
 
@@ -192,3 +194,4 @@ auto JIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
   }
   return false;
 }
+} // namespace gccjit

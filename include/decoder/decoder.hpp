@@ -8,6 +8,6 @@
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <jit/jit.hpp>
+#include <jit/gccjit/gccjit.hpp>
 
-auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void;
+auto decode(CPU &cpu, gccjit::GCCJIT &jit, Instruction insn) -> void;

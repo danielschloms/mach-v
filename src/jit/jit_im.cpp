@@ -12,9 +12,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <decoder/decoder.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_helpers.hpp>
-#include <jit/jit_im.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/helpers.hpp>
+#include <jit/gccjit/translations.hpp>
 #include <libgccjit.h>
 
 #ifdef VERBOSE
@@ -25,7 +25,8 @@
 
 // --- Public function definitions ---
 
-auto translate_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
+auto translate_nop(gccjit::GCCJIT &jit, CPU &cpu, reg_t const pc_increment)
+    -> void {
   // This exists solely as a jump target
   // Create a new block
   auto *jit_block = prelude(jit, "nop");
@@ -36,9 +37,10 @@ auto translate_nop(JIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
 #endif
 }
 
-auto translate_binary(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                   uint32_t const rd, gcc_jit_binary_op const op,
-                   bool const arith_shift, reg_t const pc_increment) -> void {
+auto translate_binary(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                      uint32_t const rs2, uint32_t const rd,
+                      gcc_jit_binary_op const op, bool const arith_shift,
+                      reg_t const pc_increment) -> void {
   // Create a new block
   auto *jit_block = prelude(jit, "bin");
 
@@ -72,10 +74,10 @@ auto translate_binary(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2
 #endif
 }
 
-auto translate_binary_imm(JIT &jit, CPU &cpu, uint32_t const rs1,
-                       uint32_t const imm, uint32_t const rd,
-                       gcc_jit_binary_op const op, bool const arith_shift,
-                       reg_t const pc_increment) -> void {
+auto translate_binary_imm(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                          uint32_t const imm, uint32_t const rd,
+                          gcc_jit_binary_op const op, bool const arith_shift,
+                          reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "imm_bin");
@@ -110,10 +112,10 @@ auto translate_binary_imm(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto translate_binary_cmp(JIT &jit, CPU &cpu, uint32_t const rs1,
-                       uint32_t const rs2, uint32_t const rd,
-                       gcc_jit_comparison const cmp_op, bool const signed_op,
-                       reg_t const pc_increment) -> void {
+auto translate_binary_cmp(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                          uint32_t const rs2, uint32_t const rd,
+                          gcc_jit_comparison const cmp_op, bool const signed_op,
+                          reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "bin_cmp");
@@ -146,10 +148,10 @@ auto translate_binary_cmp(JIT &jit, CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto translate_binary_imm_cmp(JIT &jit, CPU &cpu, uint32_t const rs1,
-                           uint32_t const imm, uint32_t const rd,
-                           gcc_jit_comparison const cmp_op,
-                           bool const signed_op, reg_t const pc_increment)
+auto translate_binary_imm_cmp(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                              uint32_t const imm, uint32_t const rd,
+                              gcc_jit_comparison const cmp_op,
+                              bool const signed_op, reg_t const pc_increment)
     -> void {
 
   // Create a new block
@@ -182,9 +184,8 @@ auto translate_binary_imm_cmp(JIT &jit, CPU &cpu, uint32_t const rs1,
 }
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
-auto translate_assign(JIT &jit, CPU &cpu, uint32_t const rd,
-                           reg_t const value, reg_t const pc_increment)
-    -> void {
+auto translate_assign(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rd,
+                      reg_t const value, reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "assign");
@@ -202,9 +203,9 @@ auto translate_assign(JIT &jit, CPU &cpu, uint32_t const rd,
 #endif
 }
 
-auto translate_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
-              reg_t const offset, size_t const n_bytes,
-              reg_t const pc_increment, bool const is_signed) -> void {
+auto translate_load(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rd,
+                    uint32_t rs1, reg_t const offset, size_t const n_bytes,
+                    reg_t const pc_increment, bool const is_signed) -> void {
 
   // TODO: check illegal address
   auto *jit_block = prelude(jit, "load");
@@ -246,9 +247,9 @@ auto translate_load(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
 #endif
 }
 
-auto translate_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
-               reg_t const offset, size_t const n_bytes,
-               reg_t const pc_increment) -> void {
+auto translate_store(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs2,
+                     uint32_t const rs1, reg_t const offset,
+                     size_t const n_bytes, reg_t const pc_increment) -> void {
 
   // TODO: check illegal address
   // TODO: change to jit_mmu_write
@@ -286,10 +287,11 @@ auto translate_store(JIT &jit, CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 }
 
 // Doing the branch operation itself can also be JIT compiled
-auto translate_branch(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                   reg_t const taken_offset, reg_t const not_taken_offset,
-                   gcc_jit_comparison const cmp_op, bool const signed_op,
-                   bool const initial_taken) -> void {
+auto translate_branch(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                      uint32_t const rs2, reg_t const taken_offset,
+                      reg_t const not_taken_offset,
+                      gcc_jit_comparison const cmp_op, bool const signed_op,
+                      bool const initial_taken) -> void {
   // TODO: rs2 == zero -> beqz/bnez/...
   // Create a new block
   auto *jit_block = prelude(jit, "branch");
@@ -350,8 +352,8 @@ auto translate_branch(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2
 #endif
 }
 
-auto translate_jal(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
-                reg_t const pc_increment) -> void {
+auto translate_jal(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rd,
+                   reg_t const simm, reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "jal");
@@ -377,8 +379,9 @@ auto translate_jal(JIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
 #endif
 }
 
-auto translate_jalr(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
-                 reg_t const simm, reg_t const pc_increment) -> void {
+auto translate_jalr(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rd,
+                    uint32_t const rs1, reg_t const simm,
+                    reg_t const pc_increment) -> void {
 
   // TODO: zero out lowest address bit
   // Create a new block
@@ -415,9 +418,9 @@ auto translate_jalr(JIT &jit, CPU &cpu, uint32_t const rd, uint32_t const rs1,
 #endif
 }
 
-auto translate_div(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                uint32_t const rd, gcc_jit_binary_op const op,
-                bool const is_signed) -> void {
+auto translate_div(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                   uint32_t const rs2, uint32_t const rd,
+                   gcc_jit_binary_op const op, bool const is_signed) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "div");
@@ -502,9 +505,9 @@ auto translate_div(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto translate_mulh(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                 uint32_t const rd, bool const signed_rs1,
-                 bool const signed_rs2) -> void {
+auto translate_mulh(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1,
+                    uint32_t const rs2, uint32_t const rd,
+                    bool const signed_rs1, bool const signed_rs2) -> void {
 
   // TODO: Fix, check out decoder/interpreted version!
   // Create a new block
@@ -543,8 +546,8 @@ auto translate_mulh(JIT &jit, CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto translate_ecall(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
-                      uint32_t const xcause_csr, reg_t const code) -> void {
+auto translate_ecall(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const xtvec_csr,
+                     uint32_t const xcause_csr, reg_t const code) -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "exception");
@@ -568,7 +571,8 @@ auto translate_ecall(JIT &jit, CPU &cpu, uint32_t const xtvec_csr,
 #endif
 }
 
-auto translate_csr_jump(JIT &jit, CPU &cpu, uint32_t const csr) -> void {
+auto translate_csr_jump(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const csr)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude(jit, "jump_csr");

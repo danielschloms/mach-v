@@ -13,7 +13,7 @@
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
-#include <jit/jit.hpp>
+#include <jit/gccjit/gccjit.hpp>
 #include <memory>
 #include <mmu/mmu.hpp>
 #include <periphery/clint/clint.hpp>
@@ -38,11 +38,11 @@ static_assert(std::endian::native == std::endian::little,
 double comptime = 0.0f;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
-auto instruction_block_vector = std::vector<InstructionBlock>{};
+auto instruction_block_vector = std::vector<gccjit::InstructionBlock>{};
 // JITs of blocks that have been built but not yet compiled. Indexed by block
 // id. A block is compiled lazily, the first time it is re-entered, so cold
 // blocks (which are never re-entered) are never compiled at all.
-auto pending_jits = std::vector<std::unique_ptr<JIT>>{};
+auto pending_jits = std::vector<std::unique_ptr<gccjit::GCCJIT>>{};
 
 // --- Private function declarations ---
 
@@ -50,11 +50,11 @@ auto print_registers(CPU const &cpu) -> void;
 
 auto handle_interrupts(CPU &cpu) -> void;
 
-auto execute(CPU &cpu, JITParent const &jit_parent) -> void;
+auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void;
 
 // DBT-only functions
 #ifndef INTERPRETED
-auto finish_block(JIT &jit) -> void;
+auto finish_block(gccjit::GCCJIT &jit) -> void;
 
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
 
@@ -96,7 +96,7 @@ auto main(int argc, char **argv) -> int {
   // auto keyboard = Keyboard(0x80002000, "keyboard");
   // MMU::register_device(&keyboard);
 
-  auto jit_parent = JITParent(cpu);
+  auto jit_parent = gccjit::JITParent(cpu);
   auto const stop_setup = std::chrono::steady_clock::now();
   auto const elapsed_setup =
       std::chrono::duration<double>{stop_setup - start_setup}.count();
@@ -192,8 +192,8 @@ auto handle_interrupts(CPU &cpu) -> void {
   }
 }
 
-auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
-  auto current_jit = JIT(jit_index, &jit_parent);
+auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
+  auto current_jit = gccjit::GCCJIT(jit_index, &jit_parent);
   while (!cpu.exit) {
 #ifndef INTERPRETED
     while (cpu.pc_target_map.contains(cpu.pc)) {
@@ -255,7 +255,7 @@ auto execute(CPU &cpu, JITParent const &jit_parent) -> void {
 
 // DBT-only functions
 #ifndef INTERPRETED
-auto finish_block(JIT &jit) -> void {
+auto finish_block(gccjit::GCCJIT &jit) -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.
   auto const id = jit.index;
@@ -263,16 +263,16 @@ auto finish_block(JIT &jit) -> void {
   if (pending_jits.size() <= id) {
     pending_jits.resize(id + 1);
   }
-  pending_jits[id] = std::make_unique<JIT>(std::move(jit));
+  pending_jits[id] = std::make_unique<gccjit::GCCJIT>(std::move(jit));
 
   // Create a placeholder block (marked not-yet-compiled). The real block is
   // filled in by compile_pending_block when it is first dispatched to.
   n_block_executions.push_back(0);
-  instruction_block_vector.push_back(InstructionBlock{
+  instruction_block_vector.push_back(gccjit::InstructionBlock{
       .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
 
   // Create a new JIT context for the next block.
-  jit = JIT(++jit_index, parent);
+  jit = gccjit::GCCJIT(++jit_index, parent);
 }
 
 auto compile_pending_block(size_t const block_id) -> void {

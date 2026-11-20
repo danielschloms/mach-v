@@ -6,16 +6,15 @@
 #include <cpu/cpu.hpp>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_im.hpp>
-#include <jit/jit_zicsr.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/translations.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
 #include <format>
 #include <string>
 #endif
 
-auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {
+auto decode(CPU &cpu, gccjit::GCCJIT &jit, Instruction const insn) -> void {
 
 #ifdef PRINT_ASM
   auto const compressed = (insn & 3) != 3;

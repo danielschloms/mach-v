@@ -5,7 +5,7 @@
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
-#include <jit/jit.hpp>
+#include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 
 // --- Private globals ---

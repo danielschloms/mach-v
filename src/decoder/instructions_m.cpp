@@ -7,8 +7,8 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_im.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/translations.hpp>
 #include <libgccjit.h>
 
 // Opcodes
@@ -23,7 +23,7 @@ constexpr auto pc_increment = 4;
 
 // --- Public function definitions ---
 
-auto insn_div(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_div(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
   auto const divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
@@ -46,7 +46,7 @@ auto insn_div(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_divu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_divu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = cpu.read_reg(rs1);
   auto const divisor = cpu.read_reg(rs2);
@@ -69,7 +69,7 @@ auto insn_divu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_rem(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_rem(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = static_cast<signed_reg_t>(cpu.read_reg(rs1));
   auto const divisor = static_cast<signed_reg_t>(cpu.read_reg(rs2));
@@ -92,7 +92,7 @@ auto insn_rem(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_remu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const rs2) -> void {
   auto const dividend = cpu.read_reg(rs1);
   auto const divisor = cpu.read_reg(rs2);
@@ -115,7 +115,7 @@ auto insn_remu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_mul(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) * cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -125,7 +125,7 @@ auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 #ifndef INTERPRETED
   if (rd != zero) {
     translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MULT, false,
-                  pc_increment);
+                     pc_increment);
   } else {
     translate_nop(jit, cpu, pc_increment);
   }
@@ -133,7 +133,7 @@ auto insn_mul(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_mulh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(
       rd, static_cast<reg_t>(
@@ -154,7 +154,7 @@ auto insn_mulh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_mulhsu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, (static_cast<wide_signed_reg_t>(cpu.read_reg(rs1)) *
                      static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>
@@ -173,7 +173,7 @@ auto insn_mulhsu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_mulhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_mulhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, (static_cast<wide_reg_t>(cpu.read_reg(rs1)) *
                      static_cast<wide_reg_t>(cpu.read_reg(rs2))) >>

@@ -183,9 +183,8 @@ def cpp_header() -> str:
 #include <utility/utility.hpp>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_im.hpp>
-#include <jit/jit_zicsr.hpp>\n
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/translations.hpp>\n
 """
     return headers
 
@@ -198,7 +197,7 @@ def gen_insn_decls(sorted_dict: dict, unique_exts: set) -> None:
         insn_hpp.write("#pragma once\n\n")
         insn_hpp.write("#include <cpu/cpu.hpp>\n")
         insn_hpp.write("#include <architecture/riscv.hpp>\n")
-        insn_hpp.write("#include <jit/jit.hpp>\n")
+        insn_hpp.write("#include <jit/gccjit/gccjit.hpp>\n")
         current_ext = ""
         for key, value in sorted_dict.items():
             if value["extension"][0] != current_ext:
@@ -206,7 +205,7 @@ def gen_insn_decls(sorted_dict: dict, unique_exts: set) -> None:
                 insn_hpp.write(f"\n// Extension: {current_ext}\n\n")
             varfield_args = ""
             for varfield in value["variable_fields"]:
-                varfield_args += ", reg_t const " + varfield
+                varfield_args += ", reg_t " + varfield
             insn_hpp.write(
                 f"auto insn_{key} (CPU &cpu, [[maybe_unused]] JIT &jit{varfield_args}) -> void;\n"
             )

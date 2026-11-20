@@ -7,8 +7,8 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_im.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/translations.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
@@ -28,7 +28,7 @@ constexpr auto pc_increment = 4;
 
 // Opcode MISC-MEM
 
-auto insn_fence_i(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const imm12,
+auto insn_fence_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const imm12,
                   reg_t const rs1, reg_t const rd) -> void {
   // TODO: For now implemented as NOP
   (void)imm12;

@@ -3,15 +3,15 @@
 #ifndef INTERPRETED
 #include <cpu/cpu.hpp>
 #include <cstdint>
-#include <jit/jit.hpp>
-#include <jit/jit_helpers.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/helpers.hpp>
 #include <libgccjit.h>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 
 template <typename T> struct JITType {
-  static gcc_jit_type *get(gcc_jit_context *ctx) {
+  static auto get(gcc_jit_context *ctx) -> gcc_jit_type * {
     using U = std::remove_cv_t<T>;
     if constexpr (std::is_same_v<U, uint8_t>)
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_UINT8_T);
@@ -70,7 +70,7 @@ auto jit_import(gcc_jit_context *context, char const *name)
   using args = typename FunctionTraits<F>::args;
   using return_type = typename FunctionTraits<F>::return_type;
   auto params = make_params<args>(context);
-  auto params_ptr = const_cast<gcc_jit_param **>(params.data());
+  auto *params_ptr = const_cast<gcc_jit_param **>(params.data());
   return gcc_jit_context_new_function(context, NULL, GCC_JIT_FUNCTION_IMPORTED,
                                       JITType<return_type>::get(context), name,
                                       params.size(), params_ptr, false);
@@ -88,7 +88,8 @@ private:
   unsigned const pc_increment_;
 
   // --- Private functions ---
-  template <typename T> gcc_jit_rvalue *process_arg(JIT &jit, T &&arg) {
+  template <typename T>
+  auto process_arg(gccjit::GCCJIT &jit, T &&arg) -> gcc_jit_rvalue * {
     // Argument conversion
     if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
       return jit.imm_rval(std::forward<T>(arg), true);
@@ -113,7 +114,7 @@ public:
         pc_increment_(pc_increment) {}
 
   template <typename... CallArgs>
-  auto jit_add(JIT &jit, CPU *cpu, CallArgs &&...args) {
+  auto jit_add(gccjit::GCCJIT &jit, CPU *cpu, CallArgs &&...args) {
     static_assert(sizeof...(Args) == sizeof...(CallArgs),
                   "Invalid number of arguments");
 

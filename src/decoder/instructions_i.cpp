@@ -7,8 +7,8 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_im.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/translations.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
@@ -28,7 +28,7 @@ constexpr auto pc_increment = 4;
 
 // Opcode OP
 
-auto insn_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_add(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) + cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -46,7 +46,7 @@ auto insn_add(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sub(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_sub(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -64,7 +64,7 @@ auto insn_sub(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_xor(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_xor(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) ^ cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -82,7 +82,7 @@ auto insn_xor(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_or(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_or(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
              reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) | cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -100,7 +100,7 @@ auto insn_or(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_and(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) & cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -118,7 +118,7 @@ auto insn_and(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sll(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_sll(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) << cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -136,7 +136,7 @@ auto insn_sll(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_srl(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_srl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) >> cpu.read_reg(rs2));
 #ifdef PRINT_ASM
@@ -154,7 +154,7 @@ auto insn_srl(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sra(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_sra(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >>
                         cpu.read_reg(rs2));
@@ -173,7 +173,7 @@ auto insn_sra(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_slt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_slt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(
       rd, static_cast<reg_t>(static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
@@ -193,7 +193,7 @@ auto insn_slt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_sltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, static_cast<reg_t>(cpu.read_reg(rs1) < cpu.read_reg(rs2)));
 #ifdef PRINT_ASM
@@ -213,7 +213,7 @@ auto insn_sltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode OP_IMM
 
-auto insn_addi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_addi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(rd, cpu.read_reg(rs1) + simm);
@@ -233,7 +233,7 @@ auto insn_addi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_subi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_subi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(rd, cpu.read_reg(rs1) - simm);
@@ -253,7 +253,7 @@ auto insn_subi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_xori(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_xori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(rd, cpu.read_reg(rs1) ^ simm);
@@ -273,7 +273,7 @@ auto insn_xori(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_ori(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_ori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(rd, cpu.read_reg(rs1) | simm);
@@ -293,7 +293,7 @@ auto insn_ori(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_andi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_andi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(rd, cpu.read_reg(rs1) & simm);
@@ -313,7 +313,7 @@ auto insn_andi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_slli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_slli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const shamtw) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) << shamtw);
 #ifdef PRINT_ASM
@@ -331,7 +331,7 @@ auto insn_slli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_srli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_srli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const shamtw) -> void {
   cpu.write_reg(rd, cpu.read_reg(rs1) >> shamtw);
 #ifdef PRINT_ASM
@@ -349,7 +349,7 @@ auto insn_srli(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_srai(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_srai(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const shamtw) -> void {
   cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >> shamtw);
 #ifdef PRINT_ASM
@@ -367,7 +367,7 @@ auto insn_srai(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_slti(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_slti(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(
@@ -389,7 +389,7 @@ auto insn_slti(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sltiu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_sltiu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   cpu.write_reg(rd, static_cast<reg_t>(cpu.read_reg(rs1) < simm));
@@ -411,7 +411,7 @@ auto insn_sltiu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode LUI
 
-auto insn_lui(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_lui(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const imm20) -> void {
   auto const simm = sign_extend(imm20, 32);
   cpu.write_reg(rd, simm);
@@ -431,7 +431,7 @@ auto insn_lui(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode AUIPC
 
-auto insn_auipc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_auipc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const imm20) -> void {
   auto const simm = sign_extend(imm20, 32);
   cpu.write_reg(rd, cpu.pc + simm);
@@ -451,7 +451,7 @@ auto insn_auipc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode BRANCH
 
-auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_beq(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) == cpu.read_reg(rs2));
   auto const taken_offset = sign_extend(bimm12, 13);
@@ -467,7 +467,7 @@ auto insn_beq(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_bne(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) != cpu.read_reg(rs2));
   auto const taken_offset = sign_extend(bimm12, 13);
@@ -483,7 +483,7 @@ auto insn_bne(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_blt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
                       static_cast<signed_reg_t>(cpu.read_reg(rs2)));
@@ -500,7 +500,7 @@ auto insn_blt(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_bge(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) >=
                       static_cast<signed_reg_t>(cpu.read_reg(rs2)));
@@ -517,7 +517,7 @@ auto insn_bge(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_bltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
                reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) < cpu.read_reg(rs2));
   auto const taken_offset = sign_extend(bimm12, 13);
@@ -533,7 +533,7 @@ auto insn_bltu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_offset);
 }
 
-auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_bgeu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
                reg_t const rs2, reg_t const bimm12) -> void {
   auto const taken = (cpu.read_reg(rs1) >= cpu.read_reg(rs2));
   auto const taken_offset = sign_extend(bimm12, 13);
@@ -551,7 +551,7 @@ auto insn_bgeu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
 
 // Opcode LOAD
 
-auto insn_lb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_lb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
              reg_t const rs1, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -579,7 +579,7 @@ auto insn_lb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_lbu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_lbu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -607,7 +607,7 @@ auto insn_lbu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_lh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_lh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
              reg_t const rs1, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -635,7 +635,7 @@ auto insn_lh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_lhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_lhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -663,7 +663,7 @@ auto insn_lhu(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
              reg_t const rs1, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -693,7 +693,7 @@ auto insn_lw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode STORE
 
-auto insn_sb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_sb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
              reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -711,7 +711,7 @@ auto insn_sb(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_sh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
              reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -729,7 +729,7 @@ auto insn_sh(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_sw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
              reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -749,7 +749,7 @@ auto insn_sw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
 
 // Opcode JAL
 
-auto insn_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const jimm20) -> void {
   auto const simm = sign_extend(jimm20, 21);
   cpu.write_reg(rd, cpu.pc + pc_increment);
@@ -770,7 +770,7 @@ auto insn_jal(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode JALR
 
-auto insn_jalr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                reg_t const rs1, reg_t const imm12) -> void {
   auto const simm = sign_extend(imm12, 12);
   auto const link_pc = cpu.pc + pc_increment;
@@ -788,7 +788,7 @@ auto insn_jalr(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
 
 // Opcode SYSTEM
 
-auto insn_ebreak(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
+auto insn_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
 // TODO: now we just naively check PC - 4, but this does not consider a
 // jump to EBREAK that skips the entry NOP
 #ifdef PRINT_ASM
@@ -808,7 +808,7 @@ auto insn_ebreak(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 }
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
-auto insn_ecall(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
+auto insn_ecall(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
   // TODO: Differentiate between privilege levels
   cpu.csrs[mcause] = m_environment_call_m;
   cpu.csrs[mepc] = cpu.pc;
@@ -822,7 +822,7 @@ auto insn_ecall(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
   cpu.write_pc_abs(cpu.csrs[mtvec]);
 }
 
-auto insn_mret(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
+auto insn_mret(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
   // Restore mstatus.MIE fro mstatus.MPIE
   // TODO: also do in JIT
   cpu.csrs[mstatus] &= ~(1_reg << mstatus_mie);
@@ -840,7 +840,7 @@ auto insn_mret(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
-auto insn_wfi(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
+auto insn_wfi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
 // TODO: For now implemented as NOP
 #ifdef PRINT_ASM
   cpu.asm_string += "    wfi";
@@ -853,7 +853,7 @@ auto insn_wfi(CPU &cpu, [[maybe_unused]] JIT &jit) -> void {
 
 // Opcode MISC-MEM
 
-auto insn_fence(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const fm,
+auto insn_fence(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const fm,
                 reg_t const pred, reg_t const succ, reg_t const rs1,
                 reg_t const rd) -> void {
   // TODO: For now implemented as NOP

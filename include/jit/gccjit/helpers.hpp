@@ -10,19 +10,21 @@
 #ifndef INTERPRETED
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <jit/jit.hpp>
+#include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
+
+namespace gccjit {
 
 // --- Public function definitions ---
 
-constexpr auto prelude(JIT &jit, char const *name) -> gcc_jit_block * {
+constexpr auto prelude(GCCJIT &jit, char const *name) -> gcc_jit_block * {
   jit.initialized = true;
 
   // Create a new block
   return gcc_jit_function_new_block(jit.function, name);
 }
 
-constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block) -> void {
+constexpr auto postlude(GCCJIT &jit, CPU &cpu, gcc_jit_block *block) -> void {
 
   // This needs to be a constant value, so the rval needs to be created like
   // this
@@ -57,7 +59,7 @@ constexpr auto postlude(JIT &jit, CPU &cpu, gcc_jit_block *block) -> void {
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
 }
 
-constexpr auto postlude_branch(JIT &jit, CPU &cpu, gcc_jit_block *block,
+constexpr auto postlude_branch(GCCJIT &jit, CPU &cpu, gcc_jit_block *block,
                                bool initial_taken, reg_t pc_taken,
                                reg_t pc_not_taken) -> void {
 
@@ -98,8 +100,9 @@ constexpr auto postlude_branch(JIT &jit, CPU &cpu, gcc_jit_block *block,
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
 }
 
-constexpr auto jit_increment_pc(JIT &jit, CPU const &cpu, gcc_jit_block *block,
-                                reg_t const increment) -> void {
+constexpr auto jit_increment_pc(GCCJIT &jit, CPU const &cpu,
+                                gcc_jit_block *block, reg_t const increment)
+    -> void {
   // Use constant new PC instead of calculating each time, way faster
   auto *pc_rval = jit.imm_rval(cpu.pc + increment, false);
   gcc_jit_block_add_assignment(block, nullptr, jit.parent->jit_pc_lval,
@@ -108,7 +111,7 @@ constexpr auto jit_increment_pc(JIT &jit, CPU const &cpu, gcc_jit_block *block,
 
 // Register + value printing
 
-constexpr auto jit_print_write(JIT &jit, gcc_jit_block *block,
+constexpr auto jit_print_write(GCCJIT &jit, gcc_jit_block *block,
                                unsigned const rd) -> void {
   if (rd != zero) {
     auto *format = gcc_jit_context_new_string_literal(
@@ -126,7 +129,7 @@ constexpr auto jit_print_write(JIT &jit, gcc_jit_block *block,
   }
 }
 
-constexpr auto jit_print_read_two(JIT &jit, gcc_jit_block *block,
+constexpr auto jit_print_read_two(GCCJIT &jit, gcc_jit_block *block,
                                   unsigned const rs1, unsigned const rs2)
     -> void {
   auto *format = gcc_jit_context_new_string_literal(
@@ -154,7 +157,7 @@ constexpr auto jit_print_read_two(JIT &jit, gcc_jit_block *block,
                                args.data()));
 }
 
-constexpr auto jit_print_read_one(JIT &jit, gcc_jit_block *block,
+constexpr auto jit_print_read_one(GCCJIT &jit, gcc_jit_block *block,
                                   unsigned const reg) -> void {
   if (reg != zero) {
     auto *format = gcc_jit_context_new_string_literal(
@@ -172,7 +175,7 @@ constexpr auto jit_print_read_one(JIT &jit, gcc_jit_block *block,
   }
 }
 
-constexpr auto jit_print_read_mem(JIT &jit, gcc_jit_block *block,
+constexpr auto jit_print_read_mem(GCCJIT &jit, gcc_jit_block *block,
                                   gcc_jit_rvalue *mem_val,
                                   gcc_jit_rvalue *mem_addr) -> void {
   auto *format = gcc_jit_context_new_string_literal(
@@ -185,7 +188,7 @@ constexpr auto jit_print_read_mem(JIT &jit, gcc_jit_block *block,
                                args.data()));
 }
 
-constexpr auto jit_print_write_mem(JIT &jit, gcc_jit_block *block,
+constexpr auto jit_print_write_mem(GCCJIT &jit, gcc_jit_block *block,
                                    gcc_jit_rvalue *mem_val,
                                    gcc_jit_rvalue *mem_addr) -> void {
   auto *format = gcc_jit_context_new_string_literal(
@@ -198,7 +201,7 @@ constexpr auto jit_print_write_mem(JIT &jit, gcc_jit_block *block,
                                args.data()));
 }
 
-constexpr auto jit_print_dash(JIT &jit, gcc_jit_block *block) -> void {
+constexpr auto jit_print_dash(GCCJIT &jit, gcc_jit_block *block) -> void {
 
   auto *format =
       gcc_jit_context_new_string_literal(jit.context, "==========\n");
@@ -210,4 +213,5 @@ constexpr auto jit_print_dash(JIT &jit, gcc_jit_block *block) -> void {
                                args.data()));
 }
 
+} // namespace gccjit
 #endif

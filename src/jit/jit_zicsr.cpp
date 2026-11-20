@@ -8,12 +8,11 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
-#include <jit/jit.hpp>
-#include <jit/jit_helpers.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/helpers.hpp>
 #include <libgccjit.h>
 
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-auto translate_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
+auto translate_csrrw(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
   // Create a new block
@@ -46,7 +45,7 @@ auto translate_csrrw(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto translate_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
+auto translate_csrrs(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
   // Create a new block
@@ -79,7 +78,7 @@ auto translate_csrrs(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto translate_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
+auto translate_csrrc(gccjit::GCCJIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                uint32_t const rd) -> void {
 
   // Create a new block
@@ -116,7 +115,7 @@ auto translate_csrrc(JIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto translate_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
+auto translate_csrrwi(gccjit::GCCJIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
   // Create a new block
@@ -140,7 +139,7 @@ auto translate_csrrwi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 #endif
 }
 
-auto translate_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
+auto translate_csrrsi(gccjit::GCCJIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
   // Create a new block
@@ -167,7 +166,7 @@ auto translate_csrrsi(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
 #endif
 }
 
-auto translate_csrrci(JIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
+auto translate_csrrci(gccjit::GCCJIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
                 uint32_t const rd) -> void {
 
   // Create a new block

@@ -7,8 +7,8 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/jit.hpp>
-#include <jit/jit_zicsr.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/translations.hpp>
 
 // --- Private globals ---
 
@@ -20,7 +20,7 @@ constexpr auto pc_increment = 4;
 
 // Opcode SYSTEM
 
-auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
   auto const val = cpu.csrs[csr];
   cpu.csrs[csr] = cpu.read_reg(rs1);
@@ -37,7 +37,7 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
   auto const val = cpu.csrs[csr];
   if (rs1 != 0) {
@@ -54,7 +54,7 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
   auto const val = cpu.csrs[csr];
   if (rs1 != 0) {
@@ -71,7 +71,7 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
   auto const val = cpu.csrs[csr];
   cpu.csrs[csr] = zimm5;
@@ -88,7 +88,7 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
   auto const val = cpu.csrs[csr];
   if (zimm5 != 0) {
@@ -105,7 +105,7 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_csrrci(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_csrrci(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
   auto const val = cpu.csrs[csr];
   if (zimm5 != 0) {

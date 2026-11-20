@@ -7,7 +7,7 @@ extern "C" {
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <decoder/f_lib.hpp>
-#include <jit/jit.hpp>
+#include <jit/gccjit/gccjit.hpp>
 #include <jit/wrapper.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
@@ -128,7 +128,7 @@ auto insn_flt_s(CPU &cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_flw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rd,
+auto insn_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
@@ -258,7 +258,7 @@ auto insn_fsub_s(CPU &cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
   cpu.write_pc_rel(pc_increment);
 }
 
-auto insn_fsw(CPU &cpu, [[maybe_unused]] JIT &jit, reg_t const rs1,
+auto insn_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
               reg_t const rs2, reg_t const imm12) -> void {
   auto const rs1_val = cpu.read_reg(rs1);
   auto const simm = sign_extend(imm12, 12);
