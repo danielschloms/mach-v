@@ -16,6 +16,7 @@ include_directories(
   ${ELFIO_INCLUDE}
   ${RAYLIB_INCLUDE}
   ${SOFTFLOAT_INCLUDE}
+  ${LIBGCCJIT_INCLUDE}
 )
 
 add_subdirectory(elfloader)

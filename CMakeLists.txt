@@ -29,6 +29,10 @@ if(ENABLE_CLANG_TIDY)
     )
 endif()
 
+find_path(LIBGCCJIT_INCLUDE libgccjit.h
+    PATHS /usr/lib/gcc/x86_64-linux-gnu/*/include
+)
+
 add_subdirectory(thirdparty)
 
 set(THIRDPARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
@@ -39,7 +43,8 @@ set(SOFTFLOAT_INCLUDE ${THIRDPARTY_DIR}/softfloat/berkeley-softfloat-3/source/in
 
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_options(
-        -Ofast
+        -O3
+        -ffast-math
         -march=native
         -mtune=native
     )
