@@ -1,3 +1,5 @@
+# --- General project settings ---
+
 # TODO: check https://github.com/aminya/project_options
 
 cmake_minimum_required(VERSION 3.16)
@@ -6,15 +8,16 @@ project(
     LANGUAGES C CXX
 )
 
-include(cmake/utility.cmake)
-
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
-set(CMAKE_EXPORT_COMPILE_COMMANDS On)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 23)
+
+# --- Static analysis ---
+
+include(cmake/cppcheck.cmake)
 
 option(ENABLE_CLANG_TIDY "Enable clang-tidy" OFF)
 
@@ -29,17 +32,7 @@ if(ENABLE_CLANG_TIDY)
     )
 endif()
 
-find_path(LIBGCCJIT_INCLUDE libgccjit.h
-    PATHS /usr/lib/gcc/x86_64-linux-gnu/*/include
-)
-
-add_subdirectory(thirdparty)
-
-set(THIRDPARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
-set(PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/include)
-set(ELFIO_INCLUDE ${THIRDPARTY_DIR}/ELFIO)
-set(RAYLIB_INCLUDE ${THIRDPARTY_DIR}/raylib/src)
-set(SOFTFLOAT_INCLUDE ${THIRDPARTY_DIR}/softfloat/berkeley-softfloat-3/source/include)
+# --- Common compile options ---
 
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_options(
@@ -56,18 +49,35 @@ add_compile_options(
     -Wpedantic
     -Wswitch-default
     -Werror
-)
-
-add_compile_options(
-    # -ffunction-sections
-    # -fdata-sections
     -fno-exceptions
     -fno-rtti
 )
 
-# add_link_options(
-#     -Wl,--gc-sections
-# )
+# --- Compiler specialization ---
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    include(cmake/gcc.cmake)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    include(cmake/llvm.cmake)
+else()
+    message(FATAL_ERROR "Unsupported compiler: ${CMAKE_CXX_COMPILER_ID}")
+endif()
+
+# --- Third party ---
+
+find_path(LIBGCCJIT_INCLUDE libgccjit.h
+    PATHS /usr/lib/gcc/x86_64-linux-gnu/*/include
+)
+
+add_subdirectory(thirdparty)
+
+set(THIRDPARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
+set(PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/include)
+set(ELFIO_INCLUDE ${THIRDPARTY_DIR}/ELFIO)
+set(RAYLIB_INCLUDE ${THIRDPARTY_DIR}/raylib/src)
+set(SOFTFLOAT_INCLUDE ${THIRDPARTY_DIR}/softfloat/berkeley-softfloat-3/source/include)
+
+# --- PGO ---
 
 # Profile-Guided Optimization:
 # See scripts/pgo.sh
