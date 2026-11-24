@@ -67,17 +67,23 @@ class GCCJIT {
 private:
   gcc_jit_block *return_block = nullptr;
 
+  auto tb_end_block(gcc_jit_block *block) -> void {
+    for (size_t i = 0; i < 32; ++i) {
+      if (!dirty[i]) {
+        continue;
+      }
+      gcc_jit_block_add_assignment(block, nullptr, reg_lval(i),
+                                   greg_rval(i));
+    }
+    gcc_jit_block_add_assignment_op(
+        block, nullptr, parent->jit_instruction_count_lval,
+        GCC_JIT_BINARY_OP_PLUS, gcc_jit_lvalue_as_rvalue(icount));
+  }
+
   auto get_return_block() -> gcc_jit_block * {
     if (return_block == nullptr) {
       return_block = gcc_jit_function_new_block(function, "return");
-      // Return block writes local CPU register values to global CPU state
-      for (size_t i = 0; i < 32; ++i) {
-        if (!dirty[i]) {
-          continue;
-        }
-        gcc_jit_block_add_assignment(return_block, nullptr, reg_lval(i),
-                                     greg_rval(i));
-      }
+      tb_end_block(return_block);
       gcc_jit_block_end_with_void_return(return_block, nullptr);
     }
     return return_block;
@@ -94,6 +100,8 @@ public:
   bool initialized = false;
   bool done = false;
   bool has_branches = false;
+  bool last_rel = false;
+  reg_t last_rel_next_pc = 0;
 
   JITParent const *parent;
   std::string name;
@@ -106,6 +114,9 @@ public:
   gcc_jit_context *context = nullptr;
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
+
+  gcc_jit_lvalue *icount = nullptr;
+  // gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0);
   std::array<gcc_jit_lvalue *, 32> guest_regs{nullptr};
   std::array<bool, 32> dirty{false};
 
@@ -146,6 +157,8 @@ public:
       guest_regs[i] =
           gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
     }
+    icount =
+        gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
   }
 
   auto compile() -> InstructionBlock;

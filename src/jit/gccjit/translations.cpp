@@ -32,9 +32,7 @@ auto translate_nop(GCCJIT &jit, CPU &cpu, reg_t const pc_increment) -> void {
   // Create a new block
   auto *jit_block = prelude(jit, "nop");
 
-  // (void)pc_increment;
-  jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 #ifdef PRINT_RW
   jit_print_dash(jit, jit_block);
 #endif
@@ -69,9 +67,7 @@ auto translate_binary(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
                                jit_result);
 
-  (void)pc_increment;
-  // jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -108,9 +104,7 @@ auto translate_binary_imm(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
                                jit_result);
 
-  // (void)pc_increment;
-  jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -146,9 +140,7 @@ auto translate_binary_cmp(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
                                jit_result);
 
-  (void)pc_increment;
-  // jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -183,9 +175,7 @@ auto translate_binary_imm_cmp(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
                                jit_result);
 
-  (void)pc_increment;
-  // jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -205,9 +195,7 @@ auto translate_assign(GCCJIT &jit, CPU &cpu, uint32_t const rd,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
                                jit.imm_rval(value, false));
 
-  (void)pc_increment;
-  // jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -230,9 +218,6 @@ auto translate_load(GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
       jit.greg_rval(rs1), offset_rval);
 
   auto *rd_ptr_rval = gcc_jit_lvalue_get_address(jit.greg_lval(rd), nullptr);
-  // auto *rd_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-  //     jit.context, jit.parent->types.void_ptr_type, cpu.registers.data() +
-  //     rd);
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -254,9 +239,7 @@ auto translate_load(GCCJIT &jit, CPU &cpu, uint32_t const rd, uint32_t rs1,
                                jit.parent->functions.jit_mmu_read_to_reg,
                                args.size(), args.data()));
 
-  // (void)pc_increment;
-  jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -280,9 +263,6 @@ auto translate_store(GCCJIT &jit, CPU &cpu, uint32_t const rs2,
       jit.context, nullptr,
       gcc_jit_lvalue_get_address(jit.greg_lval(rs2), nullptr),
       jit.parent->types.void_ptr_type);
-  // auto *rs2_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-  //     jit.context, jit.parent->types.void_ptr_type, cpu.registers.data() +
-  //     rs2);
 
   auto args =
       std::to_array({address_rval, rs2_ptr_rval,
@@ -299,9 +279,7 @@ auto translate_store(GCCJIT &jit, CPU &cpu, uint32_t const rs2,
   jit_print_read_one(jit, jit_block, rs2);
 #endif
 
-  // (void)pc_increment;
-  jit_increment_pc(jit, cpu, jit_block, pc_increment);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, pc_increment);
 
 #ifdef PRINT_RW
   jit_print_dash(jit, jit_block);
@@ -347,14 +325,18 @@ auto translate_branch(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
       jit.context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR,
       jit.parent->types.reg_type, taken_final_rval, not_taken_final_rval);
 
-  // Assign branch target to PC lvalue
-  gcc_jit_block_add_assignment_op(jit_block, nullptr, jit.pc_lval(),
-                                  GCC_JIT_BINARY_OP_PLUS, final_offset_rval);
+  auto *final_pc = gcc_jit_context_new_binary_op(
+      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
+      jit.imm_rval(cpu.pc, false), final_offset_rval);
 
-  // auto *format =
-  //     gcc_jit_context_new_string_literal(jit.context, "T ? %u -> 0x%x\n");
-  // auto args = std::to_array({format, jit_is_branch_taken_rval,
-  // jit.pc_rval()}); gcc_jit_block_add_eval(
+  // Assign branch target to PC lvalue
+  gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(), final_pc);
+
+  // auto *format = gcc_jit_context_new_string_literal(
+  //     jit.context, "T ? %u -> 0x%x, foff 0x%x\n");
+  // auto args = std::to_array(
+  //     {format, jit_is_branch_taken_rval, jit.pc_rval(), final_offset_rval});
+  // gcc_jit_block_add_eval(
   //     jit_block, nullptr,
   //     gcc_jit_context_new_call(jit.context, nullptr,
   //                              jit.parent->functions.jit_printf, args.size(),
@@ -365,7 +347,6 @@ auto translate_branch(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   jit_print_read_one(jit, jit_block, rs2);
 #endif
 
-  // postlude(jit, cpu, jit_block);
   postlude_branch(jit, cpu, jit_block, initial_taken, cpu.pc + taken_offset,
                   cpu.pc + not_taken_offset);
 
@@ -383,18 +364,12 @@ auto translate_jal(GCCJIT &jit, CPU &cpu, uint32_t const rd, reg_t const simm,
 
   if (rd != zero) {
     // JAL, otherwise just J
-    auto *jit_pc_increment_rval = gcc_jit_context_new_rvalue_from_long(
-        jit.context, jit.parent->types.reg_type, pc_increment);
-    auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
-        jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS,
-        jit.parent->types.reg_type, jit.pc_rval(), jit_pc_increment_rval);
+    auto const link_pc = cpu.pc + pc_increment;
     gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
-                                 jit_link_pc_rval);
+                                 jit.imm_rval(link_pc, false));
   }
 
-  jit_increment_pc(jit, cpu, jit_block, simm);
-
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, simm);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -418,12 +393,9 @@ auto translate_jalr(GCCJIT &jit, CPU &cpu, uint32_t const rd,
 
   if (rd != zero) {
     // JALR, otherwise just JR
-    auto *jit_link_pc_rval = gcc_jit_context_new_binary_op(
-        jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS,
-        jit.parent->types.reg_type, jit.pc_rval(),
-        jit.imm_rval(pc_increment, false));
+    auto const link_pc = cpu.pc + pc_increment;
     gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
-                                 jit_link_pc_rval);
+                                 jit.imm_rval(link_pc, false));
   }
 
 #ifdef PRINT_RW
@@ -434,7 +406,7 @@ auto translate_jalr(GCCJIT &jit, CPU &cpu, uint32_t const rd,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(),
                                target_pc_rval);
 
-  postlude(jit, cpu, jit_block);
+  postlude_abs(jit, cpu, jit_block);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -522,8 +494,7 @@ auto translate_div(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.greg_lval(rd),
                                jit.to_reg_t(final_result));
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -564,8 +535,7 @@ auto translate_mulh(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
                                jit.to_reg_t(shifted_result));
 #endif
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -586,13 +556,13 @@ auto translate_ecall(GCCJIT &jit, CPU &cpu, uint32_t const xtvec_csr,
   // Write mepc CSR
   // TODO: check if this works
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(mepc),
-                               jit.pc_rval());
+                               jit.imm_rval(cpu.pc, false));
 
   // Jump to exception handler
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(),
                                jit.csr_rval(xtvec_csr));
 
-  postlude(jit, cpu, jit_block);
+  postlude_abs(jit, cpu, jit_block);
 #ifdef PRINT_RW
   jit_print_dash(jit, jit_block);
 #endif
@@ -607,7 +577,7 @@ auto translate_csr_jump(GCCJIT &jit, CPU &cpu, uint32_t const csr) -> void {
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(),
                                jit.csr_rval(csr));
 
-  postlude(jit, cpu, jit_block);
+  postlude_abs(jit, cpu, jit_block);
 #ifdef PRINT_RW
   jit_print_dash(jit, jit_block);
 #endif
@@ -639,8 +609,7 @@ auto translate_csrrw(GCCJIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                  gcc_jit_lvalue_as_rvalue(tmp));
   }
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -673,8 +642,7 @@ auto translate_csrrs(GCCJIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                  result_rval);
   }
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -711,8 +679,7 @@ auto translate_csrrc(GCCJIT &jit, CPU &cpu, uint32_t const rs1, reg_t const csr,
                                  result_rval);
   }
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -736,8 +703,7 @@ auto translate_csrrwi(GCCJIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(csr),
                                jit.imm_rval(imm, false));
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -764,8 +730,7 @@ auto translate_csrrsi(GCCJIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(csr),
                                result_rval);
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);
@@ -796,8 +761,7 @@ auto translate_csrrci(GCCJIT &jit, CPU &cpu, reg_t const imm, reg_t const csr,
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.csr_lval(csr),
                                result_rval);
 
-  // jit_increment_pc(jit, cpu, jit_block, 4);
-  postlude(jit, cpu, jit_block);
+  postlude_rel(jit, cpu, jit_block, 4);
 
 #ifdef PRINT_RW
   jit_print_write(jit, jit_block, rd);

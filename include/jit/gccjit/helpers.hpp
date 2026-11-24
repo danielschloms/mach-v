@@ -24,7 +24,50 @@ constexpr auto prelude(GCCJIT &jit, char const *name) -> gcc_jit_block * {
   return gcc_jit_function_new_block(jit.function, name);
 }
 
-constexpr auto postlude(GCCJIT &jit, CPU &cpu, gcc_jit_block *block) -> void {
+constexpr auto postlude_rel(GCCJIT &jit, CPU &cpu, gcc_jit_block *block,
+                            reg_t const pc_increment) -> void {
+
+  // Save next PC
+  jit.last_rel = true;
+  jit.last_rel_next_pc = cpu.pc + pc_increment;
+  
+  // This needs to be a constant value, so the rval needs to be created like
+  // this
+  auto *pc_rval = jit.imm_rval(cpu.pc, false);
+
+#ifdef PRINT_ASM
+  // Optionally print ASM
+  gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
+      jit.context, (cpu.asm_string + "\n").c_str())};
+  gcc_jit_block_add_eval(
+      block, nullptr,
+      gcc_jit_context_new_call(jit.context, nullptr,
+                               jit.parent->functions.jit_printf, 1, args));
+#endif
+
+  // Increment instruction count
+  gcc_jit_block_add_assignment_op(block, nullptr, jit.icount,
+                                  GCC_JIT_BINARY_OP_PLUS,
+                                  jit.parent->jit_const_1_rval);
+
+  // Add PC to target map
+  cpu.pc_target_map[cpu.pc] = jit.index;
+
+  // Push to vector of blocks/cases
+  jit.block_vector.push_back(BlockInfo{
+      .target_pc = cpu.pc,
+      .block = block,
+      .branch_block = false,
+      .initial_taken = false,
+  });
+  jit.case_vector.push_back(
+      gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
+}
+
+constexpr auto postlude_abs(GCCJIT &jit, CPU &cpu, gcc_jit_block *block)
+    -> void {
+
+  jit.last_rel = false;
 
   // This needs to be a constant value, so the rval needs to be created like
   // this
@@ -41,9 +84,9 @@ constexpr auto postlude(GCCJIT &jit, CPU &cpu, gcc_jit_block *block) -> void {
 #endif
 
   // Increment instruction count
-  gcc_jit_block_add_assignment_op(
-      block, nullptr, jit.parent->jit_instruction_count_lval,
-      GCC_JIT_BINARY_OP_PLUS, jit.parent->jit_const_1_rval);
+  gcc_jit_block_add_assignment_op(block, nullptr, jit.icount,
+                                  GCC_JIT_BINARY_OP_PLUS,
+                                  jit.parent->jit_const_1_rval);
 
   // Add PC to target map
   cpu.pc_target_map[cpu.pc] = jit.index;
@@ -63,6 +106,7 @@ constexpr auto postlude_branch(GCCJIT &jit, CPU &cpu, gcc_jit_block *block,
                                bool initial_taken, reg_t pc_taken,
                                reg_t pc_not_taken) -> void {
 
+  jit.last_rel = false;
   jit.has_branches = true;
 
   // This needs to be a constant value, so the rval needs to be created like
@@ -98,15 +142,6 @@ constexpr auto postlude_branch(GCCJIT &jit, CPU &cpu, gcc_jit_block *block,
   });
   jit.case_vector.push_back(
       gcc_jit_context_new_case(jit.context, pc_rval, pc_rval, block));
-}
-
-constexpr auto jit_increment_pc(GCCJIT &jit, CPU const &cpu,
-                                gcc_jit_block *block, reg_t const increment)
-    -> void {
-  // Use constant new PC instead of calculating each time, way faster
-  auto *pc_rval = jit.imm_rval(cpu.pc + increment, false);
-  gcc_jit_block_add_assignment(block, nullptr, jit.parent->jit_pc_lval,
-                               pc_rval);
 }
 
 // Register + value printing

@@ -135,8 +135,8 @@ public:
                                                     jit_args.size(),
                                                     jit_args.data()));
 
-    jit_increment_pc(jit, *cpu, jit_block, pc_increment_);
-    postlude(jit, *cpu, jit_block);
+    // jit_increment_pc(jit, *cpu, jit_block, pc_increment_);
+    postlude_rel(jit, *cpu, jit_block, pc_increment_);
     return jit_args;
   }
 };

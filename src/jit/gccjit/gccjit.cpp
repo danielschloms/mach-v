@@ -200,7 +200,7 @@ auto GCCJIT::compile() -> InstructionBlock {
     std::println("[JIT] Error, compile() called with empty block_vector");
     std::exit(EXIT_FAILURE);
   }
-  
+
   auto const start = std::chrono::steady_clock::now();
   for (size_t i = 0; i < 32; ++i) {
     gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
@@ -231,24 +231,21 @@ auto GCCJIT::compile() -> InstructionBlock {
     if (!self_chain) {
       // Self chaining happens in handle_branch_chaining()
       // No chain -> handle here
-      for (size_t i = 0; i < 32; ++i) {
-        if (!dirty[i]) {
-          continue;
-        }
-        gcc_jit_block_add_assignment(last_block_info.block, nullptr,
-                                     reg_lval(i), greg_rval(i));
-      }
+      tb_end_block(last_block_info.block);
       gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
     }
   } else {
-    // Otherwise end with void return
-    for (size_t i = 0; i < 32; ++i) {
-      if (!dirty[i]) {
-        continue;
-      }
-      gcc_jit_block_add_assignment(last_block_info.block, nullptr, reg_lval(i),
-                                   greg_rval(i));
+    // Last block is relative jump (either regular increment or JAL)
+    if (last_rel) {
+      // For relative jumps PC only has to be written if we exit
+      gcc_jit_block_add_assignment(
+          last_block_info.block, nullptr, parent->jit_pc_lval,
+          gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type,
+                                               last_rel_next_pc));
     }
+
+    // Otherwise end with void return
+    tb_end_block(last_block_info.block);
     gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
   }
 
@@ -257,11 +254,12 @@ auto GCCJIT::compile() -> InstructionBlock {
     if (!dirty[i]) {
       continue;
     }
-    guest_regs[i] =
-        gcc_jit_function_new_temp(function, nullptr, parent->types.u32_type);
     gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
                                  reg_rval(i));
   }
+  gcc_jit_block_add_assignment(
+      jump_block, nullptr, icount,
+      gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0));
 
   // Jump block ends witch switch
   gcc_jit_block_end_with_switch(
