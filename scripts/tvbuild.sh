@@ -9,6 +9,8 @@ PRINT_RW="Off"
 NO_MMU="Off"
 BUILD_TYPE="Release"
 GENERATOR="Ninja"
+CC="clang"
+CXX="clang++"
 # When set (via --pgo), pass -DPGO=<mode> to CMake. When empty, leave the
 # cached PGO value untouched so a staged PGO workflow isn't clobbered.
 PGO=""
@@ -20,12 +22,12 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         -p)
-            PRINT_ASM="On"
+            PRINT_ASM="ON"
             shift
             ;;
         -pp)
-            PRINT_ASM="On"
-            PRINT_RW="On"
+            PRINT_ASM="ON"
+            PRINT_RW="ON"
             shift
             ;;
         --generator | -g)
@@ -39,7 +41,7 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         --no_mmu)
-            NO_MMU="On"
+            NO_MMU="ON"
             shift
             ;;
         -* | --*)
@@ -50,6 +52,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 CMAKE_ARGS="-DCMAKE_BUILD_TYPE=${BUILD_TYPE}"
+CMAKE_ARGS+=" -DCMAKE_C_COMPILER=${CC}"
+CMAKE_ARGS+=" -DCMAKE_CXX_COMPILER=${CXX}"
 CMAKE_ARGS+=" -G ${GENERATOR}"
 CMAKE_ARGS+=" -DPRINT_ASM=${PRINT_ASM}"
 CMAKE_ARGS+=" -DPRINT_RW=${PRINT_RW}"
