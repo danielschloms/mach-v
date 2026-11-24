@@ -72,8 +72,7 @@ private:
       if (!dirty[i]) {
         continue;
       }
-      gcc_jit_block_add_assignment(block, nullptr, reg_lval(i),
-                                   greg_rval(i));
+      gcc_jit_block_add_assignment(block, nullptr, reg_lval(i), greg_rval(i));
     }
     gcc_jit_block_add_assignment_op(
         block, nullptr, parent->jit_instruction_count_lval,
@@ -119,6 +118,7 @@ public:
   // gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0);
   std::array<gcc_jit_lvalue *, 32> guest_regs{nullptr};
   std::array<bool, 32> dirty{false};
+  std::array<bool, 32> initial_required{false};
 
   GCCJIT() = delete;
   GCCJIT(GCCJIT const &) = delete;

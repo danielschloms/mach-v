@@ -202,10 +202,24 @@ auto GCCJIT::compile() -> InstructionBlock {
   }
 
   auto const start = std::chrono::steady_clock::now();
+
+  // Jump block loads CPU registers into local registers
   for (size_t i = 0; i < 32; ++i) {
+    if (!initial_required[i]) {
+      continue;
+    }
     gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
                                  reg_rval(i));
   }
+
+  gcc_jit_block_add_assignment(
+      jump_block, nullptr, icount,
+      gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0));
+
+  // Jump block ends witch switch
+  gcc_jit_block_end_with_switch(
+      jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
+      block_vector[0].block, case_vector.size(), case_vector.data());
 
   for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
     if (!block_vector[i_blk].branch_block) {
@@ -248,23 +262,6 @@ auto GCCJIT::compile() -> InstructionBlock {
     tb_end_block(last_block_info.block);
     gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
   }
-
-  // Jump block loads CPU registers into local registers
-  for (size_t i = 0; i < 32; ++i) {
-    if (!dirty[i]) {
-      continue;
-    }
-    gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
-                                 reg_rval(i));
-  }
-  gcc_jit_block_add_assignment(
-      jump_block, nullptr, icount,
-      gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0));
-
-  // Jump block ends witch switch
-  gcc_jit_block_end_with_switch(
-      jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
-      block_vector[0].block, case_vector.size(), case_vector.data());
 
   auto *block_result = gcc_jit_context_compile(context);
   gcc_jit_context_release(context);
