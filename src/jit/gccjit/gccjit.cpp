@@ -125,7 +125,7 @@ auto register_imported_functions(gcc_jit_context *const context,
   gcc_jit_param *param_read_to_reg_address = gcc_jit_context_new_param(
       context, nullptr, types.reg_type, "read_address");
   gcc_jit_param *param_read_to_reg_dest_ptr =
-      gcc_jit_context_new_param(context, nullptr, types.void_ptr_type, "dest");
+      gcc_jit_context_new_param(context, nullptr, types.reg_ptr_type, "dest");
   gcc_jit_param *param_read_to_reg_n_bytes = gcc_jit_context_new_param(
       context, nullptr, types.u32_type, "read_n_bytes");
   gcc_jit_param *param_read_to_reg_is_signed =
@@ -193,5 +193,102 @@ auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
     return true;
   }
   return false;
+}
+
+auto GCCJIT::compile() -> InstructionBlock {
+  if (block_vector.empty()) {
+    std::println("[JIT] Error, compile() called with empty block_vector");
+    std::exit(EXIT_FAILURE);
+  }
+  
+  auto const start = std::chrono::steady_clock::now();
+  for (size_t i = 0; i < 32; ++i) {
+    gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
+                                 reg_rval(i));
+  }
+
+  for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
+    if (!block_vector[i_blk].branch_block) {
+      // Non-branch blocks (except the last one) target the next block
+      gcc_jit_block_end_with_jump(block_vector[i_blk].block, nullptr,
+                                  block_vector[i_blk + 1].block);
+    } else {
+      // Branch blocks target the next block and a return block. Whether we
+      // return on taken or not taken depends on the first time the branch was
+      // hit, as only the initial path is in the DBT block
+
+      // Do this for now (slightly inefficient)
+      // Result can be discarded, a branch that's not at the end guarantees
+      // that either the taken or not taken path is in the same block
+      (void)handle_branch_chaining(block_vector[i_blk]);
+    }
+  }
+
+  auto const last_block_info = block_vector.back();
+  auto const end_branch = last_block_info.branch_block;
+  if (end_branch) {
+    auto const self_chain = handle_branch_chaining(block_vector.back());
+    if (!self_chain) {
+      // Self chaining happens in handle_branch_chaining()
+      // No chain -> handle here
+      for (size_t i = 0; i < 32; ++i) {
+        if (!dirty[i]) {
+          continue;
+        }
+        gcc_jit_block_add_assignment(last_block_info.block, nullptr,
+                                     reg_lval(i), greg_rval(i));
+      }
+      gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
+    }
+  } else {
+    // Otherwise end with void return
+    for (size_t i = 0; i < 32; ++i) {
+      if (!dirty[i]) {
+        continue;
+      }
+      gcc_jit_block_add_assignment(last_block_info.block, nullptr, reg_lval(i),
+                                   greg_rval(i));
+    }
+    gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
+  }
+
+  // Jump block loads CPU registers into local registers
+  for (size_t i = 0; i < 32; ++i) {
+    if (!dirty[i]) {
+      continue;
+    }
+    guest_regs[i] =
+        gcc_jit_function_new_temp(function, nullptr, parent->types.u32_type);
+    gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
+                                 reg_rval(i));
+  }
+
+  // Jump block ends witch switch
+  gcc_jit_block_end_with_switch(
+      jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
+      block_vector[0].block, case_vector.size(), case_vector.data());
+
+  auto *block_result = gcc_jit_context_compile(context);
+  gcc_jit_context_release(context);
+
+  if (block_result == nullptr) {
+    std::println("[JIT] Error, compilation failed");
+    std::exit(EXIT_FAILURE);
+  }
+
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  auto fun = reinterpret_cast<BlockFunction>(
+      gcc_jit_result_get_code(block_result, name.c_str()));
+
+  auto const elapsed =
+      std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
+          .count();
+  return InstructionBlock{
+      .is_compiled = true,
+      .id = index,
+      .comptime = elapsed,
+      .f = fun,
+      .jit_result = block_result,
+  };
 }
 } // namespace gccjit

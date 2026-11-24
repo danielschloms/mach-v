@@ -27,7 +27,7 @@ static constexpr auto block_vector_reserve = 20;
 #ifdef INTERPRETED
 class JITParent {
 public:
-  JITParent([[maybe_unused]] CPU &cpu) {}
+  explicit JITParent([[maybe_unused]] CPU &cpu) {}
 };
 
 class GCCJIT {
@@ -60,7 +60,7 @@ public:
   JITImportedFunctions functions;
 
   JITParent() = delete;
-  JITParent(CPU &cpu);
+  explicit JITParent(CPU &cpu);
 };
 
 class GCCJIT {
@@ -69,7 +69,15 @@ private:
 
   auto get_return_block() -> gcc_jit_block * {
     if (return_block == nullptr) {
-      return_block = gcc_jit_function_new_block(function, "branch_return");
+      return_block = gcc_jit_function_new_block(function, "return");
+      // Return block writes local CPU register values to global CPU state
+      for (size_t i = 0; i < 32; ++i) {
+        if (!dirty[i]) {
+          continue;
+        }
+        gcc_jit_block_add_assignment(return_block, nullptr, reg_lval(i),
+                                     greg_rval(i));
+      }
       gcc_jit_block_end_with_void_return(return_block, nullptr);
     }
     return return_block;
@@ -98,6 +106,8 @@ public:
   gcc_jit_context *context = nullptr;
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
+  std::array<gcc_jit_lvalue *, 32> guest_regs{nullptr};
+  std::array<bool, 32> dirty{false};
 
   GCCJIT() = delete;
   GCCJIT(GCCJIT const &) = delete;
@@ -129,7 +139,16 @@ public:
 
     jump_block = gcc_jit_function_new_block(function, "jump_block");
     // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
+
+    // Jump block loads CPU registers into local registers
+    // TODO: lazy load!
+    for (size_t i = 0; i < 32; ++i) {
+      guest_regs[i] =
+          gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
+    }
   }
+
+  auto compile() -> InstructionBlock;
 
   [[nodiscard]] constexpr auto pc_lval() const -> gcc_jit_lvalue * {
     return parent->jit_pc_lval;
@@ -149,6 +168,16 @@ public:
     return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
   }
 
+  [[nodiscard]] constexpr auto greg_lval(unsigned const reg) const
+      -> gcc_jit_lvalue * {
+    return guest_regs[reg];
+  }
+
+  [[nodiscard]] constexpr auto greg_rval(unsigned const reg) const
+      -> gcc_jit_rvalue * {
+    return gcc_jit_lvalue_as_rvalue(guest_regs[reg]);
+  }
+
   [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
       -> gcc_jit_lvalue * {
     auto *index_rval = gcc_jit_context_new_rvalue_from_long(
@@ -166,6 +195,13 @@ public:
                                                     bool const is_signed) const
       -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
+    return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
+  }
+
+  [[nodiscard]] constexpr auto cond_signed_greg_rval(unsigned const reg,
+                                                     bool const is_signed) const
+      -> gcc_jit_rvalue * {
+    auto *rval = gcc_jit_lvalue_as_rvalue(guest_regs[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
@@ -223,73 +259,6 @@ public:
     auto *rval = gcc_jit_context_new_rvalue_from_long(
         context, parent->types.reg_type, imm);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
-  }
-
-  auto compile() -> InstructionBlock {
-    if (block_vector.empty()) {
-      std::println("[JIT] Error, compile() called with empty block_vector");
-      std::exit(EXIT_FAILURE);
-    }
-    auto const start = std::chrono::steady_clock::now();
-
-    for (size_t i_blk = 0; i_blk + 1 < block_vector.size(); ++i_blk) {
-      if (!block_vector[i_blk].branch_block) {
-        // Non-branch blocks (except the last one) target the next block
-        gcc_jit_block_end_with_jump(block_vector[i_blk].block, nullptr,
-                                    block_vector[i_blk + 1].block);
-      } else {
-        // Branch blocks target the next block and a return block. Whether we
-        // return on taken or not taken depends on the first time the branch was
-        // hit, as only the initial path is in the DBT block
-
-        // Do this for now (slightly inefficient)
-        // Result can be discarded, a branch that's not at the end guarantees
-        // that either the taken or not taken path is in the same block
-        (void)handle_branch_chaining(block_vector[i_blk]);
-      }
-    }
-
-    auto const last_block_info = block_vector.back();
-    auto const end_branch = last_block_info.branch_block;
-    if (end_branch) {
-      auto const self_chain = handle_branch_chaining(block_vector.back());
-      if (!self_chain) {
-        // Self chaining happens in handle_branch_chaining()
-        // No chain -> handle here
-        gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
-      }
-    } else {
-      // Otherwise end with void return
-      gcc_jit_block_end_with_void_return(block_vector.back().block, nullptr);
-    }
-
-    // Jump block ends witch switch
-    gcc_jit_block_end_with_switch(
-        jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
-        block_vector[0].block, case_vector.size(), case_vector.data());
-
-    auto *block_result = gcc_jit_context_compile(context);
-    gcc_jit_context_release(context);
-
-    if (block_result == nullptr) {
-      std::println("[JIT] Error, compilation failed");
-      std::exit(EXIT_FAILURE);
-    }
-
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    auto fun = reinterpret_cast<BlockFunction>(
-        gcc_jit_result_get_code(block_result, name.c_str()));
-
-    auto const elapsed =
-        std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
-            .count();
-    return InstructionBlock{
-        .is_compiled = true,
-        .id = index,
-        .comptime = elapsed,
-        .f = fun,
-        .jit_result = block_result,
-    };
   }
 
   // --- Instruction translation ---
