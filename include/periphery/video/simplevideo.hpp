@@ -13,14 +13,12 @@ using RGBA8Pixel = uint32_t;
 template <int width, int height> class SimpleVideo : public MemoryMappedDevice {
 private:
   size_t buffer_position_ = 0;
-  Texture2D tex_;
-  Image img_;
-  int width_;
-  int height_;
+  Texture2D tex_{};
+  Image img_{};
   reg_t dma_wr_bytes_ = 0;
   reg_t dma_buffer_src_ = 0;
   uint8_t *const memory_ = MMU::get_memory_pointer();
-  std::array<RGBA8Pixel, width * height> framebuffer_{0};
+  std::array<RGBA8Pixel, static_cast<std::size_t>(width * height)> framebuffer_{0};
 
 public:
   SimpleVideo(reg_t const base_address, char const *name)
@@ -54,7 +52,7 @@ public:
         return false;
       }
       std::memcpy(framebuffer_.data() + buffer_position_, src, wr_bytes);
-      buffer_position_ += std::max(wr_bytes >> 2, 1lu);
+      buffer_position_ += std::max(wr_bytes >> 2, 1LU);
       return true;
     }
     case 1:
@@ -62,7 +60,7 @@ public:
       {
         UpdateTexture(tex_, framebuffer_.data());
         BeginDrawing();
-        DrawTextureEx(tex_, Vector2{0, 0}, 0, 2.0f, WHITE);
+        DrawTextureEx(tex_, Vector2{0, 0}, 0, 2.0F, WHITE);
         EndDrawing();
       }
       buffer_position_ = 0;

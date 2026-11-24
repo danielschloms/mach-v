@@ -4,6 +4,7 @@
  * @brief This file provides the simulator program entry.
  */
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
@@ -137,12 +138,9 @@ auto main(int argc, char **argv) -> int {
   std::println("[Main] Executed blocks took {:.4f} s out of {:.4f} s of total "
                "block compilation time ({:.2f} %)",
                cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
-  size_t n_executed_blocks = 0;
-  for (auto const count : n_block_executions) {
-    if (count > 0) {
-      ++n_executed_blocks;
-    }
-  }
+  auto const n_executed_blocks = std::ranges::count_if(
+      n_block_executions.begin(), n_block_executions.end(),
+      [](auto count) -> auto { return count > 0; });
   std::println("[Main] Executed blocks: {} of {}", n_executed_blocks,
                instruction_block_vector.size());
 #endif

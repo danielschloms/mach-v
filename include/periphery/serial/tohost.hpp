@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <periphery/memory_mapped_device.hpp>
+#include <print>
 
 /**
  * @class
@@ -27,7 +28,7 @@ public:
 
   auto read(reg_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
-    std::printf("[ToHostExit] Warning, ToHostExit only supports write\n");
+    std::println("[ToHostExit] Warning, ToHostExit only supports write");
     (void)offset;
     (void)dest;
     (void)n_bytes;
@@ -37,10 +38,9 @@ public:
   auto write(reg_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     if (n_bytes > sizeof(signed_reg_t)) {
-      std::printf(
-          "[ToHostExit] Warning, ToHostExit only supports writes up to %lu "
-          "bytes, ignoring everything beyond\n",
-          sizeof(signed_reg_t));
+      std::println("[ToHostExit] Warning, ToHostExit only supports writes up "
+                   "to {} bytes, ignoring everything beyond",
+                   sizeof(signed_reg_t));
     }
     (void)offset;
     signed_reg_t value = 0;
@@ -48,11 +48,11 @@ public:
     auto const lsb = value & 1;
     auto const code = value >> 1;
     if (lsb != 1) {
-      std::printf("[ToHostExit] Warning, ToHostExit only supports exit call "
-                  "with the least significant bit set, interpreting as exit\n");
+      std::println("[ToHostExit] Warning, ToHostExit only supports exit call "
+                   "with the least significant bit set, interpreting as exit");
     }
-    std::printf("[ToHostExit] Writing to host, code %li\n",
-                static_cast<int64_t>(code));
+    std::println("[ToHostExit] Writing to host, code {}",
+                 static_cast<int64_t>(code));
     std::exit(code);
   }
 };

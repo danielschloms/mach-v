@@ -64,7 +64,7 @@ public:
   std::string writes;
 #endif
 
-  CPU(reg_t const entry) : pc(entry) {}
+  explicit CPU(reg_t const entry) : pc(entry) {}
   CPU() = default;
 
   auto reg_ptr(unsigned const reg) -> reg_t * { return registers.data() + reg; }
