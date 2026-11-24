@@ -20,15 +20,15 @@ public:
   gcc_jit_result *result = nullptr;
 
   // CPU lvals & rvals
-  gcc_jit_lvalue *jit_pc_lval = nullptr;
-  gcc_jit_lvalue *jit_instruction_count_lval = nullptr;
-  std::array<gcc_jit_lvalue *, 32> jit_reg_lvals{nullptr};
-  gcc_jit_rvalue *jit_mem_base_ptr_rval = nullptr;
-  gcc_jit_rvalue *jit_mem_base_reg_t_rval = nullptr;
+  gcc_jit_lvalue *pc_lval = nullptr;
+  gcc_jit_lvalue *icount_lval = nullptr;
+  std::array<gcc_jit_lvalue *, 32> reg_lvals{nullptr};
+  gcc_jit_rvalue *mem_base_ptr_rval = nullptr;
+  gcc_jit_rvalue *mem_base_reg_t_rval = nullptr;
   gcc_jit_rvalue *csrs_ptr_rval = nullptr;
 
   // Common constants
-  gcc_jit_rvalue *jit_const_1_rval = nullptr;
+  gcc_jit_rvalue *const_1_rval = nullptr;
 
   // Used types
   JITTypes types;

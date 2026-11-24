@@ -4,7 +4,6 @@
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/helpers.hpp>
 #include <libgccjit.h>
 #include <tuple>
 #include <type_traits>
@@ -124,7 +123,7 @@ public:
     static_assert((std::is_convertible_v<CallArgs &&, Args> && ...),
                   "Incompatible argument types");
 
-    auto *jit_block = prelude(jit, name_);
+    auto *jit_block = jit.prelude(name_);
 
     std::array<gcc_jit_rvalue *, sizeof...(Args) + 1> jit_args{
         process_arg(jit, cpu),
@@ -136,7 +135,7 @@ public:
                                                     jit_args.data()));
 
     // jit_increment_pc(jit, *cpu, jit_block, pc_increment_);
-    postlude_rel(jit, *cpu, jit_block, pc_increment_);
+    jit.postlude_rel(*cpu, jit_block, pc_increment_);
     return jit_args;
   }
 };

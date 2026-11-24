@@ -8,7 +8,6 @@
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/translations.hpp>
 #include <libgccjit.h>
 
 // Opcodes
@@ -38,9 +37,9 @@ auto insn_div(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_div(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, true);
+    jit.translate_div(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, true);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -61,9 +60,9 @@ auto insn_divu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_div(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, false);
+    jit.translate_div(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_DIVIDE, false);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -84,9 +83,9 @@ auto insn_rem(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_div(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, true);
+    jit.translate_div(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, true);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -107,9 +106,9 @@ auto insn_remu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_div(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, false);
+    jit.translate_div(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MODULO, false);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -124,10 +123,10 @@ auto insn_mul(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_binary(jit, cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MULT, false,
-                     pc_increment);
+    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MULT, false,
+                         pc_increment);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -146,9 +145,9 @@ auto insn_mulh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_mulh(jit, cpu, rs1, rs2, rd, true, true);
+    jit.translate_mulh(cpu, rs1, rs2, rd, true, true);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -165,9 +164,9 @@ auto insn_mulhsu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_mulh(jit, cpu, rs1, rs2, rd, true, false);
+    jit.translate_mulh(cpu, rs1, rs2, rd, true, false);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);
@@ -184,9 +183,9 @@ auto insn_mulhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #endif
 #ifndef INTERPRETED
   if (rd != zero) {
-    translate_mulh(jit, cpu, rs1, rs2, rd, false, false);
+    jit.translate_mulh(cpu, rs1, rs2, rd, false, false);
   } else {
-    translate_nop(jit, cpu, pc_increment);
+    jit.translate_nop(cpu, pc_increment);
   }
 #endif
   cpu.write_pc_rel(pc_increment);

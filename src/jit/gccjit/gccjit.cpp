@@ -6,12 +6,45 @@
 
 namespace gccjit {
 
+GCCJIT::GCCJIT(size_t const index, JITParent const *parent)
+    : parent(parent), name(std::string("bf_") + std::to_string(index)),
+      index(index),
+      context(gcc_jit_context_new_child_context(parent->context)) {
+
+  block_vector.reserve(block_vector_reserve);
+  case_vector.reserve(block_vector_reserve);
+
+  // Set O3 optimization level
+  gcc_jit_context_set_int_option(context, GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
+                                 3);
+
+  // Create instruction block function
+  pc_param =
+      gcc_jit_context_new_param(context, nullptr, parent->types.reg_type, "PC");
+
+  // NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
+  function = gcc_jit_context_new_function(
+      context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
+      name.c_str(), 1, &pc_param, 0);
+
+  jump_block = gcc_jit_function_new_block(function, "jump_block");
+  // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
+
+  // Jump block loads CPU registers into local registers
+  // TODO: lazy load!
+  for (size_t i = 0; i < 32; ++i) {
+    guest_regs[i] =
+        gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
+  }
+  icount = gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
+}
+
 auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
   auto const taken_target_pc = block_info.taken_target;
   auto const not_taken_target_pc = block_info.not_taken_target;
 
   auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
-      context, nullptr, GCC_JIT_COMPARISON_EQ, pc_rval(),
+      context, nullptr, GCC_JIT_COMPARISON_EQ, gcc_jit_lvalue_as_rvalue(parent->pc_lval),
       imm_rval(taken_target_pc, false));
 
   auto found_taken_target = false;
@@ -103,7 +136,7 @@ auto GCCJIT::compile() -> InstructionBlock {
     if (last_rel) {
       // For relative jumps PC only has to be written if we exit
       gcc_jit_block_add_assignment(
-          last_block_info.block, nullptr, parent->jit_pc_lval,
+          last_block_info.block, nullptr, parent->pc_lval,
           gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type,
                                                last_rel_next_pc));
     }

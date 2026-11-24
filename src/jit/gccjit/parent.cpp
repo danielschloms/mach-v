@@ -30,23 +30,23 @@ JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
   // PC
   auto *const jit_pc_ptr =
       gcc_jit_context_new_rvalue_from_ptr(context, types.reg_ptr_type, &cpu.pc);
-  jit_pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, nullptr);
+  pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, nullptr);
 
   // Memory address
-  jit_mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+  mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u8_ptr_type, MMU::get_memory_pointer());
 
   // TODO: this should probably be uintptr_type
-  jit_mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
-      context, nullptr, jit_mem_base_ptr_rval, types.u64_type);
+  mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
+      context, nullptr, mem_base_ptr_rval, types.u64_type);
 
   // Registers
   auto *const jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       context, types.reg_ptr_type, cpu.registers.data());
-  for (size_t i = 0; i < jit_reg_lvals.size(); ++i) {
+  for (size_t i = 0; i < reg_lvals.size(); ++i) {
     auto *const index_rval =
         gcc_jit_context_new_rvalue_from_long(context, types.reg_type, i);
-    jit_reg_lvals[i] = gcc_jit_context_new_array_access(
+    reg_lvals[i] = gcc_jit_context_new_array_access(
         context, nullptr, jit_register_ptr_rval, index_rval);
   }
 
@@ -57,11 +57,11 @@ JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
   // Instruction counter
   auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u64_ptr_type, &cpu.instruction_count);
-  jit_instruction_count_lval =
+  icount_lval =
       gcc_jit_rvalue_dereference(jit_instruction_count_ptr, nullptr);
 
   // Constants
-  jit_const_1_rval =
+  const_1_rval =
       gcc_jit_context_new_rvalue_from_long(context, types.u64_type, 1U);
 
   // Compile, so children can use it

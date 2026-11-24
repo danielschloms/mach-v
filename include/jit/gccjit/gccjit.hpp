@@ -36,26 +36,9 @@ class GCCJIT {
 private:
   gcc_jit_block *return_block = nullptr;
 
-  auto tb_end_block(gcc_jit_block *block) -> void {
-    for (size_t i = 0; i < 32; ++i) {
-      if (!dirty[i]) {
-        continue;
-      }
-      gcc_jit_block_add_assignment(block, nullptr, reg_lval(i), greg_rval(i));
-    }
-    gcc_jit_block_add_assignment_op(
-        block, nullptr, parent->jit_instruction_count_lval,
-        GCC_JIT_BINARY_OP_PLUS, gcc_jit_lvalue_as_rvalue(icount));
-  }
+  auto tb_end_block(gcc_jit_block *block) -> void;
 
-  auto get_return_block() -> gcc_jit_block * {
-    if (return_block == nullptr) {
-      return_block = gcc_jit_function_new_block(function, "return");
-      tb_end_block(return_block);
-      gcc_jit_block_end_with_void_return(return_block, nullptr);
-    }
-    return return_block;
-  }
+  auto get_return_block() -> gcc_jit_block *;
 
   /**
    * @brief Handle self chaining of branch blocks
@@ -96,63 +79,13 @@ public:
   auto operator=(GCCJIT &&) -> GCCJIT & = default;
   ~GCCJIT() = default;
 
-  GCCJIT(size_t const index, JITParent const *parent)
-      : parent(parent), name(std::string("bf_") + std::to_string(index)),
-        index(index),
-        context(gcc_jit_context_new_child_context(parent->context)) {
-
-    block_vector.reserve(block_vector_reserve);
-    case_vector.reserve(block_vector_reserve);
-
-    // Set O3 optimization level
-    gcc_jit_context_set_int_option(context,
-                                   GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL, 3);
-
-    // Create instruction block function
-    pc_param = gcc_jit_context_new_param(context, nullptr,
-                                         parent->types.reg_type, "PC");
-
-    // NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
-    function = gcc_jit_context_new_function(
-        context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
-        name.c_str(), 1, &pc_param, 0);
-
-    jump_block = gcc_jit_function_new_block(function, "jump_block");
-    // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
-
-    // Jump block loads CPU registers into local registers
-    // TODO: lazy load!
-    for (size_t i = 0; i < 32; ++i) {
-      guest_regs[i] =
-          gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
-    }
-    icount =
-        gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
-  }
+  GCCJIT(size_t index, JITParent const *parent);
 
   auto compile() -> InstructionBlock;
 
-  [[nodiscard]] constexpr auto pc_lval() const -> gcc_jit_lvalue * {
-    return parent->jit_pc_lval;
-  }
-
-  [[nodiscard]] constexpr auto pc_rval() const -> gcc_jit_rvalue * {
-    return gcc_jit_lvalue_as_rvalue(parent->jit_pc_lval);
-  }
-
-  [[nodiscard]] constexpr auto reg_lval(unsigned const reg) const
-      -> gcc_jit_lvalue * {
-    return parent->jit_reg_lvals[reg];
-  }
-
   [[nodiscard]] constexpr auto reg_rval(unsigned const reg) const
       -> gcc_jit_rvalue * {
-    return gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
-  }
-
-  [[nodiscard]] constexpr auto greg_lval(unsigned const reg) const
-      -> gcc_jit_lvalue * {
-    return guest_regs[reg];
+    return gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
   }
 
   [[nodiscard]] constexpr auto greg_rval(unsigned const reg) const
@@ -173,12 +106,12 @@ public:
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
-  [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
-                                                    bool const is_signed) const
-      -> gcc_jit_rvalue * {
-    auto *rval = gcc_jit_lvalue_as_rvalue(parent->jit_reg_lvals[reg]);
-    return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
-  }
+  // [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
+  //                                                   bool const is_signed) const
+  //     -> gcc_jit_rvalue * {
+  //   auto *rval = gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
+  //   return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
+  // }
 
   [[nodiscard]] constexpr auto cond_signed_greg_rval(unsigned const reg,
                                                      bool const is_signed) const
@@ -244,6 +177,99 @@ public:
   }
 
   // --- Instruction translation ---
+
+  auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
+
+  auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                        gcc_jit_binary_op op, bool arith_shift,
+                        reg_t pc_increment) -> void;
+
+  auto translate_binary_imm(CPU &cpu, uint32_t rs1, uint32_t imm, uint32_t rd,
+                            gcc_jit_binary_op op, bool arith_shift,
+                            reg_t pc_increment) -> void;
+
+  auto translate_binary_cmp(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                            gcc_jit_comparison cmp_op, bool is_signed,
+                            reg_t pc_increment) -> void;
+
+  auto translate_binary_imm_cmp(CPU &cpu, uint32_t rs1, uint32_t imm,
+                                uint32_t rd, gcc_jit_comparison cmp_op,
+                                bool is_signed, reg_t pc_increment) -> void;
+
+  auto translate_assign(CPU &cpu, uint32_t rd, uint32_t value,
+                        reg_t pc_increment) -> void;
+
+  auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t offset,
+                      size_t n_bytes, reg_t pc_increment, bool is_signed)
+      -> void;
+
+  auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, uint32_t offset,
+                       size_t n_bytes, reg_t pc_increment) -> void;
+
+  auto translate_branch(CPU &cpu, uint32_t rs1, uint32_t rs2,
+                        reg_t taken_offset, reg_t not_taken_offset,
+                        gcc_jit_comparison cmp_op, bool signed_op,
+                        bool initial_taken) -> void;
+
+  auto translate_jal(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
+      -> void;
+
+  auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
+                      reg_t pc_increment) -> void;
+
+  auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                     gcc_jit_binary_op op, bool is_signed) -> void;
+
+  auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                      bool signed_rs1, bool signed_rs2) -> void;
+
+  auto translate_ecall(CPU &cpu, uint32_t xtvec_csr, uint32_t xcause_csr,
+                       reg_t code) -> void;
+
+  auto translate_csr_jump(CPU &cpu, uint32_t csr) -> void;
+
+  // Zicsr
+
+  auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+
+  auto translate_csrrs(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+
+  auto translate_csrrc(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+
+  auto translate_csrrwi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+
+  auto translate_csrrsi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+
+  auto translate_csrrci(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+
+  // Helpers
+
+  auto prelude(char const *name) -> gcc_jit_block *;
+
+  auto postlude_rel(CPU &cpu, gcc_jit_block *block, reg_t const pc_increment)
+      -> void;
+
+  auto postlude_abs(CPU &cpu, gcc_jit_block *block) -> void;
+
+  auto postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
+                       reg_t pc_taken, reg_t pc_not_taken) -> void;
+
+  // Register + value printing
+
+  auto print_write(gcc_jit_block *block, unsigned const rd) -> void;
+
+  auto print_read_two(gcc_jit_block *block, unsigned const rs1,
+                      unsigned const rs2) -> void;
+
+  auto print_read_one(gcc_jit_block *block, unsigned const reg) -> void;
+
+  auto print_read_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
+                      gcc_jit_rvalue *mem_addr) -> void;
+
+  auto print_write_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
+                       gcc_jit_rvalue *mem_addr) -> void;
+
+  auto print_dash(gcc_jit_block *block) -> void;
 };
 #endif
 } // namespace gccjit

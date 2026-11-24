@@ -8,7 +8,6 @@
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/translations.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
@@ -28,8 +27,8 @@ constexpr auto pc_increment = 4;
 
 // Opcode MISC-MEM
 
-auto insn_fence_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const imm12,
-                  reg_t const rs1, reg_t const rd) -> void {
+auto insn_fence_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+                  reg_t const imm12, reg_t const rs1, reg_t const rd) -> void {
   // TODO: For now implemented as NOP
   (void)imm12;
   (void)rs1;
@@ -38,7 +37,7 @@ auto insn_fence_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const im
   cpu.asm_string += "    fence.i";
 #endif
 #ifndef INTERPRETED
-  translate_nop(jit, cpu, pc_increment);
+  jit.translate_nop(cpu, pc_increment);
 #endif
   cpu.write_pc_rel(pc_increment);
 }

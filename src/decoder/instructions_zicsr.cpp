@@ -8,7 +8,6 @@
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/translations.hpp>
 
 // --- Private globals ---
 
@@ -32,7 +31,7 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                                 abi_name_table[rs1], csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  translate_csrrw(jit, cpu, rs1, csr, rd);
+  jit.translate_csrrw(cpu, rs1, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -49,7 +48,7 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                                 abi_name_table[rs1], csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  translate_csrrs(jit, cpu, rs1, csr, rd);
+  jit.translate_csrrs(cpu, rs1, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -66,7 +65,7 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                                 abi_name_table[rs1], csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  translate_csrrc(jit, cpu, rs1, csr, rd);
+  jit.translate_csrrc(cpu, rs1, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -83,7 +82,7 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                                 zimm5, csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  translate_csrrwi(jit, cpu, zimm5, csr, rd);
+  jit.translate_csrrwi(cpu, zimm5, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -100,7 +99,7 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                                 zimm5, csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  translate_csrrsi(jit, cpu, zimm5, csr, rd);
+  jit.translate_csrrsi(cpu, zimm5, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }
@@ -117,7 +116,7 @@ auto insn_csrrci(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                                 zimm5, csr_name(csr));
 #endif
 #ifndef INTERPRETED
-  translate_csrrci(jit, cpu, zimm5, csr, rd);
+  jit.translate_csrrci(cpu, zimm5, csr, rd);
 #endif
   cpu.write_pc_rel(pc_increment);
 }

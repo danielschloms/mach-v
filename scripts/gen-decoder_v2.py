@@ -184,7 +184,6 @@ def cpp_header() -> str:
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/translations.hpp>\n
 """
     return headers
 

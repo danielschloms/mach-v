@@ -7,7 +7,6 @@
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/translations.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
 #include <format>
