@@ -30,12 +30,6 @@ GCCJIT::GCCJIT(size_t const index, JITParent const *parent)
   jump_block = gcc_jit_function_new_block(function, "jump_block");
   // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
 
-  // Jump block loads CPU registers into local registers
-  // TODO: lazy load!
-  for (size_t i = 0; i < 32; ++i) {
-    guest_regs[i] =
-        gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
-  }
   icount = gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
 }
 
@@ -85,15 +79,6 @@ auto GCCJIT::compile() -> InstructionBlock {
   }
 
   auto const start = std::chrono::steady_clock::now();
-
-  // Jump block loads CPU registers into local registers
-  for (size_t i = 0; i < 32; ++i) {
-    if (!initial_required[i]) {
-      continue;
-    }
-    gcc_jit_block_add_assignment(jump_block, nullptr, guest_regs[i],
-                                 reg_rval(i));
-  }
 
   gcc_jit_block_add_assignment(
       jump_block, nullptr, icount,

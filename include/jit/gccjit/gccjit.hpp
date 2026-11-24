@@ -65,12 +65,7 @@ public:
   gcc_jit_context *context = nullptr;
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
-
   gcc_jit_lvalue *icount = nullptr;
-  // gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0);
-  std::array<gcc_jit_lvalue *, 32> guest_regs{nullptr};
-  std::array<bool, 32> dirty{false};
-  std::array<bool, 32> initial_required{false};
 
   GCCJIT() = delete;
   GCCJIT(GCCJIT const &) = delete;
@@ -83,14 +78,14 @@ public:
 
   auto compile() -> InstructionBlock;
 
+  [[nodiscard]] constexpr auto reg_lval(unsigned const reg) const
+      -> gcc_jit_lvalue * {
+    return parent->reg_lvals[reg];
+  }
+
   [[nodiscard]] constexpr auto reg_rval(unsigned const reg) const
       -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
-  }
-
-  [[nodiscard]] constexpr auto greg_rval(unsigned const reg) const
-      -> gcc_jit_rvalue * {
-    return gcc_jit_lvalue_as_rvalue(guest_regs[reg]);
   }
 
   [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
@@ -106,17 +101,11 @@ public:
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
-  // [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
-  //                                                   bool const is_signed) const
-  //     -> gcc_jit_rvalue * {
-  //   auto *rval = gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
-  //   return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
-  // }
-
-  [[nodiscard]] constexpr auto cond_signed_greg_rval(unsigned const reg,
-                                                     bool const is_signed) const
+  [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
+                                                    bool const is_signed)
+                                                    const
       -> gcc_jit_rvalue * {
-    auto *rval = gcc_jit_lvalue_as_rvalue(guest_regs[reg]);
+    auto *rval = gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 

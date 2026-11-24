@@ -15,13 +15,6 @@ namespace gccjit {
 // --- Private function definitions ---
 
 auto GCCJIT::tb_end_block(gcc_jit_block *block) -> void {
-  for (size_t i = 0; i < 32; ++i) {
-    if (!dirty[i]) {
-      continue;
-    }
-    gcc_jit_block_add_assignment(block, nullptr, parent->reg_lvals[i],
-                                 greg_rval(i));
-  }
   gcc_jit_block_add_assignment_op(block, nullptr, parent->icount_lval,
                                   GCC_JIT_BINARY_OP_PLUS,
                                   gcc_jit_lvalue_as_rvalue(icount));
@@ -141,7 +134,7 @@ auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
 #endif
 
   // Increment instruction count
-  gcc_jit_block_add_assignment_op(block, nullptr, parent->icount_lval,
+  gcc_jit_block_add_assignment_op(block, nullptr, icount,
                                   GCC_JIT_BINARY_OP_PLUS, parent->const_1_rval);
 
   // Add PC to target map

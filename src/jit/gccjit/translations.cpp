@@ -41,10 +41,6 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                               bool const arith_shift, reg_t const pc_increment)
     -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-  initial_required[rs2] = true;
-
   // Create a new block
   auto *jit_block = prelude("bin");
 
@@ -52,7 +48,7 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   auto *result_type =
       arith_shift ? parent->types.signed_reg_type : parent->types.reg_type;
   auto *jit_result = gcc_jit_context_new_binary_op(
-      context, nullptr, op, result_type, greg_rval(rs1), greg_rval(rs2));
+      context, nullptr, op, result_type, reg_rval(rs1), reg_rval(rs2));
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(context, nullptr, jit_result,
@@ -65,7 +61,7 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd], jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
 
@@ -81,9 +77,6 @@ auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
                                   bool const arith_shift,
                                   reg_t const pc_increment) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // Create a new block
   auto *jit_block = prelude("imm_bin");
 
@@ -91,7 +84,7 @@ auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
   auto *result_type =
       arith_shift ? parent->types.signed_reg_type : parent->types.reg_type;
   auto *jit_result = gcc_jit_context_new_binary_op(
-      context, nullptr, op, result_type, greg_rval(rs1), imm_rval(imm, false));
+      context, nullptr, op, result_type, reg_rval(rs1), imm_rval(imm, false));
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(context, nullptr, jit_result,
@@ -103,7 +96,7 @@ auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd], jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
 
@@ -119,16 +112,12 @@ auto GCCJIT::translate_binary_cmp(CPU &cpu, uint32_t const rs1,
                                   bool const is_signed,
                                   reg_t const pc_increment) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-  initial_required[rs2] = true;
-
   // Create a new block
   auto *jit_block = prelude("bin_cmp");
 
   // Calculate result
-  auto *rs1_rval = cond_signed_greg_rval(rs1, is_signed);
-  auto *rs2_rval = cond_signed_greg_rval(rs2, is_signed);
+  auto *rs1_rval = cond_signed_reg_rval(rs1, is_signed);
+  auto *rs2_rval = cond_signed_reg_rval(rs2, is_signed);
 
   auto *jit_result = gcc_jit_context_new_comparison(context, nullptr, cmp_op,
                                                     rs1_rval, rs2_rval);
@@ -142,7 +131,7 @@ auto GCCJIT::translate_binary_cmp(CPU &cpu, uint32_t const rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd], jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
 
@@ -158,14 +147,11 @@ auto GCCJIT::translate_binary_imm_cmp(CPU &cpu, uint32_t const rs1,
                                       bool const is_signed,
                                       reg_t const pc_increment) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // Create a new block
   auto *jit_block = prelude("imm_bin_cmp");
 
   // Calculate result
-  auto *rs1_rval = cond_signed_greg_rval(rs1, is_signed);
+  auto *rs1_rval = cond_signed_reg_rval(rs1, is_signed);
   auto *jit_imm = imm_rval(imm, is_signed);
   auto *jit_result = gcc_jit_context_new_comparison(context, nullptr, cmp_op,
                                                     rs1_rval, jit_imm);
@@ -178,7 +164,7 @@ auto GCCJIT::translate_binary_imm_cmp(CPU &cpu, uint32_t const rs1,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd], jit_result);
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
 
@@ -194,10 +180,9 @@ auto GCCJIT::translate_assign(CPU &cpu, uint32_t const rd, reg_t const value,
 
   // Create a new block
   auto *jit_block = prelude("assign");
-  dirty[rd] = true;
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                imm_rval(value, false));
 
   postlude_rel(cpu, jit_block, pc_increment);
@@ -213,9 +198,6 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
                             reg_t const pc_increment, bool const is_signed)
     -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // TODO: check illegal address
   auto *jit_block = prelude("load");
 
@@ -223,9 +205,9 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
       context, parent->types.reg_type, offset);
   auto *address_rval = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_PLUS, parent->types.reg_type,
-      greg_rval(rs1), offset_rval);
+      reg_rval(rs1), offset_rval);
 
-  auto *rd_ptr_rval = gcc_jit_lvalue_get_address(guest_regs[rd], nullptr);
+  auto *rd_ptr_rval = gcc_jit_lvalue_get_address(reg_lval(rd), nullptr);
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -258,9 +240,6 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
                              reg_t const offset, size_t const n_bytes,
                              reg_t const pc_increment) -> void {
 
-  initial_required[rs1] = true;
-  initial_required[rs2] = true;
-
   // TODO: check illegal address
   // TODO: change to jit_mmu_write
   auto *jit_block = prelude("store");
@@ -268,9 +247,9 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
       context, parent->types.reg_type, offset);
   auto *address_rval = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_PLUS, parent->types.reg_type,
-      greg_rval(rs1), offset_rval);
+      reg_rval(rs1), offset_rval);
   auto *rs2_ptr_rval = gcc_jit_context_new_cast(
-      context, nullptr, gcc_jit_lvalue_get_address(guest_regs[rs2], nullptr),
+      context, nullptr, gcc_jit_lvalue_get_address(reg_lval(rs2), nullptr),
       parent->types.void_ptr_type);
 
   auto args = std::to_array({address_rval, rs2_ptr_rval,
@@ -301,16 +280,13 @@ auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                               bool const signed_op, bool const initial_taken)
     -> void {
 
-  initial_required[rs1] = true;
-  initial_required[rs2] = true;
-
   // TODO: rs2 == zero -> beqz/bnez/...
   // Create a new block
   auto *jit_block = prelude("branch");
 
   // Calculate branch taken or not
-  auto *rs1_rval = cond_signed_greg_rval(rs1, signed_op);
-  auto *rs2_rval = cond_signed_greg_rval(rs2, signed_op);
+  auto *rs1_rval = cond_signed_reg_rval(rs1, signed_op);
+  auto *rs2_rval = cond_signed_reg_rval(rs2, signed_op);
 
   // Get taken, !taken
   auto *jit_is_branch_taken_rval = to_reg_t(gcc_jit_context_new_comparison(
@@ -341,7 +317,8 @@ auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // auto *format = gcc_jit_context_new_string_literal(
   //     context, "T ? %u -> 0x%x, foff 0x%x\n");
   // auto args = std::to_array(
-  //     {format, jit_is_branch_taken_rval, gcc_jit_lvalue_as_rvalue(parent->pc_lval), final_offset_rval});
+  //     {format, jit_is_branch_taken_rval,
+  //     gcc_jit_lvalue_as_rvalue(parent->pc_lval), final_offset_rval});
   // gcc_jit_block_add_eval(
   //     jit_block, nullptr,
   //     gcc_jit_context_new_call(context, nullptr,
@@ -363,15 +340,13 @@ auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 auto GCCJIT::translate_jal(CPU &cpu, uint32_t const rd, reg_t const simm,
                            reg_t const pc_increment) -> void {
 
-  dirty[rd] = true;
-
   // Create a new block
   auto *jit_block = prelude("jal");
 
   if (rd != zero) {
     // JAL, otherwise just J
     auto const link_pc = cpu.pc + pc_increment;
-    gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                  imm_rval(link_pc, false));
   }
 
@@ -387,9 +362,6 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
                             reg_t const simm, reg_t const pc_increment)
     -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // TODO: zero out lowest address bit
   // Create a new block
   auto *jit_block = prelude("jalr");
@@ -397,12 +369,12 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   // Offset rs1 + simm
   auto *target_pc_rval = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_PLUS, parent->types.reg_type,
-      greg_rval(rs1), imm_rval(simm, false));
+      reg_rval(rs1), imm_rval(simm, false));
 
   if (rd != zero) {
     // JALR, otherwise just JR
     auto const link_pc = cpu.pc + pc_increment;
-    gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                  imm_rval(link_pc, false));
   }
 
@@ -426,10 +398,6 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                            uint32_t const rd, gcc_jit_binary_op const op,
                            bool const is_signed) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-  initial_required[rs2] = true;
-
   // Create a new block
   auto *jit_block = prelude("div");
 
@@ -447,7 +415,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // Check if we have a division by zero
   auto *zero_div = to_cond_signed_reg_t(
       gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
-                                     cond_signed_greg_rval(rs2, is_signed),
+                                     cond_signed_reg_rval(rs2, is_signed),
                                      imm_rval(0, is_signed)),
       is_signed);
 
@@ -458,7 +426,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // on division by zero
   auto *divisor_rval = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_PLUS, result_type,
-      cond_signed_greg_rval(rs2, is_signed), zero_div);
+      cond_signed_reg_rval(rs2, is_signed), zero_div);
 
   // Calculate result
   gcc_jit_rvalue *zdiv_result = nullptr;
@@ -467,7 +435,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
     zdiv_result = imm_rval(-1, is_signed);
     break;
   case GCC_JIT_BINARY_OP_MODULO:
-    zdiv_result = cond_signed_greg_rval(rs1, is_signed);
+    zdiv_result = cond_signed_reg_rval(rs1, is_signed);
     break;
   default:
     zdiv_result = imm_rval(0, is_signed);
@@ -482,7 +450,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                     result_type, zdiv_result, zero_div);
 
   auto *regular_result = gcc_jit_context_new_binary_op(
-      context, nullptr, op, result_type, cond_signed_greg_rval(rs1, is_signed),
+      context, nullptr, op, result_type, cond_signed_reg_rval(rs1, is_signed),
       divisor_rval);
 
   // This result will be used if not dividing by zero
@@ -500,7 +468,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 
   // Assign result to rd lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                to_reg_t(final_result));
 
   postlude_rel(cpu, jit_block, 4);
@@ -514,10 +482,6 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                             uint32_t const rd, bool const signed_rs1,
                             bool const signed_rs2) -> void {
-
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-  initial_required[rs2] = true;
 
   // TODO: Fix, check out decoder/interpreted version!
   // Create a new block
@@ -535,15 +499,15 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // Use 64 bit wide register
   auto *wide_result = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_MULT, parent->types.u64_type,
-      to_64_t(cond_signed_greg_rval(rs1, signed_rs1), signed_rs1),
-      to_64_t(cond_signed_greg_rval(rs2, signed_rs2), signed_rs2));
+      to_64_t(cond_signed_reg_rval(rs1, signed_rs1), signed_rs1),
+      to_64_t(cond_signed_reg_rval(rs2, signed_rs2), signed_rs2));
 
   // Shift out lower 32 bits and assign to rd
   auto *shift = to_64_t(imm_rval(32, false), false);
   auto *shifted_result =
       gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_RSHIFT,
                                     parent->types.u64_type, wide_result, shift);
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                to_reg_t(shifted_result));
 #endif
 
@@ -599,9 +563,6 @@ auto GCCJIT::translate_csr_jump(CPU &cpu, uint32_t const csr) -> void {
 auto GCCJIT::translate_csrrw(CPU &cpu, uint32_t const rs1, reg_t const csr,
                              uint32_t const rd) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // Create a new block
   auto *jit_block = prelude("csrrw");
 
@@ -612,7 +573,7 @@ auto GCCJIT::translate_csrrw(CPU &cpu, uint32_t const rs1, reg_t const csr,
 
   // Move rs1 value into CSR
   gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr),
-                               greg_rval(rs1));
+                               reg_rval(rs1));
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
@@ -620,7 +581,7 @@ auto GCCJIT::translate_csrrw(CPU &cpu, uint32_t const rs1, reg_t const csr,
 
   // Move saved temporary into rd
   if (rd != zero) {
-    gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                  gcc_jit_lvalue_as_rvalue(tmp));
   }
 
@@ -634,24 +595,20 @@ auto GCCJIT::translate_csrrw(CPU &cpu, uint32_t const rs1, reg_t const csr,
 auto GCCJIT::translate_csrrs(CPU &cpu, uint32_t const rs1, reg_t const csr,
                              uint32_t const rd) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // Create a new block
   auto *jit_block = prelude("csrrs");
 
   // Compute masking result
   auto *result_rval = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
-      csr_rval(csr), greg_rval(rs1));
+      csr_rval(csr), reg_rval(rs1));
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
 #endif
 
   // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
-                               csr_rval(csr));
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
 
   // Move masking result into CSR
   if (rs1 != zero) {
@@ -669,9 +626,6 @@ auto GCCJIT::translate_csrrs(CPU &cpu, uint32_t const rs1, reg_t const csr,
 auto GCCJIT::translate_csrrc(CPU &cpu, uint32_t const rs1, reg_t const csr,
                              uint32_t const rd) -> void {
 
-  dirty[rd] = true;
-  initial_required[rs1] = true;
-
   // Create a new block
   auto *jit_block = prelude("csrrc");
 
@@ -682,15 +636,14 @@ auto GCCJIT::translate_csrrc(CPU &cpu, uint32_t const rs1, reg_t const csr,
       csr_rval(csr),
       gcc_jit_context_new_unary_op(context, nullptr,
                                    GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-                                   parent->types.reg_type, greg_rval(rs1)));
+                                   parent->types.reg_type, reg_rval(rs1)));
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
 #endif
 
   // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
-                               csr_rval(csr));
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
 
   // Move masking result into CSR
   if (rs1 != zero) {
@@ -708,14 +661,12 @@ auto GCCJIT::translate_csrrc(CPU &cpu, uint32_t const rs1, reg_t const csr,
 auto GCCJIT::translate_csrrwi(CPU &cpu, reg_t const imm, reg_t const csr,
                               uint32_t const rd) -> void {
 
-  dirty[rd] = true;
-
   // Create a new block
   auto *jit_block = prelude("csrrwi");
 
   // Move CSR value into rd
   if (rd != zero) {
-    gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
+    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                  csr_rval(csr));
   }
 
@@ -733,8 +684,6 @@ auto GCCJIT::translate_csrrwi(CPU &cpu, reg_t const imm, reg_t const csr,
 auto GCCJIT::translate_csrrsi(CPU &cpu, reg_t const imm, reg_t const csr,
                               uint32_t const rd) -> void {
 
-  dirty[rd] = true;
-
   // Create a new block
   auto *jit_block = prelude("csrrsi");
 
@@ -744,8 +693,7 @@ auto GCCJIT::translate_csrrsi(CPU &cpu, reg_t const imm, reg_t const csr,
       csr_rval(csr), imm_rval(imm, false));
 
   // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
-                               csr_rval(csr));
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
 
   // Move move masking result into CSR
   gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr), result_rval);
@@ -760,8 +708,6 @@ auto GCCJIT::translate_csrrsi(CPU &cpu, reg_t const imm, reg_t const csr,
 auto GCCJIT::translate_csrrci(CPU &cpu, reg_t const imm, reg_t const csr,
                               uint32_t const rd) -> void {
 
-  dirty[rd] = true;
-
   // Create a new block
   auto *jit_block = prelude("csrrc");
 
@@ -775,8 +721,7 @@ auto GCCJIT::translate_csrrci(CPU &cpu, reg_t const imm, reg_t const csr,
           parent->types.reg_type, imm_rval(imm, false)));
 
   // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, guest_regs[rd],
-                               csr_rval(csr));
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
 
   // Move move masking result into CSR
   gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr), result_rval);
