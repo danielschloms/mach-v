@@ -328,26 +328,20 @@ auto translate_branch(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
       jit.context, nullptr, GCC_JIT_UNARY_OP_LOGICAL_NEGATE,
       jit.parent->types.reg_type, jit_is_branch_taken_rval);
 
-  // Offset +simm or +2/+4
-  auto *taken_offset_rval = jit.imm_rval(taken_offset, false);
-  auto *not_taken_offset_rval = jit.imm_rval(not_taken_offset, false);
+  auto const taken_pc = cpu.pc + taken_offset;
+  auto const not_taken_pc = cpu.pc + not_taken_offset;
 
-  // offset = taken * simm | !taken * [2, 4]
-  auto *taken_final_rval = gcc_jit_context_new_binary_op(
+  auto *final_taken = gcc_jit_context_new_binary_op(
       jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, jit.parent->types.reg_type,
-      jit_is_branch_taken_rval, taken_offset_rval);
+      jit_is_branch_taken_rval, jit.imm_rval(taken_pc, false));
 
-  auto *not_taken_final_rval = gcc_jit_context_new_binary_op(
+  auto *final_not_taken = gcc_jit_context_new_binary_op(
       jit.context, nullptr, GCC_JIT_BINARY_OP_MULT, jit.parent->types.reg_type,
-      jit_is_branch_not_taken_rval, not_taken_offset_rval);
-
-  auto *final_offset_rval = gcc_jit_context_new_binary_op(
-      jit.context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR,
-      jit.parent->types.reg_type, taken_final_rval, not_taken_final_rval);
+      jit_is_branch_not_taken_rval, jit.imm_rval(not_taken_pc, false));
 
   auto *final_pc = gcc_jit_context_new_binary_op(
-      jit.context, nullptr, GCC_JIT_BINARY_OP_PLUS, jit.parent->types.reg_type,
-      jit.imm_rval(cpu.pc, false), final_offset_rval);
+      jit.context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR,
+      jit.parent->types.reg_type, final_taken, final_not_taken);
 
   // Assign branch target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, jit.pc_lval(), final_pc);
@@ -367,8 +361,8 @@ auto translate_branch(GCCJIT &jit, CPU &cpu, uint32_t const rs1,
   jit_print_read_one(jit, jit_block, rs2);
 #endif
 
-  postlude_branch(jit, cpu, jit_block, initial_taken, cpu.pc + taken_offset,
-                  cpu.pc + not_taken_offset);
+  postlude_branch(jit, cpu, jit_block, initial_taken, taken_pc,
+                  not_taken_pc);
 
 #ifdef PRINT_RW
   jit_print_dash(jit, jit_block);
