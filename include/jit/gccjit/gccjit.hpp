@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <jit/gccjit/names.hpp>
+#include <jit/gccjit/parent.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <print>
@@ -25,44 +26,12 @@ namespace gccjit {
 
 static constexpr auto block_vector_reserve = 20;
 #ifdef INTERPRETED
-class JITParent {
-public:
-  explicit JITParent([[maybe_unused]] CPU &cpu) {}
-};
-
 class GCCJIT {
 public:
   GCCJIT([[maybe_unused]] size_t const index,
          [[maybe_unused]] JITParent const *parent) {}
 };
 #else
-class JITParent {
-public:
-  // Parent context & result
-  gcc_jit_context *context = nullptr;
-  gcc_jit_result *result = nullptr;
-
-  // CPU lvals & rvals
-  gcc_jit_lvalue *jit_pc_lval = nullptr;
-  gcc_jit_lvalue *jit_instruction_count_lval = nullptr;
-  std::array<gcc_jit_lvalue *, n_registers> jit_reg_lvals{nullptr};
-  gcc_jit_rvalue *jit_mem_base_ptr_rval = nullptr;
-  gcc_jit_rvalue *jit_mem_base_reg_t_rval = nullptr;
-  gcc_jit_rvalue *csrs_ptr_rval = nullptr;
-
-  // Common constants
-  gcc_jit_rvalue *jit_const_1_rval = nullptr;
-
-  // Used types
-  JITTypes types;
-
-  // Imported functions
-  JITImportedFunctions functions;
-
-  JITParent() = delete;
-  explicit JITParent(CPU &cpu);
-};
-
 class GCCJIT {
 private:
   gcc_jit_block *return_block = nullptr;
