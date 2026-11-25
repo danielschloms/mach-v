@@ -1,8 +1,11 @@
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/names.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
+#include <print>
 
 namespace gccjit {
 
@@ -121,16 +124,28 @@ auto GCCJIT::compile() -> InstructionBlock {
   } else {
     // Last block is relative jump (either regular increment or JAL)
     if (last_rel) {
-      // For relative jumps PC only has to be written if we exit
-      gcc_jit_block_add_assignment(
-          last_block_info.block, nullptr, parent->pc_lval,
-          gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type,
-                                               last_rel_next_pc));
-      tb_end_block(last_block_info.block);
-      gcc_jit_block_end_with_jump(last_block_info.block, nullptr,
-                                  get_check_f_return_block(last_rel_next_pc));
-    } else {
+      // For relative jumps PC only has to be written if we exit, check for self
+      // jumps
+      auto const it =
+          std::ranges::find_if(block_vector.begin(), block_vector.end(),
+                               [this](const BlockInfo &block) -> auto {
+                                 return block.target_pc == last_rel_next_pc;
+                               });
 
+      if (it != block_vector.end()) {
+        // Self chain: no need to update PC or icount yet
+        gcc_jit_block_end_with_jump(last_block_info.block, nullptr, it->block);
+      } else {
+        // Actual exit
+        gcc_jit_block_add_assignment(
+            last_block_info.block, nullptr, parent->pc_lval,
+            gcc_jit_context_new_rvalue_from_long(
+                context, parent->types.reg_type, last_rel_next_pc));
+        tb_end_block(last_block_info.block);
+        gcc_jit_block_end_with_jump(last_block_info.block, nullptr,
+                                    get_check_f_return_block(last_rel_next_pc));
+      }
+    } else {
       // Otherwise end with void return
       tb_end_block(last_block_info.block);
       gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
