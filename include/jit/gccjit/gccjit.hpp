@@ -29,16 +29,21 @@ static constexpr auto block_vector_reserve = 20;
 class GCCJIT {
 public:
   GCCJIT([[maybe_unused]] size_t const index,
-         [[maybe_unused]] JITParent const *parent) {}
+         [[maybe_unused]] JITParent const *parent, [[maybe_unused]] void *a,
+         [[maybe_unused]] void *b) {}
 };
 #else
 class GCCJIT {
 private:
-  gcc_jit_block *return_block = nullptr;
+  gcc_jit_block *return_block_ = nullptr;
+  CPU *cpu_;
+  std::vector<InstructionBlock> *tb_vector_;
 
   auto tb_end_block(gcc_jit_block *block) -> void;
 
   auto get_return_block() -> gcc_jit_block *;
+
+  auto get_check_f_return_block(reg_t pc) -> gcc_jit_block *;
 
   /**
    * @brief Handle self chaining of branch blocks
@@ -74,7 +79,8 @@ public:
   auto operator=(GCCJIT &&) -> GCCJIT & = default;
   ~GCCJIT() = default;
 
-  GCCJIT(size_t index, JITParent const *parent);
+  GCCJIT(size_t index, JITParent const *parent, CPU *cpu,
+         std::vector<InstructionBlock> *tb_vector);
 
   auto compile() -> InstructionBlock;
 
@@ -102,8 +108,7 @@ public:
   }
 
   [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
-                                                    bool const is_signed)
-                                                    const
+                                                    bool const is_signed) const
       -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;

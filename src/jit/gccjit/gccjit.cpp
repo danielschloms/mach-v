@@ -6,9 +6,10 @@
 
 namespace gccjit {
 
-GCCJIT::GCCJIT(size_t const index, JITParent const *parent)
-    : parent(parent), name(std::string("bf_") + std::to_string(index)),
-      index(index),
+GCCJIT::GCCJIT(size_t const index, JITParent const *parent, CPU *cpu,
+               std::vector<InstructionBlock> *tb_vector)
+    : cpu_(cpu), tb_vector_(tb_vector), parent(parent),
+      name(std::string("bf_") + std::to_string(index)), index(index),
       context(gcc_jit_context_new_child_context(parent->context)) {
 
   block_vector.reserve(block_vector_reserve);
@@ -37,9 +38,10 @@ auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
   auto const taken_target_pc = block_info.taken_target;
   auto const not_taken_target_pc = block_info.not_taken_target;
 
-  auto *jit_branch_taken_rval = gcc_jit_context_new_comparison(
-      context, nullptr, GCC_JIT_COMPARISON_EQ, gcc_jit_lvalue_as_rvalue(parent->pc_lval),
-      imm_rval(taken_target_pc, false));
+  auto *jit_branch_taken_rval =
+      gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
+                                     gcc_jit_lvalue_as_rvalue(parent->pc_lval),
+                                     imm_rval(taken_target_pc, false));
 
   auto found_taken_target = false;
   auto found_not_taken_target = false;
@@ -64,9 +66,9 @@ auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
     gcc_jit_block_end_with_conditional(
         block_info.block, nullptr, jit_branch_taken_rval,
         found_taken_target ? block_vector[taken_target_index].block
-                           : get_return_block(),
+                           : get_check_f_return_block(taken_target_pc),
         found_not_taken_target ? block_vector[not_taken_target_index].block
-                               : get_return_block());
+                               : get_check_f_return_block(not_taken_target_pc));
     return true;
   }
   return false;
@@ -124,11 +126,15 @@ auto GCCJIT::compile() -> InstructionBlock {
           last_block_info.block, nullptr, parent->pc_lval,
           gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type,
                                                last_rel_next_pc));
-    }
+      tb_end_block(last_block_info.block);
+      gcc_jit_block_end_with_jump(last_block_info.block, nullptr,
+                                  get_check_f_return_block(last_rel_next_pc));
+    } else {
 
-    // Otherwise end with void return
-    tb_end_block(last_block_info.block);
-    gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
+      // Otherwise end with void return
+      tb_end_block(last_block_info.block);
+      gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
+    }
   }
 
   auto *block_result = gcc_jit_context_compile(context);

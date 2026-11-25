@@ -55,7 +55,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void;
 
 // DBT-only functions
 #ifndef INTERPRETED
-auto finish_block(gccjit::GCCJIT &jit) -> void;
+auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void;
 
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
 
@@ -191,7 +191,8 @@ auto handle_interrupts(CPU &cpu) -> void {
 }
 
 auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
-  auto current_jit = gccjit::GCCJIT(jit_index, &jit_parent);
+  auto current_jit =
+      gccjit::GCCJIT(jit_index, &jit_parent, &cpu, &instruction_block_vector);
   while (!cpu.exit) {
     // Outer execution loop, including decoding
 #ifndef INTERPRETED
@@ -205,7 +206,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
-        finish_block(current_jit);
+        finish_block(current_jit, &cpu);
       }
       auto &cur = instruction_block_vector[cur_block_id];
       // Compile if block is not already compiled
@@ -251,7 +252,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
 
 #ifndef INTERPRETED
     if (current_jit.done && current_jit.initialized) {
-      finish_block(current_jit);
+      finish_block(current_jit, &cpu);
     }
 #endif
   }
@@ -259,7 +260,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
 
 // DBT-only functions
 #ifndef INTERPRETED
-auto finish_block(gccjit::GCCJIT &jit) -> void {
+auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.
   auto const id = jit.index;
@@ -276,7 +277,7 @@ auto finish_block(gccjit::GCCJIT &jit) -> void {
       .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
 
   // Create a new JIT context for the next block.
-  jit = gccjit::GCCJIT(++jit_index, parent);
+  jit = gccjit::GCCJIT(++jit_index, parent, cpu, &instruction_block_vector);
 }
 
 auto compile_pending_block(size_t const block_id) -> void {

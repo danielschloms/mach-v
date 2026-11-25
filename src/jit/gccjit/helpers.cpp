@@ -6,6 +6,7 @@
  */
 
 #include <architecture/riscv.hpp>
+#include <array>
 #include <cpu/cpu.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
@@ -21,12 +22,50 @@ auto GCCJIT::tb_end_block(gcc_jit_block *block) -> void {
 }
 
 auto GCCJIT::get_return_block() -> gcc_jit_block * {
-  if (return_block == nullptr) {
-    return_block = gcc_jit_function_new_block(function, "return");
-    tb_end_block(return_block);
-    gcc_jit_block_end_with_void_return(return_block, nullptr);
+  if (return_block_ == nullptr) {
+    return_block_ = gcc_jit_function_new_block(function, "return");
+    tb_end_block(return_block_);
+    gcc_jit_block_end_with_void_return(return_block_, nullptr);
   }
-  return return_block;
+  return return_block_;
+}
+
+auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
+  auto const it = cpu_->pc_target_map.find(pc);
+
+  // If no block was found, regular return block
+  if (it == cpu_->pc_target_map.end()) {
+    return get_return_block();
+  }
+
+  // If block was found but not yet compiled, regular return block
+  auto const target_id = it->second;
+  if (!(*tb_vector_)[target_id].is_compiled) {
+    return get_return_block();
+  }
+
+  // Otherwise call the found block function directly, then return
+  auto params = std::to_array({parent->types.reg_type});
+  gcc_jit_type *blockfun_ptr_type = gcc_jit_context_new_function_ptr_type(
+      context, nullptr, parent->types.void_type, 1, params.data(), 0);
+
+  auto *call_block = gcc_jit_function_new_block(function, "call");
+  auto *pc_rval = imm_rval(pc, false);
+  auto fun_ptr = (*tb_vector_)[target_id].f;
+
+  gcc_jit_rvalue *fun_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+      context, blockfun_ptr_type, reinterpret_cast<void *>(fun_ptr));
+
+  auto args = std::to_array({pc_rval});
+  auto *call = gcc_jit_context_new_call_through_ptr(
+      context, nullptr, fun_ptr_rval, 1, args.data());
+
+  // Tail call to now grow the stack
+  gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
+  gcc_jit_block_add_eval(call_block, nullptr, call);
+  gcc_jit_block_end_with_void_return(call_block, nullptr);
+  return call_block;
 }
 
 // --- Public function definitions ---
