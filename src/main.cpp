@@ -193,9 +193,15 @@ auto handle_interrupts(CPU &cpu) -> void {
 auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
   auto current_jit = gccjit::GCCJIT(jit_index, &jit_parent);
   while (!cpu.exit) {
+    // Outer execution loop, including decoding
 #ifndef INTERPRETED
-    while (cpu.pc_target_map.contains(cpu.pc)) {
-      auto const cur_block_id = cpu.pc_target_map[cpu.pc];
+    while (true) {
+      // Inner, JIT-only loop
+      auto const it = cpu.pc_target_map.find(cpu.pc);
+      if (it == cpu.pc_target_map.end()) {
+        break;
+      }
+      auto const cur_block_id = it->second;
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
