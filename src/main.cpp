@@ -86,6 +86,9 @@ auto main(int argc, char **argv) -> int {
   }
 
   MMU::init();
+#ifdef INTERPRETED
+  decode_cache_init();
+#endif
 
 #ifndef INTERPRETED
   if (auto const *const threshold_env = std::getenv("MACHV_COMPILE_THRESHOLD");
@@ -238,6 +241,12 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
 #ifndef INTERPRETED
   auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
 #endif
+#if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
+  // Local copies, so they can stay in registers across handler calls
+  auto const cache_base = decode_cache.base;
+  auto const cache_size = decode_cache.size;
+  auto *const cache_entries = decode_cache.entries;
+#endif
   while (!cpu.exit) {
     // Outer execution loop, including decoding
 #ifndef INTERPRETED
@@ -281,6 +290,24 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
     }
     if (cpu.exit) {
       break;
+    }
+#endif
+
+#if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
+    // Fast path: instructions from immutable code are decoded only once
+    if (auto const offset = cpu.pc - cache_base;
+        offset < cache_size && (offset & 1U) == 0U) [[likely]] {
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+      auto &entry = cache_entries[offset >> 1U];
+      if (entry.handler == nullptr) [[unlikely]] {
+        if (!MMU::fetch(cpu.pc, entry.insn)) {
+          break;
+        }
+        entry.handler = decode_lookup(entry.insn);
+      }
+      cpu.instruction_count++;
+      entry.handler(cpu, current_jit, entry.insn);
+      continue;
     }
 #endif
 

@@ -29,12 +29,17 @@ auto get_memory_size() -> size_t;
  * the memory pointer, without any further access checks.
  *
  * Reads of n bytes at address a are allowed if a + n <= read_end, writes if
- * write_begin <= a and a + n <= write_end.
+ * write_begin <= a and a + n <= write_end. Additionally describes the range
+ * of immutable code.
  */
 struct DirectAccessRanges {
   reg_t read_end = 0;
   reg_t write_begin = 0;
   reg_t write_end = 0;
+  // Executable, but not writable: instructions in [exec_begin, exec_end)
+  // cannot change after loading, so decoded instructions may be cached.
+  reg_t exec_begin = 0;
+  reg_t exec_end = 0;
 };
 
 /**

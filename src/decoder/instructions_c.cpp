@@ -22,6 +22,14 @@
 
 constexpr auto pc_increment = 2;
 
+namespace {
+// Destination of loads into x0. A global instead of a local, as a local whose
+// address escapes makes the compiler add a stack protector to the (hot) load
+// functions.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+reg_t discard_register = 0;
+} // namespace
+
 // --- Private function declarations ---
 
 // --- Public function definitions ---
@@ -199,8 +207,7 @@ auto insn_c_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd_p,
   if (rd_p != zero) {
     MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd_p), n_load_bytes, true);
   } else {
-    reg_t discard = 0;
-    MMU::mmu_read_to_reg(memory_address, &discard, n_load_bytes, false);
+    MMU::mmu_read_to_reg(memory_address, &discard_register, n_load_bytes, false);
   }
 #ifndef INTERPRETED
   if (rd_p != zero) {

@@ -76,6 +76,14 @@ auto check_w_access(reg_t address, reg_t n_bytes) -> bool;
 
 auto compute_direct_access_ranges() -> DirectAccessRanges;
 
+// MMIO accesses are rare, so they are kept out of line to keep the (inlined)
+// regular memory access paths small.
+[[gnu::noinline, gnu::cold]] auto mmio_read(reg_t address, void *dest,
+                                            uint32_t n_bytes) -> bool;
+
+[[gnu::noinline, gnu::cold]] auto mmio_write(reg_t address, void const *src,
+                                             uint32_t n_bytes) -> bool;
+
 // Fast paths, covering the vast majority of accesses
 [[nodiscard]] inline auto is_direct_read(reg_t const address,
                                          uint32_t const n_bytes) -> bool {
@@ -130,11 +138,23 @@ auto compute_direct_access_ranges() -> DirectAccessRanges {
     }
   }
 
+  // Immutable code: the largest executable region that is not writable
+  for (auto const &seg : memory_regions) {
+    if ((seg.flags & x_access_flag) == x_access_flag &&
+        (seg.flags & w_access_flag) == 0 &&
+        seg.size > (ranges.exec_end - ranges.exec_begin)) {
+      ranges.exec_begin = seg.base_address;
+      ranges.exec_end = seg.base_address + seg.size;
+    }
+  }
+
   // Never allow direct accesses outside of main memory or into MMIO space
   auto const limit = std::min<reg_t>(memory_size, mmio_low_address);
   ranges.read_end = std::min(ranges.read_end, limit);
   ranges.write_end = std::min(ranges.write_end, limit);
   ranges.write_begin = std::min(ranges.write_begin, ranges.write_end);
+  ranges.exec_end = std::min(ranges.exec_end, limit);
+  ranges.exec_begin = std::min(ranges.exec_begin, ranges.exec_end);
   return ranges;
 }
 
@@ -313,15 +333,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
     std::memcpy(dest, main_memory.data() + address, n_bytes);
     return true;
   }
-  // MMIO
-  auto const base_address = address & ~page_mask;
-  auto const it = mmio_device_map.find(base_address);
-  if (it == mmio_device_map.end()) {
-    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-    return false;
-  }
-  auto *const device = it->second;
-  return device->read(address & page_mask, dest, n_bytes);
+  return mmio_read(address, dest, n_bytes);
 }
 
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
@@ -381,15 +393,7 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     }
     return true;
   }
-  // MMIO
-  auto const base_address = address & ~page_mask;
-  auto const it = mmio_device_map.find(base_address);
-  if (it == mmio_device_map.end()) {
-    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-    return false;
-  }
-  auto *const device = it->second;
-  return device->read(address & page_mask, dest, n_bytes);
+  return mmio_read(address, dest, n_bytes);
 }
 
 auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
@@ -446,15 +450,7 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     }
     return true;
   }
-  // MMIO
-  auto const base_address = address & ~page_mask;
-  auto const it = mmio_device_map.find(base_address);
-  if (it == mmio_device_map.end()) {
-    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-    return false;
-  }
-  auto *const device = it->second;
-  return device->read(address & page_mask, dest, n_bytes);
+  return mmio_read(address, dest, n_bytes);
 }
 
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
@@ -503,6 +499,26 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     }
     return true;
   }
+  return mmio_write(address, src, n_bytes);
+}
+} // extern "C"
+
+// --- Private function definitions ---
+
+auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
+    -> bool {
+  auto const base_address = address & ~page_mask;
+  auto const it = mmio_device_map.find(base_address);
+  if (it == mmio_device_map.end()) {
+    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
+    return false;
+  }
+  auto *const device = it->second;
+  return device->read(address & page_mask, dest, n_bytes);
+}
+
+auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
+    -> bool {
   auto const base_address = address & ~page_mask;
   auto const it = mmio_device_map.find(base_address);
   if (it == mmio_device_map.end()) {
@@ -512,9 +528,6 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
   auto *const device = it->second;
   return device->write(address & page_mask, src, n_bytes);
 }
-} // extern "C"
-
-// --- Private function definitions ---
 
 auto check_x_access(reg_t const address) -> bool {
   // cppcheck-suppress unsignedPositive
