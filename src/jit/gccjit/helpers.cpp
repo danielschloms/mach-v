@@ -31,15 +31,14 @@ auto GCCJIT::get_return_block() -> gcc_jit_block * {
 }
 
 auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
-  auto const it = cpu_->pc_target_map.find(pc);
+  auto const target_id = cpu_->pc_target_map.find(pc);
 
   // If no block was found, regular return block
-  if (it == cpu_->pc_target_map.end()) {
+  if (target_id == PcTargetMap::npos) {
     return get_return_block();
   }
 
   // If block was found but not yet compiled, regular return block
-  auto const target_id = it->second;
   if (!(*tb_vector_)[target_id].is_compiled) {
     return get_return_block();
   }
@@ -70,6 +69,49 @@ auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
 
 // --- Public function definitions ---
 
+auto GCCJIT::mem_type(size_t const n_bytes, bool const is_signed) const
+    -> gcc_jit_type * {
+  auto const &t = parent->types;
+  switch (n_bytes) {
+  case 1:
+    return is_signed ? t.i8_type : t.u8_type;
+  case 2:
+    return is_signed ? t.i16_type : t.u16_type;
+  case 4:
+    return is_signed ? t.i32_type : t.u32_type;
+  default:
+    return is_signed ? t.i64_type : t.u64_type;
+  }
+}
+
+auto GCCJIT::mem_ptr_type(size_t const n_bytes, bool const is_signed) const
+    -> gcc_jit_type * {
+  // Pointer types are created in the parent up front: getting the pointer type
+  // of a parent type here would record a new object into the parent context
+  auto const &t = parent->types;
+  switch (n_bytes) {
+  case 1:
+    return is_signed ? t.i8_ptr_type : t.u8_ptr_type;
+  case 2:
+    return is_signed ? t.i16_ptr_type : t.u16_ptr_type;
+  case 4:
+    return is_signed ? t.i32_ptr_type : t.u32_ptr_type;
+  default:
+    return is_signed ? t.i64_ptr_type : t.u64_ptr_type;
+  }
+}
+
+auto GCCJIT::direct_mem_lval(gcc_jit_rvalue *address, size_t const n_bytes,
+                             bool const is_signed) const -> gcc_jit_lvalue * {
+  // &memory[address], reinterpreted as a pointer to the accessed type
+  auto *byte_lval = gcc_jit_context_new_array_access(
+      context, nullptr, parent->mem_base_ptr_rval, address);
+  auto *ptr = gcc_jit_context_new_cast(
+      context, nullptr, gcc_jit_lvalue_get_address(byte_lval, nullptr),
+      mem_ptr_type(n_bytes, is_signed));
+  return gcc_jit_rvalue_dereference(ptr, nullptr);
+}
+
 auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
   initialized = true;
 
@@ -78,7 +120,10 @@ auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
 }
 
 auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
-                          reg_t const pc_increment) -> void {
+                          reg_t const pc_increment, gcc_jit_block *exit_block)
+    -> void {
+  // Statements are appended to the block the instruction ends in
+  auto *const tail = exit_block != nullptr ? exit_block : block;
 
   // Save next PC
   last_rel = true;
@@ -92,23 +137,24 @@ auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
   // Optionally print ASM
   gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
       context, (cpu.asm_string + "\n").c_str())};
-  gcc_jit_block_add_eval(block, nullptr,
+  gcc_jit_block_add_eval(tail, nullptr,
                          gcc_jit_context_new_call(context, nullptr,
                                                   parent->functions.jit_printf,
                                                   1, args));
 #endif
 
   // Increment instruction count
-  gcc_jit_block_add_assignment_op(block, nullptr, icount,
-                                  GCC_JIT_BINARY_OP_PLUS, parent->const_1_rval);
+  gcc_jit_block_add_assignment_op(tail, nullptr, icount, GCC_JIT_BINARY_OP_PLUS,
+                                  parent->const_1_rval);
 
   // Add PC to target map
-  cpu.pc_target_map[cpu.pc] = index;
+  cpu.pc_target_map.set(cpu.pc, index);
 
   // Push to vector of blocks/cases
   block_vector.push_back(BlockInfo{
       .target_pc = cpu.pc,
       .block = block,
+      .exit_block = tail,
       .branch_block = false,
       .initial_taken = false,
   });
@@ -139,7 +185,7 @@ auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block) -> void {
                                   GCC_JIT_BINARY_OP_PLUS, parent->const_1_rval);
 
   // Add PC to target map
-  cpu.pc_target_map[cpu.pc] = index;
+  cpu.pc_target_map.set(cpu.pc, index);
 
   // Push to vector of blocks/cases
   block_vector.push_back(BlockInfo{
@@ -177,7 +223,7 @@ auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
                                   GCC_JIT_BINARY_OP_PLUS, parent->const_1_rval);
 
   // Add PC to target map
-  cpu.pc_target_map[cpu.pc] = index;
+  cpu.pc_target_map.set(cpu.pc, index);
 
   // Push to vector of blocks/cases
   block_vector.push_back(BlockInfo{

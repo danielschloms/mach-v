@@ -25,6 +25,25 @@ auto get_memory_pointer() -> uint8_t *;
 auto get_memory_size() -> size_t;
 
 /**
+ * @brief Describes the address ranges that may be accessed directly through
+ * the memory pointer, without any further access checks.
+ *
+ * Reads of n bytes at address a are allowed if a + n <= read_end, writes if
+ * write_begin <= a and a + n <= write_end.
+ */
+struct DirectAccessRanges {
+  reg_t read_end = 0;
+  reg_t write_begin = 0;
+  reg_t write_end = 0;
+};
+
+/**
+ * @brief Get the directly accessible memory ranges. Only valid until the next
+ * call to register_memory_region().
+ */
+auto get_direct_access_ranges() -> DirectAccessRanges;
+
+/**
  * @brief Register a memory mapped device at an address range.
  * @param device A pointer to the memory mapped device object
  * @returns True if successful, false otherwise

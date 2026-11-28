@@ -6,3 +6,6 @@ target_sources(jit PRIVATE
 )
 
 target_link_libraries(jit PRIVATE gccjit mmu)
+
+find_package(Threads REQUIRED)
+target_link_libraries(jit PUBLIC Threads::Threads)

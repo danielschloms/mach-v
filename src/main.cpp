@@ -10,10 +10,12 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
+#include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <memory>
 #include <mmu/mmu.hpp>
@@ -22,6 +24,7 @@
 #include <periphery/serial/tohost.hpp>
 #include <periphery/video/simplevideo.hpp>
 #include <print>
+#include <string_view>
 #include <utility/utility.hpp>
 #include <vector>
 
@@ -39,10 +42,20 @@ static_assert(std::endian::native == std::endian::little,
 double comptime = 0.0f;
 size_t jit_index = 0;
 auto n_block_executions = std::vector<size_t>{0};
+#ifndef INTERPRETED
+// Number of instructions interpreted inside each (not yet compiled) block.
+auto interpreted_instructions = std::vector<size_t>{0};
+// A block is compiled once this many of its instructions were interpreted.
+// Can be overridden with the MACHV_COMPILE_THRESHOLD environment variable.
+size_t compile_threshold = 1000;
+// Compiles blocks off the execution thread. If null (MACHV_SYNC_COMPILE=1),
+// blocks are compiled synchronously on the execution thread.
+auto background_compiler = std::unique_ptr<gccjit::BackgroundCompiler>{};
+#endif
 auto instruction_block_vector = std::vector<gccjit::InstructionBlock>{};
-// JITs of blocks that have been built but not yet compiled. Indexed by block
-// id. A block is compiled lazily, the first time it is re-entered, so cold
-// blocks (which are never re-entered) are never compiled at all.
+// JITs of blocks that have been built but not yet compiled (or submitted for
+// background compilation). Indexed by block id. A block is compiled lazily,
+// once it is hot (see compile_threshold), so cold blocks are never compiled.
 auto pending_jits = std::vector<std::unique_ptr<gccjit::GCCJIT>>{};
 
 // --- Private function declarations ---
@@ -60,6 +73,8 @@ auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void;
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
 
 auto compile_pending_block(size_t const block_id) -> void;
+
+auto install_compiled_blocks() -> void;
 #endif
 
 // --- main ---
@@ -71,6 +86,16 @@ auto main(int argc, char **argv) -> int {
   }
 
   MMU::init();
+
+#ifndef INTERPRETED
+  if (auto const *const threshold_env = std::getenv("MACHV_COMPILE_THRESHOLD");
+      threshold_env != nullptr) {
+    compile_threshold = std::strtoull(threshold_env, nullptr, 10);
+  }
+  auto const *const sync_env = std::getenv("MACHV_SYNC_COMPILE");
+  auto const sync_compile =
+      sync_env != nullptr && std::string_view{sync_env} != "0";
+#endif
 
   auto const start_load = std::chrono::steady_clock::now();
   auto const elf_path = std::filesystem::path(argv[1]);
@@ -98,6 +123,11 @@ auto main(int argc, char **argv) -> int {
   // MMU::register_device(&keyboard);
 
   auto jit_parent = gccjit::JITParent(cpu);
+#ifndef INTERPRETED
+  if (!sync_compile) {
+    background_compiler = std::make_unique<gccjit::BackgroundCompiler>();
+  }
+#endif
   auto const stop_setup = std::chrono::steady_clock::now();
   auto const elapsed_setup =
       std::chrono::duration<double>{stop_setup - start_setup}.count();
@@ -122,6 +152,12 @@ auto main(int argc, char **argv) -> int {
 #ifndef INTERPRETED
   std::println("[Main] Created {} blocks", jit_index);
   std::println("[Main] Compilation time: {:.4f} s", comptime);
+  auto const background_comptime =
+      background_compiler ? background_compiler->compile_time() : 0.0;
+  if (background_compiler) {
+    std::println("[Main] Background compilation time: {:.4f} s",
+                 background_comptime);
+  }
   std::println("[Main] Simulation time: {:.4f} s", elapsed_exec - comptime);
   size_t total_block_executions = 0;
   double cuml_ct = 0.0;
@@ -137,7 +173,8 @@ auto main(int argc, char **argv) -> int {
                total_block_executions);
   std::println("[Main] Executed blocks took {:.4f} s out of {:.4f} s of total "
                "block compilation time ({:.2f} %)",
-               cuml_ct, comptime, (cuml_ct / comptime) * 100.0);
+               cuml_ct, comptime + background_comptime,
+               (cuml_ct / (comptime + background_comptime)) * 100.0);
   auto const n_executed_blocks = std::ranges::count_if(
       n_block_executions.begin(), n_block_executions.end(),
       [](auto count) -> auto { return count > 0; });
@@ -155,6 +192,11 @@ auto main(int argc, char **argv) -> int {
 
   std::println("[Main] {:.4f} MIPS", mips_raw);
   std::println("[Main] {:.4f} SIM MIPS", mips_sim);
+
+#ifndef INTERPRETED
+  // Wait for an in-flight compilation, before the JIT parent is destroyed
+  background_compiler.reset();
+#endif
 
   return cpu.exit_code;
 }
@@ -193,28 +235,52 @@ auto handle_interrupts(CPU &cpu) -> void {
 auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
   auto current_jit =
       gccjit::GCCJIT(jit_index, &jit_parent, &cpu, &instruction_block_vector);
+#ifndef INTERPRETED
+  auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
+#endif
   while (!cpu.exit) {
     // Outer execution loop, including decoding
 #ifndef INTERPRETED
-    while (true) {
+    while (!cpu.exit) {
       // Inner, JIT-only loop
-      auto const it = cpu.pc_target_map.find(cpu.pc);
-      if (it == cpu.pc_target_map.end()) {
+      auto const cur_block_id = cpu.pc_target_map.find(cpu.pc);
+      if (cur_block_id == PcTargetMap::npos) {
         break;
       }
-      auto const cur_block_id = it->second;
       // If a block is currently being built, finish it and directly chain it
       // to this block
       if (current_jit.initialized) {
         finish_block(current_jit, &cpu);
       }
       auto &cur = instruction_block_vector[cur_block_id];
-      // Compile if block is not already compiled
+      if (!cur.is_compiled && background_compiler &&
+          background_compiler->has_results()) {
+        install_compiled_blocks();
+      }
       if (!cur.is_compiled) {
-        compile_pending_block(cur_block_id);
+        // Tiered execution: compiling a block is very expensive compared to
+        // interpreting it, so a known block is interpreted (without recording
+        // it again) until it has proven to be hot. With background
+        // compilation, it is also interpreted until its compilation is done.
+        if (pending_jits[cur_block_id] != nullptr &&
+            ++interpreted_instructions[cur_block_id] >= compile_threshold) {
+          compile_pending_block(cur_block_id);
+        }
+        if (!cur.is_compiled) {
+          Instruction instruction = 0;
+          if (!MMU::fetch(cpu.pc, instruction)) {
+            return;
+          }
+          cpu.instruction_count++;
+          decode(cpu, disabled_jit, instruction);
+          continue;
+        }
       }
       cur.f(cpu.pc);
       n_block_executions[cur_block_id]++;
+    }
+    if (cpu.exit) {
+      break;
     }
 #endif
 
@@ -273,6 +339,7 @@ auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void {
   // Create a placeholder block (marked not-yet-compiled). The real block is
   // filled in by compile_pending_block when it is first dispatched to.
   n_block_executions.push_back(0);
+  interpreted_instructions.push_back(0);
   instruction_block_vector.push_back(gccjit::InstructionBlock{
       .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
 
@@ -281,10 +348,21 @@ auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void {
 }
 
 auto compile_pending_block(size_t const block_id) -> void {
+  auto jit = std::move(pending_jits[block_id]);
+  if (background_compiler) {
+    // Chaining to other blocks is resolved here, on the execution thread
+    jit->finalize();
+    background_compiler->submit(std::move(jit));
+    return;
+  }
   auto &block = instruction_block_vector[block_id];
-  auto &cached_jit = *pending_jits[block_id];
-  block = cached_jit.compile();
+  block = jit->compile();
   comptime += block.comptime;
-  pending_jits[block_id].reset(nullptr);
+}
+
+auto install_compiled_blocks() -> void {
+  for (auto const &block : background_compiler->take_results()) {
+    instruction_block_vector[block.id] = block;
+  }
 }
 #endif

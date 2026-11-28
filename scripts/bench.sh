@@ -34,7 +34,9 @@ MIPS comparison to $OUT_FILE (also printed to stdout).
 
 Emulators:
   mach-v            The libgccjit JIT emulator (reports both raw MIPS and the
-                   higher SIM MIPS, where SIM MIPS excludes block compilation).
+                   higher SIM MIPS, where SIM MIPS excludes block compilation
+                   and is measured with MACHV_SYNC_COMPILE=1
+                   MACHV_COMPILE_THRESHOLD=1).
   mach-v-interp     The mach-v interpreter build.
   qemu             qemu-system-riscv32 'virt' (TCG). MIPS = guest instructions /
                    wall time.
@@ -106,6 +108,12 @@ median_of() {
 
 # Parse mach-v (JIT) output over RUNS_TOYV runs: instruction count + the medians
 # of raw MIPS and SIM MIPS. Sets globals: INSTR, RAW_MIPS, SIM_MIPS.
+#
+# Raw MIPS are measured in the default mode (tiered, background compilation).
+# There, no compilation happens on the execution thread, so SIM MIPS would just
+# equal raw MIPS. SIM MIPS are therefore measured in a separate run that
+# compiles every re-entered block synchronously, which reflects the quality of
+# the generated code.
 parse_toyv() {
     local out i mips sim instr
     local -a raws=() sims=()
@@ -113,9 +121,11 @@ parse_toyv() {
         out="$("$EXE_TOYV" "$1" 2>&1)"
         instr="$(echo "$out" | grep -oE '[0-9]+ instructions' | grep -oE '[0-9]+' | head -1)"
         mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
-        sim="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$instr" ]] && INSTR="$instr"
         [[ -n "$mips" ]] && raws+=("$mips")
+
+        out="$(MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1 "$EXE_TOYV" "$1" 2>&1)"
+        sim="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$sim" ]] && sims+=("$sim")
     done
     RAW_MIPS="$(median_of "${raws[@]}")"
@@ -178,8 +188,9 @@ run_benchmarks() {
         echo "# embench-iot benchmark comparison"
         echo "# host: $(uname -srm)"
         echo "# qemu: $("$QEMU" --version | head -1)"
-        echo "# mach-v raw MIPS = guest instructions / total wall time"
-        echo "# mach-v SIM MIPS = guest instructions / (wall time - block compilation time)"
+        echo "# mach-v raw MIPS = guest instructions / total wall time (default mode)"
+        echo "# mach-v SIM MIPS = guest instructions / (wall time - block compilation time),"
+        echo "#                   with synchronous compilation of every re-entered block"
         echo "# qemu MIPS      = guest instructions / qemu wall time (instructions from mach-v)"
         echo
         printf "%-16s %10s %10s %10s %10s %12s\n" \

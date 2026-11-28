@@ -47,6 +47,47 @@ using FloatRegisterFile = std::array<freg_t, n_registers>;
 using CSRFile = std::vector<reg_t>;
 using VectorField = std::array<uint8_t, n_vector_field_bytes>;
 
+/**
+ * @brief Maps guest PCs to translation block ids.
+ *
+ * This lookup is on the hottest path of DBT execution (once per executed
+ * block, and once per interpreted instruction inside a known block), so PCs
+ * in the low address range are resolved through a flat, directly indexed
+ * table. Other PCs fall back to a hash map.
+ */
+class PcTargetMap {
+public:
+  static constexpr auto npos = static_cast<size_t>(-1);
+
+  PcTargetMap() : flat_(flat_entries, 0) {}
+
+  [[nodiscard]] auto find(reg_t const pc) const -> size_t {
+    if (pc < flat_limit && (pc & 1U) == 0U) [[likely]] {
+      // Entries store id + 1, so that 0 means "no block"
+      return static_cast<size_t>(flat_[pc >> 1U]) - 1;
+    }
+    auto const it = overflow_.find(pc);
+    return it == overflow_.end() ? npos : it->second;
+  }
+
+  auto set(reg_t const pc, size_t const id) -> void {
+    if (pc < flat_limit && (pc & 1U) == 0U && id < flat_max_id) [[likely]] {
+      flat_[pc >> 1U] = static_cast<uint32_t>(id + 1);
+      return;
+    }
+    overflow_[pc] = id;
+  }
+
+private:
+  // Instructions are at least 2 byte aligned, so one entry per halfword
+  static constexpr reg_t flat_limit = 1U << 21U;
+  static constexpr size_t flat_entries = flat_limit >> 1U;
+  static constexpr size_t flat_max_id = UINT32_MAX - 1;
+
+  std::vector<uint32_t> flat_;
+  std::unordered_map<reg_t, size_t> overflow_;
+};
+
 class alignas(64) CPU {
 public:
   bool exit = false;
@@ -56,7 +97,7 @@ public:
   RegisterFile registers{};
   FloatRegisterFile f_registers{};
   CSRFile csrs = CSRFile(n_csrs, 0);
-  std::unordered_map<reg_t, size_t> pc_target_map;
+  PcTargetMap pc_target_map;
 
 #ifdef PRINT_ASM
   std::string asm_string;

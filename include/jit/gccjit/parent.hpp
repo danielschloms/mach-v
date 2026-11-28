@@ -4,6 +4,7 @@
 #include <cpu/cpu.hpp>
 #include <jit/gccjit/names.hpp>
 #include <libgccjit.h>
+#include <mmu/mmu.hpp>
 
 namespace gccjit {
 
@@ -23,9 +24,13 @@ public:
   gcc_jit_lvalue *pc_lval = nullptr;
   gcc_jit_lvalue *icount_lval = nullptr;
   std::array<gcc_jit_lvalue *, 32> reg_lvals{nullptr};
+  std::array<gcc_jit_rvalue *, 32> reg_ptr_rvals{nullptr};
   gcc_jit_rvalue *mem_base_ptr_rval = nullptr;
   gcc_jit_rvalue *mem_base_reg_t_rval = nullptr;
   gcc_jit_rvalue *csrs_ptr_rval = nullptr;
+
+  // Memory ranges that JIT code may access directly
+  MMU::DirectAccessRanges direct_ranges;
 
   // Common constants
   gcc_jit_rvalue *const_1_rval = nullptr;

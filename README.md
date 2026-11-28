@@ -66,6 +66,19 @@ The `USE` phase passes `-fprofile-partial-training`, so code paths outside the
 training set are not treated as never-executed and the simulator stays correct
 for workloads other than the embench-iot benchmarks.
 
+### JIT Tuning
+
+Compiling a translation block with `libgccjit` is expensive (tens of milliseconds,
+mostly spent in the compiler, assembler and linker), so `mach-v` uses tiered execution:
+blocks are interpreted until they have proven to be hot, and are then compiled on a
+background thread while interpretation continues.
+The behaviour can be tuned with environment variables:
+
+| Variable                  | Default | Description |
+|---------------------------|---------|-------------|
+| `MACHV_COMPILE_THRESHOLD` | `1000`  | Number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered. |
+| `MACHV_SYNC_COMPILE`      | unset   | If set (and not `0`), compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
+
 ## Benchmarking
 
 `scripts/bench.sh` runs every embench-iot benchmark under all of the available

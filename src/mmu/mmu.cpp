@@ -55,8 +55,11 @@ auto memory_regions = std::vector<SegmentInfo>{};
 // Cache of the last matched memory region index, to speed up the (very hot)
 // access-check fast path. Invalidated whenever a region is registered.
 auto cached_region_index = static_cast<size_t>(-1);
-auto cached_code_valid = false;
+[[maybe_unused]] auto cached_code_valid = false;
 auto main_memory = std::array<uint8_t, memory_size>{0};
+// Ranges that can be accessed without a full access check, recomputed whenever
+// a memory region is registered
+auto direct_ranges = DirectAccessRanges{};
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 } // namespace
 
@@ -71,6 +74,22 @@ auto check_r_access(reg_t address, reg_t n_bytes) -> bool;
 
 auto check_w_access(reg_t address, reg_t n_bytes) -> bool;
 
+auto compute_direct_access_ranges() -> DirectAccessRanges;
+
+// Fast paths, covering the vast majority of accesses
+[[nodiscard]] inline auto is_direct_read(reg_t const address,
+                                         uint32_t const n_bytes) -> bool {
+  return n_bytes <= direct_ranges.read_end &&
+         address <= direct_ranges.read_end - n_bytes;
+}
+
+[[nodiscard]] inline auto is_direct_write(reg_t const address,
+                                          uint32_t const n_bytes) -> bool {
+  auto const size = direct_ranges.write_end - direct_ranges.write_begin;
+  return n_bytes <= size &&
+         (address - direct_ranges.write_begin) <= size - n_bytes;
+}
+
 // --- Public function definitions ---
 
 auto init() -> void {
@@ -81,6 +100,43 @@ auto init() -> void {
 auto get_memory_pointer() -> uint8_t * { return main_memory.data(); }
 
 auto get_memory_size() -> size_t { return main_memory.size(); }
+
+auto get_direct_access_ranges() -> DirectAccessRanges { return direct_ranges; }
+
+auto compute_direct_access_ranges() -> DirectAccessRanges {
+  auto ranges = DirectAccessRanges{};
+
+  // Readable: contiguous readable regions starting at address 0
+  auto extended = true;
+  while (extended) {
+    extended = false;
+    for (auto const &seg : memory_regions) {
+      if (seg.base_address == ranges.read_end &&
+          (seg.flags & r_access_flag) == r_access_flag) {
+        ranges.read_end += seg.size;
+        extended = true;
+      }
+    }
+  }
+
+  // Writable: the largest writable (and readable, as stores are usually
+  // followed by loads) region
+  for (auto const &seg : memory_regions) {
+    auto const flags = w_access_flag | r_access_flag;
+    if ((seg.flags & flags) == flags &&
+        seg.size > (ranges.write_end - ranges.write_begin)) {
+      ranges.write_begin = seg.base_address;
+      ranges.write_end = seg.base_address + seg.size;
+    }
+  }
+
+  // Never allow direct accesses outside of main memory or into MMIO space
+  auto const limit = std::min<reg_t>(memory_size, mmio_low_address);
+  ranges.read_end = std::min(ranges.read_end, limit);
+  ranges.write_end = std::min(ranges.write_end, limit);
+  ranges.write_begin = std::min(ranges.write_begin, ranges.write_end);
+  return ranges;
+}
 
 auto register_device(MemoryMappedDevice *device) -> bool {
 
@@ -161,6 +217,7 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
   // Invalidate any cached lookup
   cached_region_index = static_cast<size_t>(-1);
   cached_code_valid = false;
+  direct_ranges = compute_direct_access_ranges();
   return true;
 }
 
@@ -239,7 +296,8 @@ extern "C" {
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
-    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+    if (!is_direct_read(address, n_bytes) &&
+        !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return false;
@@ -277,7 +335,8 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
       return false;
     }
 #else
-    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+    if (!is_direct_read(address, n_bytes) &&
+        !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return false;
@@ -344,7 +403,8 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
       return false;
     }
 #else
-    if (!check_memory_access(address, r_access_flag, n_bytes)) {
+    if (!is_direct_read(address, n_bytes) &&
+        !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return false;
@@ -408,7 +468,8 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
       return false;
     }
 #else
-    if (!check_memory_access(address, w_access_flag, n_bytes)) {
+    if (!is_direct_write(address, n_bytes) &&
+        !check_memory_access(address, w_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return false;

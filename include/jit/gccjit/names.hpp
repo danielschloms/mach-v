@@ -20,12 +20,21 @@ struct alignas(64) InstructionBlock {
 
 struct BlockInfo {
   reg_t target_pc = 0;
+  // Entry block of the instruction (jump/switch target)
   gcc_jit_block *block = nullptr;
+  // Block in which the instruction ends. Only differs from block if the
+  // translation contains control flow. nullptr means the same as block.
+  gcc_jit_block *exit_block = nullptr;
   bool branch_block = false;
   bool initial_taken = false;
   reg_t taken_target = 0;
   reg_t not_taken_target = 0;
 };
+
+[[nodiscard]] inline auto exit_block_of(BlockInfo const &info)
+    -> gcc_jit_block * {
+  return info.exit_block != nullptr ? info.exit_block : info.block;
+}
 
 struct JITTypes {
   // Numeric types
@@ -35,6 +44,9 @@ struct JITTypes {
   gcc_jit_type *u16_type = nullptr;
   gcc_jit_type *u32_type = nullptr;
   gcc_jit_type *u64_type = nullptr;
+  gcc_jit_type *i8_type = nullptr;
+  gcc_jit_type *i16_type = nullptr;
+  gcc_jit_type *i32_type = nullptr;
   gcc_jit_type *i64_type = nullptr;
   gcc_jit_type *uintptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
@@ -47,6 +59,10 @@ struct JITTypes {
   gcc_jit_type *u16_ptr_type = nullptr;
   gcc_jit_type *u32_ptr_type = nullptr;
   gcc_jit_type *u64_ptr_type = nullptr;
+  gcc_jit_type *i8_ptr_type = nullptr;
+  gcc_jit_type *i16_ptr_type = nullptr;
+  gcc_jit_type *i32_ptr_type = nullptr;
+  gcc_jit_type *i64_ptr_type = nullptr;
   gcc_jit_type *const_char_ptr_type = nullptr;
 };
 

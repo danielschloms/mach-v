@@ -33,6 +33,7 @@ JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
   pc_lval = gcc_jit_rvalue_dereference(jit_pc_ptr, nullptr);
 
   // Memory address
+  direct_ranges = MMU::get_direct_access_ranges();
   mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u8_ptr_type, MMU::get_memory_pointer());
 
@@ -48,6 +49,10 @@ JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
         gcc_jit_context_new_rvalue_from_long(context, types.reg_type, i);
     reg_lvals[i] = gcc_jit_context_new_array_access(
         context, nullptr, jit_register_ptr_rval, index_rval);
+    // Precomputed, as taking the address of a parent lvalue from within a
+    // child context would record a new object into the parent context
+    reg_ptr_rvals[i] = gcc_jit_context_new_rvalue_from_ptr(
+        context, types.reg_ptr_type, cpu.reg_ptr(i));
   }
 
   // CSRs
@@ -80,6 +85,13 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
   auto *const u64_type =
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT64_T);
+  auto *const i8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT8_T);
+  auto *const i16_type =
+      gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT16_T);
+  auto *const i32_type =
+      gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT32_T);
+  auto *const i64_type =
+      gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT64_T);
   return JITTypes{
       // Numeric types
       .void_type = void_type,
@@ -88,7 +100,10 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .u16_type = u16_type,
       .u32_type = u32_type,
       .u64_type = u64_type,
-      .i64_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT64_T),
+      .i8_type = i8_type,
+      .i16_type = i16_type,
+      .i32_type = i32_type,
+      .i64_type = i64_type,
       .uintptr_type =
           gcc_jit_context_get_int_type(context, sizeof(uintptr_t), 0),
       .reg_type = reg_type,
@@ -100,6 +115,10 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .u16_ptr_type = gcc_jit_type_get_pointer(u16_type),
       .u32_ptr_type = gcc_jit_type_get_pointer(u32_type),
       .u64_ptr_type = gcc_jit_type_get_pointer(u64_type),
+      .i8_ptr_type = gcc_jit_type_get_pointer(i8_type),
+      .i16_ptr_type = gcc_jit_type_get_pointer(i16_type),
+      .i32_ptr_type = gcc_jit_type_get_pointer(i32_type),
+      .i64_ptr_type = gcc_jit_type_get_pointer(i64_type),
       .const_char_ptr_type =
           gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR)};
 }
