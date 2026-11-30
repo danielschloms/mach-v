@@ -26,3 +26,6 @@
 [submodule "etiss-check/etiss"]
 	path = etiss-check/etiss
 	url = git@github.com:tum-ei-eda/etiss.git
+[submodule "programs/src/riscv-vector-tests/riscv-vector-tests"]
+	path = programs/src/riscv-vector-tests/riscv-vector-tests
+	url = git@github.com:chipsalliance/riscv-vector-tests.git
