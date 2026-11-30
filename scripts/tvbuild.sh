@@ -7,6 +7,8 @@ BUILD_DIR=$PROJECT_ROOT_DIR/build
 PRINT_ASM="Off"
 PRINT_RW="Off"
 NO_MMU="Off"
+# When set (via --vlen), pass -DVLEN=<bits> to CMake, else keep the cached value
+VLEN=""
 BUILD_TYPE="Release"
 GENERATOR="Ninja"
 CC="clang"
@@ -40,6 +42,11 @@ while [[ $# -gt 0 ]]; do
             shift
             shift
             ;;
+        --vlen)
+            VLEN="$2"
+            shift
+            shift
+            ;;
         --no_mmu)
             NO_MMU="ON"
             shift
@@ -58,6 +65,9 @@ CMAKE_ARGS+=" -G ${GENERATOR}"
 CMAKE_ARGS+=" -DPRINT_ASM=${PRINT_ASM}"
 CMAKE_ARGS+=" -DPRINT_RW=${PRINT_RW}"
 CMAKE_ARGS+=" -DNO_MMU=${NO_MMU}"
+if [[ -n "${VLEN}" ]]; then
+    CMAKE_ARGS+=" -DVLEN=${VLEN}"
+fi
 
 if [[ -n "${PGO}" ]]; then
     PGO="${PGO^^}"

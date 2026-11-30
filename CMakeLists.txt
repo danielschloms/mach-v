@@ -103,4 +103,11 @@ elseif(PGO STREQUAL "USE")
     )
 endif()
 
+# --- Vector extension ---
+
+# VLEN (bits) of the simulated hart, fixed at compile time. Programs for the V
+# extension (e.g. riscv-vector-tests) have to be built for the same VLEN.
+set(VLEN 128 CACHE STRING "RISC-V V extension VLEN in bits (power of 2, 64-65536)")
+add_compile_definitions(VLEN=${VLEN})
+
 add_subdirectory(src)
