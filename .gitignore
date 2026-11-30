@@ -17,3 +17,6 @@ bench-results.txt
 
 # Not sure if sharing .wad files is allowed
 *.wad
+
+# Python scripts
+__pycache__
