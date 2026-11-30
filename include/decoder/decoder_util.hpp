@@ -117,6 +117,43 @@ constexpr auto extract_rm(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 12, 3);
 }
 
+// --- Vector specific ---
+
+constexpr auto extract_vd(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 7, 5);
+}
+
+constexpr auto extract_vs3(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 7, 5);
+}
+
+constexpr auto extract_vs1(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 15, 5);
+}
+
+constexpr auto extract_vs2(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 20, 5);
+}
+
+constexpr auto extract_vm(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 25, 1);
+}
+
+// Not sign extended, as the extension depends on the instruction
+constexpr auto extract_simm5(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 15, 5);
+}
+
+// vtype immediate of vsetivli
+constexpr auto extract_zimm10(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 20, 10);
+}
+
+// vtype immediate of vsetvli
+constexpr auto extract_zimm11(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 20, 11);
+}
+
 // --- Compressed specific ---
 
 // Register fields
