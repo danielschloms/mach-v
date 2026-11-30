@@ -1,0 +1,382 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Common functionality of the RISC-V V extension, used by the
+ * (generated) instructions_v.cpp.
+ *
+ * Instructions are executed by softvector. Every instruction has an inner
+ * function (CPU *, operands...), which the interpreter calls directly, and
+ * which translated code calls through a function pointer (see
+ * gccjit::PointerCall).
+ *
+ * Implemented subset: Zve64f (integer SEW 8-64, FP SEW 32), with VLEN from
+ * cpu.hpp. Illegal instructions (e.g. vill set, illegal EMUL) are ignored, as
+ * in the rest of the simulator.
+ */
+
+#pragma once
+
+extern "C" {
+#include "softfloat.h"
+}
+#include "lsu/lsu.hpp"
+#include "softvector.h"
+#include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <decoder/v_lib.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/wrapper.hpp>
+#include <mmu/mmu.hpp>
+#ifdef PRINT_ASM
+#include <format>
+#include <string>
+#endif
+
+namespace vext {
+
+inline constexpr auto pc_increment = 4;
+inline constexpr reg_t vill_bit = reg_t{1} << (XLEN - 1);
+inline constexpr unsigned elen = 64;
+inline constexpr unsigned flen = 32;
+inline constexpr unsigned vlen_bytes = vlen / 8;
+
+// --- State ---
+
+struct State {
+  uint16_t vtype;
+  uint16_t vstart;
+  uint32_t vl;
+};
+
+[[gnu::always_inline]] inline auto state(CPU const *cpu) -> State {
+  return State{.vtype = static_cast<uint16_t>(cpu->csrs[vtype]),
+               .vstart = static_cast<uint16_t>(cpu->csrs[vstart]),
+               .vl = static_cast<uint32_t>(cpu->csrs[vl])};
+}
+
+/// False if vtype is illegal (vill), which makes most V instructions illegal
+[[gnu::always_inline]] inline auto legal(CPU const *cpu) -> bool {
+  return (cpu->csrs[vtype] & vill_bit) == 0;
+}
+
+[[gnu::always_inline]] inline auto field(CPU *cpu) -> void * {
+  return cpu->v_registers.data();
+}
+
+[[gnu::always_inline]] inline auto xregs(CPU *cpu) -> void * {
+  return cpu->registers.data();
+}
+
+[[gnu::always_inline]] inline auto fregs(CPU *cpu) -> void * {
+  return cpu->f_registers.data();
+}
+
+/// Instructions end with vstart = 0
+[[gnu::always_inline]] inline auto finish(CPU *cpu) -> void {
+  cpu->csrs[vstart] = 0;
+}
+
+/// softvector writes scalar results to the register array, also to x0
+[[gnu::always_inline]] inline auto restore_x0(CPU *cpu) -> void {
+  cpu->registers[zero] = 0;
+}
+
+// --- Rounding modes & flags ---
+
+/// Dynamic FP rounding mode (frm). Reserved modes are treated as RNE.
+[[gnu::always_inline]] inline auto frm_of(CPU const *cpu) -> uint8_t {
+  constexpr auto frm_shift = 5;
+  constexpr auto frm_mask = 0x7U;
+  auto const rm = (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
+  return rm > softfloat_round_near_maxMag ? softfloat_round_near_even
+                                          : static_cast<uint8_t>(rm);
+}
+
+/// Fixed-point rounding mode (vxrm)
+[[gnu::always_inline]] inline auto vxrm_of(CPU const *cpu) -> uint8_t {
+  return static_cast<uint8_t>(cpu->csrs[vxrm] & 0x3U);
+}
+
+[[gnu::always_inline]] inline auto begin_fp() -> void {
+  softfloat_exceptionFlags = 0;
+}
+
+/// Accrue the exception flags of a FP instruction into fflags (in fcsr)
+[[gnu::always_inline]] inline auto end_fp(CPU *cpu) -> void {
+  constexpr auto fflags_mask = 0x1fU;
+  cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
+  softfloat_exceptionFlags = 0;
+}
+
+/// Accrue saturation of a fixed-point instruction into vxsat
+[[gnu::always_inline]] inline auto saturate(CPU *cpu, uint8_t const saturated)
+    -> void {
+  if (saturated != 0) {
+    cpu->csrs[vxsat] = 1;
+  }
+}
+
+// --- vtype ---
+
+struct Lmul {
+  uint32_t num;
+  uint32_t denom;
+};
+
+/// LMUL of vtype.vlmul, {0, 0} if reserved
+constexpr auto decode_lmul(reg_t const vlmul) -> Lmul {
+  switch (vlmul & 0x7U) {
+  case 0:
+    return {.num = 1, .denom = 1};
+  case 1:
+    return {.num = 2, .denom = 1};
+  case 2:
+    return {.num = 4, .denom = 1};
+  case 3:
+    return {.num = 8, .denom = 1};
+  case 5:
+    return {.num = 1, .denom = 8};
+  case 6:
+    return {.num = 1, .denom = 4};
+  case 7:
+    return {.num = 1, .denom = 2};
+  default:
+    return {.num = 0, .denom = 0};
+  }
+}
+
+[[gnu::always_inline]] inline auto sew_of(reg_t const vtype_value)
+    -> uint32_t {
+  return 8U << ((vtype_value >> 3) & 0x7U);
+}
+
+/// VLMAX of vtype, 0 if vtype is illegal
+constexpr auto vlmax_of(reg_t const vtype_value) -> uint32_t {
+  // Reserved bits (between vma and vill) must be zero
+  constexpr reg_t defined_bits = 0xffU;
+  if ((vtype_value & ~defined_bits) != 0) {
+    return 0;
+  }
+  auto const vsew = (vtype_value >> 3) & 0x7U;
+  auto const lmul = decode_lmul(vtype_value);
+  if (vsew > 3 || lmul.num == 0) {
+    return 0;
+  }
+  auto const sew = 8U << vsew;
+  // Fractional LMUL requires SEW <= LMUL * ELEN
+  if (sew * lmul.denom > elen * lmul.num) {
+    return 0;
+  }
+  return (vlen * lmul.num) / (sew * lmul.denom);
+}
+
+/// vsetvl, vsetvli, vsetivli. keep_vl: rd = rs1 = x0, i.e. keep vl, only
+/// change vtype.
+inline auto set_vl(CPU *cpu, reg_t const rd, reg_t const new_vtype,
+                   reg_t const avl, bool const keep_vl) -> void {
+  auto const vlmax = vlmax_of(new_vtype);
+  reg_t new_vl = 0;
+  if (vlmax == 0) {
+    cpu->csrs[vtype] = vill_bit;
+  } else {
+    cpu->csrs[vtype] = new_vtype;
+    auto const requested = keep_vl ? cpu->csrs[vl] : avl;
+    new_vl = requested < vlmax ? requested : vlmax;
+  }
+  cpu->csrs[vl] = new_vl;
+  cpu->write_reg(rd, new_vl);
+  finish(cpu);
+}
+
+// --- Loads & stores ---
+
+/// Memory as seen by the hart, through the MMU
+struct Memory {
+  // NOLINTBEGIN(readability-convert-member-functions-to-static)
+  auto read(uint64_t const address, uint8_t *const dest,
+            size_t const n_bytes) const -> bool {
+    return MMU::mmu_read(static_cast<reg_t>(address), dest,
+                         static_cast<uint32_t>(n_bytes));
+  }
+
+  auto write(uint64_t const address, uint8_t const *const src,
+             size_t const n_bytes) const -> bool {
+    return MMU::mmu_write(static_cast<reg_t>(address), src,
+                          static_cast<uint32_t>(n_bytes));
+  }
+  // NOLINTEND(readability-convert-member-functions-to-static)
+};
+
+/// Registers per field for EEW, or 0 if EMUL = (EEW / SEW) * LMUL is not in
+/// [1/8, 8], the group (nf fields) has more than 8 registers or exceeds v31
+inline auto field_registers(reg_t const vtype_value, uint32_t const eew,
+                            uint32_t const nf, reg_t const vd) -> uint8_t {
+  auto const lmul = decode_lmul(vtype_value);
+  auto const sew = sew_of(vtype_value);
+  auto const num = static_cast<uint64_t>(eew) * lmul.num;
+  auto const denom = static_cast<uint64_t>(sew) * lmul.denom;
+  if (num * 8 < denom || num > denom * 8) {
+    return 0;
+  }
+  auto const regs = VLSU::field_registers(eew, sew, lmul.num, lmul.denom);
+  if (nf * regs > 8 || vd + (nf * regs) > n_vector_registers) {
+    return 0;
+  }
+  return regs;
+}
+
+inline auto make_access(CPU *cpu, uint32_t const evl, reg_t const vm,
+                        reg_t const vd, uint32_t const nf,
+                        uint8_t const field_regs) -> VLSU::Access {
+  return VLSU::Access{
+      .vector_field = cpu->v_registers.data(),
+      .vlen_bytes = vlen_bytes,
+      .vl = evl,
+      .vstart = static_cast<uint32_t>(cpu->csrs[vstart]),
+      .masked = vm == 0,
+      .vd = static_cast<uint8_t>(vd),
+      .nf = static_cast<uint8_t>(nf),
+      .field_registers = field_regs,
+  };
+}
+
+/// Unit-stride (stride = 0 means unit-stride, i.e. nf * EEW) and strided
+/// accesses, including segments
+template <VLSU::Direction Dir>
+inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
+                           int64_t const stride, bool const unit,
+                           reg_t const vm, uint32_t const eew,
+                           uint32_t const nf) -> void {
+  if (!legal(cpu)) {
+    return;
+  }
+  auto const regs = field_registers(cpu->csrs[vtype], eew, nf, vd);
+  if (regs == 0) {
+    return;
+  }
+  auto memory = Memory{};
+  auto const eew_bytes = eew / 8;
+  VLSU::strided<Dir>(
+      memory,
+      make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
+      eew_bytes, cpu->read_reg(rs1), unit ? nf * eew_bytes : stride);
+  finish(cpu);
+}
+
+/// Fault-only-first unit-stride loads, including segments
+inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
+                             reg_t const vm, uint32_t const eew,
+                             uint32_t const nf) -> void {
+  if (!legal(cpu)) {
+    return;
+  }
+  auto const regs = field_registers(cpu->csrs[vtype], eew, nf, vd);
+  if (regs == 0) {
+    return;
+  }
+  auto memory = Memory{};
+  auto const eew_bytes = eew / 8;
+  auto const result = VLSU::strided<VLSU::Direction::Load>(
+      memory,
+      make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
+      eew_bytes, cpu->read_reg(rs1), nf * eew_bytes);
+  // A fault after the first element shrinks vl instead of trapping
+  if (!result.ok && result.element > 0) {
+    cpu->csrs[vl] = result.element;
+  }
+  finish(cpu);
+}
+
+/// Indexed (ordered and unordered) accesses, including segments
+template <VLSU::Direction Dir>
+inline auto access_indexed(CPU *cpu, reg_t const vd, reg_t const rs1,
+                           reg_t const vs2, reg_t const vm,
+                           uint32_t const index_eew, uint32_t const nf)
+    -> void {
+  if (!legal(cpu)) {
+    return;
+  }
+  auto const vtype_value = cpu->csrs[vtype];
+  auto const sew = sew_of(vtype_value);
+  // Index EMUL must be legal, data EMUL = LMUL
+  if (field_registers(vtype_value, index_eew, 1, vs2) == 0) {
+    return;
+  }
+  auto const regs = field_registers(vtype_value, sew, nf, vd);
+  if (regs == 0) {
+    return;
+  }
+  auto memory = Memory{};
+  VLSU::indexed<Dir>(
+      memory,
+      make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
+      sew / 8, static_cast<uint8_t>(vs2), index_eew / 8, cpu->read_reg(rs1));
+  finish(cpu);
+}
+
+/// Mask loads & stores (vlm.v, vsm.v): EEW = 8, evl = ceil(vl / 8)
+template <VLSU::Direction Dir>
+inline auto access_mask(CPU *cpu, reg_t const vd, reg_t const rs1) -> void {
+  if (!legal(cpu)) {
+    return;
+  }
+  auto memory = Memory{};
+  auto const evl = static_cast<uint32_t>((cpu->csrs[vl] + 7) / 8);
+  VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), 1,
+                     cpu->read_reg(rs1), 1);
+  finish(cpu);
+}
+
+/// Whole register loads & stores (vl<nr>re<eew>.v, vs<nr>r.v), independent
+/// of vtype and vl
+template <VLSU::Direction Dir>
+inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
+                         uint32_t const nr, uint32_t const eew) -> void {
+  if (vd % nr != 0) {
+    return;
+  }
+  auto memory = Memory{};
+  auto const eew_bytes = eew / 8;
+  auto const evl = (nr * vlen_bytes) / eew_bytes;
+  VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), eew_bytes,
+                     cpu->read_reg(rs1), eew_bytes);
+  finish(cpu);
+}
+
+// --- Execution & translation ---
+
+/**
+ * @brief Execute F, then translate a call to it and advance the PC.
+ */
+template <auto F, typename... Args>
+[[gnu::always_inline]] inline auto exec_v(CPU &cpu,
+                                          [[maybe_unused]] gccjit::GCCJIT &jit,
+                                          [[maybe_unused]] char const *name,
+                                          Args const... args) -> void {
+  F(&cpu, args...);
+#ifndef INTERPRETED
+  gccjit::PointerCall<F>::jit_add(jit, cpu, name, pc_increment, args...);
+#endif
+  cpu.write_pc_rel(pc_increment);
+}
+
+#ifdef PRINT_ASM
+inline auto asm_operand(char const kind, reg_t const value) -> std::string {
+  switch (kind) {
+  case 'v':
+    return std::format("v{}", value);
+  case 'x':
+    return std::string(abi_name_table[value]);
+  case 'f':
+    return std::format("f{}", value);
+  case 'm':
+    return value == 0 ? std::string("v0.t") : std::string{};
+  default:
+    return std::format("{}", value);
+  }
+}
+#endif
+
+} // namespace vext

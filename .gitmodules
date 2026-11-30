@@ -23,3 +23,6 @@
 [submodule "thirdparty/softfloat/berkeley-softfloat-3"]
 	path = thirdparty/softfloat/berkeley-softfloat-3
 	url = git@github.com:ucb-bar/berkeley-softfloat-3.git
+[submodule "etiss-check/etiss"]
+	path = etiss-check/etiss
+	url = git@github.com:tum-ei-eda/etiss.git

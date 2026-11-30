@@ -5,7 +5,7 @@ PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build"
 GCC_WIDTH="64"
-ARCH="rv32imfc_zicsr_zifencei"
+ARCH="rv32imfcv_zicsr_zifencei"
 ABI="ilp32"
 QEMU=0
 

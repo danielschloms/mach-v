@@ -8,6 +8,7 @@
 #include <cpu/cpu.hpp>
 #include <decoder/f_lib.hpp>
 #include <decoder/instructions.hpp>
+#include <decoder/v_lib.hpp>
 #include <jit/gccjit/gccjit.hpp>
 
 // --- Private globals ---
@@ -25,6 +26,11 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
   // fflags, frm and fcsr are views of the same register
   if (is_float_csr(csr)) [[unlikely]] {
     insn_csr_float(cpu, jit, rd, rs1, csr, csr_op_rw);
+    return;
+  }
+  // vxsat, vxrm and vcsr are views of the same state
+  if (is_vector_csr(csr)) [[unlikely]] {
+    insn_csr_vector(cpu, jit, rd, rs1, csr, csr_op_rw);
     return;
   }
   auto const val = cpu.csrs[csr];
@@ -49,6 +55,11 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
     insn_csr_float(cpu, jit, rd, rs1, csr, csr_op_rs);
     return;
   }
+  // vxsat, vxrm and vcsr are views of the same state
+  if (is_vector_csr(csr)) [[unlikely]] {
+    insn_csr_vector(cpu, jit, rd, rs1, csr, csr_op_rs);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   if (rs1 != 0) {
     cpu.csrs[csr] |= cpu.read_reg(rs1);
@@ -69,6 +80,11 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
   // fflags, frm and fcsr are views of the same register
   if (is_float_csr(csr)) [[unlikely]] {
     insn_csr_float(cpu, jit, rd, rs1, csr, csr_op_rc);
+    return;
+  }
+  // vxsat, vxrm and vcsr are views of the same state
+  if (is_vector_csr(csr)) [[unlikely]] {
+    insn_csr_vector(cpu, jit, rd, rs1, csr, csr_op_rc);
     return;
   }
   auto const val = cpu.csrs[csr];
@@ -93,6 +109,11 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
     insn_csr_float(cpu, jit, rd, zimm5, csr, csr_op_rw | csr_op_imm);
     return;
   }
+  // vxsat, vxrm and vcsr are views of the same state
+  if (is_vector_csr(csr)) [[unlikely]] {
+    insn_csr_vector(cpu, jit, rd, zimm5, csr, csr_op_rw | csr_op_imm);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   cpu.csrs[csr] = zimm5;
   if (rd != 0) {
@@ -115,6 +136,11 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
     insn_csr_float(cpu, jit, rd, zimm5, csr, csr_op_rs | csr_op_imm);
     return;
   }
+  // vxsat, vxrm and vcsr are views of the same state
+  if (is_vector_csr(csr)) [[unlikely]] {
+    insn_csr_vector(cpu, jit, rd, zimm5, csr, csr_op_rs | csr_op_imm);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   if (zimm5 != 0) {
     cpu.csrs[csr] |= zimm5;
@@ -135,6 +161,11 @@ auto insn_csrrci(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
   // fflags, frm and fcsr are views of the same register
   if (is_float_csr(csr)) [[unlikely]] {
     insn_csr_float(cpu, jit, rd, zimm5, csr, csr_op_rc | csr_op_imm);
+    return;
+  }
+  // vxsat, vxrm and vcsr are views of the same state
+  if (is_vector_csr(csr)) [[unlikely]] {
+    insn_csr_vector(cpu, jit, rd, zimm5, csr, csr_op_rc | csr_op_imm);
     return;
   }
   auto const val = cpu.csrs[csr];
