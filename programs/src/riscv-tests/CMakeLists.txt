@@ -113,8 +113,8 @@ endfunction()
 
 # Suites of the extensions supported by the simulator
 add_isa_suite(rv32ui REQUIRES i TEST_REQUIRES fence_i zifencei)
-# TODO: div/rem (INT_MIN / -1 overflow) and mulhsu currently fail
-# add_isa_suite(rv32um REQUIRES m)
-# TODO: rvc currently fails (test case 3, c.addi4spn)
+add_isa_suite(rv32um REQUIRES m)
+# rvc stores to scratch data in its .text section, which is read-only in the
+# simulator (code is in ROM). With that data moved to .data, it passes.
 # add_isa_suite(rv32uc REQUIRES c)
 add_isa_suite(rv32uf REQUIRES f)

@@ -497,6 +497,31 @@ auto GCCJIT::translate_div_impl(CPU &cpu, uint32_t const rs1,
       context, nullptr, GCC_JIT_BINARY_OP_PLUS, result_type,
       cond_signed_reg_rval(rs2, is_signed), zero_div);
 
+  if (is_signed) {
+    // The most negative value / -1 overflows, which also traps on some hosts.
+    // RISC-V defines the results as dividend / 1 and dividend % 1, so in that
+    // case divide by -1 + 2 = 1 instead.
+    auto *min_dividend =
+        gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
+                                       cond_signed_reg_rval(rs1, true),
+                                       imm_rval(reg_t{1} << (XLEN - 1), true));
+    auto *minus_one_divisor =
+        gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
+                                       cond_signed_reg_rval(rs2, true),
+                                       imm_rval(static_cast<reg_t>(-1), true));
+    auto *overflow = to_cond_signed_reg_t(
+        gcc_jit_context_new_binary_op(
+            context, nullptr, GCC_JIT_BINARY_OP_LOGICAL_AND,
+            parent->types.bool_type, min_dividend, minus_one_divisor),
+        true);
+    auto *overflow_fix = gcc_jit_context_new_binary_op(
+        context, nullptr, GCC_JIT_BINARY_OP_LSHIFT, result_type, overflow,
+        imm_rval(1, true));
+    divisor_rval =
+        gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
+                                      result_type, divisor_rval, overflow_fix);
+  }
+
   // Calculate result
   gcc_jit_rvalue *zdiv_result = nullptr;
   switch (op) {
@@ -553,7 +578,6 @@ auto GCCJIT::translate_mulh_impl(CPU &cpu, uint32_t const rs1,
                                  bool const signed_rs1, bool const signed_rs2)
     -> void {
 
-  // TODO: Fix, check out decoder/interpreted version!
   // Create a new block
   auto *jit_block = prelude("mulh");
 
@@ -566,11 +590,17 @@ auto GCCJIT::translate_mulh_impl(CPU &cpu, uint32_t const rs1,
   CPRINTF("[JIT - mulh] Error, RV64 version of mulh not implemented\n");
   std::exit(EXIT_FAILURE);
 #else // RV32
-  // Use 64 bit wide register
+  // Sign or zero extend both operands to 64 bit. The exact product always
+  // fits into 64 bits, so it can be computed modulo 2^64, i.e. unsigned
+  auto *u64_type = parent->types.u64_type;
+  auto *wide_rs1 = gcc_jit_context_new_cast(
+      context, nullptr,
+      to_64_t(cond_signed_reg_rval(rs1, signed_rs1), signed_rs1), u64_type);
+  auto *wide_rs2 = gcc_jit_context_new_cast(
+      context, nullptr,
+      to_64_t(cond_signed_reg_rval(rs2, signed_rs2), signed_rs2), u64_type);
   auto *wide_result = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_MULT, parent->types.u64_type,
-      to_64_t(cond_signed_reg_rval(rs1, signed_rs1), signed_rs1),
-      to_64_t(cond_signed_reg_rval(rs2, signed_rs2), signed_rs2));
+      context, nullptr, GCC_JIT_BINARY_OP_MULT, u64_type, wide_rs1, wide_rs2);
 
   // Shift out lower 32 bits and assign to rd
   auto *shift = to_64_t(imm_rval(32, false), false);
