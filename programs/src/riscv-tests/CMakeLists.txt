@@ -1,6 +1,9 @@
 set(ISA_TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/riscv-tests/isa)
 set(ISA_MACRO_DIR ${ISA_TEST_DIR}/macros/scalar)
 set(ISA_P_ENV_DIR ${CMAKE_CURRENT_SOURCE_DIR}/riscv-tests/env/p)
+# Patched copies of tests that don't work on the simulator as is, as
+# patches/<suite>/<test>.S. See the header of each patch for the reason.
+set(ISA_PATCH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)
 
 # --- Target architecture ---
 
@@ -76,7 +79,8 @@ endfunction()
 #
 # Add all tests of isa/<suite> if the target architecture has all extensions
 # after REQUIRES. Each TEST_REQUIRES pair names a single test that is only added
-# if the architecture additionally has the given extension.
+# if the architecture additionally has the given extension. Tests with a patch
+# in patches/<suite>/<test>.S are built from the patch instead.
 function(add_isa_suite SUITE)
     cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "REQUIRES;TEST_REQUIRES")
 
@@ -98,7 +102,15 @@ function(add_isa_suite SUITE)
         endif()
     endwhile()
 
+    set(PATCHED "")
     foreach(SOURCE ${SOURCES})
+        get_filename_component(NAME ${SOURCE} NAME)
+        set(PATCH ${ISA_PATCH_DIR}/${SUITE}/${NAME})
+        if(EXISTS ${PATCH})
+            set(SOURCE ${PATCH})
+            get_filename_component(NAME ${NAME} NAME_WE)
+            list(APPEND PATCHED ${NAME})
+        endif()
         add_isa_test(${SOURCE} ${SUITE})
     endforeach()
 
@@ -108,13 +120,15 @@ function(add_isa_suite SUITE)
         list(JOIN SKIPPED ", " SKIP_INFO)
         set(SKIP_INFO ", skipping ${SKIP_INFO}")
     endif()
+    if(PATCHED)
+        list(JOIN PATCHED ", " PATCH_INFO)
+        set(SKIP_INFO "${SKIP_INFO}, patched ${PATCH_INFO}")
+    endif()
     message(STATUS "riscv-tests: adding ${SUITE} (${N_TESTS} tests${SKIP_INFO})")
 endfunction()
 
 # Suites of the extensions supported by the simulator
 add_isa_suite(rv32ui REQUIRES i TEST_REQUIRES fence_i zifencei)
 add_isa_suite(rv32um REQUIRES m)
-# rvc stores to scratch data in its .text section, which is read-only in the
-# simulator (code is in ROM). With that data moved to .data, it passes.
-# add_isa_suite(rv32uc REQUIRES c)
+add_isa_suite(rv32uc REQUIRES c)
 add_isa_suite(rv32uf REQUIRES f)
