@@ -1,98 +1,48 @@
 set(ISA_TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/riscv-tests/isa)
 set(ISA_MACRO_DIR ${ISA_TEST_DIR}/macros/scalar)
-set(ISA_P_ENV_DIR ${CMAKE_CURRENT_SOURCE_DIR}/riscv-tests/env/p)
+set(ISA_ENV_DIR ${CMAKE_CURRENT_SOURCE_DIR}/riscv-tests/env/p)
 # Patched copies of tests that don't work on the simulator as is, as
 # patches/<suite>/<test>.S. See the header of each patch for the reason.
 set(ISA_PATCH_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)
 
-# --- Target architecture ---
-
-message(STATUS "riscv-tests: ${RISCV_ARCH} -> extensions ${ARCH_EXTENSIONS}")
-
-# --- Test suites ---
-
-# Add one test executable, run on both the JIT and the interpreted simulator
-function(add_isa_test SOURCE SUITE)
-    get_filename_component(NAME ${SOURCE} NAME_WE)
-    set(TEST ${NAME}_${SUITE})
-    add_executable(${TEST} ${SOURCE})
-    target_include_directories(${TEST} PRIVATE
-        ${ISA_MACRO_DIR}
-        ${ISA_P_ENV_DIR}
-    )
-    target_link_options(${TEST} PRIVATE
-        "-nostartfiles"
-        "-nostdlib"
-        "-T${LDSCRIPT_NO_GP}"
-    )
-    add_custom_command(TARGET ${TEST}
-        POST_BUILD
-        COMMAND ${CMAKE_OBJDUMP} -D ${TEST} > ${TEST}_dump.txt
-    )
-    add_test(NAME ${TEST}_jit
-        COMMAND ${SIMULATOR_JIT} ${CMAKE_CURRENT_BINARY_DIR}/${TEST}
-        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-    )
-    add_test(NAME ${TEST}_int
-        COMMAND ${SIMULATOR_INTERPRETED} ${CMAKE_CURRENT_BINARY_DIR}/${TEST}
-        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-    )
-endfunction()
-
-# add_isa_suite(<suite> REQUIRES <ext>... [TEST_REQUIRES <test> <ext>]...)
-#
-# Add all tests of isa/<suite> if the target architecture has all extensions
-# after REQUIRES. Each TEST_REQUIRES pair names a single test that is only added
-# if the architecture additionally has the given extension. Tests with a patch
-# in patches/<suite>/<test>.S are built from the patch instead.
-function(add_isa_suite SUITE)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "REQUIRES;TEST_REQUIRES")
-
-    arch_has(HAS_SUITE ${ARG_REQUIRES})
-    if(NOT HAS_SUITE)
-        message(STATUS "riscv-tests: skipping ${SUITE} (requires ${ARG_REQUIRES})")
+# Add all tests of isa/<suite>, if the architecture has the extension. Further
+# arguments are names of tests to leave out.
+function(add_isa_suite SUITE EXTENSION)
+    if(NOT EXTENSION IN_LIST ARCH_EXTENSIONS)
+        message(STATUS "riscv-tests: skipping ${SUITE} (requires ${EXTENSION})")
         return()
     endif()
+    set(EXCLUDED_TESTS ${ARGN})
 
     file(GLOB SOURCES CONFIGURE_DEPENDS ${ISA_TEST_DIR}/${SUITE}/*.S)
-
-    set(SKIPPED "")
-    while(ARG_TEST_REQUIRES)
-        list(POP_FRONT ARG_TEST_REQUIRES TEST EXT)
-        arch_has(HAS_TEST ${EXT})
-        if(NOT HAS_TEST)
-            list(FILTER SOURCES EXCLUDE REGEX "/${TEST}\\.S$")
-            list(APPEND SKIPPED "${TEST} (requires ${EXT})")
-        endif()
-    endwhile()
-
-    set(PATCHED "")
     foreach(SOURCE ${SOURCES})
-        get_filename_component(NAME ${SOURCE} NAME)
-        set(PATCH ${ISA_PATCH_DIR}/${SUITE}/${NAME})
-        if(EXISTS ${PATCH})
-            set(SOURCE ${PATCH})
-            get_filename_component(NAME ${NAME} NAME_WE)
-            list(APPEND PATCHED ${NAME})
+        get_filename_component(NAME ${SOURCE} NAME_WE)
+        if(NAME IN_LIST EXCLUDED_TESTS)
+            continue()
         endif()
-        add_isa_test(${SOURCE} ${SUITE})
+        if(EXISTS ${ISA_PATCH_DIR}/${SUITE}/${NAME}.S)
+            set(SOURCE ${ISA_PATCH_DIR}/${SUITE}/${NAME}.S)
+        endif()
+
+        set(TEST ${NAME}_${SUITE})
+        add_executable(${TEST} ${SOURCE})
+        target_include_directories(${TEST} PRIVATE ${ISA_MACRO_DIR} ${ISA_ENV_DIR})
+        target_link_options(${TEST} PRIVATE -nostartfiles -nostdlib -T${LDSCRIPT_NO_GP})
+        add_disassembly(${TEST})
+        add_simulator_tests(${TEST} ${TEST})
     endforeach()
 
-    list(LENGTH SOURCES N_TESTS)
-    set(SKIP_INFO "")
-    if(SKIPPED)
-        list(JOIN SKIPPED ", " SKIP_INFO)
-        set(SKIP_INFO ", skipping ${SKIP_INFO}")
-    endif()
-    if(PATCHED)
-        list(JOIN PATCHED ", " PATCH_INFO)
-        set(SKIP_INFO "${SKIP_INFO}, patched ${PATCH_INFO}")
-    endif()
-    message(STATUS "riscv-tests: adding ${SUITE} (${N_TESTS} tests${SKIP_INFO})")
+    message(STATUS "riscv-tests: adding ${SUITE}")
 endfunction()
 
+# fence.i needs Zifencei
+set(RV32UI_EXCLUDED "")
+if(NOT "zifencei" IN_LIST ARCH_EXTENSIONS)
+    list(APPEND RV32UI_EXCLUDED fence_i)
+endif()
+
 # Suites of the extensions supported by the simulator
-add_isa_suite(rv32ui REQUIRES i TEST_REQUIRES fence_i zifencei)
-add_isa_suite(rv32um REQUIRES m)
-add_isa_suite(rv32uc REQUIRES c)
-add_isa_suite(rv32uf REQUIRES f)
+add_isa_suite(rv32ui i ${RV32UI_EXCLUDED})
+add_isa_suite(rv32um m)
+add_isa_suite(rv32uc c)
+add_isa_suite(rv32uf f)

@@ -1,16 +1,20 @@
-set(EXT_SOURCES
-  instructions_i.cpp
-  instructions_m.cpp
-  instructions_c.cpp
-  instructions_f.cpp
-  instructions_v.cpp
-  instructions_v_csr.cpp
-  instructions_zicsr.cpp
-  instructions_zifencei.cpp
+set(DECODER_SOURCES
+    decoder.cpp
+    instructions_i.cpp
+    instructions_m.cpp
+    instructions_c.cpp
+    instructions_f.cpp
+    instructions_v.cpp
+    instructions_v_csr.cpp
+    instructions_zicsr.cpp
+    instructions_zifencei.cpp
 )
 
-target_sources(decoder PRIVATE decoder.cpp ${EXT_SOURCES})
-target_sources(decoder-interpreted PRIVATE decoder.cpp ${EXT_SOURCES})
-
+# Decoder & instructions for the JIT simulator, which also translate
+add_library(decoder STATIC ${DECODER_SOURCES})
 target_link_libraries(decoder PRIVATE jit semihosting mmu softfloat softvector)
+
+# Decoder & instructions for the interpreting simulator
+add_library(decoder-interpreted STATIC ${DECODER_SOURCES})
+target_compile_definitions(decoder-interpreted PUBLIC INTERPRETED)
 target_link_libraries(decoder-interpreted PRIVATE semihosting mmu softfloat softvector)

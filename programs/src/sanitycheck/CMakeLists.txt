@@ -1,14 +1,9 @@
-macro(add_sanitycheck NAME SOURCE)
-    add_executable(${NAME} ${SOURCE})
-    target_link_libraries(${NAME} PRIVATE crt0 c semihost gcc)
-    target_link_options(${NAME} PRIVATE
-        "-nostartfiles"
-        # "-Wl,--wrap=_exit"
-        "-T${LDSCRIPT}"
-    )
-    # TODO: add post-build objdump here
-endmacro()
+foreach(NAME print loops)
+    add_executable(${NAME} ${NAME}.c)
+    link_bare_metal(${NAME} ${LDSCRIPT})
+    add_disassembly(${NAME})
+endforeach()
 
-add_sanitycheck(print print.c)
-add_sanitycheck(loops loops.c)
-add_sanitycheck(csr csr.S)
+add_executable(csr csr.S)
+link_bare_metal(csr ${LDSCRIPT})
+add_disassembly(csr)

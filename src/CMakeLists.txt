@@ -1,59 +1,39 @@
-add_executable(${PROJECT_NAME} main.cpp)
-add_executable(${PROJECT_NAME}-interpreted main.cpp)
+find_path(LIBGCCJIT_INCLUDE libgccjit.h
+    PATHS /usr/lib/gcc/x86_64-linux-gnu/*/include
+)
 
-add_library(elfloader STATIC)
-add_library(decoder STATIC)
-add_library(decoder-interpreted STATIC)
-add_library(jit STATIC)
-add_library(semihosting STATIC)
-add_library(mmu STATIC)
-# add_library(architecture INTERFACE)
-
-# TODO: use CMake header only targets (e.g. elfio::elfio)
-# target_include_directories(elfloader PRIVATE )
+# Headers used by (almost) all parts of the simulator: its own headers and the
+# third party headers they include (ELFIO, softfloat types, libgccjit)
 include_directories(
-  ${PROJECT_INCLUDE}
-  ${ELFIO_INCLUDE}
-  ${RAYLIB_INCLUDE}
-  ${SOFTFLOAT_INCLUDE}
-  ${LIBGCCJIT_INCLUDE}
+    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/thirdparty/ELFIO
+    ${PROJECT_SOURCE_DIR}/thirdparty/softfloat/berkeley-softfloat-3/source/include
+    ${LIBGCCJIT_INCLUDE}
 )
 
-add_subdirectory(elfloader)
 add_subdirectory(decoder)
+add_subdirectory(elfloader)
 add_subdirectory(jit)
-add_subdirectory(semihosting)
 add_subdirectory(mmu)
+add_subdirectory(semihosting)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE
-  elfloader
-  decoder
-  mmu
-  raylib_static
+# Simulator with dynamic binary translation (JIT)
+add_executable(mach-v main.cpp)
+target_link_libraries(mach-v PRIVATE
+    decoder
+    elfloader
+    mmu
+    raylib_static
 )
+# Translated code calls functions of the simulator by name
+set_target_properties(mach-v PROPERTIES ENABLE_EXPORTS TRUE)
 
-set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS TRUE)
-
-target_link_libraries(${PROJECT_NAME}-interpreted PRIVATE
-  elfloader
-  decoder-interpreted
-  mmu
-  raylib_static
+# Interpreting simulator
+add_executable(mach-v-interpreted main.cpp)
+target_compile_definitions(mach-v-interpreted PRIVATE INTERPRETED)
+target_link_libraries(mach-v-interpreted PRIVATE
+    decoder-interpreted
+    elfloader
+    mmu
+    raylib_static
 )
-
-set(PRINT_ASM Off CACHE BOOL "Print assembly")
-set(PRINT_RW Off CACHE BOOL "Print register reads and writes")
-set(NO_MMU Off CACHE BOOL "No virtual addressing, simple access checking")
-
-if(PRINT_ASM)
-  add_compile_definitions(PRINT_ASM)
-endif()
-if(PRINT_RW)
-  add_compile_definitions(PRINT_RW)
-endif()
-if(NO_MMU)
-  add_compile_definitions(NO_MMU)
-endif()
-
-target_compile_definitions(${PROJECT_NAME}-interpreted PUBLIC INTERPRETED)
-target_compile_definitions(decoder-interpreted PUBLIC INTERPRETED)

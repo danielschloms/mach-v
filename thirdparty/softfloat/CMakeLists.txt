@@ -1,23 +1,13 @@
-option(ENABLE_SOFTFLOAT_FAST_INT64 "Enable SoftFloat FAST_INT64" ON)
-
 set(SOFTFLOAT_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/berkeley-softfloat-3/source)
 set(SOFTFLOAT_PATCHES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/patches)
 
-if(ENABLE_SOFTFLOAT_FAST_INT64)
-  include(FAST_INT64.cmake)
-else()
-  message(FATAL_ERROR "Non-FAST_INT64 sources not defined yet!")
-endif()
+# The source lists of the FAST_INT64 configuration (the only one used)
+include(FAST_INT64.cmake)
 
 list(TRANSFORM PRIMITIVES_SOURCES PREPEND ${SOFTFLOAT_SRC_DIR}/)
 list(TRANSFORM SPECIALIZE_SOURCES PREPEND ${SOFTFLOAT_SRC_DIR}/RISCV/)
 list(TRANSFORM OTHERS_SOURCES PREPEND ${SOFTFLOAT_SRC_DIR}/)
 list(TRANSFORM PATCHES_SOURCES PREPEND ${SOFTFLOAT_PATCHES_DIR}/)
-
-# foreach(f IN ${PATCHES_SOURCES})
-#   message("${f}")
-# endforeach()
-# message(FATAL_ERROR "")
 
 add_library(softfloat STATIC
   ${PRIMITIVES_SOURCES}

@@ -1,3 +1,1 @@
-target_sources(semihosting PRIVATE
-    semihosting.cpp
-)
+add_library(semihosting STATIC semihosting.cpp)

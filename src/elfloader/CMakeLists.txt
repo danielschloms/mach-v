@@ -1,1 +1,1 @@
-target_sources(elfloader PRIVATE elfloader.cpp)
+add_library(elfloader STATIC elfloader.cpp)

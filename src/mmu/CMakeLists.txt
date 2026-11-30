@@ -1,1 +1,1 @@
-target_sources(mmu PRIVATE mmu.cpp)
+add_library(mmu STATIC mmu.cpp)

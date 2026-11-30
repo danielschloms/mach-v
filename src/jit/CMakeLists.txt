@@ -1,11 +1,11 @@
-target_sources(jit PRIVATE
+find_package(Threads REQUIRED)
+
+add_library(jit STATIC
     gccjit/gccjit.cpp
     gccjit/translations.cpp
     gccjit/parent.cpp
     gccjit/helpers.cpp
 )
-
 target_link_libraries(jit PRIVATE gccjit mmu)
-
-find_package(Threads REQUIRED)
+# Background compilation
 target_link_libraries(jit PUBLIC Threads::Threads)

@@ -1,13 +1,14 @@
-macro(list_subdirs RESULT CUR_DIR)
-    file(GLOB CHILDREN RELATIVE ${CUR_DIR} ${CUR_DIR}/*)
-    set(DIRLIST "")
+# Sets RESULT to the names of the subdirectories of DIR
+function(list_subdirs RESULT DIR)
+    file(GLOB CHILDREN RELATIVE ${DIR} ${DIR}/*)
+    set(SUBDIRS "")
     foreach(CHILD ${CHILDREN})
-        if(IS_DIRECTORY ${CUR_DIR}/${CHILD})
-            list(APPEND DIRLIST ${CHILD})
+        if(IS_DIRECTORY ${DIR}/${CHILD})
+            list(APPEND SUBDIRS ${CHILD})
         endif()
     endforeach()
-    set(${RESULT} ${DIRLIST})
-endmacro()
+    set(${RESULT} ${SUBDIRS} PARENT_SCOPE)
+endfunction()
 
 # Parse a RISC-V ISA string into a list of lowercase extensions, e.g.
 # rv32imf_zicsr_zifencei -> i;m;f;zicsr;zifencei. G is expanded.
@@ -31,15 +32,4 @@ function(riscv_arch_extensions ARCH OUT_VAR)
     list(REMOVE_ITEM EXTENSIONS "")
     list(REMOVE_DUPLICATES EXTENSIONS)
     set(${OUT_VAR} "${EXTENSIONS}" PARENT_SCOPE)
-endfunction()
-
-# Sets OUT_VAR to TRUE if the target architecture has all given extensions
-function(arch_has OUT_VAR)
-    foreach(EXT ${ARGN})
-        if(NOT EXT IN_LIST ARCH_EXTENSIONS)
-            set(${OUT_VAR} FALSE PARENT_SCOPE)
-            return()
-        endif()
-    endforeach()
-    set(${OUT_VAR} TRUE PARENT_SCOPE)
 endfunction()
