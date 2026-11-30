@@ -16,16 +16,18 @@
 namespace gccjit {
 
 inline constexpr unsigned f_pc_increment = 4;
+inline constexpr unsigned c_f_pc_increment = 2;
 
 class JITLib_F {
 private:
   template <auto F> using W = WrappedInstruction<F>;
 
-  std::tuple<W<csr_float>, W<flw>, W<fsw>, W<fadd_s>, W<fsub_s>, W<fmul_s>,
-             W<fdiv_s>, W<fsqrt_s>, W<fmin_s>, W<fmax_s>, W<fmadd_s>,
-             W<fmsub_s>, W<fnmadd_s>, W<fnmsub_s>, W<fcvt_s_w>, W<fcvt_s_wu>,
-             W<fcvt_w_s>, W<fcvt_wu_s>, W<fsgnj_s>, W<fsgnjn_s>, W<fsgnjx_s>,
-             W<fmv_w_x>, W<fmv_x_w>, W<feq_s>, W<flt_s>, W<fle_s>, W<fclass_s>>
+  std::tuple<W<csr_float>, W<flw>, W<fsw>, W<c_flw>, W<c_fsw>, W<fadd_s>,
+             W<fsub_s>, W<fmul_s>, W<fdiv_s>, W<fsqrt_s>, W<fmin_s>, W<fmax_s>,
+             W<fmadd_s>, W<fmsub_s>, W<fnmadd_s>, W<fnmsub_s>, W<fcvt_s_w>,
+             W<fcvt_s_wu>, W<fcvt_w_s>, W<fcvt_wu_s>, W<fsgnj_s>, W<fsgnjn_s>,
+             W<fsgnjx_s>, W<fmv_w_x>, W<fmv_x_w>, W<feq_s>, W<flt_s>, W<fle_s>,
+             W<fclass_s>>
       wrapped_;
 
 public:
@@ -38,6 +40,8 @@ public:
             W<csr_float>(context, "csr_float", f_pc_increment),
             W<flw>(context, "flw", f_pc_increment),
             W<fsw>(context, "fsw", f_pc_increment),
+            W<c_flw>(context, "c_flw", c_f_pc_increment),
+            W<c_fsw>(context, "c_fsw", c_f_pc_increment),
             W<fadd_s>(context, "fadd_s", f_pc_increment),
             W<fsub_s>(context, "fsub_s", f_pc_increment),
             W<fmul_s>(context, "fmul_s", f_pc_increment),

@@ -10,6 +10,7 @@ EXTENSIONS="${BASE_EXTENSIONS}"
 EXTENSIONS+=" rv_m rv32_m"
 EXTENSIONS+=" rv_c rv32_c"
 EXTENSIONS+=" rv_f"
+EXTENSIONS+=" rv32_c_f"
 
 cd $OPCODES_DIR
 make encoding.out.h EXTENSIONS="$EXTENSIONS"

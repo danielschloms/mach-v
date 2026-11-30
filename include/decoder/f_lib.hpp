@@ -52,6 +52,11 @@ auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
 // Loads & stores
 auto flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
 auto fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12) -> void;
+// Compressed loads & stores (C + F). Same as flw/fsw, but separate functions
+// for the JIT, as the PC increment differs. uimm is zero extended.
+auto c_flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const uimm) -> void;
+auto c_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
+    -> void;
 
 // Arithmetic
 auto fadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,

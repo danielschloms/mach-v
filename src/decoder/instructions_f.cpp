@@ -36,6 +36,7 @@ extern "C" {
 namespace {
 
 constexpr auto pc_increment = 4;
+constexpr auto c_pc_increment = 2;
 
 constexpr uint32_t f32_sign_mask = 0x80000000U;
 constexpr uint32_t f32_canonical_nan = 0x7fc00000U;
@@ -106,7 +107,7 @@ auto f32_min_max(float32_t const a, float32_t const b, bool const is_max)
 /**
  * @brief Execute F, then translate a call to it and advance the PC.
  */
-template <auto F, typename... Args>
+template <auto F, reg_t Increment = pc_increment, typename... Args>
 [[gnu::always_inline]] inline auto exec_f(CPU &cpu,
                                           [[maybe_unused]] gccjit::GCCJIT &jit,
                                           Args const... args) -> void {
@@ -116,7 +117,7 @@ template <auto F, typename... Args>
     jit.parent->f_lib.get<F>().jit_add(jit, cpu, args...);
   }
 #endif
-  cpu.write_pc_rel(pc_increment);
+  cpu.write_pc_rel(Increment);
 }
 
 #ifdef PRINT_ASM
@@ -188,6 +189,46 @@ auto insn_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
       static_cast<signed_reg_t>(sign_extend(imm12, 12)), abi_name_table[rs1]);
 #endif
   exec_f<fsw>(cpu, jit, rs1, rs2, imm12);
+}
+
+// Compressed loads & stores (C + F)
+
+auto insn_c_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+                reg_t const rd_p, reg_t const rs1_p, reg_t const c_uimm7)
+    -> void {
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    c.flw {}, {}({})", f_name(rd_p), c_uimm7,
+                                abi_name_table[rs1_p]);
+#endif
+  exec_f<c_flw, c_pc_increment>(cpu, jit, rd_p, rs1_p, c_uimm7);
+}
+
+auto insn_c_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+                reg_t const rs1_p, reg_t const rs2_p, reg_t const c_uimm7)
+    -> void {
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    c.fsw {}, {}({})", f_name(rs2_p), c_uimm7,
+                                abi_name_table[rs1_p]);
+#endif
+  exec_f<c_fsw, c_pc_increment>(cpu, jit, rs1_p, rs2_p, c_uimm7);
+}
+
+auto insn_c_flwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+                  reg_t const rd, reg_t const c_uimm8sp) -> void {
+#ifdef PRINT_ASM
+  cpu.asm_string +=
+      std::format("    c.flwsp {}, {}(sp)", f_name(rd), c_uimm8sp);
+#endif
+  exec_f<c_flw, c_pc_increment>(cpu, jit, rd, reg_t{sp}, c_uimm8sp);
+}
+
+auto insn_c_fswsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+                  reg_t const c_rs2, reg_t const c_uimm8sp_s) -> void {
+#ifdef PRINT_ASM
+  cpu.asm_string +=
+      std::format("    c.fswsp {}, {}(sp)", f_name(c_rs2), c_uimm8sp_s);
+#endif
+  exec_f<c_fsw, c_pc_increment>(cpu, jit, reg_t{sp}, c_rs2, c_uimm8sp_s);
 }
 
 // Opcodes MADD, MSUB, NMSUB, NMADD
@@ -448,6 +489,20 @@ auto flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void {
 auto fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
     -> void {
   auto const memory_address = cpu->read_reg(rs1) + sign_extend(imm12, 12);
+  constexpr auto n_store_bytes = 4;
+  MMU::mmu_write(memory_address, cpu->freg_ptr(rs2), n_store_bytes);
+}
+
+auto c_flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const uimm)
+    -> void {
+  auto const memory_address = cpu->read_reg(rs1) + uimm;
+  constexpr auto n_load_bytes = 4;
+  MMU::mmu_read_to_freg(memory_address, cpu->freg_ptr(rd), n_load_bytes);
+}
+
+auto c_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
+    -> void {
+  auto const memory_address = cpu->read_reg(rs1) + uimm;
   constexpr auto n_store_bytes = 4;
   MMU::mmu_write(memory_address, cpu->freg_ptr(rs2), n_store_bytes);
 }
