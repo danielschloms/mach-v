@@ -6,6 +6,7 @@
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <decoder/f_lib.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
 
@@ -21,6 +22,11 @@ constexpr auto pc_increment = 4;
 
 auto insn_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
+  // fflags, frm and fcsr are views of the same register
+  if (is_float_csr(csr)) [[unlikely]] {
+    insn_csr_float(cpu, jit, rd, rs1, csr, csr_op_rw);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   cpu.csrs[csr] = cpu.read_reg(rs1);
   if (rd != 0) {
@@ -38,6 +44,11 @@ auto insn_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
+  // fflags, frm and fcsr are views of the same register
+  if (is_float_csr(csr)) [[unlikely]] {
+    insn_csr_float(cpu, jit, rd, rs1, csr, csr_op_rs);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   if (rs1 != 0) {
     cpu.csrs[csr] |= cpu.read_reg(rs1);
@@ -55,6 +66,11 @@ auto insn_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const rs1, reg_t const csr) -> void {
+  // fflags, frm and fcsr are views of the same register
+  if (is_float_csr(csr)) [[unlikely]] {
+    insn_csr_float(cpu, jit, rd, rs1, csr, csr_op_rc);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   if (rs1 != 0) {
     cpu.csrs[csr] &= ~cpu.read_reg(rs1);
@@ -72,6 +88,11 @@ auto insn_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
+  // fflags, frm and fcsr are views of the same register
+  if (is_float_csr(csr)) [[unlikely]] {
+    insn_csr_float(cpu, jit, rd, zimm5, csr, csr_op_rw | csr_op_imm);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   cpu.csrs[csr] = zimm5;
   if (rd != 0) {
@@ -89,6 +110,11 @@ auto insn_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
+  // fflags, frm and fcsr are views of the same register
+  if (is_float_csr(csr)) [[unlikely]] {
+    insn_csr_float(cpu, jit, rd, zimm5, csr, csr_op_rs | csr_op_imm);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   if (zimm5 != 0) {
     cpu.csrs[csr] |= zimm5;
@@ -106,6 +132,11 @@ auto insn_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_csrrci(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
                  reg_t const csr, reg_t const zimm5) -> void {
+  // fflags, frm and fcsr are views of the same register
+  if (is_float_csr(csr)) [[unlikely]] {
+    insn_csr_float(cpu, jit, rd, zimm5, csr, csr_op_rc | csr_op_imm);
+    return;
+  }
   auto const val = cpu.csrs[csr];
   if (zimm5 != 0) {
     cpu.csrs[csr] &= ~zimm5;

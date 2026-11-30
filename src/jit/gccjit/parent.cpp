@@ -10,7 +10,8 @@ auto register_types(gcc_jit_context *context) -> JITTypes;
 auto register_imported_functions(gcc_jit_context *context,
                                  JITTypes const &types) -> JITImportedFunctions;
 
-JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
+JITParent::JITParent(CPU &cpu)
+    : context(gcc_jit_context_acquire()), f_lib(context) {
   // Create new parent context
 
   // Set O3 optimization level
@@ -62,8 +63,7 @@ JITParent::JITParent(CPU &cpu) : context(gcc_jit_context_acquire()) {
   // Instruction counter
   auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u64_ptr_type, &cpu.instruction_count);
-  icount_lval =
-      gcc_jit_rvalue_dereference(jit_instruction_count_ptr, nullptr);
+  icount_lval = gcc_jit_rvalue_dereference(jit_instruction_count_ptr, nullptr);
 
   // Constants
   const_1_rval =

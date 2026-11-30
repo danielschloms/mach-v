@@ -1,60 +1,45 @@
 #!/usr/bin/env python3
+"""
+Generates the decoder (src/decoder/decoder.cpp) and the instruction
+declarations (include/decoder/instructions.hpp) from a riscv-opcodes
+instr_dict.json (see scripts/gen-encoding.sh).
 
+The generated decoder consists of:
+  - A fixed preamble: the decode cache and the threaded dispatch machinery of
+    the interpreter.
+  - One handler_<insn> per instruction, which extracts the operand fields and
+    calls insn_<insn>, then (interpreter only) dispatches the next instruction.
+  - decode_lookup(), a decision tree mapping an instruction to its handler.
+  - decode(), which looks up and executes the handler of an instruction.
+
+Usage: gen-decoder.py [--dict PATH] [--out-cpp PATH] [--out-hpp PATH]
+                      [--no-format]
+"""
+
+import argparse
+import datetime
 import json
 import pathlib
-import datetime
-
-
-class BitMapping:
-    def __init__(self, low: int, width: int, target_low: int):
-        self.low = low
-        self.width = width
-        self.target_low = target_low
-
-
-class VarField:
-    def __init__(self, bitmappings: list[BitMapping], sext: bool, name: str):
-        self.name = name
-        self.sext = sext
-        self.bitmappings = bitmappings
-        self.target_width = [mapping.width for mapping in bitmappings]
-
-    def extract_cpp(self):
-        shift_masks: list[str] = []
-        for mapping in self.bitmappings:
-            pass
-
-
-FIELD_DICT: dict = {
-    "rd": VarField([BitMapping(7, 5, 0)], False, "rd"),
-    "rs1": VarField([BitMapping(15, 5, 0)], False, "rs1"),
-    "rs2": VarField([BitMapping(20, 5, 0)], False, "rs2"),
-    "imm12": VarField([BitMapping(20, 12, 0)], True, "imm12"),
-    "shamtw": VarField([BitMapping(20, 5, 0)], False, "shamtw"),
-}
+import shutil
+import subprocess
+from io import StringIO
 
 SCRIPT_DIR = pathlib.Path(__file__).parent
 ROOT_DIR = SCRIPT_DIR.parent
 DECODER_SRC = ROOT_DIR / "src" / "decoder"
 DECODER_INCL = ROOT_DIR / "include" / "decoder"
-DECODER_PATH = DECODER_SRC / "decoder_gen.cpp"
 ONES = 0xFFFFFFFF
-COMPRESSED_MASK = 0x3
-OPCODE_MAJOR_MASK = 0x7C
 UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
-
-decoder_cpp = open(DECODER_PATH, "w", encoding="utf-8")
+JIT_TYPE = "gccjit::GCCJIT"
+ILLEGAL_HANDLER = "handler_illegal"
 
 
 def ctz(val: int) -> int:
     return (val & -val).bit_length() - 1
 
 
-def clz(x: int, width: int = 32) -> int:
-    return width - x.bit_length()
-
-
 def compress_bits(value: int, mask: int) -> int:
+    """Gather the bits of value selected by mask into the low bits."""
     result = 0
     out_bit = 0
 
@@ -67,6 +52,7 @@ def compress_bits(value: int, mask: int) -> int:
 
 
 def insn_compress_cpp(x: int) -> str:
+    """C++ expression that does compress_bits(insn, x) at runtime."""
     runs = []
 
     while x:
@@ -83,24 +69,38 @@ def insn_compress_cpp(x: int) -> str:
         # Remove this run.
         x &= ~(((1 << run_len) - 1) << low)
 
-    ex_str = ""
+    parts = []
     compress_start = 0
-    for run in runs:
-        low, high = run
+    for low, high in runs:
         width = high - low + 1
-        if ex_str != "":
-            if compress_start > 0:
-                ex_str += f" | (extract_bits(insn, {low}, {width}) << {compress_start})"
-            else:
-                ex_str += f" | extract_bits(insn, {low}, {width})"
+        if compress_start > 0:
+            parts.append(f"(extract_bits(insn, {low}, {width}) << {compress_start})")
         else:
-            if compress_start > 0:
-                ex_str += f"(extract_bits(insn, {low}, {width}) << {compress_start})"
-            else:
-                ex_str += f"extract_bits(insn, {low}, {width})"
+            parts.append(f"extract_bits(insn, {low}, {width})")
         compress_start += width
 
-    return ex_str
+    return " | ".join(parts)
+
+
+def operand_fields(varfields: list[str]) -> list[str]:
+    """
+    Operand fields as passed to the instruction functions. Split immediates
+    (<name>hi + <name>lo) are passed as one combined operand, last.
+    """
+    fields = []
+    hilo = ""
+    for varfield in varfields:
+        if varfield.endswith("hi") or varfield.endswith("lo"):
+            hilo = varfield[:-2]
+            continue
+        fields.append(varfield)
+    if hilo != "":
+        fields.append(hilo + "hilo")
+    return fields
+
+
+def handler_name(insn: str) -> str:
+    return f"handler_{insn}"
 
 
 class Node:
@@ -109,53 +109,44 @@ class Node:
         insns: list[str],
         relevant_bits: int,
         instr_dict: dict,
-        parent: Node | None = None,
-        parent_decider: int = 0,
+        parent: "Node | None" = None,
     ):
         self.insns_ = insns
-        self.parent_decider_ = parent_decider
         self.relevant_bits_ = relevant_bits
         self.decider_ = ONES & relevant_bits
         self.instr_dict_ = instr_dict
         self.children_: dict[int, Node] = {}
         self.decided_insns_ = []
+        # Instructions that can not be told apart by a switch, as they only
+        # differ in bits that are not part of all masks of the group (e.g.
+        # c.nop vs. c.addi). These are matched against their full mask first.
         self.zero_insns_ = []
         self.unique_groups_ = {}
-        self.shift_ = 0
         self.skip_ = False
         self.parent_ = parent
         self._calc_decider()
 
     def _calc_decider(self):
-        # print(f"Relbits 0x{self.relevant_bits_:x}")
         unique_masks = []
         for insn in self.insns_:
             mask = self.instr_dict_[insn]["mask_int"]
             if mask not in unique_masks:
                 unique_masks.append(mask)
-                # print(f"> UMask 0x{mask:x}")
 
+        # The decider consists of the bits that are fixed for all instructions
+        # in this node, and haven't been decided by a parent yet
         self.decider_ = ONES & self.relevant_bits_
-        gdec = ONES
         for mask in unique_masks:
             self.decider_ &= mask
-            gdec &= mask
-        # print(f"Parent Decider 0x{self.parent_decider_:x}")
-        # print(f"Decider 0x{self.decider_:x}")
-        # print(f"GDec 0x{gdec:x}")
-        self.shift_ = ctz(self.decider_)
 
         for insn in self.insns_:
             group = self.instr_dict_[insn]["enc_int"] & self.decider_
-            if group not in self.unique_groups_.keys():
-                self.unique_groups_[group] = [insn]
-            else:
-                self.unique_groups_[group].append(insn)
+            self.unique_groups_.setdefault(group, []).append(insn)
 
         if self.decider_ == 0:
+            assert self.parent_ is not None, "Root node without decider"
             self.skip_ = True
-            for insn in self.insns_:
-                self.parent_.zero_insns_.append(insn)
+            self.parent_.zero_insns_.extend(self.insns_)
             return
 
         for group, group_insns in self.unique_groups_.items():
@@ -165,173 +156,296 @@ class Node:
                     self.relevant_bits_ & ~self.decider_,
                     self.instr_dict_,
                     self,
-                    self.decider_,
                 )
             else:
                 self.decided_insns_.append(group_insns[0])
 
-    def print_subtree(self, depth: int):
-        print(f"{"- "*depth}Decider: {self.decider_:x}")
-        print(f"{"- "*depth}Decided: {self.decided_insns_}")
+    def print_subtree(self, depth: int = 0):
+        print(f"{'- ' * depth}Decider: {self.decider_:x}")
+        print(f"{'- ' * depth}Decided: {self.decided_insns_}")
         for child in self.children_.values():
             child.print_subtree(depth + 1)
 
-    def print_zero_insns(self, depth: int):
-        # This is needed to handle compressed instructions, which are sometimes decided from
+
+class DecoderWriter:
+    """Writes decode_lookup() and collects the handlers in order of use."""
+
+    def __init__(self, instr_dict: dict):
+        self.instr_dict_ = instr_dict
+        self.out_ = StringIO()
+        self.handlers_: list[str] = []
+
+    def _use_handler(self, insn: str) -> str:
+        if insn not in self.handlers_:
+            self.handlers_.append(insn)
+        return handler_name(insn)
+
+    def _write_zero_insns(self, node: Node, depth: int):
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
-        unique_masks = {}
+        unique_masks: dict[int, list[str]] = {}
 
-        for zi in self.zero_insns_:
-            zi_match = self.instr_dict_[zi]["match_int"]
+        for zi in node.zero_insns_:
             zi_mask = self.instr_dict_[zi]["mask_int"]
-            if zi_mask not in unique_masks.keys():
-                unique_masks[zi_mask] = [zi]
-            else:
-                unique_masks[zi_mask].append(zi)
+            unique_masks.setdefault(zi_mask, []).append(zi)
 
-        # Largest mask first
-        unique_masks = dict(
-            sorted(unique_masks.items(), reverse=True, key=lambda item: item[0])
-        )
-        for mask, insns in unique_masks.items():
+        # Largest mask first, so that more specific encodings take precedence
+        # (e.g. c.ebreak before c.jalr before c.add)
+        for mask, insns in sorted(
+            unique_masks.items(), reverse=True, key=lambda item: item[0]
+        ):
             for insn in insns:
                 zi_match = self.instr_dict_[insn]["match_int"]
-                decoder_cpp.write(
+                self.out_.write(
                     f"{indent}if ((insn & 0x{mask:x}) == 0x{zi_match:x}) {{\n"
                 )
-                varfields = self.instr_dict_[insn]["variable_fields"]
-                varfield_args = ""
-                hilo=""
-                for varfield in varfields:
-                    if varfield.endswith("hi") or varfield.endswith("lo"):
-                        hilo = varfield[:-2] + "hilo"
-                        continue
-                    varfield_args += f", extract_{varfield}(insn)"
-                if hilo != "":
-                    varfield_args += f", extract_{hilo}(insn)"
-                decoder_cpp.write(f"{indent_p}insn_{insn}(cpu, jit{varfield_args});\n")
-                decoder_cpp.write(f"{indent_p}return;\n")
-                decoder_cpp.write(f"{indent}}}\n")
+                self.out_.write(f"{indent_p}return &{self._use_handler(insn)};\n")
+                self.out_.write(f"{indent}}}\n")
 
-    def print_decided_insns(self, depth: int):
+    def _write_decided_insns(self, node: Node, depth: int):
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
-        if len(self.decided_insns_) > 0:
-            decoder_cpp.write(f"{indent}// Decided at depth {depth}\n")
-            for decided_insn in self.decided_insns_:
-                insn_match = self.instr_dict_[decided_insn]["match_int"]
-                subdec = insn_match & self.decider_
-                decoder_cpp.write(
-                    f"{indent}case 0x{compress_bits(subdec, self.decider_):x}:\n"
-                )
-                varfields = self.instr_dict_[decided_insn]["variable_fields"]
-                varfield_args = ""
-                hilo = ""
-                for varfield in varfields:
-                    if varfield.endswith("hi") or varfield.endswith("lo"):
-                        # print(f"Hilo {varfield}")
-                        hilo = varfield[:-2] + "hilo"
-                        continue
-                    varfield_args += f", extract_{varfield}(insn)"
-                if hilo != "":
-                    varfield_args += f", extract_{hilo}(insn)"
-                decoder_cpp.write(
-                    f"{indent_p}insn_{decided_insn}(cpu, jit{varfield_args});\n"
-                )
-                decoder_cpp.write(f"{indent_p}return;\n")
+        if len(node.decided_insns_) > 0:
+            self.out_.write(f"{indent}// Decided at depth {depth}\n")
+            for insn in node.decided_insns_:
+                insn_match = self.instr_dict_[insn]["match_int"]
+                subdec = compress_bits(insn_match & node.decider_, node.decider_)
+                self.out_.write(f"{indent}case 0x{subdec:x}:\n")
+                self.out_.write(f"{indent_p}return &{self._use_handler(insn)};\n")
 
-    def print_children(self, depth: int):
+    def _write_children(self, node: Node, depth: int):
         indent = " " * (2 * depth + 2)
-        for group, cnode in self.children_.items():
-            if cnode.skip_:
+        for group, child in node.children_.items():
+            if child.skip_:
                 continue
-            decoder_cpp.write(
-                f"{indent}case 0x{compress_bits(group, self.decider_):x}:\n"
+            self.out_.write(
+                f"{indent}case 0x{compress_bits(group, node.decider_):x}:\n"
             )
-            cnode.gen_decoder(depth + 1)
-            decoder_cpp.write(f"{indent}return;\n")
+            self.write_node(child, depth + 1)
+            self.out_.write(f"{indent}return &{ILLEGAL_HANDLER};\n")
 
-    def gen_decoder(self, depth: int = 0):
+    def write_node(self, node: Node, depth: int = 0):
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
 
-        self.print_zero_insns(depth)
-        decoder_cpp.write(f"{indent}switch ({insn_compress_cpp(self.decider_)}) {{\n")
-        self.print_decided_insns(depth)
-        self.print_children(depth)
+        self._write_zero_insns(node, depth)
+        self.out_.write(f"{indent}switch ({insn_compress_cpp(node.decider_)}) {{\n")
+        self._write_decided_insns(node, depth)
+        self._write_children(node, depth)
+        self.out_.write(f"{indent}default:\n")
+        self.out_.write(f"{indent_p}// Illegal instruction\n")
+        self.out_.write(f"{indent_p}return &{ILLEGAL_HANDLER};\n")
+        self.out_.write(f"{indent}}}\n")
 
-        decoder_cpp.write(f"{indent}default:\n")
-        decoder_cpp.write(f"{indent_p}// Illegal instruction\n")
-        decoder_cpp.write(f"{indent_p}return;\n")
-        decoder_cpp.write(f"{indent}}}\n")
+    def lookup_body(self) -> str:
+        return self.out_.getvalue()
+
+    def handlers(self) -> str:
+        out = StringIO()
+        for insn in self.handlers_:
+            fields = operand_fields(self.instr_dict_[insn]["variable_fields"])
+            args = "".join(f", extract_{field}(insn)" for field in fields)
+            out.write(
+                f"auto {handler_name(insn)}(CPU &cpu, [[maybe_unused]] {JIT_TYPE} &jit,\n"
+                f"    [[maybe_unused]] Instruction const insn) -> void {{\n"
+                f"  insn_{insn}(cpu, jit{args});\n"
+                f"  MACHV_DISPATCH_NEXT();\n"
+                f"}}\n\n"
+            )
+        return out.getvalue()
 
 
-def cpp_header() -> str:
-    headers = """\
+def extensions_comment(unique_exts: list[str]) -> str:
+    return f"// Extensions: {', '.join(unique_exts)}\n"
+
+
+# Everything before the handlers. Not instruction dependent.
+DECODER_PREAMBLE = f"""\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-#include <utility/utility.hpp>
+#include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
+#include <mmu/mmu.hpp>
+#include <utility/utility.hpp>
+#ifdef PRINT_ASM
+#include <format>
+#include <string>
+#endif
+
+// --- Decode cache & threaded dispatch (interpreter only) ---
+
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+DecodeCache decode_cache{{}};
+
+auto decode_cache_init() -> void {{
+  auto const ranges = MMU::get_direct_access_ranges();
+  decode_cache.base = ranges.exec_begin;
+  decode_cache.size = ranges.exec_end - ranges.exec_begin;
+  // calloc, so only pages for code that is actually executed get backed. Never
+  // freed, as it lives for the whole simulation.
+  // NOLINTNEXTLINE(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
+  decode_cache.entries = static_cast<DecodeCache::Entry *>(
+      std::calloc(decode_cache.size / 2, sizeof(DecodeCache::Entry)));
+  if (decode_cache.entries == nullptr) {{
+    decode_cache.size = 0;
+  }}
+}}
+
+// In the interpreter, each handler directly tail calls the handler of the next
+// instruction if it is in the decode cache ("threaded" dispatch), instead of
+// returning to the main loop. Guaranteed tail calls keep the stack flat.
+#if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
+#if defined(__clang__)
+#define MACHV_MUSTTAIL [[clang::musttail]]
+#define MACHV_THREADED_DISPATCH
+#elif defined(__has_cpp_attribute)
+#if __has_cpp_attribute(gnu::musttail)
+#define MACHV_MUSTTAIL [[gnu::musttail]]
+#define MACHV_THREADED_DISPATCH
+#endif
+#endif
+#endif
+
+namespace {{
+
+#ifdef MACHV_THREADED_DISPATCH
+[[gnu::always_inline]] inline auto
+dispatch_next(CPU &cpu, {JIT_TYPE} &jit,
+              [[maybe_unused]] Instruction const insn) -> void {{
+  // Fall back to the main loop on exit, uncached or out of range PCs
+  if (cpu.exit) {{
+    return;
+  }}
+  auto const offset = cpu.pc - decode_cache.base;
+  if (offset >= decode_cache.size || (offset & 1U) != 0U) {{
+    return;
+  }}
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+  auto const &entry = decode_cache.entries[offset >> 1U];
+  if (entry.handler == nullptr) {{
+    return;
+  }}
+  cpu.instruction_count++;
+  MACHV_MUSTTAIL return entry.handler(cpu, jit, entry.insn);
+}}
+#define MACHV_DISPATCH_NEXT()                                                  \\
+  MACHV_MUSTTAIL return dispatch_next(cpu, jit, insn)
+#else
+#define MACHV_DISPATCH_NEXT() (void)0
+#endif
+
+// Executes an illegal instruction, which is currently ignored
+auto {ILLEGAL_HANDLER}([[maybe_unused]] CPU &cpu,
+                     [[maybe_unused]] {JIT_TYPE} &jit,
+                     [[maybe_unused]] Instruction const insn) -> void {{}}
+
 """
-    return headers
+
+DECODER_POSTAMBLE = f"""\
+auto decode(CPU &cpu, {JIT_TYPE} &jit, Instruction const insn) -> void {{
+
+#ifdef PRINT_ASM
+  auto const compressed = (insn & 3) != 3;
+  if (compressed) {{
+    cpu.asm_string = std::format("{{:08x}}    {{:04x}}", cpu.pc, insn);
+  }} else {{
+    cpu.asm_string = std::format("{{:08x}}    {{:08x}}", cpu.pc, insn);
+  }}
+#endif
+  decode_lookup(insn)(cpu, jit, insn);
+}}
+"""
 
 
-def gen_insn_decls(sorted_dict: dict, unique_exts: set) -> None:
+def gen_decoder(root: Node, instr_dict: dict, unique_exts: list[str]) -> str:
+    writer = DecoderWriter(instr_dict)
+    # Has to run first, the handlers are collected while writing the tree
+    writer.write_node(root)
 
-    with open(DECODER_INCL / "instructions_gen.hpp", "w", encoding="utf-8") as insn_hpp:
-        insn_hpp.write(f"// AUTO-GENERATED {UTC_NOW}\n")
-        insn_hpp.write(f"// Extensions {unique_exts}\n\n")
-        insn_hpp.write("#pragma once\n\n")
-        insn_hpp.write("#include <cpu/cpu.hpp>\n")
-        insn_hpp.write("#include <architecture/riscv.hpp>\n")
-        insn_hpp.write("#include <jit/gccjit/gccjit.hpp>\n")
-        current_ext = ""
-        for key, value in sorted_dict.items():
-            if value["extension"][0] != current_ext:
-                current_ext = value["extension"][0]
-                insn_hpp.write(f"\n// Extension: {current_ext}\n\n")
-            varfield_args = ""
-            hilo = ""
-            for varfield in value["variable_fields"]:
-                if varfield.endswith("hi") or varfield.endswith("lo"):
-                    hilo = varfield[:-2]
-                    continue
-                varfield_args += ", reg_t const " + varfield
-            if hilo != "":
-                varfield_args += ", reg_t const " + hilo
-            insn_hpp.write(
-                f"auto insn_{key} (CPU &cpu, [[maybe_unused]] JIT &jit{varfield_args}) -> void;\n"
-            )
+    out = StringIO()
+    out.write(f"// AUTO-GENERATED by scripts/gen-decoder.py {UTC_NOW}\n")
+    out.write(extensions_comment(unique_exts))
+    out.write("\n")
+    out.write(DECODER_PREAMBLE)
+    out.write(writer.handlers())
+    out.write("} // namespace\n\n")
+    out.write("auto decode_lookup(Instruction const insn) -> DecodeHandler {\n\n")
+    out.write(writer.lookup_body())
+    out.write("}\n\n")
+    out.write(DECODER_POSTAMBLE)
+    return out.getvalue()
+
+
+def gen_insn_decls(sorted_dict: dict, unique_exts: list[str]) -> str:
+    out = StringIO()
+    out.write(f"// AUTO-GENERATED by scripts/gen-decoder.py {UTC_NOW}\n")
+    out.write(extensions_comment(unique_exts))
+    out.write("\n")
+    out.write("#pragma once\n\n")
+    out.write("#include <architecture/riscv.hpp>\n")
+    out.write("#include <cpu/cpu.hpp>\n")
+    out.write("#include <jit/gccjit/gccjit.hpp>\n")
+    current_ext = ""
+    for key, value in sorted_dict.items():
+        if value["extension"][0] != current_ext:
+            current_ext = value["extension"][0]
+            out.write(f"\n// Extension: {current_ext}\n\n")
+        # Parameters are named after the field, split immediates without the
+        # hilo suffix
+        params = [
+            field[:-4] if field.endswith("hilo") else field
+            for field in operand_fields(value["variable_fields"])
+        ]
+        args = "".join(f", reg_t {param}" for param in params)
+        out.write(
+            f"auto insn_{key}(CPU &cpu, [[maybe_unused]] {JIT_TYPE} &jit{args}) -> void;\n"
+        )
+    return out.getvalue()
+
+
+def write_file(path: pathlib.Path, content: str, clang_format: bool):
+    if clang_format:
+        clang_format_exe = shutil.which("clang-format")
+        if clang_format_exe is None:
+            print("clang-format not found, writing unformatted output")
+        else:
+            content = subprocess.run(
+                [clang_format_exe, f"--assume-filename={path}"],
+                input=content,
+                capture_output=True,
+                text=True,
+                check=True,
+                cwd=ROOT_DIR,
+            ).stdout
+    with open(path, "w", encoding="utf-8") as file:
+        file.write(content)
+    print(f"Wrote {path}")
 
 
 def main():
-    dict_file = SCRIPT_DIR / "instr_dict.json"
-    with open(dict_file, "r", encoding="utf-8") as instr_json:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--dict", type=pathlib.Path, default=SCRIPT_DIR / "instr_dict.json")
+    parser.add_argument("--out-cpp", type=pathlib.Path, default=DECODER_SRC / "decoder.cpp")
+    parser.add_argument("--out-hpp", type=pathlib.Path, default=DECODER_INCL / "instructions.hpp")
+    parser.add_argument("--no-format", action="store_true", help="Don't run clang-format")
+    args = parser.parse_args()
+
+    with open(args.dict, "r", encoding="utf-8") as instr_json:
         instr_dict: dict = json.load(instr_json)
 
-        for info in instr_dict.values():
-            info["enc_int"] = int(info["encoding"].replace("-", "0"), 2)
-            info["mask_int"] = int(info["mask"][2:], 16)
-            info["match_int"] = int(info["match"][2:], 16)
+    for info in instr_dict.values():
+        info["enc_int"] = int(info["encoding"].replace("-", "0"), 2)
+        info["mask_int"] = int(info["mask"][2:], 16)
+        info["match_int"] = int(info["match"][2:], 16)
 
-        root: Node = Node(list(instr_dict.keys()), ONES, instr_dict)
-        sorted_dict = dict(
-            sorted(instr_dict.items(), key=lambda item: item[1]["extension"])
-        )
-        unique_exts = set([value["extension"][0] for value in sorted_dict.values()])
-        decoder_cpp.write(f"// AUTO-GENERATED {UTC_NOW}\n")
-        decoder_cpp.write(f"// Extensions {unique_exts}\n\n")
-        decoder_cpp.write(cpp_header())
-        decoder_cpp.write(
-            "auto decode(CPU &cpu, JIT &jit, Instruction const insn) -> void {\n"
-        )
-        root.gen_decoder()
-        decoder_cpp.write("}\n")
+    root = Node(list(instr_dict.keys()), ONES, instr_dict)
+    sorted_dict = dict(sorted(instr_dict.items(), key=lambda item: item[1]["extension"]))
+    unique_exts = sorted({value["extension"][0] for value in sorted_dict.values()})
 
-        gen_insn_decls(sorted_dict, unique_exts)
+    write_file(args.out_cpp, gen_decoder(root, instr_dict, unique_exts), not args.no_format)
+    write_file(args.out_hpp, gen_insn_decls(sorted_dict, unique_exts), not args.no_format)
 
 
 if __name__ == "__main__":

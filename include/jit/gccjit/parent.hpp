@@ -3,6 +3,7 @@
 #include <array>
 #include <cpu/cpu.hpp>
 #include <jit/gccjit/names.hpp>
+#include <jit/jitlib_f.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 
@@ -40,6 +41,10 @@ public:
 
   // Imported functions
   JITImportedFunctions functions;
+
+  // Imported F extension functions. Declared after context, so it is
+  // initialized after it
+  JITLib_F f_lib;
 
   JITParent() = delete;
   explicit JITParent(CPU &cpu);
