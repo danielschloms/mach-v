@@ -89,6 +89,15 @@ private:
 };
 
 class alignas(64) CPU {
+private:
+  static auto initial_csrs() -> CSRFile {
+    auto csrs = CSRFile(n_csrs, 0);
+    csrs[vlenb] = vlen / 8;
+    // Until the first vsetvl, vtype is illegal
+    csrs[vtype] = reg_t{1} << (XLEN - 1);
+    return csrs;
+  }
+
 public:
   bool exit = false;
   signed_reg_t exit_code = 0;
@@ -96,7 +105,10 @@ public:
   uint64_t instruction_count = 0;
   RegisterFile registers{};
   FloatRegisterFile f_registers{};
-  CSRFile csrs = CSRFile(n_csrs, 0);
+  CSRFile csrs = initial_csrs();
+  // Vector registers v0-v31, each VLEN bits, as one contiguous array (the
+  // layout softvector expects)
+  alignas(64) VectorField v_registers{};
   PcTargetMap pc_target_map;
 
 #ifdef PRINT_ASM
