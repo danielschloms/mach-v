@@ -31,8 +31,8 @@ consteval auto is_legal_vlen(unsigned const vlen) -> bool {
 #ifdef VLEN
 constexpr unsigned vlen = VLEN;
 #else
-// Use default VLEN of 1024
-constexpr unsigned vlen = 1024;
+// Use default VLEN of 128
+constexpr unsigned vlen = 128;
 #endif
 
 static_assert(is_legal_vlen(vlen), "Illegal VLEN!");
