@@ -319,4 +319,13 @@ set(PATCHES_SOURCES
   f32_mulFused.c
   f32_sgnj.c
   f64_sgnj.c
+  # From spike's softfloat, needed by softvector
+  spike/f16_classify.c
+  spike/f64_classify.c
+  spike/f16_to_i16.c
+  spike/f16_to_ui16.c
+  spike/f32_to_i16.c
+  spike/f32_to_ui16.c
+  spike/fall_maxmin.c
+  spike/fall_reciprocal.c
 )

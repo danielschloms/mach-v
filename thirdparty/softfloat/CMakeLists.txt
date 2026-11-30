@@ -26,14 +26,18 @@ add_library(softfloat STATIC
   ${PATCHES_SOURCES}
 )
 
+# The specialization (specialize.h) and platform (platform.h) are public, as
+# softvector uses softfloat internals (internals.h)
 target_include_directories(softfloat
-  PRIVATE ${SOFTFLOAT_SRC_DIR}/RISCV
-  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+  PUBLIC ${SOFTFLOAT_SRC_DIR}/RISCV
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
   PUBLIC ${SOFTFLOAT_PATCHES_DIR}
   PUBLIC ${SOFTFLOAT_SRC_DIR}/include
 )
 
-target_compile_definitions(softfloat PRIVATE
+# Public, as the configuration has to match for users of softfloat internals,
+# e.g. INLINE_LEVEL decides which primitives are inline functions in headers
+target_compile_definitions(softfloat PUBLIC
   SOFTFLOAT_ROUND_ODD
   INLINE_LEVEL=5
   SOFTFLOAT_FAST_DIV32TO16
