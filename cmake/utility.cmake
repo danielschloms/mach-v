@@ -8,3 +8,38 @@ macro(list_subdirs RESULT CUR_DIR)
     endforeach()
     set(${RESULT} ${DIRLIST})
 endmacro()
+
+# Parse a RISC-V ISA string into a list of lowercase extensions, e.g.
+# rv32imf_zicsr_zifencei -> i;m;f;zicsr;zifencei. G is expanded.
+function(riscv_arch_extensions ARCH OUT_VAR)
+    string(TOLOWER "${ARCH}" ARCH)
+    if(NOT ARCH MATCHES "^rv(32|64)([a-z]*)(_.*)?$")
+        message(FATAL_ERROR "Invalid RISC-V architecture string '${ARCH}'")
+    endif()
+    set(SINGLE_LETTER "${CMAKE_MATCH_2}")
+    set(MULTI_LETTER "${CMAKE_MATCH_3}")
+
+    string(REGEX MATCHALL "[a-z]" EXTENSIONS "${SINGLE_LETTER}")
+    if("g" IN_LIST EXTENSIONS)
+        # G is shorthand for IMAFD_Zicsr_Zifencei
+        list(REMOVE_ITEM EXTENSIONS g)
+        list(APPEND EXTENSIONS i m a f d zicsr zifencei)
+    endif()
+
+    string(REPLACE "_" ";" MULTI_LETTER "${MULTI_LETTER}")
+    list(APPEND EXTENSIONS ${MULTI_LETTER})
+    list(REMOVE_ITEM EXTENSIONS "")
+    list(REMOVE_DUPLICATES EXTENSIONS)
+    set(${OUT_VAR} "${EXTENSIONS}" PARENT_SCOPE)
+endfunction()
+
+# Sets OUT_VAR to TRUE if the target architecture has all given extensions
+function(arch_has OUT_VAR)
+    foreach(EXT ${ARGN})
+        if(NOT EXT IN_LIST ARCH_EXTENSIONS)
+            set(${OUT_VAR} FALSE PARENT_SCOPE)
+            return()
+        endif()
+    endforeach()
+    set(${OUT_VAR} TRUE PARENT_SCOPE)
+endfunction()

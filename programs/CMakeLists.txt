@@ -38,5 +38,9 @@ if(QEMU)
     set(LDSCRIPT "${CRT_DIR}/link_qemu.ld")
 endif()
 
+# Get extensions
+set(ARCH_EXTENSIONS "")
+riscv_arch_extensions("${RISCV_ARCH}" ARCH_EXTENSIONS)
+
 add_subdirectory(runtime)
 add_subdirectory(src)
