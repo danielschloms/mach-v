@@ -92,6 +92,62 @@ auto jit_import(gcc_jit_context *context, char const *name)
                                       params.size(), params.data(), 0);
 }
 
+template <auto F, typename Signature = decltype(F)> struct PointerCall;
+
+/**
+ * @brief Translates an instruction into a call of F through a constant function
+ * pointer, i.e. without importing F by name. F takes the CPU and the
+ * (translation time constant) operands of the instruction.
+ *
+ * Unlike WrappedInstruction, F need not be extern "C" or exported, and nothing
+ * is added to the parent context: all objects are created in the child context
+ * of the translating JIT. Used for the (generated) V extension.
+ */
+template <auto F, typename R, typename... Args>
+struct PointerCall<F, R (*)(CPU *, Args...)> {
+  template <typename JIT, typename... CallArgs>
+  static auto jit_add(JIT &jit, CPU &cpu, char const *name,
+                      unsigned const pc_increment, CallArgs const... args)
+      -> void {
+    static_assert(sizeof...(Args) == sizeof...(CallArgs),
+                  "Invalid number of arguments");
+    static_assert((std::is_integral_v<std::remove_cvref_t<Args>> && ...),
+                  "Only integral operands are supported");
+
+    if (!jit.enabled) {
+      return;
+    }
+
+    auto *const context = jit.context;
+    auto *jit_block = jit.prelude(name);
+
+    // Function pointer type, created in the child context
+    auto param_types = std::array<gcc_jit_type *, sizeof...(Args) + 1>{
+        gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID_PTR),
+        JITType<std::remove_cvref_t<Args>>::get(context)...};
+    auto *const fun_ptr_type = gcc_jit_context_new_function_ptr_type(
+        context, nullptr, JITType<R>::get(context), param_types.size(),
+        param_types.data(), 0);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    auto *const fun_ptr = gcc_jit_context_new_rvalue_from_ptr(
+        context, fun_ptr_type, reinterpret_cast<void *>(F));
+
+    auto jit_args = std::array<gcc_jit_rvalue *, sizeof...(Args) + 1>{
+        gcc_jit_context_new_rvalue_from_ptr(context, param_types[0], &cpu),
+        gcc_jit_context_new_rvalue_from_long(
+            context, JITType<std::remove_cvref_t<Args>>::get(context),
+            static_cast<long>(
+                static_cast<std::remove_cvref_t<Args>>(args)))...};
+
+    gcc_jit_block_add_eval(
+        jit_block, nullptr,
+        gcc_jit_context_new_call_through_ptr(context, nullptr, fun_ptr,
+                                             jit_args.size(), jit_args.data()));
+
+    jit.postlude_rel(cpu, jit_block, pc_increment);
+  }
+};
+
 template <auto F, typename Signature = decltype(F)> class WrappedInstruction;
 
 /**
