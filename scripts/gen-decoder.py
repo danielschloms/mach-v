@@ -248,6 +248,7 @@ class DecoderWriter:
             out.write(
                 f"auto {handler_name(insn)}(CPU &cpu, [[maybe_unused]] {JIT_TYPE} &jit,\n"
                 f"    [[maybe_unused]] Instruction const insn) -> void {{\n"
+                f"  MACHV_PERF_HOOK({insn});\n"
                 f"  insn_{insn}(cpu, jit{args});\n"
                 f"  MACHV_DISPATCH_NEXT();\n"
                 f"}}\n\n"
@@ -268,6 +269,7 @@ DECODER_PREAMBLE = f"""\
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <mmu/mmu.hpp>
+#include <perf/perf.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
 #include <format>
@@ -386,7 +388,15 @@ def gen_insn_decls(sorted_dict: dict, unique_exts: list[str]) -> str:
     out.write("#pragma once\n\n")
     out.write("#include <architecture/riscv.hpp>\n")
     out.write("#include <cpu/cpu.hpp>\n")
+    out.write("#include <cstdint>\n")
     out.write("#include <jit/gccjit/gccjit.hpp>\n")
+    # Compile-time instruction id, e.g. for the performance model hook
+    # (include/perf/perf.hpp). Prefixed, as some names are C++ keywords.
+    out.write("\n// NOLINTNEXTLINE(performance-enum-size)\n")
+    out.write("enum class InsnId : uint16_t {\n")
+    for key in sorted_dict:
+        out.write(f"  i_{key},\n")
+    out.write("};\n")
     current_ext = ""
     for key, value in sorted_dict.items():
         if value["extension"][0] != current_ext:

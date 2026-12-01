@@ -1,6 +1,10 @@
 .cache
 build
 build-qemu
+build-trace
+build-perf
+build-vicuna
+build*
 .clangd
 .vscode
 

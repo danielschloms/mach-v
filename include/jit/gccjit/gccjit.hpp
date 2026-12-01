@@ -21,8 +21,23 @@
 #include <print>
 #include <string>
 #include <vector>
+#ifdef MACHV_PERF
+#include <unordered_map>
+#endif
+
+#if defined(MACHV_PERF) && !defined(INTERPRETED)
+namespace perf {
+class Emitter;
+}
+#endif
 
 namespace gccjit {
+
+#if defined(MACHV_PERF) && !defined(INTERPRETED)
+// Emits the scheduling function of an instruction (generated performance
+// model, see include/perf/perf.hpp)
+using PerfEmitFn = void (*)(perf::Emitter &, CPU &, Instruction, reg_t);
+#endif
 
 static constexpr auto block_vector_reserve = 20;
 #ifdef INTERPRETED
@@ -77,6 +92,24 @@ public:
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
   gcc_jit_lvalue *icount = nullptr;
+
+#ifdef MACHV_PERF
+  // Scheduling function of the instruction being translated, emitted into its
+  // block by prelude()
+  PerfEmitFn perf_emit = nullptr;
+  Instruction perf_insn = 0;
+  reg_t perf_pc = 0;
+  // Functions imported into this context, by name
+  std::unordered_map<std::string, gcc_jit_function *> perf_imports;
+  size_t perf_n_locals = 0;
+
+  auto perf_arm(PerfEmitFn const emit, Instruction const insn, reg_t const pc)
+      -> void {
+    perf_emit = emit;
+    perf_insn = insn;
+    perf_pc = pc;
+  }
+#endif
 
   GCCJIT() = delete;
   GCCJIT(GCCJIT const &) = delete;

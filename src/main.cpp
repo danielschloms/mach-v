@@ -19,6 +19,7 @@
 #include <jit/gccjit/gccjit.hpp>
 #include <memory>
 #include <mmu/mmu.hpp>
+#include <perf/perf.hpp>
 #include <periphery/clint/clint.hpp>
 #include <periphery/serial/keyboard.hpp>
 #include <periphery/serial/tohost.hpp>
@@ -118,8 +119,8 @@ auto main(int argc, char **argv) -> int {
 
   // auto clint = Clint(0x90000000, "clint", cpus);
   // MMU::register_device(&clint);
-  // auto tohost = ToHostExit(0x80000000, "tohost");
-  // MMU::register_device(&tohost);
+  auto tohost = ToHostExit(0x80000000, "tohost");
+  MMU::register_device(&tohost);
   // auto video = SimpleVideo<640, 400>(0x80001000, "video");
   // MMU::register_device(&video);
   // auto keyboard = Keyboard(0x80002000, "keyboard");
@@ -140,7 +141,13 @@ auto main(int argc, char **argv) -> int {
 
   // Main execution loop
   auto const start_exec = std::chrono::steady_clock::now();
+#ifdef MACHV_PERF
+  perf::trace_begin();
+#endif
   execute(cpu, jit_parent);
+#ifdef MACHV_PERF
+  perf::trace_end();
+#endif
   auto const stop_exec = std::chrono::steady_clock::now();
 
   auto const elapsed_exec =
@@ -195,6 +202,17 @@ auto main(int argc, char **argv) -> int {
 
   std::println("[Main] {:.4f} MIPS", mips_raw);
   std::println("[Main] {:.4f} SIM MIPS", mips_sim);
+
+#ifdef MACHV_PERF
+  auto const cycles = perf::state.cycles();
+  std::println("[Perf] Model: {}", perf::variant_name);
+  std::println("[Perf] Estimated cycles: {}", cycles);
+  std::println("[Perf] CPI: {:.4f}",
+               cpu.instruction_count == 0
+                   ? 0.0
+                   : static_cast<double>(cycles) /
+                         static_cast<double>(cpu.instruction_count));
+#endif
 
 #ifndef INTERPRETED
   // Wait for an in-flight compilation, before the JIT parent is destroyed

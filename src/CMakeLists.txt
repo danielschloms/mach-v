@@ -37,3 +37,14 @@ target_link_libraries(mach-v-interpreted PRIVATE
     mmu
     raylib_static
 )
+
+# Optional performance estimation (see cmake/perf.cmake). The generated source
+# is part of the executables, as translated code calls its functions by name.
+if(PERF_MODEL)
+    foreach(TARGET decoder decoder-interpreted jit mach-v mach-v-interpreted)
+        add_dependencies(${TARGET} perf_model_gen)
+    endforeach()
+    target_sources(mach-v PRIVATE ${PERF_MODEL_SOURCE})
+    target_sources(mach-v-interpreted PRIVATE ${PERF_MODEL_SOURCE})
+    target_sources(jit PRIVATE perf/emitter.cpp)
+endif()

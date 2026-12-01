@@ -1,0 +1,70 @@
+/**
+ * @file
+ * @brief Emits the scheduling function of a performance model as libgccjit
+ * code into the block of a translated instruction. Used by the generated
+ * emit_<F>() functions (M2-ISA-R-Perf, backend machv_jit).
+ *
+ * All values are uint64_t. Every value that is used more than once is first
+ * stored in a local (local()), so its expression (e.g. a call or a load) is
+ * evaluated exactly once and in order.
+ */
+
+#pragma once
+
+#ifndef INTERPRETED
+
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <libgccjit.h>
+
+namespace gccjit {
+class GCCJIT;
+}
+
+namespace perf {
+
+class Emitter {
+public:
+  using Rv = gcc_jit_rvalue *;
+
+  Emitter(gccjit::GCCJIT &jit, gcc_jit_block *block);
+
+  [[nodiscard]] auto constant(uint64_t value) const -> Rv;
+  [[nodiscard]] auto ptr(void const *pointer) const -> Rv;
+  // Load/store of a uint64_t at a fixed address
+  [[nodiscard]] auto load(uint64_t const *address) const -> Rv;
+  auto store(uint64_t *address, Rv value) const -> void;
+  // TimingBuffer<n>::push of a buffer at a fixed address
+  auto push(uint64_t *buffer, size_t n, Rv value) const -> void;
+  // Guest integer register / CSR, zero extended
+  [[nodiscard]] auto reg(unsigned reg) const -> Rv;
+  [[nodiscard]] auto csr(unsigned csr) const -> Rv;
+
+  [[nodiscard]] auto add(Rv lhs, Rv rhs) const -> Rv;
+  // value - amount, saturating at 0
+  [[nodiscard]] auto sat_sub(Rv value, uint64_t amount) const -> Rv;
+  // Branchless maximum, the operands must not have side effects
+  [[nodiscard]] auto max(std::initializer_list<Rv> values) const -> Rv;
+
+  // Stores a value in a new local
+  auto local(Rv value) -> Rv;
+  // Calls an exported function of the simulator, which returns uint64_t. The
+  // result is stored in a local.
+  auto call(char const *name, std::initializer_list<Rv> args) -> Rv;
+  auto call_void(char const *name, std::initializer_list<Rv> args) -> void;
+
+private:
+  gccjit::GCCJIT &jit_;
+  gcc_jit_context *context_;
+  gcc_jit_block *block_;
+  gcc_jit_type *u64_;
+  gcc_jit_type *u64_ptr_;
+
+  auto function(char const *name, gcc_jit_type *return_type,
+                std::initializer_list<Rv> args) -> gcc_jit_function *;
+};
+
+} // namespace perf
+
+#endif

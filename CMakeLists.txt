@@ -18,6 +18,11 @@ option(PRINT_ASM "Print the executed instructions" OFF)
 option(PRINT_RW "Print register reads and writes" OFF)
 option(NO_MMU "No virtual addressing, simple access checking" OFF)
 
+# Memory layout: 1 MiB ROM (rx) and 1 MiB RAM (rw). The defaults match
+# programs/runtime/link.ld, 0x100000 / 0x200000 the ETISS runtime.
+set(MEMORY_ROM_BASE "0x0" CACHE STRING "Base address of the ROM")
+set(MEMORY_RAM_BASE "0x100000" CACHE STRING "Base address of the RAM (after the ROM)")
+
 # VLEN (bits) of the simulated hart, fixed at compile time. Programs for the V
 # extension (e.g. riscv-vector-tests) have to be built for the same VLEN.
 set(VLEN 128 CACHE STRING "RISC-V V extension VLEN in bits (power of 2, 64-65536)")
@@ -29,6 +34,11 @@ set(VLEN 128 CACHE STRING "RISC-V V extension VLEN in bits (power of 2, 64-65536
 set(PGO "OFF" CACHE STRING "PGO mode: OFF, GENERATE, or USE")
 set_property(CACHE PGO PROPERTY STRINGS OFF GENERATE USE)
 string(TOUPPER "${PGO}" PGO)
+
+# Optional performance estimation (see cmake/perf.cmake), off if empty
+set(PERF_MODEL "" CACHE FILEPATH "CorePerfDSL description of the performance model, empty: none")
+set(PERF_VARIANT "" CACHE STRING "Variant (CorePerfModel) of PERF_MODEL, empty: the only one")
+option(PERF_TRACE "Performance model: write a timing trace (env. MACHV_PERF_TRACE=<file.csv>)" OFF)
 
 option(ENABLE_CLANG_TIDY "Enable clang-tidy" OFF)
 option(ENABLE_CPPCHECK "Enable Cppcheck static analysis" OFF)
@@ -103,6 +113,10 @@ if(PRINT_RW)
 endif()
 if(NO_MMU)
     add_compile_definitions(NO_MMU)
+endif()
+add_compile_definitions(MACHV_ROM_BASE=${MEMORY_ROM_BASE} MACHV_RAM_BASE=${MEMORY_RAM_BASE})
+if(PERF_MODEL)
+    include(cmake/perf.cmake)
 endif()
 
 add_subdirectory(src)
