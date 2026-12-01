@@ -14,8 +14,21 @@ EMBENCH_QEMU_DIR="$PROGRAMS_DIR/build-qemu/src/embench-iot"
 
 QEMU="${QEMU:-qemu-system-riscv32}"
 # QEMU 'virt' RAM base is 0x80000000; the QEMU-linked benchmarks (build-qemu)
-# are linked against that base with semihosting exit.
+# are linked against that base with semihosting exit. The CPU (-cpu) is derived
+# from the architecture of the QEMU build, see qemu_cpu().
 QEMU_CONF="-machine virt -m 256M -bios none -nographic -semihosting-config enable=on,target=native"
+
+# Seconds after which a single simulator run is aborted (and reported as
+# failed), so a guest that never exits cannot hang the benchmark
+BENCH_TIMEOUT="${BENCH_TIMEOUT:-300}"
+
+# Runs "$@" with the timeout. --foreground keeps the command in the terminal's
+# foreground process group, and stdin is /dev/null: qemu -nographic (and the
+# terminal devices of mach-v) access the terminal, which stops a background
+# process (SIGTTOU/SIGTTIN) until the timeout expires.
+run_limited() {
+    timeout --foreground "$BENCH_TIMEOUT" "$@" </dev/null
+}
 
 BENCH_SRC_DIR="$PROGRAMS_DIR/src/embench-iot/embench-iot/src"
 
@@ -40,6 +53,9 @@ Emulators:
   mach-v-interp     The mach-v interpreter build.
   qemu             qemu-system-riscv32 'virt' (TCG). MIPS = guest instructions /
                    wall time.
+
+Environment: QEMU (binary), RUNS_QEMU, RUNS_TOYV, BENCH_TIMEOUT (seconds per
+run, default 300; a run that times out is reported as failed).
 
 Options:
   --targets <b1 ...>  Run only the listed benchmarks (default: all).
@@ -76,6 +92,27 @@ ensure_programs() {
     fi
 }
 
+# QEMU -cpu for the architecture the QEMU benchmarks were built for
+# (RISCV_ARCH of programs/build-qemu). QEMU's default rv32 CPU has no vector
+# extension: vector instructions trap as illegal, and the guest's trap handler
+# returns to the same instruction forever.
+qemu_cpu() {
+    local cache="$PROGRAMS_DIR/build-qemu/CMakeCache.txt"
+    local arch cpu="rv32"
+    arch="$(sed -n 's/^RISCV_ARCH:[A-Z]*=//p' "$cache" 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+    if [[ "$arch" =~ _zve32x(_|$) ]]; then
+        cpu+=",zve32x=true"
+    elif [[ "$arch" =~ _zve32f(_|$) ]]; then
+        cpu+=",zve32f=true"
+    elif [[ "$arch" =~ ^rv32[a-z]*v ]]; then
+        cpu+=",v=true"
+    fi
+    if [[ "$arch" =~ _zvl([0-9]+)b ]]; then
+        cpu+=",vlen=${BASH_REMATCH[1]}"
+    fi
+    echo "$cpu"
+}
+
 # --- Benchmark names --------------------------------------------------------
 
 get_benchmarks() {
@@ -103,7 +140,7 @@ median_of() {
         return
     fi
     printf '%s\n' "${nums[@]}" | sort -n | awk -v n="${#nums[@]}" \
-        'NR==int((n+1)/2){printf "%.9f", $1}'
+        'NR==int((n+1)/2){printf "%.2f", $1}'
 }
 
 # Parse mach-v (JIT) output over RUNS_TOYV runs: instruction count + the medians
@@ -118,13 +155,13 @@ parse_toyv() {
     local out i mips sim instr
     local -a raws=() sims=()
     for ((i=0;i<RUNS_TOYV;i++)); do
-        out="$("$EXE_TOYV" "$1" 2>&1)"
+        out="$(run_limited "$EXE_TOYV" "$1" 2>&1)"
         instr="$(echo "$out" | grep -oE '[0-9]+ instructions' | grep -oE '[0-9]+' | head -1)"
         mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$instr" ]] && INSTR="$instr"
         [[ -n "$mips" ]] && raws+=("$mips")
 
-        out="$(MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1 "$EXE_TOYV" "$1" 2>&1)"
+        out="$(MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1 run_limited "$EXE_TOYV" "$1" 2>&1)"
         sim="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$sim" ]] && sims+=("$sim")
     done
@@ -138,7 +175,7 @@ parse_interp() {
     local out i mips
     local -a vals=()
     for ((i=0;i<RUNS_TOYV;i++)); do
-        out="$("$EXE_INT" "$1" 2>&1)"
+        out="$(run_limited "$EXE_INT" "$1" 2>&1)"
         mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$mips" ]] && vals+=("$mips")
     done
@@ -153,7 +190,7 @@ measure_median() {
     local times=() i s e anyfail=0
     for ((i=0;i<n;i++)); do
         s=$(date +%s.%N)
-        "$@" >/dev/null 2>&1 || anyfail=1
+        run_limited "$@" >/dev/null 2>&1 || anyfail=1
         e=$(date +%s.%N)
         times+=("$(echo "$e - $s" | bc -l)")
     done
@@ -183,11 +220,13 @@ run_benchmarks() {
     local t_qemu mips_qemu
     # These are set by parse_toyv/parse_interp (bash dynamic scoping).
     local INSTR RAW_MIPS SIM_MIPS INT_MIPS
+    local cpu
+    cpu="$(qemu_cpu)"
 
     {
         echo "# embench-iot benchmark comparison"
         echo "# host: $(uname -srm)"
-        echo "# qemu: $("$QEMU" --version | head -1)"
+        echo "# qemu: $("$QEMU" --version | head -1), -cpu $cpu"
         echo "# mach-v raw MIPS = guest instructions / total wall time (default mode)"
         echo "# mach-v SIM MIPS = guest instructions / (wall time - block compilation time),"
         echo "#                   with synchronous compilation of every re-entered block"
@@ -213,7 +252,7 @@ run_benchmarks() {
         parse_interp "$bin_toyv"
 
         # qemu
-        t_qemu="$(measure_median "$RUNS_QEMU" "$QEMU" $QEMU_CONF -kernel "$bin_qemu")"
+        t_qemu="$(measure_median "$RUNS_QEMU" "$QEMU" $QEMU_CONF -cpu "$cpu" -kernel "$bin_qemu")"
         mips_qemu="$(compute_mips "$INSTR" "$t_qemu")"
 
         printf "%-16s %10s %10s %10s %10s %12s\n" \

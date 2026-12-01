@@ -24,8 +24,11 @@ In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/
 # Clone the repository.
 git clone git@github.com:danielschloms/risc-v-machine.git
 
-# Build the simulators.
+# Build the simulators (scripts/tvbuild.sh -h lists the options).
 scripts/tvbuild.sh
+
+# Optional: build with a performance model (cycle estimation) into build-perf/.
+scripts/tvbuild.sh --perf cv32e40p
 
 # Build the example programs.
 scripts/pbuild.sh

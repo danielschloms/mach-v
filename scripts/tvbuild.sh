@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
-PERF_MODELS_DIR="$PROJECT_ROOT_DIR/processor-models/machv"
+PERF_MODELS_DIR="$PROJECT_ROOT_DIR/processor-models"
 
 # Empty: build/, or build-perf/ with a performance model
 BUILD_DIR=""
@@ -42,7 +42,7 @@ Build options:
 
 Performance estimation:
   --perf <model>        Build with a performance model: a name from
-                        processor-models/machv (case-insensitive, e.g.
+                        processor-models (case-insensitive, e.g.
                         cv32e40p, cv32e40x_vicuna2) or a .corePerfDsl file
   --perf-variant <name> Variant (CorePerfModel) of the description
   --perf-trace          Write per-instruction stage times to the CSV file in
