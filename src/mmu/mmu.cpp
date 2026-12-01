@@ -38,10 +38,19 @@ struct SegmentInfo {
   AccessFlags flags;
 };
 
-constexpr auto rom_start = 0x0;
+// Memory layout (CMake options MEMORY_ROM_BASE, MEMORY_RAM_BASE)
+#ifndef MACHV_ROM_BASE
+#define MACHV_ROM_BASE 0x0
+#endif
+#ifndef MACHV_RAM_BASE
+#define MACHV_RAM_BASE 0x00100000
+#endif
+constexpr auto rom_start = MACHV_ROM_BASE;
 constexpr auto rom_size = 0x00100000;
-constexpr auto ram_start = rom_start + rom_size;
+constexpr auto ram_start = MACHV_RAM_BASE;
 constexpr auto ram_size = 0x00100000;
+static_assert(ram_start >= rom_start + rom_size,
+              "RAM must be located after the ROM");
 constexpr auto memory_size = ram_start + ram_size;
 auto const page_size = static_cast<unsigned>(getpagesize());
 auto const page_mask = page_size - 1;

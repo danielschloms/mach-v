@@ -29,3 +29,6 @@
 [submodule "programs/src/riscv-vector-tests/riscv-vector-tests"]
 	path = programs/src/riscv-vector-tests/riscv-vector-tests
 	url = git@github.com:chipsalliance/riscv-vector-tests.git
+[submodule "thirdparty/M2-ISA-R-Perf"]
+	path = thirdparty/M2-ISA-R-Perf
+	url = git@github.com:danielschloms/M2-ISA-R-Perf.git
