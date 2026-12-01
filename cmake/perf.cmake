@@ -1,7 +1,7 @@
 # Optional performance estimation, see include/perf/perf.hpp.
 #
 # PERF_MODEL is a CorePerfDSL description (e.g.
-# processor-models/machv/CV32E40P.corePerfDsl). It is run through the C
+# processor-models/CV32E40P.corePerfDsl). It is run through the C
 # preprocessor, then M2-ISA-R-Perf (backend machv_jit) generates
 # perf_model.hpp/.cpp into the build directory. Model links ("models/...") are
 # relative to PERF_MODEL_INCLUDE_DIR (default: the directory of PERF_MODEL).

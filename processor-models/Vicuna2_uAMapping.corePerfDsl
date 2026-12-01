@@ -1,0 +1,587 @@
+/*
+ * Vicuna2 microaction mapping, Mach-V port of Vicuna2_uAMapping.corePerfDsl:
+ * operand reads and the unpack resource of a batch are one microaction
+ * (see Vicuna2_Pipeline.corePerfDsl).
+ */
+#define uA_V_SCALAR_    \
+uA_IF_Req_VsetSignal,   \
+uA_ID_Decode,           \
+uA_ID_Req_VCsrSignal,   \
+uA_EX_Req_WbFreeSignal, \
+uA_EX_Nop,              \
+uA_WB_Nop
+
+// Vector instructions reading x[rs1] (scalar operand, base address): the
+// X-interface only issues them once rs1 is available (RTL: source_xreg_valid),
+// e.g. one cycle stall right after a load of rs1, like a scalar load-use.
+#define uA_V_SCALAR_RS1_  \
+uA_IF_Req_VsetSignal,   \
+uA_ID_Decode,           \
+uA_ID_Req_VCsrSignal,   \
+uA_ID_Req_SReg_A,       \
+uA_EX_Req_WbFreeSignal, \
+uA_EX_Nop,              \
+uA_WB_Nop
+
+// WAW: the dispatcher waits until the vdRegs destination registers can be
+// written (reductions: only vd itself, the RTL marks only it as pending)
+#define uA_V_DEC_ID_DISP_ \
+uA_V_ID_Decode,           \
+uA_V_IQ_Queue,            \
+uA_V_DISP_Req_MaxVdGroup, \
+uA_V_DISP_Req_CommitSignal,     \
+uA_V_DISP_Dispatch
+
+#define uA_V_DEC_ID_DISP_NOWAW  \
+uA_V_ID_Decode,                 \
+uA_V_IQ_Queue,                  \
+uA_V_DISP_Req_CommitSignal,     \
+uA_V_DISP_Dispatch              \
+
+#define uA_V_ALU_   \
+uA_V2_ALU_BUF_OP,   \
+uA_V2_ALU_BUF_INT,  \
+uA_V2_ALU_BUF_RES
+
+#define uA_V_MUL_   \
+uA_V2_MUL_BUF_OP,   \
+uA_V2_MUL_BUF_IN,   \
+uA_V2_MUL_BUF_OUT,  \
+uA_V2_MUL_BUF_RES
+
+#define uA_V_LSU_     \
+uA_V1_LSU_BUF_REQ,    \
+uA_V1_LSU_MemAccess,  \
+uA_V1_LSU_BUF_RESP
+
+  V_DIV_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_DIV_Vs12,
+    uA_V2_DIV,
+    uA_V2_Pack
+  },
+
+  V_DIV_vx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_DIV_Vs2,
+    uA_V2_DIV,
+    uA_V2_Pack
+  },
+
+  // Same as regular ALU, but only dependend on vs2  
+  V_Ext : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_vmv_regs : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_vmv_v_xi : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_vmv_s_x : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_ALU_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_ALU_m : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_MUL_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V_MUL_,
+    uA_V2_Pack
+  },
+
+  // Same as V_ALU_vv, but reiterated, since it needs to double LMUL
+  V_ALU_Widening_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    // TODO: widening
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_MUL_Widening_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    // TODO: widening
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V_MUL_,
+    uA_V2_Pack
+  },
+
+  V_ALU_vx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_ALU_vi : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_MUL_vx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_MUL_,
+    uA_V2_Pack
+  },
+
+  V_ALU_Widening_vx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    // TODO: widening
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_ALU_Narrowing_vx : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    // TODO: widening
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_MUL_Widening_vx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    // TODO: widening
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_MUL_,
+    uA_V2_Pack
+  },
+
+  V_REDSUM : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    // WAW on the single register vd only (RTL pend map for reductions)
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V2_REDSUM,
+    uA_V2_Pack_Final
+  },
+
+  V_REDMINMAX : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    // WAW on the single register vd only (RTL pend map for reductions)
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V2_REDMINMAX,
+    uA_V2_Pack_Final
+  },
+
+  // vrgather: 1 cycle per element (VLMAX) on the shared V2 pipeline
+  V_GATHER_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_ELEM_Vs12,
+    uA_V2_GATHER,
+    uA_V2_Pack
+  },
+
+  V_GATHER_vx : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_ELEM_Vs2,
+    uA_V2_GATHER,
+    uA_V2_Pack
+  },
+
+  // vcompress: 1 cycle per element (VLMAX) + 1 per inactive mask bit
+  V_ELEM : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Compress_Vs12,
+    uA_V2_ELEM,
+    uA_V2_Pack
+  },
+
+  // Slides run on the shared V2 pipeline (VSLD unit), one register per batch
+  V_SLD_Up : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V2_SLD,
+    uA_V2_Pack
+  },
+
+  V_SLD_Down : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V2_SLD_Down,
+    uA_V2_Pack
+  },
+
+  V_INDEX : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V2_INDEX,
+    uA_V2_Pack
+  },
+
+  V_vmv_x_s : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V2_Unpack_Elem0_Vs2,
+    uA_V2_XRESULT,
+    uA_V2_Pack_X,
+    uA_V2_Pack_FreeWb
+  },
+
+  V_XRESULT : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V2_XRESULT,
+    uA_V2_Pack_X,
+    uA_V2_Pack_FreeWb
+  },
+                
+  V_Load : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Unit,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Load_Stride : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Elements,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Load_Registers : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Unit,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Load_Seg : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Elements,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Load_Index : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Elements_Idx,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  // Data EMUL = LMUL, NF fields -> WAW over NF * LMUL registers
+  V_Load_Index_Seg : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Elements_Idx,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Load_Mask : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_ID_Decode,
+    uA_V_IQ_Queue,
+    uA_V_DISP_Req_MaxVdGroup,
+    uA_V_DISP_Dispatch,
+    // Batched
+    uA_V1_Unpack_Unit,
+    uA_V_LSU_,
+    uA_V1_Pack_Write,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Unit_Vs3,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store_Stride : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Elements_Vs3,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store_Registers : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Unit_Vs3,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store_Seg : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Elements_Vs3,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store_Index : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Elements_Vs3_Idx,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store_Index_Seg : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Elements_Vs3_Idx,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_Store_Mask : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_NOWAW,
+    // Batched
+    uA_V1_Unpack_Unit_Vs3,
+    uA_V_LSU_,
+    uA_V1_Pack_FreeWb,
+    uA_V1_Pack_Commit
+  },
+
+  V_vsetivli : {
+    /* Scalar */
+    uA_EX_VsetIssue,
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_ID_Decode
+  },
+
+  V_vsetvli : {
+    /* Scalar */
+    uA_EX_VsetIssue,
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_ID_Decode
+  },
+
+  V_vsetvl: {
+    /* Scalar */
+    uA_EX_VsetIssue,
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_ID_Decode
+  }
