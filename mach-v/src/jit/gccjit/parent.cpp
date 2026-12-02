@@ -16,10 +16,15 @@ JITParent::JITParent(CPU &cpu, int const level)
                                  opt_level);
 
   // Set -march=native, -mtune=native
-  //   gcc_jit_context_add_driver_option(context, "-march=native");
-  //   gcc_jit_context_add_driver_option(context, "-mtune=native");
-  //   gcc_jit_context_add_driver_option(context, "-fuse-ld=lld");
+  // gcc_jit_context_add_driver_option(context, "-march=native");
+  // gcc_jit_context_add_driver_option(context, "-mtune=native");
+  // gcc_jit_context_add_driver_option(context, "-fuse-ld=lld");
   // gcc_jit_context_add_driver_option(context, "-Ofast");
+
+  // Block libraries need no C runtime: they only call the simulator (through
+  // pointers) and libc functions already loaded (printf, with PRINT_ASM).
+  // Saves about 2 ms per compilation
+  gcc_jit_context_add_driver_option(context, "-nostdlib");
 
   // Create necessary types
   types = register_types(context);
