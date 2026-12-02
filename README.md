@@ -75,33 +75,36 @@ Compiling a translation block with `libgccjit` is expensive (tens of millisecond
 mostly spent in the compiler, assembler and linker), so `mach-v` uses tiered execution:
 blocks are interpreted until they have proven to be hot, and are then compiled on a
 background thread while interpretation continues.
-The behaviour can be tuned with environment variables:
+The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [-s] <elf>`).
+`mach-v-interpreted` accepts and ignores them.
 
-| Variable                  | Default | Description |
-|---------------------------|---------|-------------|
-| `MACHV_COMPILE_THRESHOLD` | `1000`  | Number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered. |
-| `MACHV_SYNC_COMPILE`      | unset   | If set (and not `0`), compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
+| Setting              | Default | Description |
+|----------------------|---------|-------------|
+| `-t <n>`             | `1000`  | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered. |
+| `-O0` ... `-O3`      | `-O3`   | Optimization level of libgccjit. |
+| `-s`                 | off     | Compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
 
 ## Benchmarking
 
-`scripts/bench.sh` runs every embench-iot benchmark under all of the available
-simulators, computes MIPS for each, and writes a comparison table to
-`bench-results.txt` (also printed to stdout). It compares:
+`scripts/bench.sh` runs every embench-iot benchmark on `mach-v-interpreted`, on
+`qemu-system-riscv32` (`virt` machine, MIPS = target instructions / wall time), and on `mach-v` in
+several JIT modes, each with every optimization level (`OPT_LEVELS`, default `0 1 2 3`):
 
-| Simulator           | Description                                                        |
-|---------------------|--------------------------------------------------------------------|
-| `mach-v`             | libgccjit DBT simulator. Raw and simulated MIPS are reported by Mach-V itself. |
-| `mach-v-interpreted` | Interpreted mode, with raw MIPS == simulated MIPS. |
-| `qemu`              | `qemu-system-riscv32` with `virt` machine. MIPS = target instructions / wall time. |
+| Mode     | Description |
+|----------|-------------|
+| `sync`   | Every re-entered block is compiled on the execution thread (`-s -t 1`). `sync sim` excludes the compilation time. |
+| `t<n>`   | Tiered, background compilation with compile threshold `-t <n>` (`THRESHOLDS`, default `1 10 100 1000`). |
 
-For the JIT simulator, raw MIPS is the number of executed instructions divided by the full execution time (after setup and loading the executable), while the simulated MIPS subtracts compilation time.
+It writes Markdown tables to `bench-results.md` (also printed to stdout): a summary of the
+speedup over the interpreter (geometric mean), and per optimization level the MIPS, the speedup and
+the JIT block counts (created, compiled, executed).
 Binaries for QEMU are built separately in programs/build-qemu.
 
 ```sh
 scripts/bench.sh
 ```
 
-Run a subset and tune timing with `--targets`, `--runs`, and `--out`.
+Run a subset and tune timing with `--targets`, `--runs`, `--runs-machv` and `--out`.
 The target instruction count used for the QEMU MIPS figure is reported by the Mach-V JIT run
 (the same target code, just linked at a different address).
 
@@ -129,7 +132,9 @@ The target instruction count used for the QEMU MIPS figure is reported by the Ma
 #### Extensions
 
 + M
++ F
 + C
++ V
 + Zicsr
 + Zifencei (currently as NOP)
 
