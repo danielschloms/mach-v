@@ -28,8 +28,8 @@ auto decode_lookup(Instruction insn) -> DecodeHandler;
 
 /**
  * @brief Caches decoded instructions of immutable code (see
- * MMU::DirectAccessRanges), indexed by (PC - base) / 2. Only used by the
- * interpreter.
+ * MMU::DirectAccessRanges), indexed by (PC - base) / 2. Used by the
+ * interpreter, and by the DBT simulator while it interprets.
  */
 struct DecodeCache {
   struct Entry {

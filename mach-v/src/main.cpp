@@ -93,6 +93,8 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void;
 
 // DBT-only functions
 #ifndef INTERPRETED
+auto step(CPU &cpu, gccjit::GCCJIT &jit) -> bool;
+
 auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void;
 
 auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
@@ -112,9 +114,8 @@ auto main(int argc, char **argv) -> int {
   auto const &options = *options_opt;
 
   MMU::init();
-#ifdef INTERPRETED
   decode_cache_init();
-#else
+#ifndef INTERPRETED
   compile_threshold = options.compile_threshold;
 #endif
 
@@ -362,12 +363,9 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
           compile_pending_block(cur_block_id);
         }
         if (!cur.is_compiled) {
-          Instruction instruction = 0;
-          if (!MMU::fetch(cpu.pc, instruction)) {
+          if (!step(cpu, disabled_jit)) {
             return;
           }
-          cpu.instruction_count++;
-          decode(cpu, disabled_jit, instruction);
           continue;
         }
       }
@@ -397,8 +395,13 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
     }
 #endif
 
-    // No block found? Decode
-    // Fetch instruction
+    // No block found? Decode (and in DBT mode, translate)
+#ifndef INTERPRETED
+    if (!step(cpu, current_jit)) {
+      // TODO: should trap
+      break;
+    }
+#else
     Instruction instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {
       // TODO: should trap
@@ -407,6 +410,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
     }
     cpu.instruction_count++;
     decode(cpu, current_jit, instruction);
+#endif
 
 #ifdef PRINT_ASM
 #ifdef PRINT_RW
@@ -439,6 +443,38 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
 
 // DBT-only functions
 #ifndef INTERPRETED
+/**
+ * @brief Fetch, decode and execute (and translate, if @a jit records) the
+ * instruction at the PC. Instructions of immutable code are decoded only once,
+ * through the decode cache. Returns false on a fetch fault.
+ */
+auto step(CPU &cpu, gccjit::GCCJIT &jit) -> bool {
+#ifndef PRINT_ASM
+  // With PRINT_ASM, decode() also starts the trace line, so it is always used
+  if (auto const offset = cpu.pc - decode_cache.base;
+      offset < decode_cache.size && (offset & 1U) == 0U) [[likely]] {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+    auto &entry = decode_cache.entries[offset >> 1U];
+    if (entry.handler == nullptr) [[unlikely]] {
+      if (!MMU::fetch(cpu.pc, entry.insn)) {
+        return false;
+      }
+      entry.handler = decode_lookup(entry.insn);
+    }
+    cpu.instruction_count++;
+    entry.handler(cpu, jit, entry.insn);
+    return true;
+  }
+#endif
+  Instruction instruction = 0;
+  if (!MMU::fetch(cpu.pc, instruction)) {
+    return false;
+  }
+  cpu.instruction_count++;
+  decode(cpu, jit, instruction);
+  return true;
+}
+
 auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void {
   // The block is finished, but compilation is deferred. Store the JIT so it can
   // be compiled lazily when the block is first re-entered.

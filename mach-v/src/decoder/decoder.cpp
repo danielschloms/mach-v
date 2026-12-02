@@ -16,7 +16,7 @@
 #include <string>
 #endif
 
-// --- Decode cache & threaded dispatch (interpreter only) ---
+// --- Decode cache & threaded dispatch (the latter interpreter only) ---
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 DecodeCache decode_cache{};
