@@ -20,6 +20,7 @@
 #include <mmu/mmu.hpp>
 #include <print>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #if defined(MACHV_PERF) && !defined(INTERPRETED)
@@ -37,6 +38,13 @@ using PerfEmitFn = void (*)(perf::Emitter &, CPU &, Instruction, reg_t);
 #endif
 
 static constexpr auto block_vector_reserve = 20;
+
+#ifndef INTERPRETED
+// Block functions of the batch being finalized that will be compiled, by block
+// id. Exits to them become direct (tail) calls.
+using BatchTargets = std::unordered_map<size_t, gcc_jit_function *>;
+#endif
+
 #ifdef INTERPRETED
 class GCCJIT {
 public:
@@ -50,8 +58,17 @@ private:
   gcc_jit_block *return_block_ = nullptr;
   CPU *cpu_;
   std::vector<InstructionBlock> *tb_vector_;
+  // Only set during finalize()
+  BatchTargets const *batch_targets_ = nullptr;
 
   auto tb_end_block(gcc_jit_block *block) -> void;
+
+  // Create the block function, on the first translated instruction
+  auto init() -> void;
+
+  // Exit to the block function at pc: add the instruction count, then tail
+  // call it
+  auto make_call_block(gcc_jit_rvalue *call) -> gcc_jit_block *;
 
   auto get_return_block() -> gcc_jit_block *;
 
@@ -71,6 +88,12 @@ public:
   // If false, all translate_* functions are no-ops. Used to interpret known
   // (but not yet compiled) blocks without recording them again.
   bool enabled = true;
+  // Number of following instructions a handler may still execute directly
+  // (threaded dispatch, see decoder.cpp) instead of returning to the main
+  // loop, as long as they belong to block dispatch_block. Only nonzero while
+  // a disabled JIT interprets a known block.
+  size_t dispatch_budget = 0;
+  size_t dispatch_block = 0;
   bool initialized = false;
   bool done = false;
   bool has_branches = false;
@@ -78,7 +101,10 @@ public:
   reg_t last_rel_next_pc = 0;
 
   JITParent const *parent;
+  // Exported entry of a compiled block (see make_wrapper())
   std::string name;
+  // The block function itself, internal to its batch context
+  std::string internal_name;
   size_t index;
 
   std::vector<BlockInfo> block_vector;
@@ -113,30 +139,37 @@ public:
   auto operator=(GCCJIT &&) -> GCCJIT & = default;
   ~GCCJIT() = default;
 
+  /**
+   * @brief A block that is recorded into @a batch_context, a child context of
+   * the parent that holds many blocks and is compiled at once.
+   */
   GCCJIT(size_t index, JITParent const *parent, CPU *cpu,
-         std::vector<InstructionBlock> *tb_vector);
+         std::vector<InstructionBlock> *tb_vector,
+         gcc_jit_context *batch_context);
 
   explicit GCCJIT([[maybe_unused]] DisabledTag tag)
       : cpu_(nullptr), tb_vector_(nullptr), enabled(false), parent(nullptr),
         index(0) {}
 
   /**
-   * @brief Finalize and compile the block (finalize() + compile_finalized()).
-   */
-  auto compile() -> InstructionBlock;
-
-  /**
    * @brief Terminate all blocks of the function, including chaining to other
-   * (compiled) translation blocks. Reads the PC target map and the translation
-   * block vector, so it has to run on the execution thread.
+   * (compiled) translation blocks and to @a targets of the same batch. Reads
+   * the PC target map and the translation block vector, so it has to run on
+   * the execution thread.
    */
-  auto finalize() -> void;
+  auto finalize(BatchTargets const &targets) -> void;
 
   /**
-   * @brief Compile a finalized function. Only touches this JIT's own context,
-   * so it may run on a different thread than the execution thread.
+   * @brief Export the (finalized) block as name, a wrapper of the internal
+   * block function. Blocks without a wrapper are not referenced, so GCC drops
+   * them without compiling them.
    */
-  auto compile_finalized() -> InstructionBlock;
+  auto make_wrapper() -> void;
+
+  /**
+   * @brief Move a JIT that has not recorded anything yet to another batch.
+   */
+  auto rebind(gcc_jit_context *batch_context) -> void;
 
   [[nodiscard]] constexpr auto reg_lval(unsigned const reg) const
       -> gcc_jit_lvalue * {

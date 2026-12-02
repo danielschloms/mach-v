@@ -24,7 +24,7 @@ RUNS_QEMU="${RUNS_QEMU:-3}"
 RUNS_MACHV="${RUNS_MACHV:-3}"
 BENCH_TIMEOUT="${BENCH_TIMEOUT:-300}"
 # Compile thresholds of the tiered (background compilation) JIT runs
-THRESHOLDS="${THRESHOLDS:-1 10 100 1000}"
+THRESHOLDS="${THRESHOLDS:-1000 100000 1000000}"
 # Optimization levels of the JIT compiler (mach-v -O<n>); every JIT mode runs
 # with each of them
 OPT_LEVELS="${OPT_LEVELS:-0 1 2 3}"

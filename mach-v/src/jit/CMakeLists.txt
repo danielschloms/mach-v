@@ -5,6 +5,7 @@ add_library(jit STATIC
     gccjit/translations.cpp
     gccjit/parent.cpp
     gccjit/helpers.cpp
+    gccjit/batch.cpp
 )
 target_link_libraries(jit PRIVATE gccjit mmu)
 # Background compilation

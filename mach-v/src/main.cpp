@@ -11,12 +11,16 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <jit/gccjit/background_compiler.hpp>
+#include <jit/gccjit/batch.hpp>
 #include <jit/gccjit/gccjit.hpp>
+#include <libgccjit.h>
 #include <memory>
 #include <mmu/mmu.hpp>
 #include <optional>
@@ -41,8 +45,13 @@ static_assert(std::endian::native == std::endian::little,
 // checked?
 // constexpr auto interrupt_interval = 20;
 
-// Default of the compile threshold (option -t)
-constexpr size_t default_compile_threshold = 1000;
+// Default of the compile threshold (option -t). Compiling a block costs
+// about 10-50 ms, which only pays off for blocks that execute millions of
+// instructions; interpreting a million instructions takes about 2-3 ms.
+constexpr size_t default_compile_threshold = 1'000'000;
+// Default JIT optimization level (option -O). O2 code is as fast as O3 code,
+// but compiles about 25% faster.
+constexpr int default_opt_level = 2;
 
 // --- Private types ---
 
@@ -51,7 +60,7 @@ constexpr size_t default_compile_threshold = 1000;
 struct Options {
   std::filesystem::path elf_path;
   // Optimization level of the JIT compiler (-O<n>)
-  int opt_level = 3;
+  int opt_level = default_opt_level;
   // See compile_threshold (-t <n>)
   size_t compile_threshold = default_compile_threshold;
   // Compile blocks synchronously on the execution thread instead of on the
@@ -70,15 +79,41 @@ auto interpreted_instructions = std::vector<size_t>{0};
 // A block is compiled once this many of its instructions were interpreted.
 // Can be set with the -t command line option.
 size_t compile_threshold = default_compile_threshold;
+// Most instructions of a known block interpreted at once (threaded dispatch)
+// before the run loop checks for compiled blocks again
+constexpr size_t max_dispatch_budget = 1024;
 // Compiles blocks off the execution thread. If null (option -s),
 // blocks are compiled synchronously on the execution thread.
 auto background_compiler = std::unique_ptr<gccjit::BackgroundCompiler>{};
 #endif
 auto instruction_block_vector = std::vector<gccjit::InstructionBlock>{};
-// JITs of blocks that have been built but not yet compiled (or submitted for
-// background compilation). Indexed by block id. A block is compiled lazily,
-// once it is hot (see compile_threshold), so cold blocks are never compiled.
-auto pending_jits = std::vector<std::unique_ptr<gccjit::GCCJIT>>{};
+#ifndef INTERPRETED
+// Blocks are recorded into the current batch, one libgccjit context for many
+// blocks. Once blocks are hot (see compile_threshold), the batch is compiled
+// at once (when the background compiler is idle), so the fixed cost of a
+// compilation is shared. Blocks of the batch that are not hot are dropped
+// without being compiled, and recorded again once they are hot.
+enum class BlockState : uint8_t {
+  recorded,    // in the current batch, not hot (yet)
+  hot,         // in the current batch, compiled with it
+  submitted,   // compiling or compiled
+  dropped,     // not hot when its batch was compiled
+  dropped_hot, // dropped, then hot: recorded again when entered at its start
+  replaced,    // dropped, then recorded again as a new block
+};
+struct Batch {
+  gcc_jit_context *context = nullptr;
+  std::vector<std::unique_ptr<gccjit::GCCJIT>> jits;
+  size_t n_hot = 0;
+};
+// Indexed by block id
+auto block_states = std::vector<BlockState>{};
+auto block_pcs = std::vector<std::vector<reg_t>>{};
+auto current_batch = Batch{};
+gccjit::JITParent const *jit_parent_ptr = nullptr;
+// The next finished block is a dropped block that became hot
+bool next_block_hot = false;
+#endif
 
 // --- Private function declarations ---
 
@@ -97,9 +132,14 @@ auto step(CPU &cpu, gccjit::GCCJIT &jit) -> bool;
 
 auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void;
 
-auto walk_block_chain(CPU &cpu, size_t block_id) -> size_t;
+auto new_batch() -> void;
 
-auto compile_pending_block(size_t const block_id) -> void;
+// Compile the current batch if it has hot blocks and the background compiler
+// (if any) is idle. current_jit must not have recorded anything.
+auto maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void;
+
+// A dropped block became hot: forget it, so it is recorded again
+auto rerecord_block(CPU &cpu, size_t block_id) -> void;
 
 auto install_compiled_blocks() -> void;
 #endif
@@ -246,7 +286,15 @@ auto main(int argc, char **argv) -> int {
 #endif
 
 #ifndef INTERPRETED
-  // Wait for an in-flight compilation, before the JIT parent is destroyed
+  // A batch that is still compiling is of no use anymore, and waiting for it
+  // can take longer than the whole simulation. So exit right away, without
+  // joining the compiler thread (which is inside libgccjit) or running static
+  // destructors.
+  if (background_compiler && !background_compiler->idle()) {
+    std::fflush(stdout);
+    std::fflush(stderr);
+    std::_Exit(cpu.exit_code);
+  }
   background_compiler.reset();
 #endif
 
@@ -323,10 +371,16 @@ auto handle_interrupts(CPU &cpu) -> void {
 }
 
 auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
+#ifndef INTERPRETED
+  jit_parent_ptr = &jit_parent;
+  new_batch();
+  auto current_jit =
+      gccjit::GCCJIT(jit_index, &jit_parent, &cpu, &instruction_block_vector,
+                     current_batch.context);
+  auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
+#else
   auto current_jit =
       gccjit::GCCJIT(jit_index, &jit_parent, &cpu, &instruction_block_vector);
-#ifndef INTERPRETED
-  auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
 #endif
 #if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
   // Local copies, so they can stay in registers across handler calls
@@ -358,13 +412,42 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
         // interpreting it, so a known block is interpreted (without recording
         // it again) until it has proven to be hot. With background
         // compilation, it is also interpreted until its compilation is done.
-        if (pending_jits[cur_block_id] != nullptr &&
-            ++interpreted_instructions[cur_block_id] >= compile_threshold) {
-          compile_pending_block(cur_block_id);
+        auto &state = block_states[cur_block_id];
+        auto &count = interpreted_instructions[cur_block_id];
+        // Record a hot dropped block again from its start, so it is not split
+        // into pieces. If it is not entered there, from where it is entered.
+        if (state == BlockState::dropped_hot &&
+            (cpu.pc == block_pcs[cur_block_id].front() ||
+             count >= 2 * compile_threshold)) {
+          rerecord_block(cpu, cur_block_id);
+          break;
         }
+        maybe_submit_batch(current_jit);
         if (!cur.is_compiled) {
+          // Interpret the block with threaded dispatch, but stop once it may
+          // become hot, so the state change is not delayed
+          auto const counting =
+              state == BlockState::recorded || state == BlockState::dropped;
+          auto const until_hot =
+              counting && count < compile_threshold
+                  ? compile_threshold - count
+                  : max_dispatch_budget;
+          disabled_jit.dispatch_block = cur_block_id;
+          disabled_jit.dispatch_budget =
+              std::min(until_hot, max_dispatch_budget) - 1;
+          auto const before = cpu.instruction_count;
           if (!step(cpu, disabled_jit)) {
             return;
+          }
+          disabled_jit.dispatch_budget = 0;
+          count += cpu.instruction_count - before;
+          if (counting && count >= compile_threshold) {
+            if (state == BlockState::recorded) {
+              state = BlockState::hot;
+              ++current_batch.n_hot;
+            } else {
+              state = BlockState::dropped_hot;
+            }
           }
           continue;
         }
@@ -476,37 +559,93 @@ auto step(CPU &cpu, gccjit::GCCJIT &jit) -> bool {
 }
 
 auto finish_block(gccjit::GCCJIT &jit, CPU *cpu) -> void {
-  // The block is finished, but compilation is deferred. Store the JIT so it can
-  // be compiled lazily when the block is first re-entered.
+  // The block is finished, but compilation is deferred until it is hot. It
+  // stays in the current batch until the batch is compiled.
   auto const id = jit.index;
   auto const *const parent = jit.parent;
-  if (pending_jits.size() <= id) {
-    pending_jits.resize(id + 1);
-  }
-  pending_jits[id] = std::make_unique<gccjit::GCCJIT>(std::move(jit));
-
-  // Create a placeholder block (marked not-yet-compiled). The real block is
-  // filled in by compile_pending_block when it is first dispatched to.
   n_block_executions.push_back(0);
   interpreted_instructions.push_back(0);
   instruction_block_vector.push_back(gccjit::InstructionBlock{
       .is_compiled = false, .id = id, .f = nullptr, .jit_result = nullptr});
+  if (block_states.size() <= id) {
+    block_states.resize(id + 1);
+    block_pcs.resize(id + 1);
+  }
+  block_states[id] = next_block_hot ? BlockState::hot : BlockState::recorded;
+  if (next_block_hot) {
+    ++current_batch.n_hot;
+    next_block_hot = false;
+  }
+  for (auto const &info : jit.block_vector) {
+    block_pcs[id].push_back(info.target_pc);
+  }
+  current_batch.jits.push_back(
+      std::make_unique<gccjit::GCCJIT>(std::move(jit)));
 
-  // Create a new JIT context for the next block.
-  jit = gccjit::GCCJIT(++jit_index, parent, cpu, &instruction_block_vector);
+  // The next block is recorded into the same batch
+  jit = gccjit::GCCJIT(++jit_index, parent, cpu, &instruction_block_vector,
+                       current_batch.context);
 }
 
-auto compile_pending_block(size_t const block_id) -> void {
-  auto jit = std::move(pending_jits[block_id]);
-  if (background_compiler) {
-    // Chaining to other blocks is resolved here, on the execution thread
-    jit->finalize();
-    background_compiler->submit(std::move(jit));
+auto new_batch() -> void {
+  current_batch = Batch{
+      .context = gcc_jit_context_new_child_context(jit_parent_ptr->context),
+      .jits = {},
+      .n_hot = 0,
+  };
+}
+
+auto maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
+  if (current_batch.n_hot == 0 ||
+      (background_compiler && !background_compiler->idle())) {
     return;
   }
-  auto &block = instruction_block_vector[block_id];
-  block = jit->compile();
-  comptime += block.comptime;
+  auto const start = std::chrono::steady_clock::now();
+
+  // Hot blocks are compiled (and may call each other directly), the others
+  // are dropped. All blocks have to be finalized, as the context must be valid
+  auto targets = gccjit::BatchTargets{};
+  for (auto const &jit : current_batch.jits) {
+    if (block_states[jit->index] == BlockState::hot) {
+      targets.emplace(jit->index, jit->function);
+    }
+  }
+  auto job = gccjit::CompileJob{.context = current_batch.context, .blocks = {}};
+  for (auto const &jit : current_batch.jits) {
+    jit->finalize(targets);
+    auto &state = block_states[jit->index];
+    if (state == BlockState::hot) {
+      jit->make_wrapper();
+      job.blocks.push_back({.id = jit->index, .name = jit->name});
+      state = BlockState::submitted;
+    } else {
+      state = BlockState::dropped;
+    }
+  }
+  new_batch();
+  current_jit.rebind(current_batch.context);
+
+  if (background_compiler) {
+    background_compiler->submit(std::move(job));
+    return;
+  }
+  for (auto const &block : gccjit::compile_job(job)) {
+    instruction_block_vector[block.id] = block;
+  }
+  comptime +=
+      std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
+          .count();
+}
+
+auto rerecord_block(CPU &cpu, size_t const block_id) -> void {
+  for (auto const pc : block_pcs[block_id]) {
+    if (cpu.pc_target_map.find(pc) == block_id) {
+      cpu.pc_target_map.erase(pc);
+    }
+  }
+  // Recorded again from the current PC, then compiled with the next batch
+  block_states[block_id] = BlockState::replaced;
+  next_block_hot = true;
 }
 
 auto install_compiled_blocks() -> void {

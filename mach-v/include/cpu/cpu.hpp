@@ -78,6 +78,14 @@ public:
     overflow_[pc] = id;
   }
 
+  auto erase(reg_t const pc) -> void {
+    if (pc < flat_limit && (pc & 1U) == 0U) [[likely]] {
+      flat_[pc >> 1U] = 0;
+      return;
+    }
+    overflow_.erase(pc);
+  }
+
 private:
   // Instructions are at least 2 byte aligned, so one entry per halfword
   static constexpr reg_t flat_limit = 1U << 21U;

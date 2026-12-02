@@ -36,9 +36,20 @@ auto GCCJIT::get_return_block() -> gcc_jit_block * {
   return return_block_;
 }
 
-// Both exit blocks (return, and call of a compiled target) add the instruction
-// count of this block function exactly once, so callers must not add it
-// themselves (tb_end_block()).
+auto GCCJIT::make_call_block(gcc_jit_rvalue *const call) -> gcc_jit_block * {
+  auto *call_block = gcc_jit_function_new_block(function, "call");
+  // The target counts its own instructions, from zero
+  tb_end_block(call_block);
+  // Tail call to not grow the stack
+  gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
+  gcc_jit_block_add_eval(call_block, nullptr, call);
+  gcc_jit_block_end_with_void_return(call_block, nullptr);
+  return call_block;
+}
+
+// All exit blocks (return, and calls of a compiled target or of a target in
+// the same batch) add the instruction count of this block function exactly
+// once, so callers must not add it themselves (tb_end_block()).
 auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
   auto const target_id = cpu_->pc_target_map.find(pc);
 
@@ -47,35 +58,32 @@ auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
     return get_return_block();
   }
 
+  // Target in the same batch, which is compiled with this block: direct call
+  if (batch_targets_ != nullptr) {
+    if (auto const it = batch_targets_->find(target_id);
+        it != batch_targets_->end()) {
+      auto arg = imm_rval(pc, false);
+      return make_call_block(
+          gcc_jit_context_new_call(context, nullptr, it->second, 1, &arg));
+    }
+  }
+
   // If block was found but not yet compiled, regular return block
   if (!(*tb_vector_)[target_id].is_compiled) {
     return get_return_block();
   }
 
-  // Otherwise call the found block function directly, then return
+  // Otherwise call the compiled block function through its address
   auto params = std::to_array({parent->types.reg_type});
   gcc_jit_type *blockfun_ptr_type = gcc_jit_context_new_function_ptr_type(
       context, nullptr, parent->types.void_type, 1, params.data(), 0);
-
-  auto *call_block = gcc_jit_function_new_block(function, "call");
-  auto *pc_rval = imm_rval(pc, false);
   auto fun_ptr = (*tb_vector_)[target_id].f;
-
   gcc_jit_rvalue *fun_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       context, blockfun_ptr_type, reinterpret_cast<void *>(fun_ptr));
-
-  auto args = std::to_array({pc_rval});
-  auto *call = gcc_jit_context_new_call_through_ptr(
-      context, nullptr, fun_ptr_rval, 1, args.data());
-
-  // The target counts its own instructions, from zero
-  tb_end_block(call_block);
-  // Tail call to now grow the stack
-  gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
-  gcc_jit_block_add_eval(call_block, nullptr, call);
-  gcc_jit_block_end_with_void_return(call_block, nullptr);
-  return call_block;
+  auto args = std::to_array({imm_rval(pc, false)});
+  return make_call_block(gcc_jit_context_new_call_through_ptr(
+      context, nullptr, fun_ptr_rval, 1, args.data()));
 }
 
 // --- Public function definitions ---
@@ -124,6 +132,9 @@ auto GCCJIT::direct_mem_lval(gcc_jit_rvalue *address, size_t const n_bytes,
 }
 
 auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
+  if (!initialized) {
+    init();
+  }
   initialized = true;
 
   // Create a new block

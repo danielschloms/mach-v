@@ -276,7 +276,7 @@ DECODER_PREAMBLE = f"""\
 #include <string>
 #endif
 
-// --- Decode cache & threaded dispatch (the latter interpreter only) ---
+// --- Decode cache & threaded dispatch ---
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 DecodeCache decode_cache{{}};
@@ -295,10 +295,13 @@ auto decode_cache_init() -> void {{
   }}
 }}
 
-// In the interpreter, each handler directly tail calls the handler of the next
-// instruction if it is in the decode cache ("threaded" dispatch), instead of
-// returning to the main loop. Guaranteed tail calls keep the stack flat.
-#if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
+// Each handler directly tail calls the handler of the next instruction if it
+// is in the decode cache ("threaded" dispatch), instead of returning to the
+// main loop. Guaranteed tail calls keep the stack flat. In DBT mode, only
+// instructions of the known (not yet compiled) block jit.dispatch_block are
+// chained, at most jit.dispatch_budget of them, so the main loop still sees
+// every block boundary and regularly gets back control.
+#if !defined(PRINT_ASM) && !defined(INTERRUPTS)
 #if defined(__clang__)
 #define MACHV_MUSTTAIL [[clang::musttail]]
 #define MACHV_THREADED_DISPATCH
@@ -320,6 +323,13 @@ dispatch_next(CPU &cpu, {JIT_TYPE} &jit,
   if (cpu.exit) {{
     return;
   }}
+#ifndef INTERPRETED
+  if (jit.dispatch_budget == 0 ||
+      cpu.pc_target_map.find(cpu.pc) != jit.dispatch_block) {{
+    return;
+  }}
+  --jit.dispatch_budget;
+#endif
   auto const offset = cpu.pc - decode_cache.base;
   if (offset >= decode_cache.size || (offset & 1U) != 0U) {{
     return;

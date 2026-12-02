@@ -10,31 +10,48 @@
 namespace gccjit {
 
 GCCJIT::GCCJIT(size_t const index, JITParent const *parent, CPU *cpu,
-               std::vector<InstructionBlock> *tb_vector)
+               std::vector<InstructionBlock> *tb_vector,
+               gcc_jit_context *batch_context)
     : cpu_(cpu), tb_vector_(tb_vector), parent(parent),
-      name(std::string("bf_") + std::to_string(index)), index(index),
-      context(gcc_jit_context_new_child_context(parent->context)) {
-
+      name(std::string("bf_") + std::to_string(index)),
+      internal_name(std::string("bfi_") + std::to_string(index)), index(index),
+      context(batch_context) {
   block_vector.reserve(block_vector_reserve);
   case_vector.reserve(block_vector_reserve);
+}
 
-  // Inherited from the parent context, but set explicitly for clarity
-  gcc_jit_context_set_int_option(context, GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
-                                 parent->opt_level);
-
-  // Create instruction block function
+auto GCCJIT::init() -> void {
   pc_param =
       gcc_jit_context_new_param(context, nullptr, parent->types.reg_type, "PC");
-
-  // NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
+  // Internal: only blocks that get a wrapper (make_wrapper()) are compiled
   function = gcc_jit_context_new_function(
-      context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
-      name.c_str(), 1, &pc_param, 0);
-
+      context, nullptr, GCC_JIT_FUNCTION_INTERNAL, parent->types.void_type,
+      internal_name.c_str(), 1, &pc_param, 0);
   jump_block = gcc_jit_function_new_block(function, "jump_block");
-  // NOLINTEND(cppcoreguidelines-prefer-member-initializer)
-
   icount = gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
+}
+
+auto GCCJIT::rebind(gcc_jit_context *const batch_context) -> void {
+  if (initialized) {
+    std::println("[JIT] Error, rebind() of a JIT that has recorded");
+    std::exit(EXIT_FAILURE);
+  }
+  context = batch_context;
+}
+
+auto GCCJIT::make_wrapper() -> void {
+  auto *param =
+      gcc_jit_context_new_param(context, nullptr, parent->types.reg_type, "PC");
+  auto *const wrapper = gcc_jit_context_new_function(
+      context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
+      name.c_str(), 1, &param, 0);
+  auto *const block = gcc_jit_function_new_block(wrapper, "entry");
+  auto arg = gcc_jit_param_as_rvalue(param);
+  auto *const call =
+      gcc_jit_context_new_call(context, nullptr, function, 1, &arg);
+  gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
+  gcc_jit_block_add_eval(block, nullptr, call);
+  gcc_jit_block_end_with_void_return(block, nullptr);
 }
 
 auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
@@ -77,17 +94,8 @@ auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
   return false;
 }
 
-auto GCCJIT::compile() -> InstructionBlock {
-  auto const start = std::chrono::steady_clock::now();
-  finalize();
-  auto block = compile_finalized();
-  block.comptime =
-      std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
-          .count();
-  return block;
-}
-
-auto GCCJIT::finalize() -> void {
+auto GCCJIT::finalize(BatchTargets const &targets) -> void {
+  batch_targets_ = &targets;
   if (block_vector.empty()) {
     std::println("[JIT] Error, finalize() called with empty block_vector");
     std::exit(EXIT_FAILURE);
@@ -161,30 +169,4 @@ auto GCCJIT::finalize() -> void {
   }
 }
 
-auto GCCJIT::compile_finalized() -> InstructionBlock {
-  auto const start = std::chrono::steady_clock::now();
-
-  auto *block_result = gcc_jit_context_compile(context);
-  gcc_jit_context_release(context);
-
-  if (block_result == nullptr) {
-    std::println("[JIT] Error, compilation failed");
-    std::exit(EXIT_FAILURE);
-  }
-
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  auto fun = reinterpret_cast<BlockFunction>(
-      gcc_jit_result_get_code(block_result, name.c_str()));
-
-  auto const elapsed =
-      std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
-          .count();
-  return InstructionBlock{
-      .is_compiled = true,
-      .id = index,
-      .comptime = elapsed,
-      .f = fun,
-      .jit_result = block_result,
-  };
-}
 } // namespace gccjit

@@ -2,7 +2,8 @@
  * @file
  * @author Daniel Schloms
  * @brief This header provides a background thread that compiles finalized
- * translation blocks, so that compilation is taken off the execution thread.
+ * batches of translation blocks, so that compilation is taken off the
+ * execution thread.
  */
 
 #pragma once
@@ -14,9 +15,8 @@
 #include <condition_variable>
 #include <cstddef>
 #include <deque>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/batch.hpp>
 #include <jit/gccjit/names.hpp>
-#include <memory>
 #include <mutex>
 #include <thread>
 #include <utility>
@@ -25,13 +25,13 @@
 namespace gccjit {
 
 /**
- * @brief Compiles translation blocks on a worker thread.
+ * @brief Compiles batches of translation blocks on a worker thread.
  *
- * The execution thread finalizes a block (see GCCJIT::finalize()) and submits
- * it. The worker only calls GCCJIT::compile_finalized(), which touches nothing
- * but the block's own child context. Compiled blocks are handed back to the
- * execution thread, which installs them, so the translation block vector is
- * only ever modified by the execution thread.
+ * The execution thread finalizes a batch (see GCCJIT::finalize()) and submits
+ * it. The worker only calls compile_job(), which touches nothing but the
+ * batch's own child context. Compiled blocks are handed back to the execution
+ * thread, which installs them, so the translation block vector is only ever
+ * modified by the execution thread.
  *
  * Note that libgccjit serializes compilations internally, so more than one
  * worker would not help.
@@ -57,14 +57,24 @@ public:
   }
 
   /**
-   * @brief Submit a finalized JIT for compilation.
+   * @brief Submit a finalized batch for compilation.
    */
-  auto submit(std::unique_ptr<GCCJIT> jit) -> void {
+  auto submit(CompileJob job) -> void {
+    pending_.fetch_add(1, std::memory_order_relaxed);
     {
       auto const lock = std::scoped_lock(mutex_);
-      queue_.push_back(std::move(jit));
+      queue_.push_back(std::move(job));
     }
     cv_.notify_one();
+  }
+
+  /**
+   * @brief Whether no batch is queued or being compiled. Batches are only
+   * submitted when the worker is idle, so that hot blocks collect in the next
+   * batch while one is compiled.
+   */
+  [[nodiscard]] auto idle() const -> bool {
+    return pending_.load(std::memory_order_acquire) == 0;
   }
 
   /**
@@ -96,34 +106,38 @@ public:
 private:
   auto run() -> void {
     while (true) {
-      auto jit = std::unique_ptr<GCCJIT>{};
+      auto job = CompileJob{};
       {
         auto lock = std::unique_lock(mutex_);
         cv_.wait(lock, [this]() -> bool { return stop_ || !queue_.empty(); });
         if (stop_) {
           return;
         }
-        jit = std::move(queue_.front());
+        job = std::move(queue_.front());
         queue_.pop_front();
       }
 
-      auto block = jit->compile_finalized();
-      jit.reset();
+      auto blocks = compile_job(job);
 
       {
         auto const lock = std::scoped_lock(mutex_);
-        compile_time_ += block.comptime;
-        results_.push_back(block);
+        for (auto const &block : blocks) {
+          compile_time_ += block.comptime;
+          results_.push_back(block);
+        }
         has_results_.store(true, std::memory_order_release);
       }
+      pending_.fetch_sub(1, std::memory_order_release);
     }
   }
 
   std::mutex mutex_;
   std::condition_variable cv_;
-  std::deque<std::unique_ptr<GCCJIT>> queue_;
+  std::deque<CompileJob> queue_;
   std::vector<InstructionBlock> results_;
   std::atomic<bool> has_results_ = false;
+  // Submitted batches that are not compiled yet
+  std::atomic<size_t> pending_ = 0;
   double compile_time_ = 0.0;
   bool stop_ = false;
   // Declared last, so all other members are initialized before the worker
