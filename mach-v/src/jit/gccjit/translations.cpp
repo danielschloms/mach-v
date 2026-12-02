@@ -255,11 +255,11 @@ auto GCCJIT::translate_load_impl(CPU &cpu, uint32_t const rd, uint32_t rs1,
       gcc_jit_context_new_rvalue_from_int(context, types.bool_type,
                                           static_cast<int>(is_signed)),
   });
-  gcc_jit_block_add_eval(
-      slow_block, nullptr,
-      gcc_jit_context_new_call(context, nullptr,
-                               parent->functions.jit_mmu_read_to_reg,
-                               args.size(), args.data()));
+  gcc_jit_block_add_eval(slow_block, nullptr,
+                         gcc_jit_context_new_call_through_ptr(
+                             context, nullptr,
+                             parent->functions.mmu_read_to_reg_ptr, args.size(),
+                             args.data()));
   gcc_jit_block_end_with_jump(slow_block, nullptr, join_block);
 
   postlude_rel(cpu, jit_block, pc_increment, join_block);
@@ -328,8 +328,8 @@ auto GCCJIT::translate_store_impl(CPU &cpu, uint32_t const rs2,
       {address_rval, rs2_ptr_rval,
        gcc_jit_context_new_rvalue_from_long(context, types.u32_type, n_bytes)});
   gcc_jit_block_add_eval(slow_block, nullptr,
-                         gcc_jit_context_new_call(
-                             context, nullptr, parent->functions.jit_mmu_write,
+                         gcc_jit_context_new_call_through_ptr(
+                             context, nullptr, parent->functions.mmu_write_ptr,
                              args.size(), args.data()));
   gcc_jit_block_end_with_jump(slow_block, nullptr, join_block);
 

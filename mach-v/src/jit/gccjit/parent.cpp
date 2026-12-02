@@ -16,8 +16,9 @@ JITParent::JITParent(CPU &cpu, int const level)
                                  opt_level);
 
   // Set -march=native, -mtune=native
-  gcc_jit_context_add_driver_option(context, "-march=native");
-  gcc_jit_context_add_driver_option(context, "-mtune=native");
+  //   gcc_jit_context_add_driver_option(context, "-march=native");
+  //   gcc_jit_context_add_driver_option(context, "-mtune=native");
+  //   gcc_jit_context_add_driver_option(context, "-fuse-ld=lld");
   // gcc_jit_context_add_driver_option(context, "-Ofast");
 
   // Create necessary types
@@ -132,38 +133,27 @@ auto register_imported_functions(gcc_jit_context *const context,
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT), "printf", 1,
       &param_format, 1);
 
-  // MMU read to register
-  gcc_jit_param *param_read_to_reg_address = gcc_jit_context_new_param(
-      context, nullptr, types.reg_type, "read_address");
-  gcc_jit_param *param_read_to_reg_dest_ptr =
-      gcc_jit_context_new_param(context, nullptr, types.reg_ptr_type, "dest");
-  gcc_jit_param *param_read_to_reg_n_bytes = gcc_jit_context_new_param(
-      context, nullptr, types.u32_type, "read_n_bytes");
-  gcc_jit_param *param_read_to_reg_is_signed =
-      gcc_jit_context_new_param(context, nullptr, types.bool_type, "is_signed");
-  auto params_mmu_read_to_reg =
-      std::to_array({param_read_to_reg_address, param_read_to_reg_dest_ptr,
-                     param_read_to_reg_n_bytes, param_read_to_reg_is_signed});
-  auto *const jit_mmu_read_to_reg = gcc_jit_context_new_function(
-      context, nullptr, GCC_JIT_FUNCTION_IMPORTED, types.bool_type,
-      "mmu_read_to_reg", params_mmu_read_to_reg.size(),
-      params_mmu_read_to_reg.data(), 0);
+  // MMU read to register and write, as constant function pointers
+  auto read_to_reg_params = std::to_array(
+      {types.reg_type, types.reg_ptr_type, types.u32_type, types.bool_type});
+  auto *const read_to_reg_type = gcc_jit_context_new_function_ptr_type(
+      context, nullptr, types.bool_type, read_to_reg_params.size(),
+      read_to_reg_params.data(), 0);
+  auto write_params =
+      std::to_array({types.reg_type, types.void_ptr_type, types.u32_type});
+  auto *const write_type = gcc_jit_context_new_function_ptr_type(
+      context, nullptr, types.bool_type, write_params.size(),
+      write_params.data(), 0);
 
-  // MMU write
-  gcc_jit_param *param_write_address = gcc_jit_context_new_param(
-      context, nullptr, types.reg_type, "write_address");
-  gcc_jit_param *param_src_ptr =
-      gcc_jit_context_new_param(context, nullptr, types.void_ptr_type, "src");
-  gcc_jit_param *param_write_n_bytes = gcc_jit_context_new_param(
-      context, nullptr, types.u32_type, "write_n_bytes");
-  auto params_mmu_write =
-      std::to_array({param_write_address, param_src_ptr, param_write_n_bytes});
-  auto *const jit_mmu_write = gcc_jit_context_new_function(
-      context, nullptr, GCC_JIT_FUNCTION_IMPORTED, types.bool_type, "mmu_write",
-      params_mmu_write.size(), params_mmu_write.data(), 0);
-
-  return JITImportedFunctions{.jit_printf = jit_printf,
-                              .jit_mmu_read_to_reg = jit_mmu_read_to_reg,
-                              .jit_mmu_write = jit_mmu_write};
+  return JITImportedFunctions{
+      .jit_printf = jit_printf,
+      // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast)
+      .mmu_read_to_reg_ptr = gcc_jit_context_new_rvalue_from_ptr(
+          context, read_to_reg_type,
+          reinterpret_cast<void *>(&MMU::mmu_read_to_reg)),
+      .mmu_write_ptr = gcc_jit_context_new_rvalue_from_ptr(
+          context, write_type, reinterpret_cast<void *>(&MMU::mmu_write)),
+      // NOLINTEND(cppcoreguidelines-pro-type-reinterpret-cast)
+  };
 }
 } // namespace gccjit

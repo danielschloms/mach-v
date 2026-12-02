@@ -21,9 +21,6 @@
 #include <print>
 #include <string>
 #include <vector>
-#ifdef MACHV_PERF
-#include <unordered_map>
-#endif
 
 #if defined(MACHV_PERF) && !defined(INTERPRETED)
 namespace perf {
@@ -99,8 +96,6 @@ public:
   PerfEmitFn perf_emit = nullptr;
   Instruction perf_insn = 0;
   reg_t perf_pc = 0;
-  // Functions imported into this context, by name
-  std::unordered_map<std::string, gcc_jit_function *> perf_imports;
   size_t perf_n_locals = 0;
 
   auto perf_arm(PerfEmitFn const emit, Instruction const insn, reg_t const pc)

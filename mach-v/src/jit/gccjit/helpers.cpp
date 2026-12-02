@@ -13,6 +13,9 @@
 #ifdef MACHV_PERF
 #include <perf/emitter.hpp>
 #endif
+#ifdef MACHV_PERF_TRACE
+#include <perf_model.hpp>
+#endif
 
 namespace gccjit {
 
@@ -129,7 +132,7 @@ auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
     auto emitter = perf::Emitter(*this, block);
     emit(emitter, *cpu_, perf_insn, perf_pc);
 #ifdef MACHV_PERF_TRACE
-    emitter.call_void("machv_perf_trace_row", {});
+    emitter.call_void(&perf::trace_instruction, {});
 #endif
   }
 #endif

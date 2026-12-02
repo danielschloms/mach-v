@@ -67,9 +67,12 @@ struct JITTypes {
 };
 
 struct JITImportedFunctions {
+  // Imported by name from the C library
   gcc_jit_function *jit_printf = nullptr;
-  gcc_jit_function *jit_mmu_read_to_reg = nullptr;
-  gcc_jit_function *jit_mmu_write = nullptr;
+  // Constant function pointers into the simulator, called with
+  // gcc_jit_context_new_call_through_ptr, so they need not be exported
+  gcc_jit_rvalue *mmu_read_to_reg_ptr = nullptr;
+  gcc_jit_rvalue *mmu_write_ptr = nullptr;
 };
 
 } // namespace gccjit

@@ -49,10 +49,19 @@ public:
 
   // Stores a value in a new local
   auto local(Rv value) -> Rv;
-  // Calls an exported function of the simulator, which returns uint64_t. The
-  // result is stored in a local.
-  auto call(char const *name, std::initializer_list<Rv> args) -> Rv;
-  auto call_void(char const *name, std::initializer_list<Rv> args) -> void;
+  // Calls a function of the simulator through a constant function pointer (so
+  // it need not be exported). The parameter types are those of the arguments
+  // (uint64_t, or void * for pointers). call() stores the result in a local.
+  template <typename... Args>
+  auto call(uint64_t (*fn)(Args...), std::initializer_list<Rv> args) -> Rv {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    return local(call_through(reinterpret_cast<void *>(fn), u64_, args));
+  }
+  template <typename... Args>
+  auto call_void(void (*fn)(Args...), std::initializer_list<Rv> args) -> void {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    eval(call_through(reinterpret_cast<void *>(fn), void_, args));
+  }
 
 private:
   gccjit::GCCJIT &jit_;
@@ -60,9 +69,11 @@ private:
   gcc_jit_block *block_;
   gcc_jit_type *u64_;
   gcc_jit_type *u64_ptr_;
+  gcc_jit_type *void_;
 
-  auto function(char const *name, gcc_jit_type *return_type,
-                std::initializer_list<Rv> args) -> gcc_jit_function *;
+  auto call_through(void *fn, gcc_jit_type *return_type,
+                    std::initializer_list<Rv> args) const -> Rv;
+  auto eval(Rv value) const -> void;
 };
 
 } // namespace perf

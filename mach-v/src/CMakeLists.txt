@@ -12,8 +12,6 @@ target_link_libraries(mach-v PRIVATE
     mmu
     raylib_static
 )
-# Translated code calls functions of the simulator by name
-set_target_properties(mach-v PROPERTIES ENABLE_EXPORTS TRUE)
 
 # Interpreting simulator
 add_executable(mach-v-interpreted main.cpp)

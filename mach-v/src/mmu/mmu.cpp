@@ -320,8 +320,6 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   return true;
 }
 
-extern "C" {
-
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
@@ -510,7 +508,6 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
   }
   return mmio_write(address, src, n_bytes);
 }
-} // extern "C"
 
 // --- Private function definitions ---
 
