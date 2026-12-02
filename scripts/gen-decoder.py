@@ -25,9 +25,9 @@ import subprocess
 from io import StringIO
 
 SCRIPT_DIR = pathlib.Path(__file__).parent
-ROOT_DIR = SCRIPT_DIR.parent
-DECODER_SRC = ROOT_DIR / "src" / "decoder"
-DECODER_INCL = ROOT_DIR / "include" / "decoder"
+MACHV_DIR = SCRIPT_DIR.parent / "mach-v"
+DECODER_SRC = MACHV_DIR / "src" / "decoder"
+DECODER_INCL = MACHV_DIR / "include" / "decoder"
 ONES = 0xFFFFFFFF
 UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
 JIT_TYPE = "gccjit::GCCJIT"
@@ -427,7 +427,7 @@ def write_file(path: pathlib.Path, content: str, clang_format: bool):
                 capture_output=True,
                 text=True,
                 check=True,
-                cwd=ROOT_DIR,
+                cwd=MACHV_DIR,
             ).stdout
     with open(path, "w", encoding="utf-8") as file:
         file.write(content)
@@ -436,10 +436,18 @@ def write_file(path: pathlib.Path, content: str, clang_format: bool):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--dict", type=pathlib.Path, default=SCRIPT_DIR / "instr_dict.json")
-    parser.add_argument("--out-cpp", type=pathlib.Path, default=DECODER_SRC / "decoder.cpp")
-    parser.add_argument("--out-hpp", type=pathlib.Path, default=DECODER_INCL / "instructions.hpp")
-    parser.add_argument("--no-format", action="store_true", help="Don't run clang-format")
+    parser.add_argument(
+        "--dict", type=pathlib.Path, default=SCRIPT_DIR / "instr_dict.json"
+    )
+    parser.add_argument(
+        "--out-cpp", type=pathlib.Path, default=DECODER_SRC / "decoder.cpp"
+    )
+    parser.add_argument(
+        "--out-hpp", type=pathlib.Path, default=DECODER_INCL / "instructions.hpp"
+    )
+    parser.add_argument(
+        "--no-format", action="store_true", help="Don't run clang-format"
+    )
     args = parser.parse_args()
 
     with open(args.dict, "r", encoding="utf-8") as instr_json:
@@ -451,11 +459,17 @@ def main():
         info["match_int"] = int(info["match"][2:], 16)
 
     root = Node(list(instr_dict.keys()), ONES, instr_dict)
-    sorted_dict = dict(sorted(instr_dict.items(), key=lambda item: item[1]["extension"]))
+    sorted_dict = dict(
+        sorted(instr_dict.items(), key=lambda item: item[1]["extension"])
+    )
     unique_exts = sorted({value["extension"][0] for value in sorted_dict.values()})
 
-    write_file(args.out_cpp, gen_decoder(root, instr_dict, unique_exts), not args.no_format)
-    write_file(args.out_hpp, gen_insn_decls(sorted_dict, unique_exts), not args.no_format)
+    write_file(
+        args.out_cpp, gen_decoder(root, instr_dict, unique_exts), not args.no_format
+    )
+    write_file(
+        args.out_hpp, gen_insn_decls(sorted_dict, unique_exts), not args.no_format
+    )
 
 
 if __name__ == "__main__":

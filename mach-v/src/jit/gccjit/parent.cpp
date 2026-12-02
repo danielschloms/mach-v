@@ -11,7 +11,7 @@ auto register_imported_functions(gcc_jit_context *context,
                                  JITTypes const &types) -> JITImportedFunctions;
 
 JITParent::JITParent(CPU &cpu, int const level)
-    : opt_level(level), context(gcc_jit_context_acquire()), f_lib(context) {
+    : opt_level(level), context(gcc_jit_context_acquire()) {
   gcc_jit_context_set_int_option(context, GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
                                  opt_level);
 

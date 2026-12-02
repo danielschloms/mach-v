@@ -4,10 +4,9 @@
  * @brief Inner implementations of the RISC-V F extension instructions.
  *
  * These are shared by the interpreter and the JIT: insn_* call them directly,
- * translated code calls them through gccjit::WrappedInstruction (see
- * jit/jitlib_f.hpp). They are extern "C", so the JIT can import them by their
- * unmangled name. They don't update the PC, as the PC is handled by the caller
- * (insn_* or the translated code).
+ * translated code calls them through a constant function pointer (see
+ * gccjit::PointerCall). They don't update the PC, as the PC is handled by the
+ * caller (insn_* or the translated code).
  */
 
 #pragma once
@@ -39,8 +38,6 @@ constexpr auto is_float_csr(reg_t const csr) -> bool {
  */
 auto insn_csr_float(CPU &cpu, gccjit::GCCJIT &jit, reg_t rd, reg_t src,
                     reg_t csr, reg_t op) -> void;
-
-extern "C" {
 
 // NOLINTBEGIN(readability-avoid-const-params-in-decls)
 
@@ -111,5 +108,3 @@ auto fle_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void;
 auto fclass_s(CPU *cpu, reg_t const rd, reg_t const rs1) -> void;
 
 // NOLINTEND(readability-avoid-const-params-in-decls)
-
-} // extern "C"

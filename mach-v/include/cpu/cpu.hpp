@@ -140,7 +140,7 @@ public:
   }
 
   auto read_freg_f32(unsigned const reg) -> float32_t {
-#ifdef RV64
+#ifdef FLEN64
     return f64_to_f32(float64_t{f_registers[reg]});
 #else
     return float32_t{f_registers[reg]};
@@ -190,7 +190,7 @@ public:
   }
 
   auto write_freg_f32(unsigned const reg, float32_t const value) -> void {
-#ifdef RV64
+#ifdef FLEN64
     f_registers[reg] = f32_to_f64(value);
 #else
     f_registers[reg] = value.v;

@@ -3,9 +3,10 @@
  * @author Daniel Schloms
  * @brief This file implements the RISC-V F extension.
  *
- * The instructions are implemented once, in the extern "C" functions of
+ * The instructions are implemented once, in the functions of
  * decoder/f_lib.hpp. insn_* execute them directly and, in DBT mode, translate
- * them into a call of the same function (see jit/jitlib_f.hpp).
+ * them into a call of the same function through a constant function pointer
+ * (see gccjit::PointerCall).
  */
 
 extern "C" {
@@ -19,6 +20,7 @@ extern "C" {
 #include <decoder/f_lib.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/wrapper.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
@@ -108,14 +110,12 @@ auto f32_min_max(float32_t const a, float32_t const b, bool const is_max)
  * @brief Execute F, then translate a call to it and advance the PC.
  */
 template <auto F, reg_t Increment = pc_increment, typename... Args>
-[[gnu::always_inline]] inline auto exec_f(CPU &cpu,
-                                          [[maybe_unused]] gccjit::GCCJIT &jit,
-                                          Args const... args) -> void {
+[[gnu::always_inline]] inline auto
+exec_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+       [[maybe_unused]] char const *name, Args const... args) -> void {
   F(&cpu, args...);
 #ifndef INTERPRETED
-  if (jit.enabled) {
-    jit.parent->f_lib.get<F>().jit_add(jit, cpu, args...);
-  }
+  gccjit::PointerCall<F>::jit_add(jit, cpu, name, Increment, args...);
 #endif
   cpu.write_pc_rel(Increment);
 }
@@ -164,7 +164,7 @@ auto insn_csr_float(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   cpu.asm_string += std::format("    {} {}, {}, {}", mnemonics.at(op),
                                 abi_name_table[rd], csr_name(csr), src_str);
 #endif
-  exec_f<csr_float>(cpu, jit, rd, src, csr, op);
+  exec_f<csr_float>(cpu, jit, "csr_float", rd, src, csr, op);
 }
 
 // Opcode LOAD-FP
@@ -176,7 +176,7 @@ auto insn_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
       "    flw {}, {}({})", f_name(rd),
       static_cast<signed_reg_t>(sign_extend(imm12, 12)), abi_name_table[rs1]);
 #endif
-  exec_f<flw>(cpu, jit, rd, rs1, imm12);
+  exec_f<flw>(cpu, jit, "flw", rd, rs1, imm12);
 }
 
 // Opcode STORE-FP
@@ -188,7 +188,7 @@ auto insn_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
       "    fsw {}, {}({})", f_name(rs2),
       static_cast<signed_reg_t>(sign_extend(imm12, 12)), abi_name_table[rs1]);
 #endif
-  exec_f<fsw>(cpu, jit, rs1, rs2, imm12);
+  exec_f<fsw>(cpu, jit, "fsw", rs1, rs2, imm12);
 }
 
 // Compressed loads & stores (C + F)
@@ -200,7 +200,7 @@ auto insn_c_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   cpu.asm_string += std::format("    c.flw {}, {}({})", f_name(rd_p), c_uimm7,
                                 abi_name_table[rs1_p]);
 #endif
-  exec_f<c_flw, c_pc_increment>(cpu, jit, rd_p, rs1_p, c_uimm7);
+  exec_f<c_flw, c_pc_increment>(cpu, jit, "c_flw", rd_p, rs1_p, c_uimm7);
 }
 
 auto insn_c_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -210,7 +210,7 @@ auto insn_c_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   cpu.asm_string += std::format("    c.fsw {}, {}({})", f_name(rs2_p), c_uimm7,
                                 abi_name_table[rs1_p]);
 #endif
-  exec_f<c_fsw, c_pc_increment>(cpu, jit, rs1_p, rs2_p, c_uimm7);
+  exec_f<c_fsw, c_pc_increment>(cpu, jit, "c_fsw", rs1_p, rs2_p, c_uimm7);
 }
 
 auto insn_c_flwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -219,7 +219,7 @@ auto insn_c_flwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   cpu.asm_string +=
       std::format("    c.flwsp {}, {}(sp)", f_name(rd), c_uimm8sp);
 #endif
-  exec_f<c_flw, c_pc_increment>(cpu, jit, rd, reg_t{sp}, c_uimm8sp);
+  exec_f<c_flw, c_pc_increment>(cpu, jit, "c_flw", rd, reg_t{sp}, c_uimm8sp);
 }
 
 auto insn_c_fswsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -228,7 +228,8 @@ auto insn_c_fswsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   cpu.asm_string +=
       std::format("    c.fswsp {}, {}(sp)", f_name(c_rs2), c_uimm8sp_s);
 #endif
-  exec_f<c_fsw, c_pc_increment>(cpu, jit, reg_t{sp}, c_rs2, c_uimm8sp_s);
+  exec_f<c_fsw, c_pc_increment>(cpu, jit, "c_fsw", reg_t{sp}, c_rs2,
+                                c_uimm8sp_s);
 }
 
 // Opcodes MADD, MSUB, NMSUB, NMADD
@@ -239,7 +240,7 @@ auto insn_fmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fmadd.s", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fmadd_s>(cpu, jit, rd, rs1, rs2, rs3, rm);
+  exec_f<fmadd_s>(cpu, jit, "fmadd_s", rd, rs1, rs2, rs3, rm);
 }
 
 auto insn_fmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -248,7 +249,7 @@ auto insn_fmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fmsub.s", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fmsub_s>(cpu, jit, rd, rs1, rs2, rs3, rm);
+  exec_f<fmsub_s>(cpu, jit, "fmsub_s", rd, rs1, rs2, rs3, rm);
 }
 
 auto insn_fnmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -257,7 +258,7 @@ auto insn_fnmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fnmadd.s", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fnmadd_s>(cpu, jit, rd, rs1, rs2, rs3, rm);
+  exec_f<fnmadd_s>(cpu, jit, "fnmadd_s", rd, rs1, rs2, rs3, rm);
 }
 
 auto insn_fnmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -266,7 +267,7 @@ auto insn_fnmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fnmsub.s", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fnmsub_s>(cpu, jit, rd, rs1, rs2, rs3, rm);
+  exec_f<fnmsub_s>(cpu, jit, "fnmsub_s", rd, rs1, rs2, rs3, rm);
 }
 
 // Opcode OP-FP
@@ -276,7 +277,7 @@ auto insn_fadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fadd.s", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<fadd_s>(cpu, jit, rd, rs1, rs2, rm);
+  exec_f<fadd_s>(cpu, jit, "fadd_s", rd, rs1, rs2, rm);
 }
 
 auto insn_fsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -284,7 +285,7 @@ auto insn_fsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsub.s", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<fsub_s>(cpu, jit, rd, rs1, rs2, rm);
+  exec_f<fsub_s>(cpu, jit, "fsub_s", rd, rs1, rs2, rm);
 }
 
 auto insn_fmul_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -292,7 +293,7 @@ auto insn_fmul_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmul.s", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<fmul_s>(cpu, jit, rd, rs1, rs2, rm);
+  exec_f<fmul_s>(cpu, jit, "fmul_s", rd, rs1, rs2, rm);
 }
 
 auto insn_fdiv_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -300,7 +301,7 @@ auto insn_fdiv_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fdiv.s", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<fdiv_s>(cpu, jit, rd, rs1, rs2, rm);
+  exec_f<fdiv_s>(cpu, jit, "fdiv_s", rd, rs1, rs2, rm);
 }
 
 auto insn_fsqrt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -308,7 +309,7 @@ auto insn_fsqrt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsqrt.s", f_name(rd), f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fsqrt_s>(cpu, jit, rd, rs1, rm);
+  exec_f<fsqrt_s>(cpu, jit, "fsqrt_s", rd, rs1, rm);
 }
 
 auto insn_fmin_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -316,7 +317,7 @@ auto insn_fmin_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmin.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fmin_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<fmin_s>(cpu, jit, "fmin_s", rd, rs1, rs2);
 }
 
 auto insn_fmax_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -324,7 +325,7 @@ auto insn_fmax_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmax.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fmax_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<fmax_s>(cpu, jit, "fmax_s", rd, rs1, rs2);
 }
 
 auto insn_fsgnj_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -332,7 +333,7 @@ auto insn_fsgnj_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsgnj.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fsgnj_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<fsgnj_s>(cpu, jit, "fsgnj_s", rd, rs1, rs2);
 }
 
 auto insn_fsgnjn_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -340,7 +341,7 @@ auto insn_fsgnjn_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsgnjn.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fsgnjn_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<fsgnjn_s>(cpu, jit, "fsgnjn_s", rd, rs1, rs2);
 }
 
 auto insn_fsgnjx_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -348,7 +349,7 @@ auto insn_fsgnjx_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsgnjx.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fsgnjx_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<fsgnjx_s>(cpu, jit, "fsgnjx_s", rd, rs1, rs2);
 }
 
 auto insn_fcvt_s_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -356,7 +357,7 @@ auto insn_fcvt_s_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.s.w", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_s_w>(cpu, jit, rd, rs1, rm);
+  exec_f<fcvt_s_w>(cpu, jit, "fcvt_s_w", rd, rs1, rm);
 }
 
 auto insn_fcvt_s_wu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -364,7 +365,7 @@ auto insn_fcvt_s_wu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.s.wu", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_s_wu>(cpu, jit, rd, rs1, rm);
+  exec_f<fcvt_s_wu>(cpu, jit, "fcvt_s_wu", rd, rs1, rm);
 }
 
 auto insn_fcvt_w_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -372,7 +373,7 @@ auto insn_fcvt_w_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.w.s", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_w_s>(cpu, jit, rd, rs1, rm);
+  exec_f<fcvt_w_s>(cpu, jit, "fcvt_w_s", rd, rs1, rm);
 }
 
 auto insn_fcvt_wu_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -380,7 +381,7 @@ auto insn_fcvt_wu_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.wu.s", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_wu_s>(cpu, jit, rd, rs1, rm);
+  exec_f<fcvt_wu_s>(cpu, jit, "fcvt_wu_s", rd, rs1, rm);
 }
 
 auto insn_fmv_w_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -388,7 +389,7 @@ auto insn_fmv_w_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.w.x", f_name(rd), abi_name_table[rs1]);
 #endif
-  exec_f<fmv_w_x>(cpu, jit, rd, rs1);
+  exec_f<fmv_w_x>(cpu, jit, "fmv_w_x", rd, rs1);
 }
 
 auto insn_fmv_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -396,7 +397,7 @@ auto insn_fmv_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.x.w", abi_name_table[rd], f_name(rs1));
 #endif
-  exec_f<fmv_x_w>(cpu, jit, rd, rs1);
+  exec_f<fmv_x_w>(cpu, jit, "fmv_x_w", rd, rs1);
 }
 
 auto insn_feq_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -404,7 +405,7 @@ auto insn_feq_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "feq.s", abi_name_table[rd], f_name(rs1), f_name(rs2));
 #endif
-  exec_f<feq_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<feq_s>(cpu, jit, "feq_s", rd, rs1, rs2);
 }
 
 auto insn_flt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -412,7 +413,7 @@ auto insn_flt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "flt.s", abi_name_table[rd], f_name(rs1), f_name(rs2));
 #endif
-  exec_f<flt_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<flt_s>(cpu, jit, "flt_s", rd, rs1, rs2);
 }
 
 auto insn_fle_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
@@ -420,7 +421,7 @@ auto insn_fle_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_r(cpu, "fle.s", abi_name_table[rd], f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fle_s>(cpu, jit, rd, rs1, rs2);
+  exec_f<fle_s>(cpu, jit, "fle_s", rd, rs1, rs2);
 }
 
 auto insn_fclass_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -428,12 +429,10 @@ auto insn_fclass_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #ifdef PRINT_ASM
   asm_r(cpu, "fclass.s", abi_name_table[rd], f_name(rs1));
 #endif
-  exec_f<fclass_s>(cpu, jit, rd, rs1);
+  exec_f<fclass_s>(cpu, jit, "fclass_s", rd, rs1);
 }
 
 // --- Inner F instructions, used in interpreted & JIT mode ---
-
-extern "C" {
 
 auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
                reg_t const op) -> void {
@@ -684,5 +683,3 @@ auto fle_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
 auto fclass_s(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
   cpu->write_reg(rd, f32_classify(cpu->read_freg_f32(rs1)));
 }
-
-} // extern "C"
