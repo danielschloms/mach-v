@@ -190,6 +190,16 @@ auto main(int argc, char **argv) -> int {
       [](auto count) -> auto { return count > 0; });
   std::println("[Main] Executed blocks: {} of {}", n_executed_blocks,
                instruction_block_vector.size());
+  // Blocks whose background compilation finished after their last dispatch
+  // have not been installed yet, but count as compiled
+  if (background_compiler) {
+    install_compiled_blocks();
+  }
+  auto const n_compiled_blocks = std::ranges::count_if(
+      instruction_block_vector,
+      [](auto const &block) -> bool { return block.is_compiled; });
+  std::println("[Main] Compiled blocks: {} of {}", n_compiled_blocks,
+               instruction_block_vector.size());
 #endif
 
   auto const mips_raw =
