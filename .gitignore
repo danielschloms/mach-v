@@ -17,7 +17,7 @@ instr_dict.json
 *.gcov
 
 # Benchmark results
-bench-results.txt
+bench-results.md
 
 # Not sure if sharing .wad files is allowed
 *.wad

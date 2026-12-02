@@ -11,7 +11,6 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
@@ -42,6 +41,24 @@ static_assert(std::endian::native == std::endian::little,
 // checked?
 // constexpr auto interrupt_interval = 20;
 
+// Default of the compile threshold (option -t)
+constexpr size_t default_compile_threshold = 1000;
+
+// --- Private types ---
+
+// Command line options. The JIT options (all but elf_path) are ignored by the
+// interpreter.
+struct Options {
+  std::filesystem::path elf_path;
+  // Optimization level of the JIT compiler (-O<n>)
+  int opt_level = 3;
+  // See compile_threshold (-t <n>)
+  size_t compile_threshold = default_compile_threshold;
+  // Compile blocks synchronously on the execution thread instead of on the
+  // background thread (-s)
+  bool sync_compile = false;
+};
+
 // --- Private globals ---
 
 double comptime = 0.0f;
@@ -52,8 +69,8 @@ auto n_block_executions = std::vector<size_t>{0};
 auto interpreted_instructions = std::vector<size_t>{0};
 // A block is compiled once this many of its instructions were interpreted.
 // Can be set with the -t command line option.
-size_t compile_threshold = 1000;
-// Compiles blocks off the execution thread. If null (MACHV_SYNC_COMPILE=1),
+size_t compile_threshold = default_compile_threshold;
+// Compiles blocks off the execution thread. If null (option -s),
 // blocks are compiled synchronously on the execution thread.
 auto background_compiler = std::unique_ptr<gccjit::BackgroundCompiler>{};
 #endif
@@ -64,6 +81,9 @@ auto instruction_block_vector = std::vector<gccjit::InstructionBlock>{};
 auto pending_jits = std::vector<std::unique_ptr<gccjit::GCCJIT>>{};
 
 // --- Private function declarations ---
+
+// Prints the usage and returns std::nullopt if the arguments are invalid.
+auto parse_args(int argc, char **argv) -> std::optional<Options>;
 
 auto print_registers(CPU const &cpu) -> void;
 
@@ -85,59 +105,21 @@ auto install_compiled_blocks() -> void;
 // --- main ---
 
 auto main(int argc, char **argv) -> int {
-  // Options of the JIT, ignored by the interpreter: -O<n> is the optimization
-  // level of the JIT compiler (default 3), -t <n> the compile threshold
-  // (default: compile_threshold).
-  auto const usage = []() -> int {
-    std::println(
-        "Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] <elf_file>");
+  auto const options_opt = parse_args(argc, argv);
+  if (!options_opt) {
     return -1;
-  };
-  auto args = std::span(argv, static_cast<size_t>(argc)).subspan(1);
-  auto opt_level = 3;
-  [[maybe_unused]] auto threshold_arg = std::optional<size_t>{};
-  while (args.size() > 1) {
-    auto const arg = std::string_view{args.front()};
-    if (arg.size() == 3 && arg.starts_with("-O") && arg[2] >= '0' &&
-        arg[2] <= '3') {
-      opt_level = arg[2] - '0';
-      args = args.subspan(1);
-    } else if (arg == "-t") {
-      auto const value = std::string_view{args[1]};
-      size_t threshold = 0;
-      auto const *const end = std::to_address(value.end());
-      auto const [ptr, ec] =
-          std::from_chars(std::to_address(value.begin()), end, threshold);
-      if (ec != std::errc{} || ptr != end) {
-        return usage();
-      }
-      threshold_arg = threshold;
-      args = args.subspan(2);
-    } else {
-      break;
-    }
   }
-  if (args.size() != 1 || std::string_view{args.front()}.starts_with('-')) {
-    return usage();
-  }
+  auto const &options = *options_opt;
 
   MMU::init();
 #ifdef INTERPRETED
   decode_cache_init();
-#endif
-
-#ifndef INTERPRETED
-  if (threshold_arg) {
-    compile_threshold = *threshold_arg;
-  }
-  auto const *const sync_env = std::getenv("MACHV_SYNC_COMPILE");
-  auto const sync_compile =
-      sync_env != nullptr && std::string_view{sync_env} != "0";
+#else
+  compile_threshold = options.compile_threshold;
 #endif
 
   auto const start_load = std::chrono::steady_clock::now();
-  auto const elf_path = std::filesystem::path(args.front());
-  auto const entry_opt = load_elf(elf_path);
+  auto const entry_opt = load_elf(options.elf_path);
   auto const stop_load = std::chrono::steady_clock::now();
   if (!entry_opt) {
     return -1;
@@ -160,13 +142,15 @@ auto main(int argc, char **argv) -> int {
   // auto keyboard = Keyboard(0x80002000, "keyboard");
   // MMU::register_device(&keyboard);
 
-  auto jit_parent = gccjit::JITParent(cpu, opt_level);
+  auto jit_parent = gccjit::JITParent(cpu, options.opt_level);
 #ifndef INTERPRETED
-  if (!sync_compile) {
+  if (!options.sync_compile) {
     background_compiler = std::make_unique<gccjit::BackgroundCompiler>();
   }
-  std::println("[Main] JIT optimization level: O{}, compile threshold: {}",
-               opt_level, compile_threshold);
+  std::println("[Main] JIT optimization level: O{}, compile threshold: {}, "
+               "{} compilation",
+               options.opt_level, compile_threshold,
+               options.sync_compile ? "synchronous" : "background");
 #endif
   auto const stop_setup = std::chrono::steady_clock::now();
   auto const elapsed_setup =
@@ -269,6 +253,44 @@ auto main(int argc, char **argv) -> int {
 }
 
 // --- Private function definitions
+
+auto parse_args(int argc, char **argv) -> std::optional<Options> {
+  auto const usage = []() -> std::optional<Options> {
+    std::println("Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
+                 "[-s] <elf_file>");
+    return std::nullopt;
+  };
+  auto options = Options{};
+  auto args = std::span(argv, static_cast<size_t>(argc)).subspan(1);
+  // All arguments but the last are options
+  while (args.size() > 1) {
+    auto const arg = std::string_view{args.front()};
+    if (arg == "-s") {
+      options.sync_compile = true;
+      args = args.subspan(1);
+    } else if (arg.size() == 3 && arg.starts_with("-O") && arg[2] >= '0' &&
+               arg[2] <= '3') {
+      options.opt_level = arg[2] - '0';
+      args = args.subspan(1);
+    } else if (arg == "-t") {
+      auto const value = std::string_view{args[1]};
+      auto const *const end = std::to_address(value.end());
+      auto const [ptr, ec] = std::from_chars(std::to_address(value.begin()),
+                                             end, options.compile_threshold);
+      if (ec != std::errc{} || ptr != end) {
+        return usage();
+      }
+      args = args.subspan(2);
+    } else {
+      return usage();
+    }
+  }
+  if (args.size() != 1 || std::string_view{args.front()}.starts_with('-')) {
+    return usage();
+  }
+  options.elf_path = args.front();
+  return options;
+}
 
 auto print_registers(CPU const &cpu) -> void {
   for (size_t i = 0; i < cpu.registers.size(); ++i) {

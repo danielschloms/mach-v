@@ -8,9 +8,10 @@ performance estimator writes the same format).
 
 Usage:
   perf-compare.py <machv.csv> <reference.csv> [--asm <reference asm trace>]
-  perf-compare.py --run <simulator> --elf-dir <dir> --ref-dir <dir> [targets]
+  perf-compare.py --run "<simulator> [options]" --elf-dir <dir> --ref-dir <dir> [targets]
 
-The second form runs the simulator on <elf-dir>/<target>_etiss for every
+The second form runs the simulator (with its options, e.g. "mach-v -t 1") on
+<elf-dir>/<target>_etiss for every
 <ref-dir>/<target>_etiss_timing.csv (or the given targets), and compares the
 traces. --asm / <ref-dir>/<target>_etiss_trace.txt is printed around the first
 mismatch.
@@ -20,6 +21,7 @@ import argparse
 import csv
 import os
 import pathlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -86,7 +88,7 @@ def compare(machv_path, ref_path, asm_path=None, context=3, quiet=False):
 
 def run_target(simulator, elf, trace_path):
     env = dict(os.environ, MACHV_PERF_TRACE=str(trace_path))
-    result = subprocess.run([simulator, str(elf)], env=env, capture_output=True, text=True, timeout=600)
+    result = subprocess.run([*shlex.split(simulator), str(elf)], env=env, capture_output=True, text=True, timeout=600)
     return result.returncode == 0 or trace_path.exists()
 
 
@@ -95,7 +97,7 @@ def main():
     parser.add_argument("machv", nargs="?")
     parser.add_argument("reference", nargs="?")
     parser.add_argument("--asm")
-    parser.add_argument("--run", help="simulator to run (with PERF_TRACE)")
+    parser.add_argument("--run", help="simulator command to run (with PERF_TRACE), e.g. 'mach-v -t 1'")
     parser.add_argument("--elf-dir", type=pathlib.Path)
     parser.add_argument("--ref-dir", type=pathlib.Path)
     parser.add_argument("--details", action="store_true", help="print the first mismatch of every target")

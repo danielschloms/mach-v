@@ -25,6 +25,9 @@ RUNS_MACHV="${RUNS_MACHV:-3}"
 BENCH_TIMEOUT="${BENCH_TIMEOUT:-300}"
 # Compile thresholds of the tiered (background compilation) JIT runs
 THRESHOLDS="${THRESHOLDS:-1 10 100 1000}"
+# Optimization levels of the JIT compiler (mach-v -O<n>); every JIT mode runs
+# with each of them
+OPT_LEVELS="${OPT_LEVELS:-0 1 2 3}"
 
 usage() {
     cat <<EOF
@@ -36,11 +39,13 @@ medians over several runs.
 
 mach-v modes:
   sync     JIT, every re-entered block is compiled on the execution thread
-           (MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1).
+           (mach-v -s -t 1).
   t<n>     JIT, tiered: a block is compiled in the background once it has
-           executed n instructions (MACHV_COMPILE_THRESHOLD=n), for each n in
+           executed n instructions (mach-v -t <n>), for each n in
            THRESHOLDS (default: $THRESHOLDS).
   interp   mach-v-interpreted.
+Every JIT mode runs with each optimization level of the JIT compiler
+(mach-v -O<n>) in OPT_LEVELS (default: $OPT_LEVELS).
 
 Options:
   --targets <b1 ...>  Run only the listed benchmarks (default: all).
@@ -49,8 +54,9 @@ Options:
   --runs-machv <n>    mach-v runs per benchmark and mode (default: $RUNS_MACHV).
   -h, --help          Show this help.
 
-Environment: QEMU (binary), RUNS_QEMU, RUNS_MACHV, THRESHOLDS, BENCH_TIMEOUT
-(seconds per run, default 300; a run that times out counts as failed).
+Environment: QEMU (binary), RUNS_QEMU, RUNS_MACHV, THRESHOLDS, OPT_LEVELS,
+BENCH_TIMEOUT (seconds per run, default 300; a run that times out counts as
+failed).
 
 The simulator and the benchmarks are built on demand with scripts/tvbuild.sh
 and scripts/pbuild.sh (QEMU layout: scripts/pbuild.sh --qemu).
@@ -70,6 +76,12 @@ run_limited() {
 median() {
     printf '%s\n' "$@" | grep -E '^[0-9.]+$' | sort -g |
         awk '{v[NR]=$1} END{if(NR) printf "%.2f", v[int((NR+1)/2)]; else printf "NA"}'
+}
+
+# Geometric mean of the positive numeric arguments ("NA" if there are none).
+geomean() {
+    printf '%s\n' "$@" | grep -E '^[0-9.]+$' |
+        awk '$1>0{s+=log($1); n++} END{if(n) printf "%.2f", exp(s/n); else printf "NA"}'
 }
 
 # Prints the number in mach-v output ($1) matched by the regex $2, in which
@@ -110,35 +122,38 @@ ensure_built() {
 
 # --- Measurements ------------------------------------------------------------
 
-# Results, keyed "<benchmark>,<column>"
+# Results, keyed "<benchmark>,<column>". JIT columns are "<mode>-O<level>",
+# with the suffixes -sim (SIM MIPS) and -blocks.
 declare -A R
 
-# Runs a JIT mode ($2, environment assignments in $3...) on benchmark $1
-# RUNS_MACHV times. Stores the median MIPS (and SIM MIPS), and the block counts
-# of the last run.
+# Runs a JIT mode on benchmark $1 RUNS_MACHV times, with result key $2 and the
+# mach-v options $3... Stores the median MIPS and SIM MIPS, and the block
+# counts of the last run.
 measure_jit() {
-    local bench="$1" mode="$2" out i
+    local bench="$1" key="$2" out i
     shift 2
     local -a mips=() sim=()
     for ((i = 0; i < RUNS_MACHV; i++)); do
-        out="$(run_limited env "$@" "$EXE_JIT" "$EMBENCH_DIR/$bench" 2>&1)"
+        out="$(run_limited "$EXE_JIT" "$@" "$EMBENCH_DIR/$bench" 2>&1)"
         mips+=("$(field "$out" '\] N MIPS')")
         sim+=("$(field "$out" '\] N SIM MIPS')")
     done
-    R[$bench,$mode]="$(median "${mips[@]}")"
-    R[$bench,$mode-sim]="$(median "${sim[@]}")"
+    R[$bench,$key]="$(median "${mips[@]}")"
+    R[$bench,$key-sim]="$(median "${sim[@]}")"
     R[$bench,instr]="$(field "$out" 'Executed N instructions')"
     R[$bench,created]="$(field "$out" 'Created N blocks')"
-    R[$bench,$mode-blocks]="$(field "$out" 'Compiled blocks: N') / $(field "$out" 'Executed blocks: N')"
+    R[$bench,$key-blocks]="$(field "$out" 'Compiled blocks: N') / $(field "$out" 'Executed blocks: N')"
 }
 
 measure() {
-    local bench="$1" n i s e out
+    local bench="$1" l n i s e out
     local -a mips=() qemu=()
 
-    measure_jit "$bench" sync MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1
-    for n in $THRESHOLDS; do
-        measure_jit "$bench" "t$n" MACHV_COMPILE_THRESHOLD="$n"
+    for l in $OPT_LEVELS; do
+        measure_jit "$bench" "sync-O$l" -s "-O$l" -t 1
+        for n in $THRESHOLDS; do
+            measure_jit "$bench" "t$n-O$l" "-O$l" -t "$n"
+        done
     done
 
     for ((i = 0; i < RUNS_MACHV; i++)); do
@@ -160,17 +175,22 @@ measure() {
 
 # --- Output ------------------------------------------------------------------
 
-# Prints a Markdown table: header cells, then one row per benchmark from the
-# function $1, which gets the benchmark name.
+# Prints the header and alignment rows of a Markdown table: the first column
+# left-aligned, the others right-aligned.
+table_header() {
+    printf '| %s ' "$@"
+    printf '|\n|---'
+    printf '|--:%.0s' "${@:2}"
+    printf '|\n'
+}
+
+# Prints a Markdown table with the header cells $2..., and one row per
+# benchmark, whose cells (one per line) the function $1 prints.
 table() {
     local row_fn="$1" bench
     local -a cells
     shift
-    local -a header=("$@")
-    printf '| %s ' "${header[@]}"
-    printf '|\n|---'
-    printf '|--:%.0s' "${header[@]:1}"
-    printf '|\n'
+    table_header "$@"
     for bench in "${BENCHES[@]}"; do
         mapfile -t cells < <("$row_fn" "$bench")
         printf '| %s ' "$bench" "${cells[@]}"
@@ -179,21 +199,54 @@ table() {
     echo
 }
 
+# The row functions print the cells of benchmark $1 at optimization level
+# LEVEL.
 row_mips() {
     local b="$1" m
-    printf '%s\n' "${R[$b,instr]:-NA}" "${R[$b,interp]}" "${R[$b,qemu]}" "${R[$b,sync]}" "${R[$b,sync-sim]}"
-    for m in "${MODES[@]:1}"; do echo "${R[$b,$m]}"; done
+    printf '%s\n' "${R[$b,instr]:-NA}" "${R[$b,interp]}" "${R[$b,qemu]}" \
+        "${R[$b,sync-O$LEVEL]}" "${R[$b,sync-O$LEVEL-sim]}"
+    for m in "${MODES[@]:1}"; do echo "${R[$b,$m-O$LEVEL]}"; done
 }
 
 row_speedup() {
     local b="$1" m
-    for m in "${MODES[@]}"; do ratio "${R[$b,$m]}" "${R[$b,interp]}"; echo; done
+    for m in "${MODES[@]}"; do ratio "${R[$b,$m-O$LEVEL]}" "${R[$b,interp]}"; echo; done
 }
 
 row_blocks() {
     local b="$1" m
     echo "${R[$b,created]:-NA}"
-    for m in "${MODES[@]}"; do echo "${R[$b,$m-blocks]}"; done
+    for m in "${MODES[@]}"; do echo "${R[$b,$m-O$LEVEL-blocks]}"; done
+}
+
+# Geometric mean over all benchmarks of the speedup of result key $1 over the
+# interpreter.
+mean_speedup() {
+    local b
+    local -a v=()
+    for b in "${BENCHES[@]}"; do v+=("$(ratio "${R[$b,$1]}" "${R[$b,interp]}")"); done
+    geomean "${v[@]}"
+}
+
+# Modes as rows, optimization levels as columns.
+summary() {
+    local m l
+    local -a levels=()
+    for l in $OPT_LEVELS; do levels+=("O$l"); done
+    table_header Mode "${levels[@]}"
+    for m in sync sync-sim "${MODES[@]:1}"; do
+        printf '| %s ' "${m/-/ }"
+        for l in $OPT_LEVELS; do
+            # sync-sim -> sync-O<l>-sim, t<n> -> t<n>-O<l>
+            if [[ "$m" == sync-sim ]]; then
+                printf '| %s ' "$(mean_speedup "sync-O$l-sim")"
+            else
+                printf '| %s ' "$(mean_speedup "$m-O$l")"
+            fi
+        done
+        printf '|\n'
+    done
+    echo
 }
 
 report() {
@@ -203,28 +256,30 @@ report() {
 - Date: $(date '+%Y-%m-%d %H:%M'), host: $(uname -srm)
 - mach-v: \`$(git -C "$PROJECT_ROOT_DIR" rev-parse --short HEAD)\`$(git -C "$PROJECT_ROOT_DIR" diff --quiet HEAD -- mach-v || echo " (modified)")
 - QEMU: $("$QEMU" --version | head -1), \`-cpu $QEMU_CPU\`
-- Runs: $RUNS_MACHV per mach-v mode, $RUNS_QEMU for QEMU (medians)
+- Runs: $RUNS_MACHV per mach-v mode and optimization level, $RUNS_QEMU for QEMU (medians)
 - Modes: \`sync\`: JIT, every re-entered block is compiled on the execution thread
-  (\`MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1\`). \`t<n>\`: JIT, tiered, a block is
-  compiled in the background after it has executed n instructions (\`MACHV_COMPILE_THRESHOLD=n\`).
-  \`interp\`: mach-v-interpreted. \`qemu\`: qemu-system-riscv32 (TCG), mach-v's instruction count / QEMU wall time.
+  (\`mach-v -s -t 1\`). \`sync sim\`: \`sync\`, excluding the
+  compilation time. \`t<n>\`: JIT, tiered, a block is compiled in the background after it has
+  executed n instructions (\`mach-v -t <n>\`). \`interp\`: mach-v-interpreted.
+  \`qemu\`: qemu-system-riscv32 (TCG), mach-v's instruction count / QEMU wall time.
+- \`O<n>\`: optimization level of the JIT compiler (\`mach-v -O<n>\`).
 
-## MIPS
-
-\`sync sim\` excludes the compilation time.
+## Summary: speedup of the JIT over the interpreter (geometric mean)
 
 EOF
-    table row_mips Benchmark Instructions interp qemu sync "sync sim" "${MODES[@]:1}"
+    summary
 
-    echo "## Speedup of the JIT over the interpreter"
-    echo
-    table row_speedup Benchmark "${MODES[@]}"
+    for LEVEL in $OPT_LEVELS; do
+        printf '## O%s\n\n### MIPS\n\n' "$LEVEL"
+        table row_mips Benchmark Instructions interp qemu sync "sync sim" "${MODES[@]:1}"
 
-    echo "## JIT blocks: compiled / executed"
-    echo
-    echo "Compiled: compiled before the program exited. Executed: ran as native code at least once (last run)."
-    echo
-    table row_blocks Benchmark created "${MODES[@]}"
+        printf '### Speedup of the JIT over the interpreter\n\n'
+        table row_speedup Benchmark "${MODES[@]}"
+
+        printf '### JIT blocks: compiled / executed\n\n'
+        printf 'Compiled: compiled before the program exited. Executed: ran as native code at least once (last run).\n\n'
+        table row_blocks Benchmark created "${MODES[@]}"
+    done
 }
 
 # --- Main --------------------------------------------------------------------
