@@ -12,13 +12,13 @@ namespace gccjit {
 class JITParent {
 public:
   explicit JITParent([[maybe_unused]] CPU &cpu,
-                     [[maybe_unused]] int opt_level = 3) {}
+                     [[maybe_unused]] int opt_level = 2) {}
 };
 #else
 class JITParent {
 public:
   // Optimization level (0-3) of the parent context and all block contexts
-  int opt_level = 3;
+  int opt_level = 2;
 
   // Parent context & result
   gcc_jit_context *context = nullptr;
@@ -46,7 +46,7 @@ public:
   JITImportedFunctions functions;
 
   JITParent() = delete;
-  explicit JITParent(CPU &cpu, int opt_level = 3);
+  explicit JITParent(CPU &cpu, int opt_level = 2);
 };
 #endif
 } // namespace gccjit
