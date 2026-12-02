@@ -68,9 +68,12 @@ function(add_disassembly TARGET)
     )
 endfunction()
 
-# Run a program on both simulators, as tests <name>_jit and <name>_int
+# Run a program on both simulators, as tests <name>_jit and <name>_int. The
+# JIT compiles every re-entered block (-t 1) on the execution thread (-s), so
+# that the tests cover compiled code deterministically. The default threshold
+# would leave most blocks of a test interpreted.
 function(add_simulator_tests TARGET NAME)
-    add_test(NAME ${NAME}_jit COMMAND ${SIMULATOR_JIT} $<TARGET_FILE:${TARGET}>)
+    add_test(NAME ${NAME}_jit COMMAND ${SIMULATOR_JIT} -s -t 1 $<TARGET_FILE:${TARGET}>)
     add_test(NAME ${NAME}_int COMMAND ${SIMULATOR_INTERPRETED} $<TARGET_FILE:${TARGET}>)
 endfunction()
 
