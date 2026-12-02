@@ -36,6 +36,9 @@ auto GCCJIT::get_return_block() -> gcc_jit_block * {
   return return_block_;
 }
 
+// Both exit blocks (return, and call of a compiled target) add the instruction
+// count of this block function exactly once, so callers must not add it
+// themselves (tb_end_block()).
 auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
   auto const target_id = cpu_->pc_target_map.find(pc);
 
@@ -66,6 +69,8 @@ auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
   auto *call = gcc_jit_context_new_call_through_ptr(
       context, nullptr, fun_ptr_rval, 1, args.data());
 
+  // The target counts its own instructions, from zero
+  tb_end_block(call_block);
   // Tail call to now grow the stack
   gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
   gcc_jit_block_add_eval(call_block, nullptr, call);

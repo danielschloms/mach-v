@@ -145,12 +145,11 @@ auto GCCJIT::finalize() -> void {
         // Self chain: no need to update PC or icount yet
         gcc_jit_block_end_with_jump(last_exit, nullptr, it->block);
       } else {
-        // Actual exit
+        // Actual exit. The exit block adds the instruction count
         gcc_jit_block_add_assignment(
             last_exit, nullptr, parent->pc_lval,
             gcc_jit_context_new_rvalue_from_long(
                 context, parent->types.reg_type, last_rel_next_pc));
-        tb_end_block(last_exit);
         gcc_jit_block_end_with_jump(last_exit, nullptr,
                                     get_check_f_return_block(last_rel_next_pc));
       }
