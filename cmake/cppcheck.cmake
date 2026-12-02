@@ -9,9 +9,11 @@ set(CMAKE_CXX_CPPCHECK
     --enable=all
     --error-exitcode=1
     --inline-suppr
-    -i${CMAKE_SOURCE_DIR}/thirdparty
+    -i${CMAKE_SOURCE_DIR}/tools
+    -i${CMAKE_SOURCE_DIR}/mach-v/thirdparty
     -i${CMAKE_SOURCE_DIR}/build
-    --suppress=*:*thirdparty/*
+    --suppress=*:*tools/*
+    --suppress=*:*mach-v/thirdparty/*
     --suppress=missingIncludeSystem
     --suppress=unusedFunction
 )

@@ -2,8 +2,8 @@
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
-THIRDPARTY_DIR="$PROJECT_ROOT_DIR/thirdparty"
-OPCODES_DIR="$THIRDPARTY_DIR/riscv-opcodes"
+TOOLS_DIR="$PROJECT_ROOT_DIR/tools"
+OPCODES_DIR="$TOOLS_DIR/riscv-opcodes"
 BASE_EXTENSIONS="rv_i rv32_i rv_system rv_zicsr rv_zifencei"
 
 EXTENSIONS="${BASE_EXTENSIONS}"

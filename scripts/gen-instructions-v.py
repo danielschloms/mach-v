@@ -286,7 +286,7 @@ def main():
     parser.add_argument(
         "--softvector-header",
         type=pathlib.Path,
-        default=ROOT_DIR / "thirdparty" / "softvector" / "include" / "target" / "riscv" / "softvector.h",
+        default=ROOT_DIR / "mach-v" / "thirdparty" / "softvector" / "include" / "target" / "riscv" / "softvector.h",
     )
     parser.add_argument("--out", type=pathlib.Path, default=ROOT_DIR / "src" / "decoder" / "instructions_v.cpp")
     parser.add_argument("--cxx", default=shutil.which("clang++") or "c++")

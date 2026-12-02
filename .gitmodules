@@ -1,8 +1,8 @@
 [submodule "thirdparty/ELFIO"]
-	path = thirdparty/ELFIO
+	path = mach-v/thirdparty/ELFIO
 	url = git@github.com:serge1/ELFIO.git
 [submodule "thirdparty/softvector"]
-	path = thirdparty/softvector
+	path = mach-v/thirdparty/softvector
 	url = git@github.com:danielschloms/softvector.git
 	branch = softvec2r
 [submodule "programs/src/riscv-tests"]
@@ -12,16 +12,16 @@
 	path = programs/src/embench-iot/embench-iot
 	url = git@github.com:embench/embench-iot.git
 [submodule "thirdparty/riscv-opcodes"]
-	path = thirdparty/riscv-opcodes
+	path = tools/riscv-opcodes
 	url = https://github.com/riscv/riscv-opcodes.git
 [submodule "thirdparty/raylib"]
-	path = thirdparty/raylib
+	path = mach-v/thirdparty/raylib
 	url = git@github.com:raysan5/raylib.git
 [submodule "programs/src/doom/doomgeneric"]
 	path = programs/src/doom/doomgeneric
 	url = git@github.com:ozkl/doomgeneric.git
 [submodule "thirdparty/softfloat/berkeley-softfloat-3"]
-	path = thirdparty/softfloat/berkeley-softfloat-3
+	path = mach-v/thirdparty/softfloat/berkeley-softfloat-3
 	url = git@github.com:ucb-bar/berkeley-softfloat-3.git
 [submodule "etiss-check/etiss"]
 	path = etiss-check/etiss
@@ -30,5 +30,5 @@
 	path = programs/src/riscv-vector-tests/riscv-vector-tests
 	url = git@github.com:chipsalliance/riscv-vector-tests.git
 [submodule "thirdparty/M2-ISA-R-Perf"]
-	path = thirdparty/M2-ISA-R-Perf
+	path = tools/M2-ISA-R-Perf
 	url = git@github.com:danielschloms/M2-ISA-R-Perf.git

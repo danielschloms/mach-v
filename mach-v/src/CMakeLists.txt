@@ -1,16 +1,3 @@
-find_path(LIBGCCJIT_INCLUDE libgccjit.h
-    PATHS /usr/lib/gcc/x86_64-linux-gnu/*/include
-)
-
-# Headers used by (almost) all parts of the simulator: its own headers and the
-# third party headers they include (ELFIO, softfloat types, libgccjit)
-include_directories(
-    ${PROJECT_SOURCE_DIR}/include
-    ${PROJECT_SOURCE_DIR}/thirdparty/ELFIO
-    ${PROJECT_SOURCE_DIR}/thirdparty/softfloat/berkeley-softfloat-3/source/include
-    ${LIBGCCJIT_INCLUDE}
-)
-
 add_subdirectory(decoder)
 add_subdirectory(elfloader)
 add_subdirectory(jit)
@@ -48,3 +35,9 @@ if(PERF_MODEL)
     target_sources(mach-v-interpreted PRIVATE ${PERF_MODEL_SOURCE})
     target_sources(jit PRIVATE perf/emitter.cpp)
 endif()
+
+# Keep the executables at <build>/src, where scripts, ctest (programs/) and the
+# docs expect them
+set_target_properties(mach-v mach-v-interpreted PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/src
+)

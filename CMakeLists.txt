@@ -97,26 +97,8 @@ elseif(PGO STREQUAL "USE")
     )
 endif()
 
-# --- Third party ---
-
-add_subdirectory(thirdparty)
-
-# --- Simulator ---
-
-# Only for the simulator itself, not for the third party libraries above
-add_compile_definitions(VLEN=${VLEN})
-if(PRINT_ASM)
-    add_compile_definitions(PRINT_ASM)
-endif()
-if(PRINT_RW)
-    add_compile_definitions(PRINT_RW)
-endif()
-if(NO_MMU)
-    add_compile_definitions(NO_MMU)
-endif()
-add_compile_definitions(MACHV_ROM_BASE=${MEMORY_ROM_BASE} MACHV_RAM_BASE=${MEMORY_RAM_BASE})
 if(PERF_MODEL)
     include(cmake/perf.cmake)
 endif()
 
-add_subdirectory(src)
+add_subdirectory(mach-v)
