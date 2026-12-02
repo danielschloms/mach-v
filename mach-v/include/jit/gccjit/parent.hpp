@@ -12,11 +12,15 @@ namespace gccjit {
 #ifdef INTERPRETED
 class JITParent {
 public:
-  explicit JITParent([[maybe_unused]] CPU &cpu) {}
+  explicit JITParent([[maybe_unused]] CPU &cpu,
+                     [[maybe_unused]] int opt_level = 3) {}
 };
 #else
 class JITParent {
 public:
+  // Optimization level (0-3) of the parent context and all block contexts
+  int opt_level = 3;
+
   // Parent context & result
   gcc_jit_context *context = nullptr;
   gcc_jit_result *result = nullptr;
@@ -47,7 +51,7 @@ public:
   JITLib_F f_lib;
 
   JITParent() = delete;
-  explicit JITParent(CPU &cpu);
+  explicit JITParent(CPU &cpu, int opt_level = 3);
 };
 #endif
 } // namespace gccjit

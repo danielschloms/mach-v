@@ -10,13 +10,10 @@ auto register_types(gcc_jit_context *context) -> JITTypes;
 auto register_imported_functions(gcc_jit_context *context,
                                  JITTypes const &types) -> JITImportedFunctions;
 
-JITParent::JITParent(CPU &cpu)
-    : context(gcc_jit_context_acquire()), f_lib(context) {
-  // Create new parent context
-
-  // Set O3 optimization level
+JITParent::JITParent(CPU &cpu, int const level)
+    : opt_level(level), context(gcc_jit_context_acquire()), f_lib(context) {
   gcc_jit_context_set_int_option(context, GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
-                                 3);
+                                 opt_level);
 
   // Set -march=native, -mtune=native
   gcc_jit_context_add_driver_option(context, "-march=native");

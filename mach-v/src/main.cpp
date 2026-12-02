@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -19,13 +20,16 @@
 #include <jit/gccjit/gccjit.hpp>
 #include <memory>
 #include <mmu/mmu.hpp>
+#include <optional>
 #include <perf/perf.hpp>
 #include <periphery/clint/clint.hpp>
 #include <periphery/serial/keyboard.hpp>
 #include <periphery/serial/tohost.hpp>
 #include <periphery/video/simplevideo.hpp>
 #include <print>
+#include <span>
 #include <string_view>
+#include <system_error>
 #include <utility/utility.hpp>
 #include <vector>
 
@@ -47,7 +51,7 @@ auto n_block_executions = std::vector<size_t>{0};
 // Number of instructions interpreted inside each (not yet compiled) block.
 auto interpreted_instructions = std::vector<size_t>{0};
 // A block is compiled once this many of its instructions were interpreted.
-// Can be overridden with the MACHV_COMPILE_THRESHOLD environment variable.
+// Can be set with the -t command line option.
 size_t compile_threshold = 1000;
 // Compiles blocks off the execution thread. If null (MACHV_SYNC_COMPILE=1),
 // blocks are compiled synchronously on the execution thread.
@@ -81,9 +85,40 @@ auto install_compiled_blocks() -> void;
 // --- main ---
 
 auto main(int argc, char **argv) -> int {
-  if (argc != 2) {
-    std::println("Usage: mach-v <elf_file>");
+  // Options of the JIT, ignored by the interpreter: -O<n> is the optimization
+  // level of the JIT compiler (default 3), -t <n> the compile threshold
+  // (default: compile_threshold).
+  auto const usage = []() -> int {
+    std::println(
+        "Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] <elf_file>");
     return -1;
+  };
+  auto args = std::span(argv, static_cast<size_t>(argc)).subspan(1);
+  auto opt_level = 3;
+  [[maybe_unused]] auto threshold_arg = std::optional<size_t>{};
+  while (args.size() > 1) {
+    auto const arg = std::string_view{args.front()};
+    if (arg.size() == 3 && arg.starts_with("-O") && arg[2] >= '0' &&
+        arg[2] <= '3') {
+      opt_level = arg[2] - '0';
+      args = args.subspan(1);
+    } else if (arg == "-t") {
+      auto const value = std::string_view{args[1]};
+      size_t threshold = 0;
+      auto const *const end = std::to_address(value.end());
+      auto const [ptr, ec] =
+          std::from_chars(std::to_address(value.begin()), end, threshold);
+      if (ec != std::errc{} || ptr != end) {
+        return usage();
+      }
+      threshold_arg = threshold;
+      args = args.subspan(2);
+    } else {
+      break;
+    }
+  }
+  if (args.size() != 1 || std::string_view{args.front()}.starts_with('-')) {
+    return usage();
   }
 
   MMU::init();
@@ -92,9 +127,8 @@ auto main(int argc, char **argv) -> int {
 #endif
 
 #ifndef INTERPRETED
-  if (auto const *const threshold_env = std::getenv("MACHV_COMPILE_THRESHOLD");
-      threshold_env != nullptr) {
-    compile_threshold = std::strtoull(threshold_env, nullptr, 10);
+  if (threshold_arg) {
+    compile_threshold = *threshold_arg;
   }
   auto const *const sync_env = std::getenv("MACHV_SYNC_COMPILE");
   auto const sync_compile =
@@ -102,7 +136,7 @@ auto main(int argc, char **argv) -> int {
 #endif
 
   auto const start_load = std::chrono::steady_clock::now();
-  auto const elf_path = std::filesystem::path(argv[1]);
+  auto const elf_path = std::filesystem::path(args.front());
   auto const entry_opt = load_elf(elf_path);
   auto const stop_load = std::chrono::steady_clock::now();
   if (!entry_opt) {
@@ -126,11 +160,13 @@ auto main(int argc, char **argv) -> int {
   // auto keyboard = Keyboard(0x80002000, "keyboard");
   // MMU::register_device(&keyboard);
 
-  auto jit_parent = gccjit::JITParent(cpu);
+  auto jit_parent = gccjit::JITParent(cpu, opt_level);
 #ifndef INTERPRETED
   if (!sync_compile) {
     background_compiler = std::make_unique<gccjit::BackgroundCompiler>();
   }
+  std::println("[Main] JIT optimization level: O{}, compile threshold: {}",
+               opt_level, compile_threshold);
 #endif
   auto const stop_setup = std::chrono::steady_clock::now();
   auto const elapsed_setup =

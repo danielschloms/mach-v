@@ -18,9 +18,9 @@ GCCJIT::GCCJIT(size_t const index, JITParent const *parent, CPU *cpu,
   block_vector.reserve(block_vector_reserve);
   case_vector.reserve(block_vector_reserve);
 
-  // Set O3 optimization level
+  // Inherited from the parent context, but set explicitly for clarity
   gcc_jit_context_set_int_option(context, GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
-                                 3);
+                                 parent->opt_level);
 
   // Create instruction block function
   pc_param =
