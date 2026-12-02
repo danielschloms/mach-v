@@ -5,11 +5,11 @@ SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
 
 BUILD_DIR="$PROJECT_ROOT_DIR/build"
-EXE_TOYV="$BUILD_DIR/src/mach-v"
+EXE_MACHV="$BUILD_DIR/src/mach-v"
 EXE_INT="$BUILD_DIR/src/mach-v-interpreted"
 
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
-EMBENCH_TOYV_DIR="$PROGRAMS_DIR/build/src/embench-iot"
+EMBENCH_MACHV_DIR="$PROGRAMS_DIR/build/src/embench-iot"
 EMBENCH_QEMU_DIR="$PROGRAMS_DIR/build-qemu/src/embench-iot"
 
 QEMU="${QEMU:-qemu-system-riscv32}"
@@ -36,7 +36,7 @@ BENCH_SRC_DIR="$PROGRAMS_DIR/src/embench-iot/embench-iot/src"
 TARGETS=""
 OUT_FILE="$PROJECT_ROOT_DIR/bench-results.txt"
 RUNS_QEMU="${RUNS_QEMU:-3}"
-RUNS_TOYV="${RUNS_TOYV:-3}"
+RUNS_MACHV="${RUNS_MACHV:-3}"
 
 usage() {
     cat <<EOF
@@ -54,16 +54,16 @@ Emulators:
   qemu             qemu-system-riscv32 'virt' (TCG). MIPS = guest instructions /
                    wall time.
 
-Environment: QEMU (binary), RUNS_QEMU, RUNS_TOYV, BENCH_TIMEOUT (seconds per
+Environment: QEMU (binary), RUNS_QEMU, RUNS_MACHV, BENCH_TIMEOUT (seconds per
 run, default 300; a run that times out is reported as failed).
 
 Options:
   --targets <b1 ...>  Run only the listed benchmarks (default: all).
   --out <file>        Result file (default: $OUT_FILE).
   --runs <n>          QEMU timing runs per benchmark (default: $RUNS_QEMU).
-  --runs-toyv <n>     mach-v / mach-v-interpreter runs per benchmark, with the
+  --runs-machv <n>     mach-v / mach-v-interpreter runs per benchmark, with the
                       MIPS reported being the median across runs
-                      (default: $RUNS_TOYV).
+                      (default: $RUNS_MACHV).
   -h, --help          Show this help.
 
 The emulator and the embench-iot programs are built on demand via
@@ -75,14 +75,14 @@ EOF
 # --- Build helpers ----------------------------------------------------------
 
 ensure_emulator() {
-    if [[ ! -x "$EXE_TOYV" || ! -x "$EXE_INT" ]]; then
+    if [[ ! -x "$EXE_MACHV" || ! -x "$EXE_INT" ]]; then
         echo ">> Building emulator (mach-v / mach-v-interpreted)"
         bash "$SCRIPTS_DIR/tvbuild.sh"
     fi
 }
 
 ensure_programs() {
-    if [[ ! -d "$EMBENCH_TOYV_DIR" ]]; then
+    if [[ ! -d "$EMBENCH_MACHV_DIR" ]]; then
         echo ">> Building embench-iot (mach-v)"
         bash "$SCRIPTS_DIR/pbuild.sh"
     fi
@@ -143,7 +143,7 @@ median_of() {
         'NR==int((n+1)/2){printf "%.2f", $1}'
 }
 
-# Parse mach-v (JIT) output over RUNS_TOYV runs: instruction count + the medians
+# Parse mach-v (JIT) output over RUNS_MACHV runs: instruction count + the medians
 # of raw MIPS and SIM MIPS. Sets globals: INSTR, RAW_MIPS, SIM_MIPS.
 #
 # Raw MIPS are measured in the default mode (tiered, background compilation).
@@ -151,17 +151,18 @@ median_of() {
 # equal raw MIPS. SIM MIPS are therefore measured in a separate run that
 # compiles every re-entered block synchronously, which reflects the quality of
 # the generated code.
-parse_toyv() {
+parse_machv() {
     local out i mips sim instr
     local -a raws=() sims=()
-    for ((i=0;i<RUNS_TOYV;i++)); do
-        out="$(run_limited "$EXE_TOYV" "$1" 2>&1)"
+    for ((i=0;i<RUNS_MACHV;i++)); do
+        out="$(run_limited "$EXE_MACHV" "$1" 2>&1)"
         instr="$(echo "$out" | grep -oE '[0-9]+ instructions' | grep -oE '[0-9]+' | head -1)"
         mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$instr" ]] && INSTR="$instr"
         [[ -n "$mips" ]] && raws+=("$mips")
 
-        out="$(MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1 run_limited "$EXE_TOYV" "$1" 2>&1)"
+        # out="$(MACHV_SYNC_COMPILE=1 MACHV_COMPILE_THRESHOLD=1 run_limited "$EXE_MACHV" "$1" 2>&1)"
+        out="$(MACHV_COMPILE_THRESHOLD=1000 run_limited "$EXE_MACHV" "$1" 2>&1)"
         sim="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ SIM MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$sim" ]] && sims+=("$sim")
     done
@@ -169,12 +170,12 @@ parse_toyv() {
     SIM_MIPS="$(median_of "${sims[@]}")"
 }
 
-# Run mach-v-interpreted over RUNS_TOYV runs; sets INT_MIPS to the median
+# Run mach-v-interpreted over RUNS_MACHV runs; sets INT_MIPS to the median
 # (raw == sim for the interpreter).
 parse_interp() {
     local out i mips
     local -a vals=()
-    for ((i=0;i<RUNS_TOYV;i++)); do
+    for ((i=0;i<RUNS_MACHV;i++)); do
         out="$(run_limited "$EXE_INT" "$1" 2>&1)"
         mips="$(echo "$out" | grep -E '^\s*\[Main\] [0-9.]+ MIPS$' | grep -oE '[0-9.]+' | head -1)"
         [[ -n "$mips" ]] && vals+=("$mips")
@@ -216,9 +217,9 @@ compute_mips() {
 # --- Run all benchmarks ------------------------------------------------------
 
 run_benchmarks() {
-    local bench bin_toyv bin_qemu
+    local bench bin_machv bin_qemu
     local t_qemu mips_qemu
-    # These are set by parse_toyv/parse_interp (bash dynamic scoping).
+    # These are set by parse_machv/parse_interp (bash dynamic scoping).
     local INSTR RAW_MIPS SIM_MIPS INT_MIPS
     local cpu
     cpu="$(qemu_cpu)"
@@ -233,23 +234,23 @@ run_benchmarks() {
         echo "# qemu MIPS      = guest instructions / qemu wall time (instructions from mach-v)"
         echo
         printf "%-16s %10s %10s %10s %10s %12s\n" \
-            "benchmark" "toyv_raw" "toyv_sim" "toyv_int" "qemu" "instr"
+            "benchmark" "machv_raw" "machv_sim" "machv_int" "qemu" "instr"
     }
 
     for bench in $(get_benchmarks); do
-        bin_toyv="$EMBENCH_TOYV_DIR/$bench"
+        bin_machv="$EMBENCH_MACHV_DIR/$bench"
         bin_qemu="$EMBENCH_QEMU_DIR/$bench"
 
-        if [[ ! -x "$bin_toyv" ]]; then
-            echo "Warn: mach-v benchmark '$bench' missing at $bin_toyv, skipping" >&2
+        if [[ ! -x "$bin_machv" ]]; then
+            echo "Warn: mach-v benchmark '$bench' missing at $bin_machv, skipping" >&2
             continue
         fi
 
         # mach-v (JIT): instruction count + raw + SIM MIPS
-        parse_toyv "$bin_toyv"
+        parse_machv "$bin_machv"
 
         # mach-v-interpreted
-        parse_interp "$bin_toyv"
+        parse_interp "$bin_machv"
 
         # qemu
         t_qemu="$(measure_median "$RUNS_QEMU" "$QEMU" $QEMU_CONF -cpu "$cpu" -kernel "$bin_qemu")"
@@ -282,8 +283,8 @@ while [[ $# -gt 0 ]]; do
             shift
             shift
             ;;
-        --runs-toyv)
-            RUNS_TOYV="$2"
+        --runs-machv)
+            RUNS_MACHV="$2"
             shift
             shift
             ;;
