@@ -71,18 +71,51 @@ for workloads other than the embench-iot benchmarks.
 
 ### JIT Tuning
 
-Compiling a translation block with `libgccjit` is expensive (tens of milliseconds,
-mostly spent in the compiler, assembler and linker), so `mach-v` uses tiered execution:
+Compiling a translation block with `libgccjit` is expensive (about 10-50 ms per block,
+mostly spent in GCC's optimizer, plus a fixed cost of a few milliseconds per compilation
+for the assembler and linker), so `mach-v` uses tiered execution:
 blocks are interpreted until they have proven to be hot, and are then compiled on a
 background thread while interpretation continues.
+Known blocks are interpreted with threaded dispatch through the decode cache, at about
+75-90% of the speed of `mach-v-interpreted`.
+Blocks are recorded in batches (one `libgccjit` context): when a block becomes hot, all
+hot blocks of the batch are compiled together, so they share the fixed cost and call
+each other directly. The other blocks of the batch are dropped and recorded again once
+they are hot.
+
+Compiling only pays off for blocks that execute several million instructions, hence the
+high default threshold. Short programs (such as the embench-iot benchmarks, 20-400 M
+instructions) mostly finish before compilation does.
 The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [-s] <elf>`).
 `mach-v-interpreted` accepts and ignores them.
 
 | Setting              | Default | Description |
 |----------------------|---------|-------------|
-| `-t <n>`             | `1000`  | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered. |
-| `-O0` ... `-O3`      | `-O3`   | Optimization level of libgccjit. |
+| `-t <n>`             | `1000000` | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered (used by the `_jit` tests, with `-s`). |
+| `-O0` ... `-O3`      | `-O2`   | Optimization level of libgccjit. `-O2` generates code as fast as `-O3` and compiles about 25% faster; `-O1` compiles about twice as fast as `-O3`, but its code is about 30% slower. |
 | `-s`                 | off     | Compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
+
+## Performance Estimation
+
+Mach-V can estimate the cycle count of a program for a processor described in
+CorePerfDSL. The model is generated at build time by `tools/M2-ISA-R-Perf` (Python
+requirements in its `requirements.txt`; a `venv` in that directory is used if present)
+and compiled into both simulators, which report the same estimate.
+
+```sh
+# Build with a model into build-perf/: a name from processor-models/ (cv32e40p,
+# cv32e40x_vicuna2) or the path of a .corePerfDsl file.
+scripts/tvbuild.sh --perf cv32e40p
+
+# Run as usual. At exit, the estimate is printed:
+#   [Perf] Estimated cycles: ...
+#   [Perf] CPI: ...
+build-perf/src/mach-v programs/build/src/embench-iot/crc32
+```
+
+`--perf-variant <name>` selects a variant if the description contains several, and
+`--perf-trace` writes per-instruction stage times to the CSV file named by the environment
+variable `MACHV_PERF_TRACE`. Reference: `tools/M2-ISA-R-Perf/perf-gen.md`.
 
 ## Benchmarking
 
@@ -93,7 +126,7 @@ several JIT modes, each with every optimization level (`OPT_LEVELS`, default `0 
 | Mode     | Description |
 |----------|-------------|
 | `sync`   | Every re-entered block is compiled on the execution thread (`-s -t 1`). `sync sim` excludes the compilation time. |
-| `t<n>`   | Tiered, background compilation with compile threshold `-t <n>` (`THRESHOLDS`, default `1 10 100 1000`). |
+| `t<n>`   | Tiered, background compilation with compile threshold `-t <n>` (`THRESHOLDS`, default `1000 100000 1000000`). |
 
 It writes Markdown tables to `bench-results.md` (also printed to stdout): a summary of the
 speedup over the interpreter (geometric mean), and per optimization level the MIPS, the speedup and
