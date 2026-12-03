@@ -2,7 +2,7 @@
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
-EXE="$PROJECT_ROOT_DIR/build/mach-v/src/mach-v"
+EXE="$PROJECT_ROOT_DIR/build/src/mach-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/embench-iot"
 TARGET="crc32"
@@ -35,6 +35,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 PROGRAM="$PROGRAMS_BIN_DIR/$TARGET"
-
-$PERF$EXE $PROGRAM $OPTIONS
-
+COMMAND="$PERF$EXE $PROGRAM"
+echo "${COMMAND}"
+$COMMAND
