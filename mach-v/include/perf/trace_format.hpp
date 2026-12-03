@@ -26,6 +26,7 @@
 #pragma once
 
 #include <array>
+#include <assert.h>
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
@@ -72,7 +73,8 @@ public:
   auto record(std::FILE *const file, uint64_t const pc,
               std::array<uint64_t, N> const &values) -> void {
     // PC delta + mask + all deltas, 10 bytes each at most
-    std::array<uint8_t, 10 * (N + 1) + (N + 6) / 7> buffer{};
+    static_assert(N > 0, "Number of traced stages must be > 0");
+    std::array<uint8_t, (10 * (N + 1)) + ((N + 6) / 7)> buffer{};
     auto *out = buffer.data();
     out = put_uvar(out, zigzag(static_cast<int64_t>(pc - prev_pc_)));
     prev_pc_ = pc;
