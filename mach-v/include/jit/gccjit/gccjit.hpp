@@ -23,19 +23,7 @@
 #include <unordered_map>
 #include <vector>
 
-#if defined(MACHV_PERF) && !defined(INTERPRETED)
-namespace perf {
-class Emitter;
-}
-#endif
-
 namespace gccjit {
-
-#if defined(MACHV_PERF) && !defined(INTERPRETED)
-// Emits the scheduling function of an instruction (generated performance
-// model, see include/perf/perf.hpp)
-using PerfEmitFn = void (*)(perf::Emitter &, CPU &, Instruction, reg_t);
-#endif
 
 static constexpr auto block_vector_reserve = 20;
 
@@ -117,20 +105,30 @@ public:
   gcc_jit_lvalue *icount = nullptr;
 
 #ifdef MACHV_PERF
-  // Scheduling function of the instruction being translated, emitted into its
-  // block by prelude()
-  PerfEmitFn perf_emit = nullptr;
-  Instruction perf_insn = 0;
-  reg_t perf_pc = 0;
   size_t perf_n_locals = 0;
-
-  auto perf_arm(PerfEmitFn const emit, Instruction const insn, reg_t const pc)
-      -> void {
-    perf_emit = emit;
-    perf_insn = insn;
-    perf_pc = pc;
-  }
 #endif
+
+  /**
+   * @brief Instrumentation of translated code: emits code at the start of an
+   * instruction's block, before its semantics, so it sees the state before the
+   * instruction executes (used by the performance model, perf::arm_jit()).
+   * context is passed through unchanged.
+   */
+  using InstructionHook = void (*)(void *context, GCCJIT &jit, CPU &cpu,
+                                   gcc_jit_block *block, Instruction insn,
+                                   reg_t pc);
+
+  /**
+   * @brief Runs hook in prelude() of the next translated instruction. Called
+   * while that instruction is executed (before its translate_*() call).
+   */
+  auto arm_instruction_hook(InstructionHook const hook, void *const context,
+                            Instruction const insn, reg_t const pc) -> void {
+    hook_ = hook;
+    hook_context_ = context;
+    hook_insn_ = insn;
+    hook_pc_ = pc;
+  }
 
   GCCJIT() = delete;
   GCCJIT(GCCJIT const &) = delete;
@@ -451,6 +449,12 @@ public:
   auto print_dash(gcc_jit_block *block) -> void;
 
 private:
+  // Armed instruction hook (arm_instruction_hook()), nullptr: none
+  InstructionHook hook_ = nullptr;
+  void *hook_context_ = nullptr;
+  Instruction hook_insn_ = 0;
+  reg_t hook_pc_ = 0;
+
   // Actual translations, only called if the JIT is enabled
   auto translate_nop_impl(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_binary_impl(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,

@@ -14,8 +14,36 @@
 #include <perf/emitter.hpp>
 #include <string>
 #include <vector>
+#ifdef MACHV_PERF_TRACE
+#include <perf_model.hpp>
+#endif
 
 namespace perf {
+
+namespace {
+
+// GCCJIT::InstructionHook: context is the instruction's EmitFn
+auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
+                      gcc_jit_block *const block, Instruction const insn,
+                      reg_t const pc) -> void {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  auto const emit = reinterpret_cast<EmitFn>(context);
+  auto emitter = Emitter(jit, block);
+  emit(emitter, cpu, insn, pc);
+#ifdef MACHV_PERF_TRACE
+  emitter.call_void(&trace_instruction, {});
+#endif
+}
+
+} // namespace
+
+auto arm_jit(gccjit::GCCJIT &jit, EmitFn const emit, Instruction const insn,
+             reg_t const pc) -> void {
+  jit.arm_instruction_hook(
+      &emit_instruction,
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+      reinterpret_cast<void *>(emit), insn, pc);
+}
 
 Emitter::Emitter(gccjit::GCCJIT &jit, gcc_jit_block *block)
     : jit_(jit), context_(jit.context), block_(block),

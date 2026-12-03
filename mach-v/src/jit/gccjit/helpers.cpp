@@ -10,12 +10,6 @@
 #include <cpu/cpu.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
-#ifdef MACHV_PERF
-#include <perf/emitter.hpp>
-#endif
-#ifdef MACHV_PERF_TRACE
-#include <perf_model.hpp>
-#endif
 
 namespace gccjit {
 
@@ -139,19 +133,12 @@ auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
 
   // Create a new block
   auto *const block = gcc_jit_function_new_block(function, name);
-#ifdef MACHV_PERF
-  // Performance model of the instruction, before its semantics, so it sees the
-  // register values before the instruction executes
-  if (perf_emit != nullptr) {
-    auto *const emit = perf_emit;
-    perf_emit = nullptr;
-    auto emitter = perf::Emitter(*this, block);
-    emit(emitter, *cpu_, perf_insn, perf_pc);
-#ifdef MACHV_PERF_TRACE
-    emitter.call_void(&perf::trace_instruction, {});
-#endif
+  // Instrumentation (e.g. the performance model) before the semantics
+  if (hook_ != nullptr) {
+    auto *const hook = hook_;
+    hook_ = nullptr;
+    hook(hook_context_, *this, *cpu_, block, hook_insn_, hook_pc_);
   }
-#endif
   return block;
 }
 

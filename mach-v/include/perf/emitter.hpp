@@ -13,16 +13,32 @@
 
 #ifndef INTERPRETED
 
+#include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <libgccjit.h>
+
+class CPU;
 
 namespace gccjit {
 class GCCJIT;
 }
 
 namespace perf {
+
+class Emitter;
+
+// Emits the scheduling function of an instruction (generated emit_<F>())
+using EmitFn = void (*)(Emitter &, CPU &, Instruction, reg_t);
+
+/**
+ * @brief Makes the JIT emit the scheduling function emit into the block of the
+ * instruction it translates next (GCCJIT::arm_instruction_hook()). Called by
+ * the generated perf::on<>() while a block is recorded.
+ */
+auto arm_jit(gccjit::GCCJIT &jit, EmitFn emit, Instruction insn, reg_t pc)
+    -> void;
 
 class Emitter {
 public:

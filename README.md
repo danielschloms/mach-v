@@ -113,9 +113,38 @@ scripts/tvbuild.sh --perf cv32e40p
 build-perf/src/mach-v programs/build/src/embench-iot/crc32
 ```
 
-`--perf-variant <name>` selects a variant if the description contains several, and
-`--perf-trace` writes per-instruction stage times to the CSV file named by the environment
-variable `MACHV_PERF_TRACE`. Reference: `tools/M2-ISA-R-Perf/perf-gen.md`.
+`--perf-variant <name>` selects a variant if the description contains several.
+Reference: `tools/M2-ISA-R-Perf/CHANGES.md`.
+
+### Timing trace
+
+A build with `--perf-trace` (CMake option `PERF_TRACE`, which defines `MACHV_PERF_TRACE`)
+can write the stage times of every executed instruction to a CSV file. The trace is only
+written if the environment variable `MACHV_PERF_TRACE` names the file:
+
+```sh
+scripts/tvbuild.sh --perf cv32e40x_vicuna2 --perf-trace
+MACHV_PERF_TRACE=crc32.csv build-perf/src/mach-v programs/build/src/embench-iot/crc32
+```
+
+- The file is opened when execution starts and closed when it ends. An existing file is
+  overwritten. If the file cannot be opened, the simulator prints a warning and runs
+  without a trace.
+- The header row lists the timing variables that the description marks as traced (the
+  primary stages). Each following row has their values after one instruction: one row per
+  executed instruction, written after the instruction's scheduling function has run. For
+  a stage with several elements, the row has the current value.
+- The interpreter and the JIT write the same rows: the interpreted path writes a row from
+  the decoder's perf hook, and compiled blocks call the same function after the model
+  code of each instruction.
+- The format is the same as the trace of the ETISS performance estimator.
+  `scripts/perf-compare.py <machv.csv> <reference.csv>` compares two traces and reports
+  the first mismatch. With `--run "<simulator> [options]" --elf-dir <dir> --ref-dir <dir>`
+  it runs the simulator on many ELFs and compares each trace with its reference (see the
+  docstring at the top of the script).
+- Writing the trace costs one line of output per instruction, so files get large. Without
+  `MACHV_PERF_TRACE` set, a trace build only checks whether the file is open, once per
+  instruction.
 
 ## Benchmarking
 
