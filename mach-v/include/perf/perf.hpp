@@ -17,26 +17,33 @@
 #include <cstdlib>
 #include <perf_model.hpp>
 #include <print>
+#include <string_view>
 #define MACHV_PERF_HOOK(name) perf::on<InsnId::i_##name>(cpu, jit, insn)
 
 namespace perf {
 
 /**
  * @brief With MACHV_PERF_TRACE (CMake option PERF_TRACE), writes the timing
- * variables of the primary stages after each instruction to the CSV file named
- * by the environment variable MACHV_PERF_TRACE (same format as the ETISS
- * performance estimator).
+ * variables of the primary stages and the PC after each instruction to the file
+ * named by the environment variable MACHV_PERF_TRACE. A name ending in ".csv"
+ * gets the CSV format of the ETISS performance estimator (plus a PC column),
+ * any other name the compact binary format (perf/trace_format.hpp).
  */
 inline auto trace_begin() -> void {
 #ifdef MACHV_PERF_TRACE
   if (auto const *const path = std::getenv("MACHV_PERF_TRACE");
       path != nullptr) {
-    trace_file = std::fopen(path, "w");
+    trace_file = std::fopen(path, "wb");
     if (trace_file == nullptr) {
       std::println(stderr, "[Perf] Cannot open trace file {}", path);
       return;
     }
-    std::println(trace_file, "{}", State::trace_header);
+    trace_binary = !std::string_view(path).ends_with(".csv");
+    if (trace_binary) {
+      trace_writer.header(trace_file, State::trace_names);
+    } else {
+      std::println(trace_file, "{}", State::trace_header);
+    }
   }
 #endif
 }
