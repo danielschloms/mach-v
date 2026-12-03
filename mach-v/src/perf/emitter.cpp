@@ -30,7 +30,7 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
   auto emitter = Emitter(jit, block);
   emit(emitter, cpu, insn, pc);
 #ifdef MACHV_PERF_TRACE
-  emitter.call_void(&trace_instruction, {},
+  emitter.call_void(&trace_instruction, {emitter.constant(pc)},
                     {.begin = &state, .size = sizeof(State)});
 #endif
   return emitter.block();
