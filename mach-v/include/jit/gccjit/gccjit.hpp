@@ -104,10 +104,6 @@ public:
   gcc_jit_block *jump_block = nullptr;
   gcc_jit_lvalue *icount = nullptr;
 
-#ifdef MACHV_PERF
-  size_t perf_n_locals = 0;
-#endif
-
   /**
    * @brief Instrumentation of translated code: emits code at the start of an
    * instruction's block, before its semantics, so it sees the state before the

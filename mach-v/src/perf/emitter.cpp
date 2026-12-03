@@ -12,7 +12,6 @@
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <perf/emitter.hpp>
-#include <string>
 #include <vector>
 #ifdef MACHV_PERF_TRACE
 #include <perf_model.hpp>
@@ -138,9 +137,8 @@ auto Emitter::max(std::initializer_list<Rv> const values) const -> Rv {
 }
 
 auto Emitter::local(Rv const value) -> Rv {
-  auto const name = "perf_" + std::to_string(jit_.perf_n_locals++);
-  auto *const lvalue =
-      gcc_jit_function_new_local(jit_.function, nullptr, u64_, name.c_str());
+  // A temporary: unique without a name
+  auto *const lvalue = gcc_jit_function_new_temp(jit_.function, nullptr, u64_);
   gcc_jit_block_add_assignment(block_, nullptr, lvalue, value);
   return gcc_jit_lvalue_as_rvalue(lvalue);
 }
