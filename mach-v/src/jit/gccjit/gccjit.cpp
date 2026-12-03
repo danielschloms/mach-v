@@ -29,6 +29,8 @@ auto GCCJIT::init() -> void {
       internal_name.c_str(), 1, &pc_param, 0);
   jump_block = gcc_jit_function_new_block(function, "jump_block");
   icount = gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
+  state_cache.init(context, function, parent->types.u64_type,
+                   parent->types.u64_ptr_type);
 }
 
 auto GCCJIT::rebind(gcc_jit_context *const batch_context) -> void {
@@ -104,6 +106,8 @@ auto GCCJIT::finalize(BatchTargets const &targets) -> void {
   gcc_jit_block_add_assignment(
       jump_block, nullptr, icount,
       gcc_jit_context_new_rvalue_from_long(context, parent->types.u64_type, 0));
+  // Load the cached state on entry
+  state_cache.load_all(jump_block);
 
   // Jump block ends witch switch
   gcc_jit_block_end_with_switch(
@@ -134,9 +138,8 @@ auto GCCJIT::finalize(BatchTargets const &targets) -> void {
     auto const self_chain = handle_branch_chaining(block_vector.back());
     if (!self_chain) {
       // Self chaining happens in handle_branch_chaining()
-      // No chain -> handle here
-      tb_end_block(last_exit);
-      gcc_jit_block_end_with_void_return(last_exit, nullptr);
+      // No chain -> handle here. The return block adds the instruction count
+      gcc_jit_block_end_with_jump(last_exit, nullptr, get_return_block());
     }
   } else {
     // Last block is relative jump (either regular increment or JAL)
@@ -162,11 +165,13 @@ auto GCCJIT::finalize(BatchTargets const &targets) -> void {
                                     get_check_f_return_block(last_rel_next_pc));
       }
     } else {
-      // Otherwise end with void return
-      tb_end_block(last_exit);
-      gcc_jit_block_end_with_void_return(last_exit, nullptr);
+      // Otherwise return. The return block adds the instruction count
+      gcc_jit_block_end_with_jump(last_exit, nullptr, get_return_block());
     }
   }
+
+  // All instructions are translated: the set of cached values is complete
+  state_cache.finalize();
 }
 
 } // namespace gccjit

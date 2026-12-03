@@ -6,6 +6,7 @@ add_library(jit STATIC
     gccjit/parent.cpp
     gccjit/helpers.cpp
     gccjit/batch.cpp
+    gccjit/state_cache.cpp
 )
 target_link_libraries(jit PRIVATE gccjit mmu)
 # Background compilation

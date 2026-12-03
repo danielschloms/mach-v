@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
+#include <jit/gccjit/state_cache.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <print>
@@ -103,6 +104,9 @@ public:
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
   gcc_jit_lvalue *icount = nullptr;
+  // Simulator state kept in locals of the block function (loaded on entry,
+  // written back on every exit), see state_cache.hpp
+  StateCache state_cache;
 
   /**
    * @brief Instrumentation of translated code: emits code at the start of an

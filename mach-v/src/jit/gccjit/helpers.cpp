@@ -26,6 +26,8 @@ auto GCCJIT::get_return_block() -> gcc_jit_block * {
     return_block_ = gcc_jit_function_new_block(function, "return");
     tb_end_block(return_block_);
     gcc_jit_block_end_with_void_return(return_block_, nullptr);
+    // Write the cached state back before returning
+    return_block_ = state_cache.store_block(return_block_);
   }
   return return_block_;
 }
@@ -38,7 +40,8 @@ auto GCCJIT::make_call_block(gcc_jit_rvalue *const call) -> gcc_jit_block * {
   gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
   gcc_jit_block_add_eval(call_block, nullptr, call);
   gcc_jit_block_end_with_void_return(call_block, nullptr);
-  return call_block;
+  // The target loads the cached state from memory
+  return state_cache.store_block(call_block);
 }
 
 // All exit blocks (return, and calls of a compiled target or of a target in
