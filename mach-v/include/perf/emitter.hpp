@@ -7,6 +7,13 @@
  * All values are uint64_t. Every value that is used more than once is first
  * stored in a local (local()), so its expression (e.g. a call or a load) is
  * evaluated exactly once and in order.
+ *
+ * load() and store() access the model state through the JIT's StateCache: it
+ * stays in locals of the block function, loaded on entry and written back on
+ * exit. A call of a function that may access that state names the memory it
+ * may access (Touches): the cached values in it are written back before the
+ * call and reloaded after it, in blocks of their own, so the model code of one
+ * instruction can span several blocks (block()).
  */
 
 #pragma once
@@ -28,6 +35,13 @@ class GCCJIT;
 namespace perf {
 
 class Emitter;
+
+// Memory a function called from model code may access. Empty: none of the
+// cached state.
+struct Touches {
+  void const *begin = nullptr;
+  size_t size = 0;
+};
 
 // Emits the scheduling function of an instruction (generated emit_<F>())
 using EmitFn = void (*)(Emitter &, CPU &, Instruction, reg_t);
@@ -51,7 +65,7 @@ public:
 
   [[nodiscard]] auto constant(uint64_t value) const -> Rv;
   [[nodiscard]] auto ptr(void const *pointer) const -> Rv;
-  // Load/store of a uint64_t at a fixed address
+  // Load/store of a uint64_t at a fixed address (cached in a local)
   [[nodiscard]] auto load(uint64_t const *address) const -> Rv;
   auto store(uint64_t *address, Rv value) const -> void;
   // TimingBuffer<n>::push of a buffer at a fixed address
@@ -71,15 +85,22 @@ public:
   // Calls a function of the simulator through a constant function pointer (so
   // it need not be exported). The parameter types are those of the arguments
   // (uint64_t, or void * for pointers). call() stores the result in a local.
+  // touches: the memory the function may access, so cached values in it are
+  // written back before the call and reloaded after it.
   template <typename... Args>
-  auto call(uint64_t (*fn)(Args...), std::initializer_list<Rv> args) -> Rv {
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    return local(call_through(reinterpret_cast<void *>(fn), u64_, args));
+  auto call(uint64_t (*fn)(Args...), std::initializer_list<Rv> args,
+            Touches touches = {}) -> Rv {
+    return emit_call(
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        call_through(reinterpret_cast<void *>(fn), u64_, args), true, touches);
   }
   template <typename... Args>
-  auto call_void(void (*fn)(Args...), std::initializer_list<Rv> args) -> void {
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    eval(call_through(reinterpret_cast<void *>(fn), void_, args));
+  auto call_void(void (*fn)(Args...), std::initializer_list<Rv> args,
+                 Touches touches = {}) -> void {
+    (void)emit_call(
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        call_through(reinterpret_cast<void *>(fn), void_, args), false,
+        touches);
   }
 
 private:
@@ -87,12 +108,14 @@ private:
   gcc_jit_context *context_;
   gcc_jit_block *block_;
   gcc_jit_type *u64_;
-  gcc_jit_type *u64_ptr_;
   gcc_jit_type *void_;
 
   auto call_through(void *fn, gcc_jit_type *return_type,
                     std::initializer_list<Rv> args) const -> Rv;
   auto eval(Rv value) const -> void;
+  // Emits a call, with write-back and reload blocks around it if it touches
+  // memory. Returns its result in a local if has_result.
+  auto emit_call(Rv call, bool has_result, Touches touches) -> Rv;
 };
 
 } // namespace perf

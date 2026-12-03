@@ -30,7 +30,8 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
   auto emitter = Emitter(jit, block);
   emit(emitter, cpu, insn, pc);
 #ifdef MACHV_PERF_TRACE
-  emitter.call_void(&trace_instruction, {});
+  emitter.call_void(&trace_instruction, {},
+                    {.begin = &state, .size = sizeof(State)});
 #endif
   return emitter.block();
 }
@@ -47,9 +48,7 @@ auto arm_jit(gccjit::GCCJIT &jit, EmitFn const emit, Instruction const insn,
 
 Emitter::Emitter(gccjit::GCCJIT &jit, gcc_jit_block *block)
     : jit_(jit), context_(jit.context), block_(block),
-      u64_(jit.parent->types.u64_type),
-      u64_ptr_(jit.parent->types.u64_ptr_type),
-      void_(jit.parent->types.void_type) {}
+      u64_(jit.parent->types.u64_type), void_(jit.parent->types.void_type) {}
 
 auto Emitter::constant(uint64_t const value) const -> Rv {
   // Same bit pattern, values >= 2^63 are wrapped back by the cast
@@ -68,17 +67,46 @@ auto Emitter::ptr(void const *const pointer) const -> Rv {
 }
 
 auto Emitter::load(uint64_t const *const address) const -> Rv {
+  // The address is only used as a key and for the load on entry
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
-  auto *const pointer = gcc_jit_context_new_rvalue_from_ptr(
-      context_, u64_ptr_, const_cast<uint64_t *>(address));
-  return gcc_jit_lvalue_as_rvalue(gcc_jit_rvalue_dereference(pointer, nullptr));
+  auto *const key = const_cast<uint64_t *>(address);
+  return gcc_jit_lvalue_as_rvalue(jit_.state_cache.value(key));
 }
 
 auto Emitter::store(uint64_t *const address, Rv const value) const -> void {
-  auto *const pointer =
-      gcc_jit_context_new_rvalue_from_ptr(context_, u64_ptr_, address);
-  gcc_jit_block_add_assignment(
-      block_, nullptr, gcc_jit_rvalue_dereference(pointer, nullptr), value);
+  gcc_jit_block_add_assignment(block_, nullptr, jit_.state_cache.value(address),
+                               value);
+}
+
+auto Emitter::emit_call(Rv const call, bool const has_result,
+                        Touches const touches) -> Rv {
+  if (touches.size == 0) {
+    if (has_result) {
+      return local(call);
+    }
+    eval(call);
+    return nullptr;
+  }
+  // block_ -> write back -> call -> reload -> continue
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  auto const begin = reinterpret_cast<uintptr_t>(touches.begin);
+  auto const end = begin + touches.size;
+  auto &cache = jit_.state_cache;
+  auto *const call_block = gcc_jit_function_new_block(jit_.function, "call");
+  gcc_jit_block_end_with_jump(block_, nullptr,
+                              cache.store_block(call_block, begin, end));
+  block_ = call_block;
+  Rv result = nullptr;
+  if (has_result) {
+    result = local(call);
+  } else {
+    eval(call);
+  }
+  auto *const next = gcc_jit_function_new_block(jit_.function, "after_call");
+  gcc_jit_block_end_with_jump(call_block, nullptr,
+                              cache.load_block(next, begin, end));
+  block_ = next;
+  return result;
 }
 
 auto Emitter::push(uint64_t *const buffer, size_t const n, Rv const value) const
