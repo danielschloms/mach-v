@@ -84,7 +84,7 @@ auto GCCJIT::handle_branch_chaining(BlockInfo const &block_info) -> bool {
     // If a self chain on either taken, not taken, or both was found, end on
     // conditional and jump to appropriate blocks
     gcc_jit_block_end_with_conditional(
-        block_info.block, nullptr, jit_branch_taken_rval,
+        exit_block_of(block_info), nullptr, jit_branch_taken_rval,
         found_taken_target ? block_vector[taken_target_index].block
                            : get_check_f_return_block(taken_target_pc),
         found_not_taken_target ? block_vector[not_taken_target_index].block
@@ -135,8 +135,8 @@ auto GCCJIT::finalize(BatchTargets const &targets) -> void {
     if (!self_chain) {
       // Self chaining happens in handle_branch_chaining()
       // No chain -> handle here
-      tb_end_block(last_block_info.block);
-      gcc_jit_block_end_with_void_return(last_block_info.block, nullptr);
+      tb_end_block(last_exit);
+      gcc_jit_block_end_with_void_return(last_exit, nullptr);
     }
   } else {
     // Last block is relative jump (either regular increment or JAL)

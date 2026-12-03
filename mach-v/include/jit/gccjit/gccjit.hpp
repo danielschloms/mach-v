@@ -108,11 +108,13 @@ public:
    * @brief Instrumentation of translated code: emits code at the start of an
    * instruction's block, before its semantics, so it sees the state before the
    * instruction executes (used by the performance model, perf::arm_jit()).
-   * context is passed through unchanged.
+   * context is passed through unchanged. The code may create blocks of its
+   * own: the hook returns the block the instruction continues in (block if it
+   * created none). block stays the instruction's entry (jump target).
    */
-  using InstructionHook = void (*)(void *context, GCCJIT &jit, CPU &cpu,
+  using InstructionHook = auto (*)(void *context, GCCJIT &jit, CPU &cpu,
                                    gcc_jit_block *block, Instruction insn,
-                                   reg_t pc);
+                                   reg_t pc) -> gcc_jit_block *;
 
   /**
    * @brief Runs hook in prelude() of the next translated instruction. Called
@@ -450,6 +452,13 @@ private:
   void *hook_context_ = nullptr;
   Instruction hook_insn_ = 0;
   reg_t hook_pc_ = 0;
+  // Entry block of the instruction being translated if its hook code ended in
+  // another block, which prelude() returned (see head_of())
+  gcc_jit_block *head_ = nullptr;
+
+  // Entry block (jump target) of the instruction that ends in block, for
+  // postlude_*(): head_ if the hook code created blocks, else block
+  auto head_of(gcc_jit_block *block) -> gcc_jit_block *;
 
   // Actual translations, only called if the JIT is enabled
   auto translate_nop_impl(CPU &cpu, reg_t pc_increment) -> void;

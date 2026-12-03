@@ -137,7 +137,22 @@ auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
   if (hook_ != nullptr) {
     auto *const hook = hook_;
     hook_ = nullptr;
-    hook(hook_context_, *this, *cpu_, block, hook_insn_, hook_pc_);
+    auto *const next =
+        hook(hook_context_, *this, *cpu_, block, hook_insn_, hook_pc_);
+    if (next != block) {
+      // The translation continues in next, block stays the jump target
+      head_ = block;
+      return next;
+    }
+  }
+  return block;
+}
+
+auto GCCJIT::head_of(gcc_jit_block *const block) -> gcc_jit_block * {
+  if (head_ != nullptr) {
+    auto *const head = head_;
+    head_ = nullptr;
+    return head;
   }
   return block;
 }
@@ -147,6 +162,7 @@ auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
     -> void {
   // Statements are appended to the block the instruction ends in
   auto *const tail = exit_block != nullptr ? exit_block : block;
+  auto *const head = head_of(block);
 
   // Save next PC
   last_rel = true;
@@ -176,18 +192,19 @@ auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
   // Push to vector of blocks/cases
   block_vector.push_back(BlockInfo{
       .target_pc = cpu.pc,
-      .block = block,
+      .block = head,
       .exit_block = tail,
       .branch_block = false,
       .initial_taken = false,
   });
   case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, block));
+      gcc_jit_context_new_case(context, pc_rval, pc_rval, head));
 }
 
 auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block) -> void {
 
   last_rel = false;
+  auto *const head = head_of(block);
 
   // This needs to be a constant value, so the rval needs to be created like
   // this
@@ -213,12 +230,13 @@ auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block) -> void {
   // Push to vector of blocks/cases
   block_vector.push_back(BlockInfo{
       .target_pc = cpu.pc,
-      .block = block,
+      .block = head,
+      .exit_block = block,
       .branch_block = false,
       .initial_taken = false,
   });
   case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, block));
+      gcc_jit_context_new_case(context, pc_rval, pc_rval, head));
 }
 
 auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
@@ -226,6 +244,7 @@ auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
 
   last_rel = false;
   has_branches = true;
+  auto *const head = head_of(block);
 
   // This needs to be a constant value, so the rval needs to be created like
   // this
@@ -251,14 +270,15 @@ auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
   // Push to vector of blocks/cases
   block_vector.push_back(BlockInfo{
       .target_pc = cpu.pc,
-      .block = block,
+      .block = head,
+      .exit_block = block,
       .branch_block = true,
       .initial_taken = initial_taken,
       .taken_target = pc_taken,
       .not_taken_target = pc_not_taken,
   });
   case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, block));
+      gcc_jit_context_new_case(context, pc_rval, pc_rval, head));
 }
 
 // Register + value printing

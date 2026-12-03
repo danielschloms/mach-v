@@ -24,7 +24,7 @@ namespace {
 // GCCJIT::InstructionHook: context is the instruction's EmitFn
 auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
                       gcc_jit_block *const block, Instruction const insn,
-                      reg_t const pc) -> void {
+                      reg_t const pc) -> gcc_jit_block * {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto const emit = reinterpret_cast<EmitFn>(context);
   auto emitter = Emitter(jit, block);
@@ -32,6 +32,7 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
 #ifdef MACHV_PERF_TRACE
   emitter.call_void(&trace_instruction, {});
 #endif
+  return emitter.block();
 }
 
 } // namespace

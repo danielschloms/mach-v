@@ -46,6 +46,9 @@ public:
 
   Emitter(gccjit::GCCJIT &jit, gcc_jit_block *block);
 
+  // Block the next statement goes to
+  [[nodiscard]] auto block() const -> gcc_jit_block * { return block_; }
+
   [[nodiscard]] auto constant(uint64_t value) const -> Rv;
   [[nodiscard]] auto ptr(void const *pointer) const -> Rv;
   // Load/store of a uint64_t at a fixed address
