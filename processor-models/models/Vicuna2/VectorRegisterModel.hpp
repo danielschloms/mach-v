@@ -18,7 +18,8 @@ namespace perf::Vicuna2 {
 
 class VectorRegisterModel {
 public:
-  // Trace values: vs1, vs2, vs3, vd, vdRegs, vdSkip, vtype, lsWidth, batch
+  // Trace values: vs1, vs2, vs3, vd, vdRegs, vdSkip, vtype, lsWidth, batch,
+  // vMasked
 
   // --- Operands (RAW) ---
   template <typename T> auto getVs1(T const &t) const -> uint64_t {
@@ -29,6 +30,11 @@ public:
   }
   template <typename T> auto getVs3(T const &t) const -> uint64_t {
     return readable(t.vs3, 1);
+  }
+  // Mask register v0 of a masked instruction: unpack waits for a pending
+  // write to v0 like for any other source (RTL); 0 if unmasked
+  template <typename T> auto getVsMask(T const &t) const -> uint64_t {
+    return t.vMasked != 0 ? readable(0, 1) : 0;
   }
   // Index registers (base vs2) of the data register of batch t.batch of an
   // indexed (segment) load/store. The batches walk the NF * LMUL data

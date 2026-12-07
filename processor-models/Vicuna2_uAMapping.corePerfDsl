@@ -140,7 +140,40 @@ uA_V1_LSU_BUF_RESP
     // Batched
     uA_V2_Unpack_Fixed_Vs12,
     uA_V_ALU_,
-    uA_V2_Pack
+    uA_V2_Pack_Hold
+  },
+
+  V_ALU_CMP_vv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_CMP_Vs12,
+    uA_V_ALU_,
+    uA_V2_Pack_Hold
+  },
+
+  V_ALU_CMP_vx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_CMP_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack_Hold
+  },
+
+  V_ALU_CMP_vi : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_CMP_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack_Hold
   },
 
   V_MUL_vv : {

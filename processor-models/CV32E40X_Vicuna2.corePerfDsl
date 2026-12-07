@@ -166,6 +166,13 @@ TraceValue {
   brTarget, rs2_data, rs1_data, vtype,
   vs1, vs2, vs3, vd,
   nf, simm5, lsWidth, lsUnaligned, vcInactive, lsWhole, csrAddr, sldOffset,
+  // Masked instruction (vm = 0): v0 is a source
+  vMasked,
+  // Compares/mask-logical ops: cycles from their result write to the next V2
+  // dispatch (connector V2Hold)
+  v2Hold,
+  // Single-width V2 ops at fractional LMUL: unpack VLEN >> vFracShift bits
+  vFracShift,
   // Batched sections: number of batches, batch index and count for the
   // models, batches that write no register (narrowing)
   nBatches, batch, nb, vdSkip,
@@ -183,17 +190,17 @@ ConnectorModel regModel (
 // Vector register scoreboard: operands (RAW) and destinations (WAW)
 ConnectorModel vectorRegisterModel (
   link : "models/Vicuna2/VectorRegisterModel.hpp"
-  trace : {vs1, vs2, vs3, vd, vdRegs, vdSkip, vtype, lsWidth, batch}
+  trace : {vs1, vs2, vs3, vd, vdRegs, vdSkip, vtype, lsWidth, batch, vMasked}
   connectorIn : {Vd, VdV2, VdFinal}
-  connectorOut : {Vs1, Vs2, Vs3, VsIdx, MaxVdGroup}
+  connectorOut : {Vs1, Vs2, Vs3, VsIdx, VsMask, MaxVdGroup}
 )
 
 // Signals between the scalar core and the vector unit
 ConnectorModel vectorUnitSignals (
   link : "models/Vicuna2/VectorUnitSignals.hpp"
-  trace : {csrAddr}
-  connectorIn : {VsetSignal, VCsrSignal, WbFreeSignal, CommitSignal}
-  connectorOut : {VsetSignal, VCsrSignal, WbFreeSignal, CommitSignal}
+  trace : {csrAddr, v2Hold}
+  connectorIn : {VsetSignal, VCsrSignal, WbFreeSignal, CommitSignal, V2Hold}
+  connectorOut : {VsetSignal, VCsrSignal, WbFreeSignal, CommitSignal, V2Hold}
 )
 
 ConnectorModel staBranchPredModel (
@@ -219,6 +226,12 @@ ResourceModel vectorFixedDelayV1 (
 
 ResourceModel vectorFixedDelayV2 (
   link: "models/Vicuna2/VectorFixedDelayV2.hpp"
+  trace: {vFracShift}
+)
+
+ResourceModel vectorCmpDelay (
+  link: "models/Vicuna2/VectorCmpDelay.hpp"
+  trace: {vtype}
 )
 
 ResourceModel vectorElmDelay (
@@ -397,12 +410,25 @@ InstrGroup {
     vadd_vv, vsub_vv, vadc_vvm, vmadc_vv,
     vsbc_vvm, vmsbc_vv, vand_vv, vor_vv,
     vxor_vv, vsll_vv, vsrl_vv, vsra_vv,
-    vmseq_vv, vmsne_vv, vmsltu_vv, vmslt_vv,
-    vmsleu_vv, vmsle_vv, vminu_vv, vmin_vv,
+    vminu_vv, vmin_vv,
     vmaxu_vv, vmax_vv, vmerge_vvm, vsaddu_vv,
     vsadd_vv, vssubu_vv, vssub_vv, vaaddu_vv,
     vaadd_vv, vasubu_vv, vasub_vv, vsmul_vv,
     vssrl_vv, vssra_vv
+  ),
+
+  // Integer compares: hold pipe 1 until their mask is written (V2Hold)
+  V_ALU_CMP_vv (
+    vmseq_vv, vmsne_vv, vmsltu_vv, vmslt_vv,
+    vmsleu_vv, vmsle_vv
+  ),
+  V_ALU_CMP_vx (
+    vmseq_vx, vmsne_vx, vmsltu_vx, vmslt_vx,
+    vmsleu_vx, vmsle_vx, vmsgtu_vx, vmsgt_vx
+  ),
+  V_ALU_CMP_vi (
+    vmseq_vi, vmsne_vi, vmsleu_vi, vmsle_vi,
+    vmsgtu_vi, vmsgt_vi
   ),
 
   V_ALU_m (
@@ -414,9 +440,7 @@ InstrGroup {
     vadd_vx, vsub_vx, vrsub_vx, vadc_vxm,
     vmadc_vx, vsbc_vxm, vmsbc_vx, vand_vx,
     vor_vx, vxor_vx, vsll_vx, vsrl_vx,
-    vsra_vx, vmseq_vx, vmsne_vx, vmsltu_vx,
-    vmslt_vx, vmsleu_vx, vmsle_vx, vmsgtu_vx,
-    vmsgt_vx, vminu_vx, vmin_vx, vmaxu_vx,
+    vsra_vx, vminu_vx, vmin_vx, vmaxu_vx,
     vmax_vx, vmerge_vxm, vsaddu_vx, vsadd_vx,
     vssubu_vx, vssub_vx, vaaddu_vx, vaadd_vx,
     vasubu_vx, vasub_vx, vsmul_vx, vssrl_vx,
@@ -460,9 +484,7 @@ InstrGroup {
   V_ALU_vi (
     vadd_vi, vrsub_vi, vadc_vim, vmadc_vi,
     vand_vi, vor_vi, vxor_vi, vsll_vi,
-    vsrl_vi, vsra_vi, vmseq_vi, vmsne_vi,
-    vmsleu_vi, vmsle_vi, vmsgtu_vi, vmsgt_vi,
-    vmerge_vim, vsaddu_vi, vsadd_vi, vssrl_vi,
+    vsrl_vi, vsra_vi, vmerge_vim, vsaddu_vi, vsadd_vi, vssrl_vi,
     vssra_vi,
     // Not really .vi, but same timing as the immediate does nothing
     vmv_v_v
@@ -533,12 +555,28 @@ MicroactionMapping {
 #define N_NF nBatches = "Vicuna2::nf($insn) + 1"
 // The dispatcher checks the destination registers of the whole instruction
 #define WAW_ALL vdRegs = "$nbatches"
+// Masked (vm = 0): the unpack waits for v0 (connector VsMask)
+// Cycles from the result write of a compare / mask-logical op to the next
+// V2 dispatch (calib_cmp_hold; compares: words of vd, calib_frac_lmul)
+#define V2_HOLD_CMP v2Hold = "Vicuna2::cmp_hold($csr{0xC21})"
+// Mask results: one register vd, written by the last batch (RVV: a mask is a
+// single register at any LMUL)
+#define MASK_RESULT vd = "$bitfield{vd}", vdRegs = "1", vdSkip = "$batch + 1 < $nbatches"
+#define V2_HOLD_MASK 0
+#define VM_MASKED vMasked = "Vicuna2::masked($insn)"
+// Single-width ops at fractional LMUL shift only VLEN * LMUL bits of each
+// operand register, at least one word (calib_frac_lmul). Not set: whole
+// register moves (always full), compares (vs2 always over a full register;
+// their hold depends on LMUL, V2_HOLD_CMP), widening/narrowing, reductions, slides,
+// gathers and mask-logical ops (other shift rates, not measured).
+#define FRAC_LMUL vFracShift = "Vicuna2::frac_shift($csr{0xC21})"
 
 #define VV_TRACE_VALUES \
 vs1 = "$bitfield{vs1} + $batch", \
 vs2 = "$bitfield{vs2} + $batch", \
 vd  = "$bitfield{vd} + $batch",  \
 vtype = CSR_VTYPE, \
+VM_MASKED, \
 N_LMUL, WAW_LMUL
 
 #define VX_TRACE_VALUES \
@@ -546,12 +584,14 @@ vs2 = "$bitfield{vs2} + $batch", \
 rs1 = "$bitfield{rs1}", \
 vd  = "$bitfield{vd} + $batch",  \
 vtype = CSR_VTYPE, \
+VM_MASKED, \
 N_LMUL, WAW_LMUL
 
 #define VI_TRACE_VALUES \
 vs2 = "$bitfield{vs2} + $batch", \
 vd  = "$bitfield{vd} + $batch",  \
 vtype = CSR_VTYPE, \
+VM_MASKED, \
 N_LMUL, WAW_LMUL
 
 // Widening: 2 * LMUL batches (one per destination register), source register
@@ -653,6 +693,7 @@ TraceValueMapping {
     // Accesses EMUL = EEW / SEW * LMUL registers (fractional: fewer words)
     lsWhole = "0",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_LS_EMUL, BATCH_INDEX,
     WAW_ALL
   },
@@ -661,6 +702,7 @@ TraceValueMapping {
     nf = "0",
     rs1 = "$bitfield{rs1}",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_LS_EMUL, BATCH_INDEX,
     WAW_ALL
   },
@@ -682,6 +724,7 @@ TraceValueMapping {
     rs1_data = "$reg{$bitfield{rs1}}",
     // EMUL depends on SEW/LMUL
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_SEG_EMUL, BATCH_INDEX,
     WAW_ALL
   },
@@ -692,6 +735,7 @@ TraceValueMapping {
     rs1 = "$bitfield{rs1}",
     nf = "0",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_IDX_EMUL, BATCH_INDEX,
     WAW_ALL
   },
@@ -703,6 +747,7 @@ TraceValueMapping {
     // Accesses EMUL = EEW / SEW * LMUL registers (fractional: fewer words)
     lsWhole = "0",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_LS_EMUL, BATCH_INDEX
   },
   V_Store_Stride : {
@@ -710,6 +755,7 @@ TraceValueMapping {
     nf = "0",
     rs1 = "$bitfield{rs1}",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_LS_EMUL, BATCH_INDEX
   },
   V_Store_Registers : {
@@ -728,6 +774,7 @@ TraceValueMapping {
     nf = "Vicuna2::nf($insn)",
     // EMUL depends on SEW/LMUL
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_SEG_EMUL, BATCH_INDEX
   },
   V_Load_Index_Seg : {
@@ -736,6 +783,7 @@ TraceValueMapping {
     rs1 = "$bitfield{rs1}",
     nf = "Vicuna2::nf($insn)",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_IDX_EMUL, BATCH_INDEX,
     WAW_ALL
   },
@@ -745,6 +793,7 @@ TraceValueMapping {
     rs1 = "$bitfield{rs1}",
     nf = "Vicuna2::nf($insn)",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_IDX_EMUL, BATCH_INDEX
   },
   // Mask loads/stores always access a single register (no nf field)
@@ -776,12 +825,14 @@ TraceValueMapping {
     rs1 = "$bitfield{rs1}",
     nf = "0",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_IDX_EMUL, BATCH_INDEX
   },
   V_Ext : {
     vs2 = "$bitfield{vs2} + $batch",
     vd  = "$bitfield{vd} + $batch",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_LMUL,
     WAW_LMUL
   },
@@ -797,6 +848,7 @@ TraceValueMapping {
   V_vmv_v_xi : {
     vd = "$bitfield{vd} + $batch",
     vtype = CSR_VTYPE,
+    FRAC_LMUL,
     N_LMUL,
     WAW_LMUL
   },
@@ -820,16 +872,21 @@ TraceValueMapping {
     vs2 = "$bitfield{vs2} + $batch",
     vd  = "$bitfield{vd} + $batch",
     vtype = CSR_VTYPE,
+    VM_MASKED,
     N_LMUL,
     WAW_LMUL
   },
-  V_ALU_vv           : {VV_TRACE_VALUES},
+  V_ALU_vv           : {VV_TRACE_VALUES, FRAC_LMUL},
   // Mask instructions: a single register
-  V_ALU_m            : {VV_TRACE_VALUES, nBatches = "1"},
-  V_ALU_vx           : {VX_TRACE_VALUES},
-  V_ALU_vi           : {VI_TRACE_VALUES},
-  V_MUL_vv           : {VV_TRACE_VALUES},
-  V_MUL_vx           : {VX_TRACE_VALUES},
+  V_ALU_m            : {VV_TRACE_VALUES, nBatches = "1", v2Hold = STR(V2_HOLD_MASK)},
+  // Compares write a single mask register vd, once, after the last batch
+  V_ALU_CMP_vv       : {VV_TRACE_VALUES, MASK_RESULT, V2_HOLD_CMP},
+  V_ALU_CMP_vx       : {VX_TRACE_VALUES, MASK_RESULT, V2_HOLD_CMP},
+  V_ALU_CMP_vi       : {VI_TRACE_VALUES, MASK_RESULT, V2_HOLD_CMP},
+  V_ALU_vx           : {VX_TRACE_VALUES, FRAC_LMUL},
+  V_ALU_vi           : {VI_TRACE_VALUES, FRAC_LMUL},
+  V_MUL_vv           : {VV_TRACE_VALUES, FRAC_LMUL},
+  V_MUL_vx           : {VX_TRACE_VALUES, FRAC_LMUL},
   V_ALU_Widening_vv  : {VV_TRACE_VALUES, WIDENING_SOURCES},
   V_ALU_Widening_vx  : {VX_TRACE_VALUES, WIDENING_SOURCES},
   // Narrowing: 2 * LMUL batches (one per wide source register), destination
@@ -872,6 +929,7 @@ CorePerfModel Vicuna2 (
     staBranchPredModel,
     vectorFixedDelayV1,
     vectorFixedDelayV2,
+    vectorCmpDelay,
     vectorElmDelay,
     vectorLSElmDelay,
     vectorLSUnitDelay,

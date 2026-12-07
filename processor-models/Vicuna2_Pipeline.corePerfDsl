@@ -6,6 +6,7 @@
  *  - V1 and V2 are batched pipelines (one batch per vector register).
  *  - The unpack resource of a batch waits for its operand registers
  *    (Vs* -> V*_Unpack_*), instead of separate operand microactions.
+ *    Every unpack also waits for v0 if the instruction is masked (VsMask).
  *  - V_DISP_stg releases its queue slot early, and further timing
  *    constraints of the dispatcher are Constraint definitions.
  *  - The shared vector register write port is the resource model
@@ -25,6 +26,10 @@ Connector {
   VdFinal,
   // Index registers of an indexed load/store batch
   VsIdx,
+  // Next V2 dispatch after a compare / mask-logical op (old vd operand)
+  V2Hold,
+  // Mask register v0 of a masked instruction (0 if unmasked)
+  VsMask,
   // WAW - Dispatch Stage: destination registers (trace value vdRegs)
   MaxVdGroup,
   // Scalar stall from Vector
@@ -96,14 +101,14 @@ Resource {
 }
 
 Microaction {
-  uA_V1_Unpack_Fixed     (V1_Unpack_Fixed),
-  uA_V1_Unpack_Elements  (V1_Unpack_Elements),
-  uA_V1_Unpack_Unit      (V1_Unpack_Unit),
+  uA_V1_Unpack_Fixed     (VsMask -> V1_Unpack_Fixed),
+  uA_V1_Unpack_Elements  (VsMask -> V1_Unpack_Elements),
+  uA_V1_Unpack_Unit      (VsMask -> V1_Unpack_Unit),
   // A batch unpacks once its operand registers are readable
-  uA_V1_Unpack_Unit_Vs3          (Vs3 -> V1_Unpack_Unit),
-  uA_V1_Unpack_Elements_Vs3      (Vs3 -> V1_Unpack_Elements),
-  uA_V1_Unpack_Elements_Idx      (VsIdx -> V1_Unpack_Elements),
-  uA_V1_Unpack_Elements_Vs3_Idx  ({Vs3, VsIdx} -> V1_Unpack_Elements),
+  uA_V1_Unpack_Unit_Vs3          ({Vs3, VsMask} -> V1_Unpack_Unit),
+  uA_V1_Unpack_Elements_Vs3      ({Vs3, VsMask} -> V1_Unpack_Elements),
+  uA_V1_Unpack_Elements_Idx      ({VsIdx, VsMask} -> V1_Unpack_Elements),
+  uA_V1_Unpack_Elements_Vs3_Idx  ({Vs3, VsIdx, VsMask} -> V1_Unpack_Elements),
   uA_V1_LSU_BUF_REQ      (V1_LSU_BUF_REQ),
   uA_V1_LSU_MemAccess    (V1_MemAccess),
   uA_V1_LSU_BUF_RESP     (V1_LSU_BUF_RESP),
@@ -130,6 +135,8 @@ Resource {
   V2_Unpack_DIV   (vectorDivDelay),
   V2_Unpack_ELEM  (vectorElmDelay),
   V2_Unpack_Compress (vectorCompressDelay),
+  // Integer compares: + 4 cycles at SEW 32, LMUL 1 (lmul1_cond)
+  V2_Unpack_CMP   (vectorCmpDelay),
   // Only the first element (one 32 bit word) is needed, e.g. vmv.x.s
   V2_Unpack_Elem0 (1),
   V2_MUL_BUF_OP   (1),
@@ -160,16 +167,18 @@ Resource {
 }
 
 Microaction {
-  uA_V2_Unpack_Fixed    (V2_Unpack_Fixed),
+  uA_V2_Unpack_Fixed    (VsMask -> V2_Unpack_Fixed),
   // A batch unpacks once its operand registers are readable
-  uA_V2_Unpack_Fixed_Vs2       (Vs2 -> V2_Unpack_Fixed),
-  uA_V2_Unpack_Fixed_Vs12      ({Vs1, Vs2} -> V2_Unpack_Fixed),
-  uA_V2_Unpack_DIV_Vs2         (Vs2 -> V2_Unpack_DIV),
-  uA_V2_Unpack_DIV_Vs12        ({Vs1, Vs2} -> V2_Unpack_DIV),
-  uA_V2_Unpack_ELEM_Vs2        (Vs2 -> V2_Unpack_ELEM),
-  uA_V2_Unpack_ELEM_Vs12       ({Vs1, Vs2} -> V2_Unpack_ELEM),
-  uA_V2_Unpack_Compress_Vs12   ({Vs1, Vs2} -> V2_Unpack_Compress),
-  uA_V2_Unpack_Elem0_Vs2       (Vs2 -> V2_Unpack_Elem0),
+  uA_V2_Unpack_Fixed_Vs2       ({Vs2, VsMask} -> V2_Unpack_Fixed),
+  uA_V2_Unpack_Fixed_Vs12      ({Vs1, Vs2, VsMask} -> V2_Unpack_Fixed),
+  uA_V2_Unpack_DIV_Vs2         ({Vs2, VsMask} -> V2_Unpack_DIV),
+  uA_V2_Unpack_DIV_Vs12        ({Vs1, Vs2, VsMask} -> V2_Unpack_DIV),
+  uA_V2_Unpack_ELEM_Vs2        ({Vs2, VsMask} -> V2_Unpack_ELEM),
+  uA_V2_Unpack_ELEM_Vs12       ({Vs1, Vs2, VsMask} -> V2_Unpack_ELEM),
+  uA_V2_Unpack_Compress_Vs12   ({Vs1, Vs2, VsMask} -> V2_Unpack_Compress),
+  uA_V2_Unpack_Elem0_Vs2       ({Vs2, VsMask} -> V2_Unpack_Elem0),
+  uA_V2_Unpack_CMP_Vs2         ({Vs2, VsMask} -> V2_Unpack_CMP),
+  uA_V2_Unpack_CMP_Vs12        ({Vs1, Vs2, VsMask} -> V2_Unpack_CMP),
   uA_V2_MUL_BUF_OP      (V2_MUL_BUF_OP),
   uA_V2_MUL_BUF_IN      (V2_MUL_BUF_IN),
   uA_V2_MUL_BUF_OUT     (V2_MUL_BUF_OUT),
@@ -187,6 +196,8 @@ Microaction {
   uA_V2_SLD_Down        (V2_SLD_DOWN),
   uA_V2_GATHER          (V2_GATHER),
   uA_V2_Pack            (V2_Pack -> VdV2),
+  // Compares / mask-logical ops: also release pipe 1 (V2Hold)
+  uA_V2_Pack_Hold       (V2_Pack -> {VdV2, V2Hold}),
   uA_V2_Pack_Final      (V2_Pack_Final -> VdFinal),
   uA_V2_Pack_X          (V2_Pack_X -> Xd),
   uA_V2_Pack_FreeWb     (V2_Pack_FreeWb -> WbFreeSignal)
@@ -197,7 +208,8 @@ Stage {
     uA_V2_Unpack_Fixed, uA_V2_Unpack_Fixed_Vs2, uA_V2_Unpack_Fixed_Vs12,
     uA_V2_Unpack_DIV_Vs2, uA_V2_Unpack_DIV_Vs12,
     uA_V2_Unpack_ELEM_Vs2, uA_V2_Unpack_ELEM_Vs12,
-    uA_V2_Unpack_Compress_Vs12, uA_V2_Unpack_Elem0_Vs2
+    uA_V2_Unpack_Compress_Vs12, uA_V2_Unpack_Elem0_Vs2,
+    uA_V2_Unpack_CMP_Vs2, uA_V2_Unpack_CMP_Vs12
   ),
   V2_ALU_BUF_OP_stg  (uA_V2_ALU_BUF_OP),
   V2_ALU_BUF_INT_stg (uA_V2_ALU_BUF_INT),
@@ -214,7 +226,7 @@ Stage {
   V2_XRESULT_stg     (uA_V2_XRESULT),
   V2_SLD_stg         (uA_V2_SLD, uA_V2_SLD_Down),
   V2_GATHER_stg      (uA_V2_GATHER),
-  V2_Pack_stg        (uA_V2_Pack, uA_V2_Pack_Final, uA_V2_Pack_X, uA_V2_Pack_FreeWb)
+  V2_Pack_stg        (uA_V2_Pack, uA_V2_Pack_Hold, uA_V2_Pack_Final, uA_V2_Pack_X, uA_V2_Pack_FreeWb)
 }
 
 /* Vector Functional Units */
@@ -244,5 +256,8 @@ Constraint {
   // V1 accepts the next instruction 2 cycles after the previous one has packed
   V_DISP_stg >= prev(V1_Pack_stg) + 2,
   // V2 accepts it 3 cycles after the previous one has finished unpacking
-  V_DISP_stg >= prev(V2_Unpack_stg) + 3
+  V_DISP_stg >= prev(V2_Unpack_stg) + 3,
+  // ... and only after an integer compare / mask-logical op has written its
+  // result (it reads the old vd only then; v2Hold, calib_cmp_hold)
+  V_DISP_stg >= V2Hold when V2_Unpack_stg
 }

@@ -38,6 +38,33 @@ constexpr auto lmul(uint64_t const vtype) -> uint64_t {
   return uint64_t{1} << (vtype & 0b11);
 }
 
+// Fractional LMUL as a right shift of one register: 1/2 -> 1, 1/4 -> 2,
+// 1/8 -> 3; LMUL >= 1 -> 0
+constexpr auto frac_shift(uint64_t const vtype) -> uint64_t {
+  auto const encoded = vlmul(vtype);
+  return lmul_is_fractional(encoded) ? 8 - encoded : 0;
+}
+
+// Words a single-width V2 operand register is shifted out in
+// (vproc_vregunpack.sv: VLEN * LMUL bits at fractional LMUL, at least one)
+constexpr auto v2_words(uint64_t const frac_shift) -> uint64_t {
+  auto const words = (vlen / vlane_width) >> frac_shift;
+  return words == 0 ? 1 : words;
+}
+
+// v2Hold: no hold of pipe 1 after the result write
+inline constexpr uint64_t no_v2_hold = ~uint64_t{0};
+
+// Hold of pipe 1 by an integer compare, from its result write to the next V2
+// dispatch: the ALU consumes the first word of the old vd (operand 3) at once
+// and each further word when a result leaves ex2, so the hold grows with the
+// words of vd; with a single word there is none (calib_cmp_hold,
+// calib_frac_lmul).
+constexpr auto cmp_hold(uint64_t const vtype) -> uint64_t {
+  auto const words = v2_words(frac_shift(vtype));
+  return words >= 2 ? words : no_v2_hold;
+}
+
 // VLMAX = VLEN * LMUL / SEW
 constexpr auto vlmax(uint64_t const vtype) -> uint64_t {
   auto const elements_per_reg = vlen / sew(vtype);
@@ -84,6 +111,12 @@ constexpr auto batch_share(uint64_t const total, uint64_t const batch,
     return total;
   }
   return total / batches + (batch < total % batches ? 1 : 0);
+}
+
+// Masked instruction (vm = 0): reads the mask register v0. Also true for
+// vmerge/vadc/vsbc/vmadc/vmsbc with v0 as carry or selector
+constexpr auto masked(uint64_t const insn) -> uint64_t {
+  return ((insn >> 25) & 1) == 0 ? 1 : 0;
 }
 
 // Fields of vector load/store and whole register move instructions
