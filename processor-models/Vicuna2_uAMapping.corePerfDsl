@@ -200,6 +200,18 @@ uA_V1_LSU_BUF_RESP
     uA_V2_Pack
   },
 
+  // .wv: vs2 is the wide source (vs2 + batch)
+  V_ALU_Widening_wv : {
+    /* Scalar */
+    uA_V_SCALAR_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
+    uA_V2_Unpack_Fixed_Vs12,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
   V_MUL_Widening_vv : {
     /* Scalar */
     uA_V_SCALAR_,
@@ -252,6 +264,17 @@ uA_V1_LSU_BUF_RESP
     uA_V_DEC_ID_DISP_,
     // Batched
     // TODO: widening
+    uA_V2_Unpack_Fixed_Vs2,
+    uA_V_ALU_,
+    uA_V2_Pack
+  },
+
+  V_ALU_Widening_wx : {
+    /* Scalar */
+    uA_V_SCALAR_RS1_,
+    /* Vector */
+    uA_V_DEC_ID_DISP_,
+    // Batched
     uA_V2_Unpack_Fixed_Vs2,
     uA_V_ALU_,
     uA_V2_Pack

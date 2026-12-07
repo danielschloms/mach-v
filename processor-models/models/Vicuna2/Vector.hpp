@@ -52,13 +52,17 @@ constexpr auto v2_words(uint64_t const frac_shift) -> uint64_t {
   return words == 0 ? 1 : words;
 }
 
-// Narrowing: the wide source has EMUL = 2 * LMUL. At fractional LMUL it is a
-// single register (mf2) or part of one (mf4), read in one batch
-// (vproc_decoder.sv, OP_NARROWING: operands[0].regs = 1; calib_narrow_frac)
-constexpr auto narrow_batches(uint64_t const vtype) -> uint64_t {
+// Widening/narrowing: the wide operand (destination or source) has
+// EMUL = 2 * LMUL. At fractional LMUL it is a single register (mf2) or part of
+// one (mf4), processed in one batch; otherwise one batch per wide register
+// (vproc_decoder.sv, OP_WIDENING*/OP_NARROWING: dest_emul = EMUL_1 and
+// regs = 1 at LMUL_F2/F4; calib_widen, calib_narrow_frac)
+constexpr auto wide_batches(uint64_t const vtype) -> uint64_t {
   return lmul_is_fractional(vlmul(vtype)) ? 1 : 2 * lmul(vtype);
 }
-constexpr auto narrow_frac_shift(uint64_t const vtype) -> uint64_t {
+// Fraction of a register the wide operand covers, as a shift: mf2 -> 0 (full
+// register), mf4 -> 1 (half)
+constexpr auto wide_frac_shift(uint64_t const vtype) -> uint64_t {
   auto const shift = frac_shift(vtype);
   return shift > 0 ? shift - 1 : 0;
 }
