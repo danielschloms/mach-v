@@ -567,7 +567,8 @@ MicroactionMapping {
 // Single-width ops at fractional LMUL shift only VLEN * LMUL bits of each
 // operand register, at least one word (calib_frac_lmul). Not set: whole
 // register moves (always full), compares (vs2 always over a full register;
-// their hold depends on LMUL, V2_HOLD_CMP), widening/narrowing, reductions, slides,
+// their hold depends on LMUL, V2_HOLD_CMP), narrowing (own shift, see
+// V_ALU_Narrowing_vx), widening, reductions, slides,
 // gathers and mask-logical ops (other shift rates, not measured).
 #define FRAC_LMUL vFracShift = "Vicuna2::frac_shift($csr{0xC21})"
 
@@ -890,8 +891,11 @@ TraceValueMapping {
   V_ALU_Widening_vv  : {VV_TRACE_VALUES, WIDENING_SOURCES},
   V_ALU_Widening_vx  : {VX_TRACE_VALUES, WIDENING_SOURCES},
   // Narrowing: 2 * LMUL batches (one per wide source register), destination
-  // register i / 2 is written after batch i + 1
-  V_ALU_Narrowing_vx : {VX_TRACE_VALUES, N_2LMUL, vd = "$bitfield{vd} + $batch / 2", vdSkip = "$batch % 2 == 0"},
+  // register i / 2 is written after batch i + 1. Fractional LMUL: one batch
+  // over (part of) one wide register, which writes vd
+  V_ALU_Narrowing_vx : {VX_TRACE_VALUES, nBatches = "Vicuna2::narrow_batches($csr{0xC21})",
+                        vd = "$bitfield{vd} + $batch / 2", vdSkip = "$nbatches > 1 && $batch % 2 == 0",
+                        vFracShift = "Vicuna2::narrow_frac_shift($csr{0xC21})"},
   V_MUL_Widening_vv  : {VV_TRACE_VALUES, WIDENING_SOURCES},
   V_MUL_Widening_vx  : {VX_TRACE_VALUES, WIDENING_SOURCES},
   V_DIV_vv           : {VV_TRACE_VALUES},
