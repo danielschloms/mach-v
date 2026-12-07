@@ -42,7 +42,7 @@ Build options:
 
 Performance estimation:
   --perf <model>        Build with a performance model: a name from
-                        processor-models (case-insensitive, e.g.
+                        processor-models/<model>/ (case-insensitive, e.g.
                         cv32e40p, cv32e40x_vicuna2) or a .corePerfDsl file
   --perf-variant <name> Variant (CorePerfModel) of the description
   --perf-trace          Write per-instruction stage times to the CSV file in
@@ -56,7 +56,7 @@ EOF
 
 # Descriptions that define a model (CorePerfModel), not only included parts
 perf_models() {
-    grep -l "^CorePerfModel" "$PERF_MODELS_DIR"/*.corePerfDsl
+    grep -l "^CorePerfModel" "$PERF_MODELS_DIR"/*/*.corePerfDsl
 }
 
 # Resolve a model name or path to a .corePerfDsl file

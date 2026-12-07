@@ -103,8 +103,10 @@ requirements in its `requirements.txt`; a `venv` in that directory is used if pr
 and compiled into both simulators, which report the same estimate.
 
 ```sh
-# Build with a model into build-perf/: a name from processor-models/ (cv32e40p,
-# cv32e40x_vicuna2) or the path of a .corePerfDsl file.
+# Build with a model into build-perf/: a name from processor-models/<model>/
+# (cv32e40p, cv32e40x_vicuna2) or the path of a .corePerfDsl file. Each model
+# has its own directory (descriptions, C++ models in external_models/); shared
+# C++ models are in processor-models/common/.
 scripts/tvbuild.sh --perf cv32e40p
 
 # Run as usual. At exit, the estimate is printed:

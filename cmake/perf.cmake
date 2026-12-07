@@ -1,10 +1,12 @@
 # Optional performance estimation, see include/perf/perf.hpp.
 #
 # PERF_MODEL is a CorePerfDSL description (e.g.
-# processor-models/CV32E40P.corePerfDsl). It is run through the C
+# processor-models/cv32e40p/CV32E40P.corePerfDsl). It is run through the C
 # preprocessor, then M2-ISA-R-Perf (backend machv_jit) generates
-# perf_model.hpp/.cpp into the build directory. Model links ("models/...") are
-# relative to PERF_MODEL_INCLUDE_DIR (default: the directory of PERF_MODEL).
+# perf_model.hpp/.cpp into the build directory. Model links
+# ("<model>/external_models/...", "common/...") are relative to
+# PERF_MODEL_INCLUDE_DIR (default: processor-models, the parent of the
+# directory of PERF_MODEL).
 
 set(PERF_GEN_DIR ${CMAKE_BINARY_DIR}/perf)
 set(PERF_GENERATOR_DIR ${PROJECT_SOURCE_DIR}/tools/M2-ISA-R-Perf)
@@ -15,7 +17,7 @@ if(NOT EXISTS ${PERF_MODEL_ABS})
 endif()
 get_filename_component(PERF_MODEL_DIR ${PERF_MODEL_ABS} DIRECTORY)
 if(NOT PERF_MODEL_INCLUDE_DIR)
-    set(PERF_MODEL_INCLUDE_DIR ${PERF_MODEL_DIR})
+    get_filename_component(PERF_MODEL_INCLUDE_DIR ${PERF_MODEL_DIR} DIRECTORY)
 endif()
 
 # Python with the requirements of M2-ISA-R-Perf (see its README)
