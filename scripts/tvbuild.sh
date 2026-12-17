@@ -24,6 +24,7 @@ PGO=""
 PERF_MODEL=""
 PERF_VARIANT=""
 PERF_TRACE="OFF"
+PERF_DEFINES=""
 ETISS_LAYOUT=0
 
 usage() {
@@ -45,6 +46,8 @@ Performance estimation:
                         processor-models/<model>/ (case-insensitive, e.g.
                         cv32e40p, cv32e40x_vicuna2) or a .corePerfDsl file
   --perf-variant <name> Variant (CorePerfModel) of the description
+  --perf-define <N=V>   Preprocessor definition for the description and its
+                        C++ models, e.g. VLANE_W=64 (repeatable)
   --perf-trace          Write per-instruction stage times to the CSV file in
                         the environment variable MACHV_PERF_TRACE
   --etiss-layout        Memory layout of ETISS programs (ROM 0x100000, RAM
@@ -56,7 +59,8 @@ EOF
 
 # Descriptions that define a model (CorePerfModel), not only included parts
 perf_models() {
-    grep -l "^CorePerfModel" "$PERF_MODELS_DIR"/*/*.corePerfDsl
+    # Descriptions with a model, or that include one (e.g. a configuration of it)
+    grep -lE '^CorePerfModel|^#include "[^"]*\.corePerfDsl"$' "$PERF_MODELS_DIR"/*/*.corePerfDsl
 }
 
 # Resolve a model name or path to a .corePerfDsl file
@@ -129,6 +133,10 @@ while [[ $# -gt 0 ]]; do
             PERF_TRACE="ON"
             shift
             ;;
+        --perf-define)
+            PERF_DEFINES="${PERF_DEFINES:+$PERF_DEFINES;}$2"
+            shift 2
+            ;;
         --etiss-layout)
             ETISS_LAYOUT=1
             shift
@@ -170,6 +178,7 @@ CMAKE_ARGS=(
     -DPERF_MODEL="$PERF_MODEL"
     -DPERF_VARIANT="$PERF_VARIANT"
     -DPERF_TRACE="$PERF_TRACE"
+    -DPERF_DEFINES="$PERF_DEFINES"
 )
 
 if [[ -n "$VLEN" ]]; then

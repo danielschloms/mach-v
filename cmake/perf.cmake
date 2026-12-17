@@ -41,11 +41,17 @@ set(PERF_MODEL_PREPROCESSED ${PERF_GEN_DIR}/model.corePerfDsl)
 set(PERF_MODEL_HEADER ${PERF_GEN_DIR}/perf_model.hpp)
 set(PERF_MODEL_SOURCE ${PERF_GEN_DIR}/perf_model.cpp)
 
+# Definitions of the model configuration (PERF_DEFINES), also for the C++ models
+set(PERF_DEFINE_FLAGS "")
+foreach(def IN LISTS PERF_DEFINES)
+    list(APPEND PERF_DEFINE_FLAGS "-D${def}")
+endforeach()
+
 add_custom_command(
     OUTPUT ${PERF_MODEL_HEADER} ${PERF_MODEL_SOURCE}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${PERF_GEN_DIR}
     # Descriptions may use #include and #define
-    COMMAND ${CMAKE_C_COMPILER} -E -P -x c -I${PERF_MODEL_DIR} ${PERF_MODEL_ABS} -o ${PERF_MODEL_PREPROCESSED}
+    COMMAND ${CMAKE_C_COMPILER} -E -P -x c -I${PERF_MODEL_DIR} ${PERF_DEFINE_FLAGS} ${PERF_MODEL_ABS} -o ${PERF_MODEL_PREPROCESSED}
     COMMAND ${PERF_PYTHON} ${PERF_GENERATOR_DIR}/m2isar_perf/run.py ${PERF_MODEL_PREPROCESSED}
             ${PERF_VARIANT_ARGS}
             --instr_dict ${PROJECT_SOURCE_DIR}/scripts/instr_dict.json
@@ -57,7 +63,7 @@ add_custom_command(
 )
 add_custom_target(perf_model_gen DEPENDS ${PERF_MODEL_HEADER} ${PERF_MODEL_SOURCE})
 
-add_compile_definitions(MACHV_PERF)
+add_compile_definitions(MACHV_PERF ${PERF_DEFINES})
 if(PERF_TRACE)
     add_compile_definitions(MACHV_PERF_TRACE)
 endif()

@@ -39,6 +39,7 @@ string(TOUPPER "${PGO}" PGO)
 set(PERF_MODEL "" CACHE FILEPATH "CorePerfDSL description of the performance model, empty: none")
 set(PERF_VARIANT "" CACHE STRING "Variant (CorePerfModel) of PERF_MODEL, empty: the only one")
 option(PERF_TRACE "Performance model: write a timing trace (env. MACHV_PERF_TRACE=<file.csv>)" OFF)
+set(PERF_DEFINES "" CACHE STRING "Performance model: preprocessor definitions (list, e.g. VLANE_W=64) for the description and the C++ models")
 
 option(ENABLE_CLANG_TIDY "Enable clang-tidy" OFF)
 option(ENABLE_CPPCHECK "Enable Cppcheck static analysis" OFF)
