@@ -4,11 +4,11 @@
  * @brief This file implements the RISC-V I base instruction set.
  */
 
+#include "instructions_common.hpp"
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/gccjit/gccjit.hpp>
-#include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
 #include <utility/utility.hpp>
@@ -17,775 +17,219 @@
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
 // https://riscv.github.io/riscv-isa-manual/snapshot/spec
 
+using shape::Cmp;
+using shape::Op;
+
 // --- Private globals ---
 
 constexpr auto pc_increment = 4;
-
-namespace {
-// Destination of loads into x0. A global instead of a local, as a local whose
-// address escapes makes the compiler add a stack protector to the (hot) load
-// functions.
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-reg_t discard_register = 0;
-} // namespace
-
-// --- Private function declarations ---
 
 // --- Public function definitions ---
 
 // Opcode OP
 
-auto insn_add(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) + cpu.read_reg(rs2));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    add {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_PLUS, false,
-                         pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_add(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::add>(cpu, jit, "add", rd, rs1, rs2);
 }
 
-auto insn_sub(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) - cpu.read_reg(rs2));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    sub {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_MINUS, false,
-                         pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sub(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::sub>(cpu, jit, "sub", rd, rs1, rs2);
 }
 
-auto insn_xor(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) ^ cpu.read_reg(rs2));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    xor {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_XOR,
-                         false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_xor(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::xor_>(cpu, jit, "xor", rd, rs1, rs2);
 }
 
-auto insn_or(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-             reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) | cpu.read_reg(rs2));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    or {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_OR, false,
-                         pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_or(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+             reg_t const rs2) -> void {
+  shape::op_rr<Op::or_>(cpu, jit, "or", rd, rs1, rs2);
 }
 
-auto insn_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) & cpu.read_reg(rs2));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    and {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_BITWISE_AND,
-                         false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_and(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::and_>(cpu, jit, "and", rd, rs1, rs2);
 }
 
-auto insn_sll(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) << (cpu.read_reg(rs2) & (XLEN - 1)));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    sll {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_LSHIFT, false,
-                         pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sll(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::sll>(cpu, jit, "sll", rd, rs1, rs2);
 }
 
-auto insn_srl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) >> (cpu.read_reg(rs2) & (XLEN - 1)));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    srl {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_RSHIFT, false,
-                         pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_srl(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::srl>(cpu, jit, "srl", rd, rs1, rs2);
 }
 
-auto insn_sra(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >>
-                        (cpu.read_reg(rs2) & (XLEN - 1)));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    sra {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary(cpu, rs1, rs2, rd, GCC_JIT_BINARY_OP_RSHIFT, true,
-                         pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sra(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::op_rr<Op::sra>(cpu, jit, "sra", rd, rs1, rs2);
 }
 
-auto insn_slt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(
-      rd, static_cast<reg_t>(static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
-                             static_cast<signed_reg_t>(cpu.read_reg(rs2))));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    slt {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_cmp(cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, true,
-                             pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_slt(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const rs2) -> void {
+  shape::set_rr<Cmp::lt>(cpu, jit, "slt", rd, rs1, rs2);
 }
 
-auto insn_sltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, static_cast<reg_t>(cpu.read_reg(rs1) < cpu.read_reg(rs2)));
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    sltu {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], abi_name_table[rs2]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_cmp(cpu, rs1, rs2, rd, GCC_JIT_COMPARISON_LT, false,
-                             pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sltu(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::set_rr<Cmp::ltu>(cpu, jit, "sltu", rd, rs1, rs2);
 }
 
 // Opcode OP_IMM
 
-auto insn_addi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, cpu.read_reg(rs1) + simm);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    addi {}, {}, {}", abi_name_table[rd],
-                  abi_name_table[rs1], static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_PLUS, false,
-                             pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_addi(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const imm12) -> void {
+  shape::op_ri<Op::add>(cpu, jit, "addi", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_subi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, cpu.read_reg(rs1) - simm);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    subi {}, {}, {}", abi_name_table[rd],
-                  abi_name_table[rs1], static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_MINUS, false,
-                             pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_subi(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const imm12) -> void {
+  shape::op_ri<Op::sub>(cpu, jit, "subi", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_xori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, cpu.read_reg(rs1) ^ simm);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    xori {}, {}, {}", abi_name_table[rd],
-                  abi_name_table[rs1], static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_XOR,
-                             false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_xori(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const imm12) -> void {
+  shape::op_ri<Op::xor_>(cpu, jit, "xori", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_ori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, cpu.read_reg(rs1) | simm);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    ori {}, {}, {}", abi_name_table[rd], abi_name_table[rs1],
-                  static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_OR,
-                             false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_ori(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const imm12) -> void {
+  shape::op_ri<Op::or_>(cpu, jit, "ori", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_andi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, cpu.read_reg(rs1) & simm);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    andi {}, {}, {}", abi_name_table[rd],
-                  abi_name_table[rs1], static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, simm, rd, GCC_JIT_BINARY_OP_BITWISE_AND,
-                             false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_andi(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const imm12) -> void {
+  shape::op_ri<Op::and_>(cpu, jit, "andi", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_slli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const shamtw) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) << shamtw);
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    slli {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], shamtw);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_LSHIFT,
-                             false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_slli(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const shamtw) -> void {
+  shape::op_ri<Op::sll>(cpu, jit, "slli", rd, rs1, shamtw);
 }
 
-auto insn_srli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const shamtw) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) >> shamtw);
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    srli {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], shamtw);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_RSHIFT,
-                             false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_srli(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const shamtw) -> void {
+  shape::op_ri<Op::srl>(cpu, jit, "srli", rd, rs1, shamtw);
 }
 
-auto insn_srai(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const shamtw) -> void {
-  cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >> shamtw);
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    srai {}, {}, {}", abi_name_table[rd],
-                                abi_name_table[rs1], shamtw);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, shamtw, rd, GCC_JIT_BINARY_OP_RSHIFT,
-                             true, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_srai(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const shamtw) -> void {
+  shape::op_ri<Op::sra>(cpu, jit, "srai", rd, rs1, shamtw);
 }
 
-auto insn_slti(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(
-      rd, static_cast<reg_t>(static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
-                             static_cast<signed_reg_t>(simm)));
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    slti {}, {}, {}", abi_name_table[rd],
-                  abi_name_table[rs1], static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm_cmp(cpu, rs1, simm, rd, GCC_JIT_COMPARISON_LT,
-                                 true, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_slti(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const imm12) -> void {
+  shape::set_ri<Cmp::lt>(cpu, jit, "slti", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_sltiu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-                reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  cpu.write_reg(rd, static_cast<reg_t>(cpu.read_reg(rs1) < simm));
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    sltiu {}, {}, {}", abi_name_table[rd],
-                  abi_name_table[rs1], static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm_cmp(cpu, rs1, simm, rd, GCC_JIT_COMPARISON_LT,
-                                 false, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sltiu(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+                reg_t const imm12) -> void {
+  shape::set_ri<Cmp::ltu>(cpu, jit, "sltiu", rd, rs1, sign_extend(imm12, 12));
 }
 
-// Opcode LUI
+// Opcodes LUI, AUIPC
 
-auto insn_lui(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const imm20) -> void {
+auto insn_lui(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const imm20)
+    -> void {
   auto const simm = sign_extend(imm20, 32);
-  cpu.write_reg(rd, simm);
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    lui {}, {}", abi_name_table[rd],
-                                static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_assign(cpu, rd, simm, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+  shape::assign(cpu, jit, "lui", rd, simm, simm);
 }
 
-// Opcode AUIPC
-
-auto insn_auipc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
+auto insn_auipc(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd,
                 reg_t const imm20) -> void {
   auto const simm = sign_extend(imm20, 32);
-  cpu.write_reg(rd, cpu.pc + simm);
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    auipc {}, {}", abi_name_table[rd],
-                                static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_assign(cpu, rd, cpu.pc + simm, pc_increment);
-  } else {
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+  shape::assign(cpu, jit, "auipc", rd, cpu.pc + simm, simm);
 }
 
 // Opcode BRANCH
 
-auto insn_beq(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-              reg_t const rs2, reg_t const bimm12) -> void {
-  auto const taken = (cpu.read_reg(rs1) == cpu.read_reg(rs2));
-  auto const taken_offset = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? taken_offset : pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    beq {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + taken_offset);
-#endif
-#ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, taken_offset, pc_increment,
-                       GCC_JIT_COMPARISON_EQ, false, taken);
-#endif
-  cpu.write_pc_rel(pc_offset);
+auto insn_beq(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+              reg_t const bimm12) -> void {
+  shape::branch<Cmp::eq>(cpu, jit, "beq", rs1, rs2, sign_extend(bimm12, 13));
 }
 
-auto insn_bne(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-              reg_t const rs2, reg_t const bimm12) -> void {
-  auto const taken = (cpu.read_reg(rs1) != cpu.read_reg(rs2));
-  auto const taken_offset = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? taken_offset : pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    bne {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + taken_offset);
-#endif
-#ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, taken_offset, pc_increment,
-                       GCC_JIT_COMPARISON_NE, false, taken);
-#endif
-  cpu.write_pc_rel(pc_offset);
+auto insn_bne(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+              reg_t const bimm12) -> void {
+  shape::branch<Cmp::ne>(cpu, jit, "bne", rs1, rs2, sign_extend(bimm12, 13));
 }
 
-auto insn_blt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-              reg_t const rs2, reg_t const bimm12) -> void {
-  auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) <
-                      static_cast<signed_reg_t>(cpu.read_reg(rs2)));
-  auto const taken_offset = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? taken_offset : pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    blt {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + taken_offset);
-#endif
-#ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, taken_offset, pc_increment,
-                       GCC_JIT_COMPARISON_LT, true, taken);
-#endif
-  cpu.write_pc_rel(pc_offset);
+auto insn_blt(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+              reg_t const bimm12) -> void {
+  shape::branch<Cmp::lt>(cpu, jit, "blt", rs1, rs2, sign_extend(bimm12, 13));
 }
 
-auto insn_bge(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-              reg_t const rs2, reg_t const bimm12) -> void {
-  auto const taken = (static_cast<signed_reg_t>(cpu.read_reg(rs1)) >=
-                      static_cast<signed_reg_t>(cpu.read_reg(rs2)));
-  auto const taken_offset = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? taken_offset : pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    bge {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + taken_offset);
-#endif
-#ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, taken_offset, pc_increment,
-                       GCC_JIT_COMPARISON_GE, true, taken);
-#endif
-  cpu.write_pc_rel(pc_offset);
+auto insn_bge(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+              reg_t const bimm12) -> void {
+  shape::branch<Cmp::ge>(cpu, jit, "bge", rs1, rs2, sign_extend(bimm12, 13));
 }
 
-auto insn_bltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-               reg_t const rs2, reg_t const bimm12) -> void {
-  auto const taken = (cpu.read_reg(rs1) < cpu.read_reg(rs2));
-  auto const taken_offset = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? taken_offset : pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    bltu {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + taken_offset);
-#endif
-#ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, taken_offset, pc_increment,
-                       GCC_JIT_COMPARISON_LT, false, taken);
-#endif
-  cpu.write_pc_rel(pc_offset);
+auto insn_bltu(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+               reg_t const bimm12) -> void {
+  shape::branch<Cmp::ltu>(cpu, jit, "bltu", rs1, rs2, sign_extend(bimm12, 13));
 }
 
-auto insn_bgeu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-               reg_t const rs2, reg_t const bimm12) -> void {
-  auto const taken = (cpu.read_reg(rs1) >= cpu.read_reg(rs2));
-  auto const taken_offset = sign_extend(bimm12, 13);
-  auto const pc_offset = taken ? taken_offset : pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    bgeu {}, {} <0x{:x}>", abi_name_table[rs1],
-                                abi_name_table[rs2], cpu.pc + taken_offset);
-#endif
-#ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, taken_offset, pc_increment,
-                       GCC_JIT_COMPARISON_GE, false, taken);
-#endif
-  cpu.write_pc_rel(pc_offset);
+auto insn_bgeu(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+               reg_t const bimm12) -> void {
+  shape::branch<Cmp::geu>(cpu, jit, "bgeu", rs1, rs2, sign_extend(bimm12, 13));
 }
 
 // Opcode LOAD
 
-auto insn_lb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-             reg_t const rs1, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_load_bytes = 1;
-  if (rd != zero) {
-    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
-  } else {
-    MMU::mmu_read_to_reg(memory_address, &discard_register, n_load_bytes, false);
-  }
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    lb {}, {}({})", abi_name_table[rd],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_load(cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
-  } else {
-    // TODO: Reading can still cause side effects in memory mapped devices
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_lb(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+             reg_t const imm12) -> void {
+  shape::load<1, true>(cpu, jit, "lb", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_lbu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_load_bytes = 1;
-  if (rd != zero) {
-    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
-  } else {
-    MMU::mmu_read_to_reg(memory_address, &discard_register, n_load_bytes, false);
-  }
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    lbu {}, {}({})", abi_name_table[rd],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_load(cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
-  } else {
-    // TODO: Reading can still cause side effects in memory mapped devices
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_lbu(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const imm12) -> void {
+  shape::load<1, false>(cpu, jit, "lbu", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_lh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-             reg_t const rs1, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_load_bytes = 2;
-  if (rd != zero) {
-    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
-  } else {
-    MMU::mmu_read_to_reg(memory_address, &discard_register, n_load_bytes, false);
-  }
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    lh {}, {}({})", abi_name_table[rd],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_load(cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
-  } else {
-    // TODO: Reading can still cause side effects in memory mapped devices
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_lh(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+             reg_t const imm12) -> void {
+  shape::load<2, true>(cpu, jit, "lh", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_lhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const rs1, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_load_bytes = 2;
-  if (rd != zero) {
-    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, false);
-  } else {
-    MMU::mmu_read_to_reg(memory_address, &discard_register, n_load_bytes, false);
-  }
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    lhu {}, {}({})", abi_name_table[rd],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_load(cpu, rd, rs1, simm, n_load_bytes, pc_increment, false);
-  } else {
-    // TODO: Reading can still cause side effects in memory mapped devices
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_lhu(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+              reg_t const imm12) -> void {
+  shape::load<2, false>(cpu, jit, "lhu", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-             reg_t const rs1, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_load_bytes = 4;
-  if (rd != zero) {
-    MMU::mmu_read_to_reg(memory_address, cpu.reg_ptr(rd), n_load_bytes, true);
-  } else {
-    MMU::mmu_read_to_reg(memory_address, &discard_register, n_load_bytes, false);
-  }
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    lw {}, {}({})", abi_name_table[rd],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_load(cpu, rd, rs1, simm, n_load_bytes, pc_increment, true);
-  } else {
-    // TODO: Reading can still cause side effects in memory mapped devices
-    jit.translate_nop(cpu, pc_increment);
-  }
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_lw(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+             reg_t const imm12) -> void {
+  shape::load<4, true>(cpu, jit, "lw", rd, rs1, sign_extend(imm12, 12));
 }
 
 // Opcode STORE
 
-auto insn_sb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-             reg_t const rs2, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_store_bytes = 1;
-  MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    sb {}, {}({})", abi_name_table[rs2],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  jit.translate_store(cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sb(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+             reg_t const imm12) -> void {
+  shape::store<1>(cpu, jit, "sb", rs2, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_sh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-             reg_t const rs2, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_store_bytes = 2;
-  MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    sh {}, {}({})", abi_name_table[rs2],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  jit.translate_store(cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sh(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+             reg_t const imm12) -> void {
+  shape::store<2>(cpu, jit, "sh", rs2, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_sw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-             reg_t const rs2, reg_t const imm12) -> void {
-  auto const rs1_val = cpu.read_reg(rs1);
-  auto const simm = sign_extend(imm12, 12);
-  auto const memory_address = rs1_val + simm;
-  constexpr auto n_store_bytes = 4;
-  MMU::mmu_write(memory_address, cpu.reg_ptr(rs2), n_store_bytes);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    sw {}, {}({})", abi_name_table[rs2],
-                  static_cast<signed_reg_t>(simm), abi_name_table[rs1]);
-#endif
-#ifndef INTERPRETED
-  jit.translate_store(cpu, rs2, rs1, simm, n_store_bytes, pc_increment);
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_sw(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rs1, reg_t const rs2,
+             reg_t const imm12) -> void {
+  shape::store<4>(cpu, jit, "sw", rs2, rs1, sign_extend(imm12, 12));
 }
 
-// Opcode JAL
+// Opcodes JAL, JALR
 
-auto insn_jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-              reg_t const jimm20) -> void {
-  auto const simm = sign_extend(jimm20, 21);
-  cpu.write_reg(rd, cpu.pc + pc_increment);
-#ifdef PRINT_ASM
-  cpu.asm_string +=
-      std::format("    jal {}, <0x{:08x}> (PC + {})", abi_name_table[rd],
-                  cpu.pc + simm, static_cast<signed_reg_t>(simm));
-#endif
-#ifndef INTERPRETED
-  // When using a PC target map, we don't need to stop block creation on PC
-  // relative jumps. Jumping into an already compiled block will simply cause a
-  // valid direct chain. The only "downside" would be simple infinite loops
-  // where we never break out of JIT execution, which are rarely useful
-  jit.translate_jal(cpu, rd, simm, pc_increment);
-#endif
-  cpu.write_pc_rel(simm);
+auto insn_jal(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const jimm20)
+    -> void {
+  shape::jal(cpu, jit, "jal", rd, sign_extend(jimm20, 21));
 }
 
-// Opcode JALR
-
-auto insn_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
-               reg_t const rs1, reg_t const imm12) -> void {
-  auto const simm = sign_extend(imm12, 12);
-  auto const link_pc = cpu.pc + pc_increment;
-#ifdef PRINT_ASM
-  cpu.asm_string += std::format("    jalr {}, {}({})", abi_name_table[rd], simm,
-                                abi_name_table[rs1], cpu.read_reg(rs1) + simm);
-#endif
-#ifndef INTERPRETED
-  jit.done = true;
-  jit.translate_jalr(cpu, rd, rs1, simm, pc_increment);
-#endif
-  cpu.write_pc_abs((cpu.read_reg(rs1) + simm) & ~reg_t{1});
-  cpu.write_reg(rd, link_pc);
+auto insn_jalr(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
+               reg_t const imm12) -> void {
+  shape::jalr(cpu, jit, "jalr", rd, rs1, sign_extend(imm12, 12));
 }
 
 // Opcode SYSTEM
@@ -842,33 +286,18 @@ auto insn_mret(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
-auto insn_wfi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
-// TODO: For now implemented as NOP
-#ifdef PRINT_ASM
-  cpu.asm_string += "    wfi";
-#endif
-#ifndef INTERPRETED
-  jit.translate_nop(cpu, pc_increment);
-#endif
-  cpu.write_pc_rel(pc_increment);
+auto insn_wfi(CPU &cpu, gccjit::GCCJIT &jit) -> void {
+  // TODO: For now implemented as NOP
+  shape::nop(cpu, jit, "wfi");
 }
 
 // Opcode MISC-MEM
 
-auto insn_fence(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const fm,
-                reg_t const pred, reg_t const succ, reg_t const rs1,
-                reg_t const rd) -> void {
+auto insn_fence(CPU &cpu, gccjit::GCCJIT &jit, [[maybe_unused]] reg_t const fm,
+                [[maybe_unused]] reg_t const pred,
+                [[maybe_unused]] reg_t const succ,
+                [[maybe_unused]] reg_t const rs1,
+                [[maybe_unused]] reg_t const rd) -> void {
   // TODO: For now implemented as NOP
-  (void)fm;
-  (void)pred;
-  (void)succ;
-  (void)rs1;
-  (void)rd;
-#ifdef PRINT_ASM
-  cpu.asm_string += "    fence";
-#endif
-#ifndef INTERPRETED
-  jit.translate_nop(cpu, pc_increment);
-#endif
-  cpu.write_pc_rel(pc_increment);
+  shape::nop(cpu, jit, "fence");
 }
