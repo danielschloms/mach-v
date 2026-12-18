@@ -27,8 +27,6 @@ public:
   // CPU lvals & rvals
   gcc_jit_lvalue *pc_lval = nullptr;
   gcc_jit_lvalue *icount_lval = nullptr;
-  std::array<gcc_jit_lvalue *, 32> reg_lvals{nullptr};
-  std::array<gcc_jit_rvalue *, 32> reg_ptr_rvals{nullptr};
   gcc_jit_rvalue *mem_base_ptr_rval = nullptr;
   gcc_jit_rvalue *mem_base_reg_t_rval = nullptr;
   gcc_jit_rvalue *csrs_ptr_rval = nullptr;

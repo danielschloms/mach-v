@@ -25,13 +25,24 @@ auto StateCache::init(gcc_jit_context *const context,
   fixups_.clear();
 }
 
-auto StateCache::value(uint64_t *const address) -> gcc_jit_lvalue * {
+auto StateCache::local(void *const address, gcc_jit_type *const type,
+                       gcc_jit_type *const ptr_type, bool const written)
+    -> gcc_jit_lvalue * {
   if (auto const it = index_.find(address); it != index_.end()) {
-    return it->second;
+    // index_ only holds indices of values_
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    auto &entry = values_[it->second];
+    entry.written = entry.written || written;
+    return entry.local;
   }
-  auto *const local = gcc_jit_function_new_temp(function_, nullptr, u64_type_);
-  values_.emplace_back(address, local);
-  index_.emplace(address, local);
+  auto *const local = gcc_jit_function_new_temp(function_, nullptr, type);
+  index_.emplace(address, values_.size());
+  values_.push_back(Entry{
+      .address = address,
+      .ptr_type = ptr_type,
+      .local = local,
+      .written = written,
+  });
   return local;
 }
 
@@ -46,26 +57,27 @@ auto StateCache::load_block(gcc_jit_block *const next, uintptr_t const begin,
 }
 
 auto StateCache::load_all(gcc_jit_block *const block) const -> void {
-  for (auto const &[address, local] : values_) {
-    gcc_jit_block_add_assignment(block, nullptr, local,
-                                 gcc_jit_lvalue_as_rvalue(memory(address)));
+  for (auto const &entry : values_) {
+    gcc_jit_block_add_assignment(block, nullptr, entry.local,
+                                 gcc_jit_lvalue_as_rvalue(memory(entry)));
   }
 }
 
 auto StateCache::finalize() -> void {
   for (auto const &fixup : fixups_) {
-    for (auto const &[address, local] : values_) {
+    for (auto const &entry : values_) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      auto const value = reinterpret_cast<uintptr_t>(address);
+      auto const value = reinterpret_cast<uintptr_t>(entry.address);
       if (value < fixup.begin || value >= fixup.end) {
         continue;
       }
       if (fixup.reload) {
-        gcc_jit_block_add_assignment(fixup.block, nullptr, local,
-                                     gcc_jit_lvalue_as_rvalue(memory(address)));
-      } else {
-        gcc_jit_block_add_assignment(fixup.block, nullptr, memory(address),
-                                     gcc_jit_lvalue_as_rvalue(local));
+        gcc_jit_block_add_assignment(fixup.block, nullptr, entry.local,
+                                     gcc_jit_lvalue_as_rvalue(memory(entry)));
+      } else if (entry.written) {
+        // Values the function never writes still equal the memory
+        gcc_jit_block_add_assignment(fixup.block, nullptr, memory(entry),
+                                     gcc_jit_lvalue_as_rvalue(entry.local));
       }
     }
     gcc_jit_block_end_with_jump(fixup.block, nullptr, fixup.next);
@@ -78,17 +90,20 @@ auto StateCache::new_fixup(gcc_jit_block *const next, uintptr_t const begin,
     -> gcc_jit_block * {
   auto *const block = gcc_jit_function_new_block(
       function_, reload ? "state_load" : "state_store");
-  fixups_.push_back(Fixup{.block = block,
-                          .next = next,
-                          .begin = begin,
-                          .end = end,
-                          .reload = reload});
+  fixups_.push_back(Fixup{
+      .block = block,
+      .next = next,
+      .begin = begin,
+      .end = end,
+      .reload = reload,
+  });
   return block;
 }
 
-auto StateCache::memory(uint64_t *const address) const -> gcc_jit_lvalue * {
+auto StateCache::memory(Entry const &entry) const -> gcc_jit_lvalue * {
   return gcc_jit_rvalue_dereference(
-      gcc_jit_context_new_rvalue_from_ptr(context_, u64_ptr_type_, address),
+      gcc_jit_context_new_rvalue_from_ptr(context_, entry.ptr_type,
+                                          entry.address),
       nullptr);
 }
 

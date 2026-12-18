@@ -171,15 +171,34 @@ public:
    */
   auto rebind(gcc_jit_context *batch_context) -> void;
 
-  [[nodiscard]] constexpr auto reg_lval(unsigned const reg) const
-      -> gcc_jit_lvalue * {
-    return parent->reg_lvals[reg];
+  // Guest registers live in locals of the block function (state_cache).
+  // Writes to x0 go to a discarded local.
+  [[nodiscard]] auto reg_lval(unsigned const reg) -> gcc_jit_lvalue * {
+    if (reg == zero) {
+      return gcc_jit_function_new_temp(function, nullptr,
+                                       parent->types.reg_type);
+    }
+    return state_cache.local(&cpu_->registers[reg], parent->types.reg_type,
+                             parent->types.reg_ptr_type, true);
   }
 
-  [[nodiscard]] constexpr auto reg_rval(unsigned const reg) const
-      -> gcc_jit_rvalue * {
-    return gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
+  // x0 is the constant 0
+  [[nodiscard]] auto reg_rval(unsigned const reg) -> gcc_jit_rvalue * {
+    if (reg == zero) {
+      return imm_rval(0, false);
+    }
+    return gcc_jit_lvalue_as_rvalue(
+        state_cache.local(&cpu_->registers[reg], parent->types.reg_type,
+                          parent->types.reg_ptr_type, false));
   }
+
+  /**
+   * @brief Calls call (a function that may read or write the guest registers
+   * in memory) at the end of block: the cached registers are written back
+   * before and reloaded after it. Returns the block that follows the call.
+   */
+  auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call)
+      -> gcc_jit_block *;
 
   [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
       -> gcc_jit_lvalue * {
@@ -194,10 +213,10 @@ public:
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
-  [[nodiscard]] constexpr auto cond_signed_reg_rval(unsigned const reg,
-                                                    bool const is_signed) const
+  [[nodiscard]] auto cond_signed_reg_rval(unsigned const reg,
+                                          bool const is_signed)
       -> gcc_jit_rvalue * {
-    auto *rval = gcc_jit_lvalue_as_rvalue(parent->reg_lvals[reg]);
+    auto *rval = reg_rval(reg);
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 

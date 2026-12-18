@@ -251,11 +251,14 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
     gcc_jit_block_end_with_jump(jit_block, nullptr, slow_block);
   }
 
-  // Slow path: MMIO or access fault, go through the MMU
-  auto *rd_ptr_rval = parent->reg_ptr_rvals[rd];
+  // Slow path: MMIO or access fault, go through the MMU. It reads into a
+  // local, as rd is cached in a local (on a fault, rd keeps its value).
+  auto *loaded = gcc_jit_function_new_local(function, nullptr, types.reg_type,
+                                            "load_value");
+  gcc_jit_block_add_assignment(slow_block, nullptr, loaded, reg_rval(rd));
   auto args = std::to_array({
       address_rval,
-      rd_ptr_rval,
+      gcc_jit_lvalue_get_address(loaded, nullptr),
       gcc_jit_context_new_rvalue_from_long(context, types.u32_type, n_bytes),
       gcc_jit_context_new_rvalue_from_int(context, types.bool_type,
                                           static_cast<int>(is_signed)),
@@ -265,6 +268,8 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
                              context, nullptr,
                              parent->functions.mmu_read_to_reg_ptr, args.size(),
                              args.data()));
+  gcc_jit_block_add_assignment(slow_block, nullptr, reg_lval(rd),
+                               gcc_jit_lvalue_as_rvalue(loaded));
   gcc_jit_block_end_with_jump(slow_block, nullptr, join_block);
 
   postlude_rel(cpu, jit_block, pc_increment, join_block);
@@ -325,9 +330,14 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
     gcc_jit_block_end_with_jump(jit_block, nullptr, slow_block);
   }
 
-  // Slow path: MMIO or access fault, go through the MMU
+  // Slow path: MMIO or access fault, go through the MMU. It writes from a
+  // local, as rs2 is cached in a local.
+  auto *stored = gcc_jit_function_new_local(function, nullptr, types.reg_type,
+                                            "store_value");
+  gcc_jit_block_add_assignment(slow_block, nullptr, stored, reg_rval(rs2));
   auto *rs2_ptr_rval = gcc_jit_context_new_cast(
-      context, nullptr, parent->reg_ptr_rvals[rs2], types.void_ptr_type);
+      context, nullptr, gcc_jit_lvalue_get_address(stored, nullptr),
+      types.void_ptr_type);
   auto args = std::to_array(
       {address_rval, rs2_ptr_rval,
        gcc_jit_context_new_rvalue_from_long(context, types.u32_type, n_bytes)});

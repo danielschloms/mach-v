@@ -85,6 +85,22 @@ auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
 
 // --- Public function definitions ---
 
+auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
+                                     gcc_jit_rvalue *const call)
+    -> gcc_jit_block * {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  auto const begin = reinterpret_cast<uintptr_t>(cpu_->registers.data());
+  auto const end = begin + sizeof(cpu_->registers);
+  auto *const call_block = gcc_jit_function_new_block(function, "call_regs");
+  auto *const next = gcc_jit_function_new_block(function, "after_call_regs");
+  gcc_jit_block_end_with_jump(block, nullptr,
+                              state_cache.store_block(call_block, begin, end));
+  gcc_jit_block_add_eval(call_block, nullptr, call);
+  gcc_jit_block_end_with_jump(call_block, nullptr,
+                              state_cache.load_block(next, begin, end));
+  return next;
+}
+
 auto GCCJIT::mem_type(size_t const n_bytes, bool const is_signed) const
     -> gcc_jit_type * {
   auto const &t = parent->types;

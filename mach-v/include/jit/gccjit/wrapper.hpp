@@ -95,12 +95,13 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
             static_cast<long>(
                 static_cast<std::remove_cvref_t<Args>>(args)))...};
 
-    gcc_jit_block_add_eval(
-        jit_block, nullptr,
+    // F may access the guest registers through the CPU
+    auto *const next = jit.add_call_with_registers(
+        jit_block,
         gcc_jit_context_new_call_through_ptr(context, nullptr, fun_ptr,
                                              jit_args.size(), jit_args.data()));
 
-    jit.postlude_rel(cpu, jit_block, pc_increment);
+    jit.postlude_rel(cpu, jit_block, pc_increment, next);
   }
 };
 

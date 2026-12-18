@@ -25,6 +25,9 @@ JITParent::JITParent(CPU &cpu, int const level)
   // pointers) and libc functions already loaded (printf, with PRINT_ASM).
   // Saves about 2 ms per compilation
   gcc_jit_context_add_driver_option(context, "-nostdlib");
+  // Guest memory is one byte array, accessed through pointers to 8 to 64 bit
+  // types: a store of one width may overlap a load of another
+  gcc_jit_context_add_command_line_option(context, "-fno-strict-aliasing");
 
   // Create necessary types
   types = register_types(context);
@@ -45,19 +48,8 @@ JITParent::JITParent(CPU &cpu, int const level)
   mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
       context, nullptr, mem_base_ptr_rval, types.u64_type);
 
-  // Registers
-  auto *const jit_register_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      context, types.reg_ptr_type, cpu.registers.data());
-  for (size_t i = 0; i < reg_lvals.size(); ++i) {
-    auto *const index_rval =
-        gcc_jit_context_new_rvalue_from_long(context, types.reg_type, i);
-    reg_lvals[i] = gcc_jit_context_new_array_access(
-        context, nullptr, jit_register_ptr_rval, index_rval);
-    // Precomputed, as taking the address of a parent lvalue from within a
-    // child context would record a new object into the parent context
-    reg_ptr_rvals[i] = gcc_jit_context_new_rvalue_from_ptr(
-        context, types.reg_ptr_type, cpu.reg_ptr(i));
-  }
+  // Registers are cached in locals of each block function (StateCache), the
+  // child contexts create their pointers
 
   // CSRs
   csrs_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
