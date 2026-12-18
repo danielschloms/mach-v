@@ -255,10 +255,12 @@ op_rr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), abi(rs2));
 #endif
 #ifndef INTERPRETED
-  if (rd != zero) {
-    translate_op<O, Len>(cpu, jit, rd, rs1, rs2);
-  } else {
-    jit.translate_nop(cpu, Len);
+  if (jit.enabled) {
+    if (rd != zero) {
+      translate_op<O, Len>(cpu, jit, rd, rs1, rs2);
+    } else {
+      jit.translate_nop(cpu, Len);
+    }
   }
 #endif
   cpu.write_pc_rel(Len);
@@ -276,11 +278,13 @@ op_ri(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), as_signed(imm));
 #endif
 #ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm(cpu, rs1, imm, rd, jit_binary_op(O), O == Op::sra,
-                             Len);
-  } else {
-    jit.translate_nop(cpu, Len);
+  if (jit.enabled) {
+    if (rd != zero) {
+      jit.translate_binary_imm(cpu, rs1, imm, rd, jit_binary_op(O),
+                               O == Op::sra, Len);
+    } else {
+      jit.translate_nop(cpu, Len);
+    }
   }
 #endif
   cpu.write_pc_rel(Len);
@@ -298,11 +302,13 @@ set_rr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), abi(rs2));
 #endif
 #ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_cmp(cpu, rs1, rs2, rd, jit_comparison(C), is_signed(C),
-                             len);
-  } else {
-    jit.translate_nop(cpu, len);
+  if (jit.enabled) {
+    if (rd != zero) {
+      jit.translate_binary_cmp(cpu, rs1, rs2, rd, jit_comparison(C),
+                               is_signed(C), len);
+    } else {
+      jit.translate_nop(cpu, len);
+    }
   }
 #endif
   cpu.write_pc_rel(len);
@@ -320,11 +326,13 @@ set_ri(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), as_signed(imm));
 #endif
 #ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_binary_imm_cmp(cpu, rs1, imm, rd, jit_comparison(C),
-                                 is_signed(C), len);
-  } else {
-    jit.translate_nop(cpu, len);
+  if (jit.enabled) {
+    if (rd != zero) {
+      jit.translate_binary_imm_cmp(cpu, rs1, imm, rd, jit_comparison(C),
+                                   is_signed(C), len);
+    } else {
+      jit.translate_nop(cpu, len);
+    }
   }
 #endif
   cpu.write_pc_rel(len);
@@ -341,10 +349,12 @@ assign(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}", name, abi(rd), as_signed(imm));
 #endif
 #ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_assign(cpu, rd, value, Len);
-  } else {
-    jit.translate_nop(cpu, Len);
+  if (jit.enabled) {
+    if (rd != zero) {
+      jit.translate_assign(cpu, rd, value, Len);
+    } else {
+      jit.translate_nop(cpu, Len);
+    }
   }
 #endif
   cpu.write_pc_rel(Len);
@@ -363,11 +373,13 @@ load(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}({})", name, abi(rd), as_signed(offset), abi(rs1));
 #endif
 #ifndef INTERPRETED
-  if (rd != zero) {
-    jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed);
-  } else {
-    // TODO: Reading can still cause side effects in memory mapped devices
-    jit.translate_nop(cpu, Len);
+  if (jit.enabled) {
+    if (rd != zero) {
+      jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed);
+    } else {
+      // TODO: Reading can still cause side effects in memory mapped devices
+      jit.translate_nop(cpu, Len);
+    }
   }
 #endif
   cpu.write_pc_rel(Len);
@@ -385,7 +397,9 @@ store(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {}({})", name, abi(rs2), as_signed(offset), abi(rs1));
 #endif
 #ifndef INTERPRETED
-  jit.translate_store(cpu, rs2, rs1, offset, Bytes, Len);
+  if (jit.enabled) {
+    jit.translate_store(cpu, rs2, rs1, offset, Bytes, Len);
+  }
 #endif
   cpu.write_pc_rel(Len);
 }
@@ -401,8 +415,10 @@ branch(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   trace(cpu, "{} {}, {} <0x{:x}>", name, abi(rs1), abi(rs2), cpu.pc + offset);
 #endif
 #ifndef INTERPRETED
-  jit.translate_branch(cpu, rs1, rs2, offset, Len, jit_comparison(C),
-                       is_signed(C), taken);
+  if (jit.enabled) {
+    jit.translate_branch(cpu, rs1, rs2, offset, Len, jit_comparison(C),
+                         is_signed(C), taken);
+  }
 #endif
   cpu.write_pc_rel(taken ? offset : Len);
 }
@@ -418,11 +434,13 @@ jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
         as_signed(offset));
 #endif
 #ifndef INTERPRETED
-  // When using a PC target map, we don't need to stop block creation on PC
-  // relative jumps. Jumping into an already compiled block will simply cause a
-  // valid direct chain. The only "downside" would be simple infinite loops
-  // where we never break out of JIT execution, which are rarely useful
-  jit.translate_jal(cpu, rd, offset, Len);
+  if (jit.enabled) {
+    // When using a PC target map, we don't need to stop block creation on PC
+    // relative jumps. Jumping into an already compiled block will simply cause
+    // a valid direct chain. The only "downside" would be simple infinite loops
+    // where we never break out of JIT execution, which are rarely useful
+    jit.translate_jal(cpu, rd, offset, Len);
+  }
 #endif
   cpu.write_reg(rd, cpu.pc + Len);
   cpu.write_pc_rel(offset);
@@ -442,7 +460,9 @@ jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
 #endif
 #ifndef INTERPRETED
   jit.done = true;
-  jit.translate_jalr(cpu, rd, rs1, offset, Len);
+  if (jit.enabled) {
+    jit.translate_jalr(cpu, rd, rs1, offset, Len);
+  }
 #endif
   cpu.write_pc_abs(target);
   cpu.write_reg(rd, link);
@@ -458,7 +478,9 @@ template <reg_t Len = 4>
   trace(cpu, "{}", name);
 #endif
 #ifndef INTERPRETED
-  jit.translate_nop(cpu, Len);
+  if (jit.enabled) {
+    jit.translate_nop(cpu, Len);
+  }
 #endif
   cpu.write_pc_rel(Len);
 }
@@ -505,18 +527,20 @@ zicsr(CPU &cpu, gccjit::GCCJIT &jit, [[maybe_unused]] char const *name,
   }
 #endif
 #ifndef INTERPRETED
-  if constexpr (OpBits == csr_op_rw) {
-    jit.translate_csrrw(cpu, src, csr, rd);
-  } else if constexpr (OpBits == csr_op_rs) {
-    jit.translate_csrrs(cpu, src, csr, rd);
-  } else if constexpr (OpBits == csr_op_rc) {
-    jit.translate_csrrc(cpu, src, csr, rd);
-  } else if constexpr (OpBits == (csr_op_rw | csr_op_imm)) {
-    jit.translate_csrrwi(cpu, src, csr, rd);
-  } else if constexpr (OpBits == (csr_op_rs | csr_op_imm)) {
-    jit.translate_csrrsi(cpu, src, csr, rd);
-  } else {
-    jit.translate_csrrci(cpu, src, csr, rd);
+  if (jit.enabled) {
+    if constexpr (OpBits == csr_op_rw) {
+      jit.translate_csrrw(cpu, src, csr, rd);
+    } else if constexpr (OpBits == csr_op_rs) {
+      jit.translate_csrrs(cpu, src, csr, rd);
+    } else if constexpr (OpBits == csr_op_rc) {
+      jit.translate_csrrc(cpu, src, csr, rd);
+    } else if constexpr (OpBits == (csr_op_rw | csr_op_imm)) {
+      jit.translate_csrrwi(cpu, src, csr, rd);
+    } else if constexpr (OpBits == (csr_op_rs | csr_op_imm)) {
+      jit.translate_csrrsi(cpu, src, csr, rd);
+    } else {
+      jit.translate_csrrci(cpu, src, csr, rd);
+    }
   }
 #endif
   cpu.write_pc_rel(len);

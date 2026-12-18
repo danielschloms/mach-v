@@ -263,7 +263,9 @@ auto insn_ecall(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
 #endif
 #ifndef INTERPRETED
   jit.done = true;
-  jit.translate_ecall(cpu, mtvec, mcause, m_environment_call_m);
+  if (jit.enabled) {
+    jit.translate_ecall(cpu, mtvec, mcause, m_environment_call_m);
+  }
 #endif
   cpu.write_pc_abs(cpu.csrs[mtvec]);
 }
@@ -279,7 +281,9 @@ auto insn_mret(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void {
 #endif
 #ifndef INTERPRETED
   jit.done = true;
-  jit.translate_csr_jump(cpu, mepc);
+  if (jit.enabled) {
+    jit.translate_csr_jump(cpu, mepc);
+  }
 #endif
   // Jump to mepc
   cpu.write_pc_abs(cpu.csrs[mepc]);

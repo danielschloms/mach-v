@@ -25,7 +25,7 @@ namespace gccjit {
 
 // --- Public function definitions ---
 
-auto GCCJIT::translate_nop_impl(CPU &cpu, reg_t const pc_increment) -> void {
+auto GCCJIT::translate_nop(CPU &cpu, reg_t const pc_increment) -> void {
   // This exists solely as a jump target
   // Create a new block
   auto *jit_block = prelude("nop");
@@ -36,11 +36,10 @@ auto GCCJIT::translate_nop_impl(CPU &cpu, reg_t const pc_increment) -> void {
 #endif
 }
 
-auto GCCJIT::translate_binary_impl(CPU &cpu, uint32_t const rs1,
-                                   uint32_t const rs2, uint32_t const rd,
-                                   gcc_jit_binary_op const op,
-                                   bool const arith_shift,
-                                   reg_t const pc_increment) -> void {
+auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                              uint32_t const rd, gcc_jit_binary_op const op,
+                              bool const arith_shift, reg_t const pc_increment)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude("bin");
@@ -80,11 +79,11 @@ auto GCCJIT::translate_binary_impl(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_binary_imm_impl(CPU &cpu, uint32_t const rs1,
-                                       uint32_t const imm, uint32_t const rd,
-                                       gcc_jit_binary_op const op,
-                                       bool const arith_shift,
-                                       reg_t const pc_increment) -> void {
+auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
+                                  uint32_t const imm, uint32_t const rd,
+                                  gcc_jit_binary_op const op,
+                                  bool const arith_shift,
+                                  reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude("imm_bin");
@@ -115,11 +114,11 @@ auto GCCJIT::translate_binary_imm_impl(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_binary_cmp_impl(CPU &cpu, uint32_t const rs1,
-                                       uint32_t const rs2, uint32_t const rd,
-                                       gcc_jit_comparison const cmp_op,
-                                       bool const is_signed,
-                                       reg_t const pc_increment) -> void {
+auto GCCJIT::translate_binary_cmp(CPU &cpu, uint32_t const rs1,
+                                  uint32_t const rs2, uint32_t const rd,
+                                  gcc_jit_comparison const cmp_op,
+                                  bool const is_signed,
+                                  reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude("bin_cmp");
@@ -150,12 +149,11 @@ auto GCCJIT::translate_binary_cmp_impl(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_binary_imm_cmp_impl(CPU &cpu, uint32_t const rs1,
-                                           uint32_t const imm,
-                                           uint32_t const rd,
-                                           gcc_jit_comparison const cmp_op,
-                                           bool const is_signed,
-                                           reg_t const pc_increment) -> void {
+auto GCCJIT::translate_binary_imm_cmp(CPU &cpu, uint32_t const rs1,
+                                      uint32_t const imm, uint32_t const rd,
+                                      gcc_jit_comparison const cmp_op,
+                                      bool const is_signed,
+                                      reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude("imm_bin_cmp");
@@ -185,9 +183,8 @@ auto GCCJIT::translate_binary_imm_cmp_impl(CPU &cpu, uint32_t const rs1,
 }
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
-auto GCCJIT::translate_assign_impl(CPU &cpu, uint32_t const rd,
-                                   reg_t const value, reg_t const pc_increment)
-    -> void {
+auto GCCJIT::translate_assign(CPU &cpu, uint32_t const rd, reg_t const value,
+                              reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude("assign");
@@ -204,9 +201,9 @@ auto GCCJIT::translate_assign_impl(CPU &cpu, uint32_t const rd,
 #endif
 }
 
-auto GCCJIT::translate_load_impl(CPU &cpu, uint32_t const rd, uint32_t rs1,
-                                 reg_t const offset, size_t const n_bytes,
-                                 reg_t const pc_increment, bool const is_signed)
+auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
+                            reg_t const offset, size_t const n_bytes,
+                            reg_t const pc_increment, bool const is_signed)
     -> void {
 
   auto const &types = parent->types;
@@ -278,10 +275,9 @@ auto GCCJIT::translate_load_impl(CPU &cpu, uint32_t const rd, uint32_t rs1,
 #endif
 }
 
-auto GCCJIT::translate_store_impl(CPU &cpu, uint32_t const rs2,
-                                  uint32_t const rs1, reg_t const offset,
-                                  size_t const n_bytes,
-                                  reg_t const pc_increment) -> void {
+auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
+                             reg_t const offset, size_t const n_bytes,
+                             reg_t const pc_increment) -> void {
 
   auto const &types = parent->types;
   auto *jit_block = prelude("store");
@@ -349,12 +345,12 @@ auto GCCJIT::translate_store_impl(CPU &cpu, uint32_t const rs2,
 }
 
 // Doing the branch operation itself can also be JIT compiled
-auto GCCJIT::translate_branch_impl(CPU &cpu, uint32_t const rs1,
-                                   uint32_t const rs2, reg_t const taken_offset,
-                                   reg_t const not_taken_offset,
-                                   gcc_jit_comparison const cmp_op,
-                                   bool const signed_op,
-                                   bool const initial_taken) -> void {
+auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                              reg_t const taken_offset,
+                              reg_t const not_taken_offset,
+                              gcc_jit_comparison const cmp_op,
+                              bool const signed_op, bool const initial_taken)
+    -> void {
 
   // TODO: rs2 == zero -> beqz/bnez/...
   // Create a new block
@@ -413,8 +409,8 @@ auto GCCJIT::translate_branch_impl(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_jal_impl(CPU &cpu, uint32_t const rd, reg_t const simm,
-                                reg_t const pc_increment) -> void {
+auto GCCJIT::translate_jal(CPU &cpu, uint32_t const rd, reg_t const simm,
+                           reg_t const pc_increment) -> void {
 
   // Create a new block
   auto *jit_block = prelude("jal");
@@ -434,9 +430,9 @@ auto GCCJIT::translate_jal_impl(CPU &cpu, uint32_t const rd, reg_t const simm,
 #endif
 }
 
-auto GCCJIT::translate_jalr_impl(CPU &cpu, uint32_t const rd,
-                                 uint32_t const rs1, reg_t const simm,
-                                 reg_t const pc_increment) -> void {
+auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
+                            reg_t const simm, reg_t const pc_increment)
+    -> void {
 
   // Create a new block
   auto *jit_block = prelude("jalr");
@@ -472,10 +468,9 @@ auto GCCJIT::translate_jalr_impl(CPU &cpu, uint32_t const rd,
 #endif
 }
 
-auto GCCJIT::translate_div_impl(CPU &cpu, uint32_t const rs1,
-                                uint32_t const rs2, uint32_t const rd,
-                                gcc_jit_binary_op const op,
-                                bool const is_signed) -> void {
+auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                           uint32_t const rd, gcc_jit_binary_op const op,
+                           bool const is_signed) -> void {
 
   // Create a new block
   auto *jit_block = prelude("div");
@@ -583,10 +578,9 @@ auto GCCJIT::translate_div_impl(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_mulh_impl(CPU &cpu, uint32_t const rs1,
-                                 uint32_t const rs2, uint32_t const rd,
-                                 bool const signed_rs1, bool const signed_rs2)
-    -> void {
+auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
+                            uint32_t const rd, bool const signed_rs1,
+                            bool const signed_rs2) -> void {
 
   // Create a new block
   auto *jit_block = prelude("mulh");
@@ -629,8 +623,8 @@ auto GCCJIT::translate_mulh_impl(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_ecall_impl(CPU &cpu, uint32_t const xtvec_csr,
-                                  uint32_t const xcause_csr, reg_t const code)
+auto GCCJIT::translate_ecall(CPU &cpu, uint32_t const xtvec_csr,
+                             uint32_t const xcause_csr, reg_t const code)
     -> void {
 
   // Create a new block
@@ -655,7 +649,7 @@ auto GCCJIT::translate_ecall_impl(CPU &cpu, uint32_t const xtvec_csr,
 #endif
 }
 
-auto GCCJIT::translate_csr_jump_impl(CPU &cpu, uint32_t const csr) -> void {
+auto GCCJIT::translate_csr_jump(CPU &cpu, uint32_t const csr) -> void {
 
   // Create a new block
   auto *jit_block = prelude("jump_csr");
@@ -670,8 +664,8 @@ auto GCCJIT::translate_csr_jump_impl(CPU &cpu, uint32_t const csr) -> void {
 #endif
 }
 
-auto GCCJIT::translate_csrrw_impl(CPU &cpu, uint32_t const rs1, reg_t const csr,
-                                  uint32_t const rd) -> void {
+auto GCCJIT::translate_csrrw(CPU &cpu, uint32_t const rs1, reg_t const csr,
+                             uint32_t const rd) -> void {
 
   // Create a new block
   auto *jit_block = prelude("csrrw");
@@ -702,8 +696,8 @@ auto GCCJIT::translate_csrrw_impl(CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto GCCJIT::translate_csrrs_impl(CPU &cpu, uint32_t const rs1, reg_t const csr,
-                                  uint32_t const rd) -> void {
+auto GCCJIT::translate_csrrs(CPU &cpu, uint32_t const rs1, reg_t const csr,
+                             uint32_t const rd) -> void {
 
   // Create a new block
   auto *jit_block = prelude("csrrs");
@@ -733,8 +727,8 @@ auto GCCJIT::translate_csrrs_impl(CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto GCCJIT::translate_csrrc_impl(CPU &cpu, uint32_t const rs1, reg_t const csr,
-                                  uint32_t const rd) -> void {
+auto GCCJIT::translate_csrrc(CPU &cpu, uint32_t const rs1, reg_t const csr,
+                             uint32_t const rd) -> void {
 
   // Create a new block
   auto *jit_block = prelude("csrrc");
@@ -768,8 +762,8 @@ auto GCCJIT::translate_csrrc_impl(CPU &cpu, uint32_t const rs1, reg_t const csr,
 #endif
 }
 
-auto GCCJIT::translate_csrrwi_impl(CPU &cpu, reg_t const imm, reg_t const csr,
-                                   uint32_t const rd) -> void {
+auto GCCJIT::translate_csrrwi(CPU &cpu, reg_t const imm, reg_t const csr,
+                              uint32_t const rd) -> void {
 
   // Create a new block
   auto *jit_block = prelude("csrrwi");
@@ -791,8 +785,8 @@ auto GCCJIT::translate_csrrwi_impl(CPU &cpu, reg_t const imm, reg_t const csr,
 #endif
 }
 
-auto GCCJIT::translate_csrrsi_impl(CPU &cpu, reg_t const imm, reg_t const csr,
-                                   uint32_t const rd) -> void {
+auto GCCJIT::translate_csrrsi(CPU &cpu, reg_t const imm, reg_t const csr,
+                              uint32_t const rd) -> void {
 
   // Create a new block
   auto *jit_block = prelude("csrrsi");
@@ -815,8 +809,8 @@ auto GCCJIT::translate_csrrsi_impl(CPU &cpu, reg_t const imm, reg_t const csr,
 #endif
 }
 
-auto GCCJIT::translate_csrrci_impl(CPU &cpu, reg_t const imm, reg_t const csr,
-                                   uint32_t const rd) -> void {
+auto GCCJIT::translate_csrrci(CPU &cpu, reg_t const imm, reg_t const csr,
+                              uint32_t const rd) -> void {
 
   // Create a new block
   auto *jit_block = prelude("csrrc");

@@ -160,21 +160,8 @@ auto GCCJIT::head_of(gcc_jit_block *const block) -> gcc_jit_block * {
   return block;
 }
 
-auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
-                          reg_t const pc_increment, gcc_jit_block *exit_block)
-    -> void {
-  // Statements are appended to the block the instruction ends in
-  auto *const tail = exit_block != nullptr ? exit_block : block;
-  auto *const head = head_of(block);
-
-  // Save next PC
-  last_rel = true;
-  last_rel_next_pc = cpu.pc + pc_increment;
-
-  // This needs to be a constant value, so the rval needs to be created like
-  // this
-  auto *pc_rval = imm_rval(cpu.pc, false);
-
+auto GCCJIT::record_instruction(CPU &cpu, BlockInfo info) -> void {
+  auto *const tail = info.exit_block;
 #ifdef PRINT_ASM
   // Optionally print ASM
   gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
@@ -184,104 +171,55 @@ auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
                                                   parent->functions.jit_printf,
                                                   1, args));
 #endif
-
   // Increment instruction count
   gcc_jit_block_add_assignment_op(tail, nullptr, icount, GCC_JIT_BINARY_OP_PLUS,
                                   parent->const_1_rval);
 
-  // Add PC to target map
+  // The instruction is an entry of this block function: add it to the PC
+  // target map and as a case of the entry switch. The case value needs to be
+  // a constant.
   cpu.pc_target_map.set(cpu.pc, index);
-
-  // Push to vector of blocks/cases
-  block_vector.push_back(BlockInfo{
-      .target_pc = cpu.pc,
-      .block = head,
-      .exit_block = tail,
-      .branch_block = false,
-      .initial_taken = false,
-  });
+  auto *const pc_rval = imm_rval(cpu.pc, false);
   case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, head));
+      gcc_jit_context_new_case(context, pc_rval, pc_rval, info.block));
+  info.target_pc = cpu.pc;
+  block_vector.push_back(info);
+}
+
+auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
+                          reg_t const pc_increment, gcc_jit_block *exit_block)
+    -> void {
+  last_rel = true;
+  last_rel_next_pc = cpu.pc + pc_increment;
+  // Statements are appended to the block the instruction ends in
+  record_instruction(
+      cpu, BlockInfo{
+               .block = head_of(block),
+               .exit_block = exit_block != nullptr ? exit_block : block,
+           });
 }
 
 auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block) -> void {
-
   last_rel = false;
-  auto *const head = head_of(block);
-
-  // This needs to be a constant value, so the rval needs to be created like
-  // this
-  auto *pc_rval = imm_rval(cpu.pc, false);
-
-#ifdef PRINT_ASM
-  // Optionally print ASM
-  gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
-      context, (cpu.asm_string + "\n").c_str())};
-  gcc_jit_block_add_eval(block, nullptr,
-                         gcc_jit_context_new_call(context, nullptr,
-                                                  parent->functions.jit_printf,
-                                                  1, args));
-#endif
-
-  // Increment instruction count
-  gcc_jit_block_add_assignment_op(block, nullptr, icount,
-                                  GCC_JIT_BINARY_OP_PLUS, parent->const_1_rval);
-
-  // Add PC to target map
-  cpu.pc_target_map.set(cpu.pc, index);
-
-  // Push to vector of blocks/cases
-  block_vector.push_back(BlockInfo{
-      .target_pc = cpu.pc,
-      .block = head,
-      .exit_block = block,
-      .branch_block = false,
-      .initial_taken = false,
-  });
-  case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, head));
+  record_instruction(cpu, BlockInfo{
+                              .block = head_of(block),
+                              .exit_block = block,
+                          });
 }
 
-auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
-                             reg_t pc_taken, reg_t pc_not_taken) -> void {
-
+auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block,
+                             bool const initial_taken, reg_t const pc_taken,
+                             reg_t const pc_not_taken) -> void {
   last_rel = false;
   has_branches = true;
-  auto *const head = head_of(block);
-
-  // This needs to be a constant value, so the rval needs to be created like
-  // this
-  auto *pc_rval = imm_rval(cpu.pc, false);
-
-#ifdef PRINT_ASM
-  // Optionally print ASM
-  gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
-      context, (cpu.asm_string + "\n").c_str())};
-  gcc_jit_block_add_eval(block, nullptr,
-                         gcc_jit_context_new_call(context, nullptr,
-                                                  parent->functions.jit_printf,
-                                                  1, args));
-#endif
-
-  // Increment instruction count
-  gcc_jit_block_add_assignment_op(block, nullptr, icount,
-                                  GCC_JIT_BINARY_OP_PLUS, parent->const_1_rval);
-
-  // Add PC to target map
-  cpu.pc_target_map.set(cpu.pc, index);
-
-  // Push to vector of blocks/cases
-  block_vector.push_back(BlockInfo{
-      .target_pc = cpu.pc,
-      .block = head,
-      .exit_block = block,
-      .branch_block = true,
-      .initial_taken = initial_taken,
-      .taken_target = pc_taken,
-      .not_taken_target = pc_not_taken,
-  });
-  case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, head));
+  record_instruction(cpu, BlockInfo{
+                              .block = head_of(block),
+                              .exit_block = block,
+                              .branch_block = true,
+                              .initial_taken = initial_taken,
+                              .taken_target = pc_taken,
+                              .not_taken_target = pc_not_taken,
+                          });
 }
 
 // Register + value printing

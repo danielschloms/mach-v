@@ -74,8 +74,8 @@ public:
   /// Tag type to construct a JIT that records no translations.
   struct DisabledTag {};
 
-  // If false, all translate_* functions are no-ops. Used to interpret known
-  // (but not yet compiled) blocks without recording them again.
+  // If false, translate_* must not be called. Used to interpret known (but
+  // not yet compiled) blocks without recording them again.
   bool enabled = true;
   // Number of following instructions a handler may still execute directly
   // (threaded dispatch, see decoder.cpp) instead of returning to the main
@@ -259,158 +259,49 @@ public:
 
   // --- Instruction translation ---
 
-  auto translate_nop(CPU &cpu, reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_nop_impl(cpu, pc_increment);
-    }
-  }
-
+  // Each translate_* function records one instruction. Call them only if
+  // enabled is true (the shape helpers in instructions_common.hpp check it).
+  auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                         gcc_jit_binary_op op, bool arith_shift,
-                        reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_binary_impl(cpu, rs1, rs2, rd, op, arith_shift, pc_increment);
-    }
-  }
-
+                        reg_t pc_increment) -> void;
   auto translate_binary_imm(CPU &cpu, uint32_t rs1, uint32_t imm, uint32_t rd,
                             gcc_jit_binary_op op, bool arith_shift,
-                            reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_binary_imm_impl(cpu, rs1, imm, rd, op, arith_shift,
-                                pc_increment);
-    }
-  }
-
+                            reg_t pc_increment) -> void;
   auto translate_binary_cmp(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                             gcc_jit_comparison cmp_op, bool is_signed,
-                            reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_binary_cmp_impl(cpu, rs1, rs2, rd, cmp_op, is_signed,
-                                pc_increment);
-    }
-  }
-
+                            reg_t pc_increment) -> void;
   auto translate_binary_imm_cmp(CPU &cpu, uint32_t rs1, uint32_t imm,
                                 uint32_t rd, gcc_jit_comparison cmp_op,
-                                bool is_signed, reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_binary_imm_cmp_impl(cpu, rs1, imm, rd, cmp_op, is_signed,
-                                    pc_increment);
-    }
-  }
-
+                                bool is_signed, reg_t pc_increment) -> void;
   auto translate_assign(CPU &cpu, uint32_t rd, uint32_t value,
-                        reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_assign_impl(cpu, rd, value, pc_increment);
-    }
-  }
-
+                        reg_t pc_increment) -> void;
   auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t offset,
                       size_t n_bytes, reg_t pc_increment, bool is_signed)
-      -> void {
-    if (enabled) {
-      translate_load_impl(cpu, rd, rs1, offset, n_bytes, pc_increment,
-                          is_signed);
-    }
-  }
-
+      -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, uint32_t offset,
-                       size_t n_bytes, reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_store_impl(cpu, rs2, rs1, offset, n_bytes, pc_increment);
-    }
-  }
-
+                       size_t n_bytes, reg_t pc_increment) -> void;
   auto translate_branch(CPU &cpu, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         gcc_jit_comparison cmp_op, bool signed_op,
-                        bool initial_taken) -> void {
-    if (enabled) {
-      translate_branch_impl(cpu, rs1, rs2, taken_offset, not_taken_offset,
-                            cmp_op, signed_op, initial_taken);
-    }
-  }
-
+                        bool initial_taken) -> void;
   auto translate_jal(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
-      -> void {
-    if (enabled) {
-      translate_jal_impl(cpu, rd, simm, pc_increment);
-    }
-  }
-
+      -> void;
   auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
-                      reg_t pc_increment) -> void {
-    if (enabled) {
-      translate_jalr_impl(cpu, rd, rs1, simm, pc_increment);
-    }
-  }
-
+                      reg_t pc_increment) -> void;
   auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                     gcc_jit_binary_op op, bool is_signed) -> void {
-    if (enabled) {
-      translate_div_impl(cpu, rs1, rs2, rd, op, is_signed);
-    }
-  }
-
+                     gcc_jit_binary_op op, bool is_signed) -> void;
   auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                      bool signed_rs1, bool signed_rs2) -> void {
-    if (enabled) {
-      translate_mulh_impl(cpu, rs1, rs2, rd, signed_rs1, signed_rs2);
-    }
-  }
-
+                      bool signed_rs1, bool signed_rs2) -> void;
   auto translate_ecall(CPU &cpu, uint32_t xtvec_csr, uint32_t xcause_csr,
-                       reg_t code) -> void {
-    if (enabled) {
-      translate_ecall_impl(cpu, xtvec_csr, xcause_csr, code);
-    }
-  }
-
-  auto translate_csr_jump(CPU &cpu, uint32_t csr) -> void {
-    if (enabled) {
-      translate_csr_jump_impl(cpu, csr);
-    }
-  }
-
-  // Zicsr
-
-  auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void {
-    if (enabled) {
-      translate_csrrw_impl(cpu, rs1, csr, rd);
-    }
-  }
-
-  auto translate_csrrs(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void {
-    if (enabled) {
-      translate_csrrs_impl(cpu, rs1, csr, rd);
-    }
-  }
-
-  auto translate_csrrc(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void {
-    if (enabled) {
-      translate_csrrc_impl(cpu, rs1, csr, rd);
-    }
-  }
-
-  auto translate_csrrwi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void {
-    if (enabled) {
-      translate_csrrwi_impl(cpu, imm, csr, rd);
-    }
-  }
-
-  auto translate_csrrsi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void {
-    if (enabled) {
-      translate_csrrsi_impl(cpu, imm, csr, rd);
-    }
-  }
-
-  auto translate_csrrci(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void {
-    if (enabled) {
-      translate_csrrci_impl(cpu, imm, csr, rd);
-    }
-  }
+                       reg_t code) -> void;
+  auto translate_csr_jump(CPU &cpu, uint32_t csr) -> void;
+  auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrs(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrc(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrwi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrsi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrci(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
 
   // Helpers
 
@@ -464,56 +355,9 @@ private:
   // postlude_*(): head_ if the hook code created blocks, else block
   auto head_of(gcc_jit_block *block) -> gcc_jit_block *;
 
-  // Actual translations, only called if the JIT is enabled
-  auto translate_nop_impl(CPU &cpu, reg_t pc_increment) -> void;
-  auto translate_binary_impl(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                             gcc_jit_binary_op op, bool arith_shift,
-                             reg_t pc_increment) -> void;
-  auto translate_binary_imm_impl(CPU &cpu, uint32_t rs1, uint32_t imm,
-                                 uint32_t rd, gcc_jit_binary_op op,
-                                 bool arith_shift, reg_t pc_increment) -> void;
-  auto translate_binary_cmp_impl(CPU &cpu, uint32_t rs1, uint32_t rs2,
-                                 uint32_t rd, gcc_jit_comparison cmp_op,
-                                 bool is_signed, reg_t pc_increment) -> void;
-  auto translate_binary_imm_cmp_impl(CPU &cpu, uint32_t rs1, uint32_t imm,
-                                     uint32_t rd, gcc_jit_comparison cmp_op,
-                                     bool is_signed, reg_t pc_increment)
-      -> void;
-  auto translate_assign_impl(CPU &cpu, uint32_t rd, uint32_t value,
-                             reg_t pc_increment) -> void;
-  auto translate_load_impl(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t offset,
-                           size_t n_bytes, reg_t pc_increment, bool is_signed)
-      -> void;
-  auto translate_store_impl(CPU &cpu, uint32_t rs2, uint32_t rs1,
-                            uint32_t offset, size_t n_bytes, reg_t pc_increment)
-      -> void;
-  auto translate_branch_impl(CPU &cpu, uint32_t rs1, uint32_t rs2,
-                             reg_t taken_offset, reg_t not_taken_offset,
-                             gcc_jit_comparison cmp_op, bool signed_op,
-                             bool initial_taken) -> void;
-  auto translate_jal_impl(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
-      -> void;
-  auto translate_jalr_impl(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
-                           reg_t pc_increment) -> void;
-  auto translate_div_impl(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                          gcc_jit_binary_op op, bool is_signed) -> void;
-  auto translate_mulh_impl(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                           bool signed_rs1, bool signed_rs2) -> void;
-  auto translate_ecall_impl(CPU &cpu, uint32_t xtvec_csr, uint32_t xcause_csr,
-                            reg_t code) -> void;
-  auto translate_csr_jump_impl(CPU &cpu, uint32_t csr) -> void;
-  auto translate_csrrw_impl(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd)
-      -> void;
-  auto translate_csrrs_impl(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd)
-      -> void;
-  auto translate_csrrc_impl(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd)
-      -> void;
-  auto translate_csrrwi_impl(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd)
-      -> void;
-  auto translate_csrrsi_impl(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd)
-      -> void;
-  auto translate_csrrci_impl(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd)
-      -> void;
+  // Common part of postlude_*(): the instruction count increment (and trace)
+  // at the end of info.exit_block, and info.block as entry for cpu.pc
+  auto record_instruction(CPU &cpu, BlockInfo info) -> void;
 };
 #endif
 } // namespace gccjit
