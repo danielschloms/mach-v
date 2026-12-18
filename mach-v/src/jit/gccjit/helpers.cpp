@@ -47,7 +47,15 @@ auto GCCJIT::make_call_block(gcc_jit_rvalue *const call) -> gcc_jit_block * {
 // All exit blocks (return, and calls of a compiled target or of a target in
 // the same batch) add the instruction count of this block function exactly
 // once, so callers must not add it themselves (tb_end_block()).
-auto GCCJIT::get_check_f_return_block(reg_t const pc) -> gcc_jit_block * {
+auto GCCJIT::get_exit_block(reg_t const pc) -> gcc_jit_block * {
+  auto *const exit = gcc_jit_function_new_block(function, "exit");
+  gcc_jit_block_add_assignment(exit, nullptr, parent->pc_lval,
+                               imm_rval(pc, false));
+  gcc_jit_block_end_with_jump(exit, nullptr, exit_target(pc));
+  return exit;
+}
+
+auto GCCJIT::exit_target(reg_t const pc) -> gcc_jit_block * {
   auto const target_id = cpu_->pc_target_map.find(pc);
 
   // If no block was found, regular return block
@@ -224,15 +232,14 @@ auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block) -> void {
 }
 
 auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block,
-                             bool const initial_taken, reg_t const pc_taken,
+                             gcc_jit_rvalue *const taken, reg_t const pc_taken,
                              reg_t const pc_not_taken) -> void {
   last_rel = false;
-  has_branches = true;
   record_instruction(cpu, BlockInfo{
                               .block = head_of(block),
                               .exit_block = block,
                               .branch_block = true,
-                              .initial_taken = initial_taken,
+                              .taken = taken,
                               .taken_target = pc_taken,
                               .not_taken_target = pc_not_taken,
                           });

@@ -359,49 +359,42 @@ auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                               reg_t const taken_offset,
                               reg_t const not_taken_offset,
                               gcc_jit_comparison const cmp_op,
-                              bool const signed_op, bool const initial_taken)
+                              bool const signed_op, bool const recorded_taken)
     -> void {
-
-  // TODO: rs2 == zero -> beqz/bnez/...
-  // Create a new block
   auto *jit_block = prelude("branch");
 
-  // Calculate branch taken or not
-  auto *rs1_rval = cond_signed_reg_rval(rs1, signed_op);
-  auto *rs2_rval = cond_signed_reg_rval(rs2, signed_op);
-
-  // Get taken, !taken
-  auto *jit_is_branch_taken_rval = to_reg_t(gcc_jit_context_new_comparison(
-      context, nullptr, cmp_op, rs1_rval, rs2_rval));
-
-  auto *jit_is_branch_not_taken_rval = gcc_jit_context_new_unary_op(
-      context, nullptr, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, parent->types.reg_type,
-      jit_is_branch_taken_rval);
-
-  auto const taken_pc = cpu.pc + taken_offset;
-  auto const not_taken_pc = cpu.pc + not_taken_offset;
-
-  auto *final_taken = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_MULT, parent->types.reg_type,
-      jit_is_branch_taken_rval, imm_rval(taken_pc, false));
-
-  auto *final_not_taken = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_MULT, parent->types.reg_type,
-      jit_is_branch_not_taken_rval, imm_rval(not_taken_pc, false));
-
-  auto *final_pc = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
-      final_taken, final_not_taken);
-
-  // Assign branch target to PC lvalue
-  gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval, final_pc);
+  // The condition is kept in a local: finalize() ends the block with a
+  // conditional jump on it (end_branch())
+  auto *taken = gcc_jit_function_new_local(
+      function, nullptr, parent->types.bool_type, "branch_taken");
+  gcc_jit_block_add_assignment(
+      jit_block, nullptr, taken,
+      gcc_jit_context_new_comparison(context, nullptr, cmp_op,
+                                     cond_signed_reg_rval(rs1, signed_op),
+                                     cond_signed_reg_rval(rs2, signed_op)));
 
 #ifdef PRINT_RW
   print_read_one(jit_block, rs1);
   print_read_one(jit_block, rs2);
 #endif
 
-  postlude_branch(cpu, jit_block, initial_taken, taken_pc, not_taken_pc);
+  // The recorded direction is the likely one: GCC lays out the trace as the
+  // fall-through path
+  auto *const long_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_LONG);
+  auto expect_args = std::to_array({
+      gcc_jit_context_new_cast(context, nullptr,
+                               gcc_jit_lvalue_as_rvalue(taken), long_type),
+      gcc_jit_context_new_rvalue_from_long(context, long_type,
+                                           recorded_taken ? 1 : 0),
+  });
+  auto *const likely_taken = gcc_jit_context_new_comparison(
+      context, nullptr, GCC_JIT_COMPARISON_NE,
+      gcc_jit_context_new_call(context, nullptr, builtin_expect,
+                               expect_args.size(), expect_args.data()),
+      gcc_jit_context_zero(context, long_type));
+
+  postlude_branch(cpu, jit_block, likely_taken, cpu.pc + taken_offset,
+                  cpu.pc + not_taken_offset);
 
 #ifdef PRINT_RW
   print_dash(jit_block);

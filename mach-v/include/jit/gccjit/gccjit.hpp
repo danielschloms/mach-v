@@ -61,14 +61,17 @@ private:
 
   auto get_return_block() -> gcc_jit_block *;
 
-  auto get_check_f_return_block(reg_t pc) -> gcc_jit_block *;
+  // Exit to pc: stores it to cpu.pc, then calls the block function of pc if
+  // it is compiled (or in the same batch), else returns
+  auto get_exit_block(reg_t pc) -> gcc_jit_block *;
+  // The part of get_exit_block() after the store: call or return
+  auto exit_target(reg_t pc) -> gcc_jit_block *;
 
-  /**
-   * @brief Handle self chaining of branch blocks
-   * @returns true if there is a self chain, either taken or not taken, false if
-   * not
-   */
-  auto handle_branch_chaining(BlockInfo const &block_info) -> bool;
+  // Jump to the instruction at pc if it is in this function, else exit to it
+  auto get_jump_target(reg_t pc) -> gcc_jit_block *;
+
+  // End a branch: jump to the taken or the not taken target
+  auto end_branch(BlockInfo const &block_info) -> void;
 
 public:
   /// Tag type to construct a JIT that records no translations.
@@ -85,7 +88,6 @@ public:
   size_t dispatch_block = 0;
   bool initialized = false;
   bool done = false;
-  bool has_branches = false;
   bool last_rel = false;
   reg_t last_rel_next_pc = 0;
 
@@ -104,6 +106,8 @@ public:
   gcc_jit_function *function = nullptr;
   gcc_jit_block *jump_block = nullptr;
   gcc_jit_lvalue *icount = nullptr;
+  // __builtin_expect, in the batch context
+  gcc_jit_function *builtin_expect = nullptr;
   // Simulator state kept in locals of the block function (loaded on entry,
   // written back on every exit), see state_cache.hpp
   StateCache state_cache;
@@ -303,7 +307,7 @@ public:
   auto translate_branch(CPU &cpu, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         gcc_jit_comparison cmp_op, bool signed_op,
-                        bool initial_taken) -> void;
+                        bool recorded_taken) -> void;
   auto translate_jal(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
       -> void;
   auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
@@ -340,7 +344,7 @@ public:
 
   auto postlude_abs(CPU &cpu, gcc_jit_block *block) -> void;
 
-  auto postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
+  auto postlude_branch(CPU &cpu, gcc_jit_block *block, gcc_jit_rvalue *taken,
                        reg_t pc_taken, reg_t pc_not_taken) -> void;
 
 #ifdef PRINT_RW

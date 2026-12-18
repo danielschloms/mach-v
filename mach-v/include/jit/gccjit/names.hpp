@@ -26,7 +26,8 @@ struct BlockInfo {
   // translation contains control flow. nullptr means the same as block.
   gcc_jit_block *exit_block = nullptr;
   bool branch_block = false;
-  bool initial_taken = false;
+  // Branch condition (a local), evaluated at the end of the exit block
+  gcc_jit_rvalue *taken = nullptr;
   reg_t taken_target = 0;
   reg_t not_taken_target = 0;
 };
