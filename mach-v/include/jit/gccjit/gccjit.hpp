@@ -324,8 +324,8 @@ public:
   auto postlude_branch(CPU &cpu, gcc_jit_block *block, bool initial_taken,
                        reg_t pc_taken, reg_t pc_not_taken) -> void;
 
-  // Register + value printing
-
+#ifdef PRINT_RW
+  // Register and memory access trace (print_rw.cpp)
   auto print_write(gcc_jit_block *block, unsigned const rd) -> void;
 
   auto print_read_two(gcc_jit_block *block, unsigned const rs1,
@@ -340,6 +340,7 @@ public:
                        gcc_jit_rvalue *mem_addr) -> void;
 
   auto print_dash(gcc_jit_block *block) -> void;
+#endif
 
 private:
   // Armed instruction hook (arm_instruction_hook()), nullptr: none

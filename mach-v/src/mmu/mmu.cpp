@@ -15,6 +15,7 @@
 #include <cstring>
 #include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
+#include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 #include <periphery/memory_mapped_device.hpp>
 #include <unistd.h>
@@ -38,20 +39,11 @@ struct SegmentInfo {
   AccessFlags flags;
 };
 
-// Memory layout (CMake options MEMORY_ROM_BASE, MEMORY_RAM_BASE)
-#ifndef MACHV_ROM_BASE
-#define MACHV_ROM_BASE 0x0
-#endif
-#ifndef MACHV_RAM_BASE
-#define MACHV_RAM_BASE 0x00100000
-#endif
-constexpr auto rom_start = MACHV_ROM_BASE;
-constexpr auto rom_size = 0x00100000;
-constexpr auto ram_start = MACHV_RAM_BASE;
-constexpr auto ram_size = 0x00100000;
-static_assert(ram_start >= rom_start + rom_size,
-              "RAM must be located after the ROM");
-constexpr auto memory_size = ram_start + ram_size;
+using machine::memory_size;
+using machine::ram_size;
+using machine::ram_start;
+using machine::rom_size;
+using machine::rom_start;
 auto const page_size = static_cast<unsigned>(getpagesize());
 auto const page_mask = page_size - 1;
 

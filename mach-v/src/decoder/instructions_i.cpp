@@ -85,11 +85,6 @@ auto insn_addi(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
   shape::op_ri<Op::add>(cpu, jit, "addi", rd, rs1, sign_extend(imm12, 12));
 }
 
-auto insn_subi(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
-               reg_t const imm12) -> void {
-  shape::op_ri<Op::sub>(cpu, jit, "subi", rd, rs1, sign_extend(imm12, 12));
-}
-
 auto insn_xori(CPU &cpu, gccjit::GCCJIT &jit, reg_t const rd, reg_t const rs1,
                reg_t const imm12) -> void {
   shape::op_ri<Op::xor_>(cpu, jit, "xori", rd, rs1, sign_extend(imm12, 12));

@@ -52,9 +52,6 @@ auto Dbt::run() -> void {
       // TODO: should trap
       break;
     }
-#ifdef PRINT_ASM
-    print_trace(cpu);
-#endif
     if (current_jit.done && current_jit.initialized) {
       finish_block(current_jit);
     }
@@ -174,6 +171,11 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
   }
   cpu.instruction_count++;
   decode(cpu, jit, instruction);
+#ifdef PRINT_ASM
+  // Without the decode cache path, exactly one instruction was executed, both
+  // when recording and when interpreting a known block
+  print_trace(cpu);
+#endif
   return true;
 }
 

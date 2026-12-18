@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 #include <string>
 #include <unordered_map>
@@ -87,8 +88,9 @@ public:
   }
 
 private:
-  // Instructions are at least 2 byte aligned, so one entry per halfword
-  static constexpr reg_t flat_limit = 1U << 21U;
+  // Covers the memory (machine/config.hpp). Instructions are at least 2 byte
+  // aligned, so one entry per halfword.
+  static constexpr reg_t flat_limit = machine::memory_size;
   static constexpr size_t flat_entries = flat_limit >> 1U;
   static constexpr size_t flat_max_id = UINT32_MAX - 1;
 

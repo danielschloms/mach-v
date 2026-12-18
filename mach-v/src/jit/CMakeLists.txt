@@ -5,6 +5,7 @@ add_library(jit STATIC
     gccjit/translations.cpp
     gccjit/parent.cpp
     gccjit/helpers.cpp
+    gccjit/print_rw.cpp
     gccjit/batch.cpp
     gccjit/state_cache.cpp
 )

@@ -386,17 +386,6 @@ auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // Assign branch target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval, final_pc);
 
-  // auto *format = gcc_jit_context_new_string_literal(
-  //     context, "T ? %u -> 0x%x, foff 0x%x\n");
-  // auto args = std::to_array(
-  //     {format, jit_is_branch_taken_rval,
-  //     gcc_jit_lvalue_as_rvalue(parent->pc_lval), final_offset_rval});
-  // gcc_jit_block_add_eval(
-  //     jit_block, nullptr,
-  //     gcc_jit_context_new_call(context, nullptr,
-  //                              parent->functions.jit_printf, args.size(),
-  //                              args.data()));
-
 #ifdef PRINT_RW
   print_read_one(jit_block, rs1);
   print_read_one(jit_block, rs2);

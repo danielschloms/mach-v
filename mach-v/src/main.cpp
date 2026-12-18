@@ -15,6 +15,7 @@
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
+#include <machine/config.hpp>
 #include <memory>
 #include <mmu/mmu.hpp>
 #include <optional>
@@ -54,10 +55,6 @@ struct Options {
 // Prints the usage and returns std::nullopt if the arguments are invalid.
 auto parse_args(int argc, char **argv) -> std::optional<Options>;
 
-auto print_registers(CPU const &cpu) -> void;
-
-auto handle_interrupts(CPU &cpu) -> void;
-
 // --- main ---
 
 auto main(int argc, char **argv) -> int {
@@ -83,16 +80,26 @@ auto main(int argc, char **argv) -> int {
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
-  // auto cpus = std::to_array({&cpu});
 
-  // auto clint = Clint(0x90000000, "clint", cpus);
-  // MMU::register_device(&clint);
-  auto tohost = ToHostExit(0x80000000, "tohost");
+  // Devices (machine/config.hpp), alive until the end of main
+  auto tohost = ToHostExit(machine::tohost_address, "tohost");
   MMU::register_device(&tohost);
-  // auto video = SimpleVideo<640, 400>(0x80001000, "video");
-  // MMU::register_device(&video);
-  // auto keyboard = Keyboard(0x80002000, "keyboard");
-  // MMU::register_device(&keyboard);
+  auto clint = std::optional<Clint<1>>{};
+  if constexpr (machine::clint.enabled) {
+    auto cpus = std::to_array({&cpu});
+    MMU::register_device(
+        &clint.emplace(machine::clint.base_address, "clint", cpus));
+  }
+  auto video =
+      std::optional<SimpleVideo<machine::video_width, machine::video_height>>{};
+  if constexpr (machine::video.enabled) {
+    MMU::register_device(&video.emplace(machine::video.base_address, "video"));
+  }
+  auto keyboard = std::optional<Keyboard>{};
+  if constexpr (machine::keyboard.enabled) {
+    MMU::register_device(
+        &keyboard.emplace(machine::keyboard.base_address, "keyboard"));
+  }
 
   auto runner = Runner(cpu, options.jit);
   auto const stop_setup = std::chrono::steady_clock::now();
@@ -181,33 +188,4 @@ auto parse_args(int argc, char **argv) -> std::optional<Options> {
   }
   options.elf_path = args.front();
   return options;
-}
-
-auto print_registers(CPU const &cpu) -> void {
-  for (size_t i = 0; i < cpu.registers.size(); ++i) {
-    std::println("X[{}] ({}) = {{ 0x{:x} | {} | {} }}", i, abi_name_table[i],
-                 cpu.registers[i], cpu.registers[i],
-                 static_cast<int32_t>(cpu.registers[i]));
-  }
-}
-
-auto handle_interrupts(CPU &cpu) -> void {
-  // Return if machine interrupts are disabled
-  if (((cpu.csrs[mstatus] >> mstatus_mie) & 1) == 0U) {
-    return;
-  }
-
-  // Currently only timer interrupt is considered (mip.MTI)
-  if ((cpu.csrs[mip] & (1U << mti)) != 0U) {
-    // Set previous machine interrupt enable bit if machine interrupts are
-    // enabled, i.e. set mstatus.MPIE bit if mstatus.MIE is set
-    cpu.csrs[mstatus] &= clear_bit_mask(mstatus_mpie);
-    auto const mie_bit = cpu.csrs[mstatus] & (1_reg << mstatus_mie);
-    cpu.csrs[mstatus] |= mie_bit << (mstatus_mpie - mstatus_mie);
-    // Disable global machine interrupt enable, i.e. clear mstatus.MIE
-    cpu.csrs[mstatus] &= clear_bit_mask(mstatus_mie);
-    cpu.csrs[mepc] = cpu.pc;
-    cpu.csrs[mcause] = m_machine_timer_interrupt;
-    cpu.write_pc_abs(cpu.csrs[mtvec]);
-  }
 }
