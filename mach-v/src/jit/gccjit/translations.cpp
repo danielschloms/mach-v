@@ -430,14 +430,16 @@ auto GCCJIT::translate_jalr_impl(CPU &cpu, uint32_t const rd,
                                  uint32_t const rs1, reg_t const simm,
                                  reg_t const pc_increment) -> void {
 
-  // TODO: zero out lowest address bit
   // Create a new block
   auto *jit_block = prelude("jalr");
 
-  // Offset rs1 + simm
+  // (rs1 + simm) & ~1
   auto *target_pc_rval = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_PLUS, parent->types.reg_type,
-      reg_rval(rs1), imm_rval(simm, false));
+      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
+      gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
+                                    parent->types.reg_type, reg_rval(rs1),
+                                    imm_rval(simm, false)),
+      imm_rval(~reg_t{1}, false));
 
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);

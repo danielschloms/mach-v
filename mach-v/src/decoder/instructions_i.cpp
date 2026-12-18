@@ -784,7 +784,7 @@ auto insn_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
   jit.done = true;
   jit.translate_jalr(cpu, rd, rs1, simm, pc_increment);
 #endif
-  cpu.write_pc_abs(cpu.read_reg(rs1) + simm);
+  cpu.write_pc_abs((cpu.read_reg(rs1) + simm) & ~reg_t{1});
   cpu.write_reg(rd, link_pc);
 }
 

@@ -165,7 +165,7 @@ auto insn_c_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   jit.done = true;
   jit.translate_jalr(cpu, ra, c_rs1_n0, 0, pc_increment);
 #endif
-  cpu.write_pc_abs(cpu.read_reg(c_rs1_n0));
+  cpu.write_pc_abs(cpu.read_reg(c_rs1_n0) & ~reg_t{1});
   cpu.write_reg_nonzero(ra, link_pc);
 }
 
@@ -175,7 +175,7 @@ auto insn_c_jr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   jit.done = true;
   jit.translate_jalr(cpu, zero, rs1_n0, 0, pc_increment);
 #endif
-  cpu.write_pc_abs(cpu.read_reg(rs1_n0));
+  cpu.write_pc_abs(cpu.read_reg(rs1_n0) & ~reg_t{1});
 }
 
 auto insn_c_li(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
