@@ -236,7 +236,6 @@ auto insn_c_mv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                reg_t const rd_n0, reg_t const c_rs2_n0) -> void {
   cpu.write_reg_nonzero(rd_n0, cpu.read_reg(c_rs2_n0));
 #ifndef INTERPRETED
-  jit.done = jit.initialized;
   jit.translate_binary(cpu, zero, c_rs2_n0, rd_n0, GCC_JIT_BINARY_OP_PLUS,
                        false, pc_increment);
 #endif
