@@ -439,13 +439,6 @@ auto GCCJIT::translate_jalr_impl(CPU &cpu, uint32_t const rd,
       context, nullptr, GCC_JIT_BINARY_OP_PLUS, parent->types.reg_type,
       reg_rval(rs1), imm_rval(simm, false));
 
-  if (rd != zero) {
-    // JALR, otherwise just JR
-    auto const link_pc = cpu.pc + pc_increment;
-    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
-                                 imm_rval(link_pc, false));
-  }
-
 #ifdef PRINT_RW
   jit_print_read_one(jit, jit_block, rs1);
 #endif
@@ -453,6 +446,13 @@ auto GCCJIT::translate_jalr_impl(CPU &cpu, uint32_t const rd,
   // Assign jump target to PC lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval,
                                target_pc_rval);
+
+  if (rd != zero) {
+    // JALR, otherwise just JR
+    auto const link_pc = cpu.pc + pc_increment;
+    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
+                                 imm_rval(link_pc, false));
+  }
 
   postlude_abs(cpu, jit_block);
 
