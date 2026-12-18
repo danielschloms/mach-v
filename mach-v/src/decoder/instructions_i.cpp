@@ -127,7 +127,7 @@ auto insn_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_sll(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) << cpu.read_reg(rs2));
+  cpu.write_reg(rd, cpu.read_reg(rs1) << (cpu.read_reg(rs2) & (XLEN - 1)));
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    sll {}, {}, {}", abi_name_table[rd],
                                 abi_name_table[rs1], abi_name_table[rs2]);
@@ -145,7 +145,7 @@ auto insn_sll(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 
 auto insn_srl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
-  cpu.write_reg(rd, cpu.read_reg(rs1) >> cpu.read_reg(rs2));
+  cpu.write_reg(rd, cpu.read_reg(rs1) >> (cpu.read_reg(rs2) & (XLEN - 1)));
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    srl {}, {}, {}", abi_name_table[rd],
                                 abi_name_table[rs1], abi_name_table[rs2]);
@@ -164,7 +164,7 @@ auto insn_srl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
 auto insn_sra(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rd,
               reg_t const rs1, reg_t const rs2) -> void {
   cpu.write_reg(rd, static_cast<signed_reg_t>(cpu.read_reg(rs1)) >>
-                        cpu.read_reg(rs2));
+                        (cpu.read_reg(rs2) & (XLEN - 1)));
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    sra {}, {}, {}", abi_name_table[rd],
                                 abi_name_table[rs1], abi_name_table[rs2]);

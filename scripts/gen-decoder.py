@@ -301,7 +301,7 @@ auto decode_cache_init() -> void {{
 // instructions of the known (not yet compiled) block jit.dispatch_block are
 // chained, at most jit.dispatch_budget of them, so the main loop still sees
 // every block boundary and regularly gets back control.
-#if !defined(PRINT_ASM) && !defined(INTERRUPTS)
+#ifndef PRINT_ASM
 #if defined(__clang__)
 #define MACHV_MUSTTAIL [[clang::musttail]]
 #define MACHV_THREADED_DISPATCH

@@ -41,10 +41,6 @@ static_assert(std::endian::native == std::endian::little,
 
 // --- Private constants ---
 
-// For interpreted execution, after how many instructions is CLINT updated and
-// checked?
-// constexpr auto interrupt_interval = 20;
-
 // Default of the compile threshold (option -t). Compiling a block costs
 // about 10-50 ms, which only pays off for blocks that execute millions of
 // instructions; interpreting a million instructions takes about 2-3 ms.
@@ -382,7 +378,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
   auto current_jit =
       gccjit::GCCJIT(jit_index, &jit_parent, &cpu, &instruction_block_vector);
 #endif
-#if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
+#if defined(INTERPRETED) && !defined(PRINT_ASM)
   // Local copies, so they can stay in registers across handler calls
   auto const cache_base = decode_cache.base;
   auto const cache_size = decode_cache.size;
@@ -460,7 +456,7 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
     }
 #endif
 
-#if defined(INTERPRETED) && !defined(PRINT_ASM) && !defined(INTERRUPTS)
+#if defined(INTERPRETED) && !defined(PRINT_ASM)
     // Fast path: instructions from immutable code are decoded only once
     if (auto const offset = cpu.pc - cache_base;
         offset < cache_size && (offset & 1U) == 0U) [[likely]] {
@@ -506,14 +502,6 @@ auto execute(CPU &cpu, gccjit::JITParent const &jit_parent) -> void {
     cpu.writes = "";
     std::println("==========");
 #endif
-#endif
-
-#ifdef INTERRUPTS
-    if (!(cpu.instruction_count % interrupt_interval)) {
-      // TODO: very expensive
-      clint.update();
-      handle_interrupts(cpu);
-    }
 #endif
 
 #ifndef INTERPRETED
