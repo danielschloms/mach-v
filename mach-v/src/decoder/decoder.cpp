@@ -2,6 +2,7 @@
 // Extensions: rv32_c, rv32_c_f, rv32_i, rv_c, rv_f, rv_i, rv_m, rv_system,
 // rv_v, rv_zicsr, rv_zifencei
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdlib>
@@ -23,16 +24,8 @@ DecodeCache decode_cache{};
 
 auto decode_cache_init() -> void {
   auto const ranges = MMU::get_direct_access_ranges();
-  decode_cache.base = ranges.exec_begin;
-  decode_cache.size = ranges.exec_end - ranges.exec_begin;
-  // calloc, so only pages for code that is actually executed get backed. Never
-  // freed, as it lives for the whole simulation.
-  // NOLINTNEXTLINE(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
-  decode_cache.entries = static_cast<DecodeCache::Entry *>(
-      std::calloc(decode_cache.size / 2, sizeof(DecodeCache::Entry)));
-  if (decode_cache.entries == nullptr) {
-    decode_cache.size = 0;
-  }
+  decode_cache.exec_begin = ranges.exec_begin;
+  decode_cache.exec_end = std::min(ranges.exec_end, DecodeCache::limit);
 }
 
 // Each handler directly tail calls the handler of the next instruction if it
@@ -59,10 +52,9 @@ namespace {
 [[gnu::always_inline]] inline auto
 dispatch_next(CPU &cpu, gccjit::GCCJIT &jit,
               [[maybe_unused]] Instruction const insn) -> void {
-  // Fall back to the main loop on exit, uncached or out of range PCs
-  if (cpu.exit) {
-    return;
-  }
+  // Fall back to the main loop on uncached or out of range PCs. Handlers that
+  // may set cpu.exit or jump to a PC from a CSR (possibly odd) do not chain
+  // (NO_CHAIN in gen-decoder.py), so cpu.exit is false and the PC even here.
 #ifndef INTERPRETED
   if (jit.dispatch_budget == 0 ||
       cpu.pc_target_map.find(cpu.pc) != jit.dispatch_block) {
@@ -70,12 +62,12 @@ dispatch_next(CPU &cpu, gccjit::GCCJIT &jit,
   }
   --jit.dispatch_budget;
 #endif
-  auto const offset = cpu.pc - decode_cache.base;
-  if (offset >= decode_cache.size || (offset & 1U) != 0U) {
+  if (cpu.pc >= DecodeCache::limit) {
     return;
   }
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-  auto const &entry = decode_cache.entries[offset >> 1U];
+  // pc < limit
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
+  auto const &entry = decode_cache.entries[cpu.pc >> 1U];
   if (entry.handler == nullptr) {
     return;
   }
@@ -443,21 +435,18 @@ auto handler_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                     [[maybe_unused]] Instruction const insn) -> void {
   MACHV_PERF_HOOK(ebreak);
   insn_ebreak(cpu, jit);
-  MACHV_DISPATCH_NEXT();
 }
 
 auto handler_ecall(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                    [[maybe_unused]] Instruction const insn) -> void {
   MACHV_PERF_HOOK(ecall);
   insn_ecall(cpu, jit);
-  MACHV_DISPATCH_NEXT();
 }
 
 auto handler_mret(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                   [[maybe_unused]] Instruction const insn) -> void {
   MACHV_PERF_HOOK(mret);
   insn_mret(cpu, jit);
-  MACHV_DISPATCH_NEXT();
 }
 
 auto handler_wfi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
@@ -5719,7 +5708,6 @@ auto handler_c_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                       [[maybe_unused]] Instruction const insn) -> void {
   MACHV_PERF_HOOK(c_ebreak);
   insn_c_ebreak(cpu, jit);
-  MACHV_DISPATCH_NEXT();
 }
 
 auto handler_c_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,

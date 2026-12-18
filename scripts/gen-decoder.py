@@ -32,6 +32,10 @@ ONES = 0xFFFFFFFF
 UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
 JIT_TYPE = "gccjit::GCCJIT"
 ILLEGAL_HANDLER = "handler_illegal"
+# Handlers that return to the main loop instead of dispatching the next
+# instruction: they may set cpu.exit (semihosting) or jump to a PC from a CSR,
+# which may be odd. dispatch_next() relies on neither happening.
+NO_CHAIN = {"ebreak", "c_ebreak", "ecall", "mret"}
 
 
 def ctz(val: int) -> int:
@@ -250,8 +254,8 @@ class DecoderWriter:
                 f"    [[maybe_unused]] Instruction const insn) -> void {{\n"
                 f"  MACHV_PERF_HOOK({insn});\n"
                 f"  insn_{insn}(cpu, jit{args});\n"
-                f"  MACHV_DISPATCH_NEXT();\n"
-                f"}}\n\n"
+                + ("" if insn in NO_CHAIN else "  MACHV_DISPATCH_NEXT();\n")
+                + "}\n\n"
             )
         return out.getvalue()
 
@@ -264,6 +268,7 @@ def extensions_comment(unique_exts: list[str]) -> str:
 DECODER_PREAMBLE = f"""\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <algorithm>
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
@@ -283,16 +288,8 @@ DecodeCache decode_cache{{}};
 
 auto decode_cache_init() -> void {{
   auto const ranges = MMU::get_direct_access_ranges();
-  decode_cache.base = ranges.exec_begin;
-  decode_cache.size = ranges.exec_end - ranges.exec_begin;
-  // calloc, so only pages for code that is actually executed get backed. Never
-  // freed, as it lives for the whole simulation.
-  // NOLINTNEXTLINE(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
-  decode_cache.entries = static_cast<DecodeCache::Entry *>(
-      std::calloc(decode_cache.size / 2, sizeof(DecodeCache::Entry)));
-  if (decode_cache.entries == nullptr) {{
-    decode_cache.size = 0;
-  }}
+  decode_cache.exec_begin = ranges.exec_begin;
+  decode_cache.exec_end = std::min(ranges.exec_end, DecodeCache::limit);
 }}
 
 // Each handler directly tail calls the handler of the next instruction if it
@@ -319,10 +316,9 @@ namespace {{
 [[gnu::always_inline]] inline auto
 dispatch_next(CPU &cpu, {JIT_TYPE} &jit,
               [[maybe_unused]] Instruction const insn) -> void {{
-  // Fall back to the main loop on exit, uncached or out of range PCs
-  if (cpu.exit) {{
-    return;
-  }}
+  // Fall back to the main loop on uncached or out of range PCs. Handlers that
+  // may set cpu.exit or jump to a PC from a CSR (possibly odd) do not chain
+  // (NO_CHAIN in gen-decoder.py), so cpu.exit is false and the PC even here.
 #ifndef INTERPRETED
   if (jit.dispatch_budget == 0 ||
       cpu.pc_target_map.find(cpu.pc) != jit.dispatch_block) {{
@@ -330,12 +326,12 @@ dispatch_next(CPU &cpu, {JIT_TYPE} &jit,
   }}
   --jit.dispatch_budget;
 #endif
-  auto const offset = cpu.pc - decode_cache.base;
-  if (offset >= decode_cache.size || (offset & 1U) != 0U) {{
+  if (cpu.pc >= DecodeCache::limit) {{
     return;
   }}
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-  auto const &entry = decode_cache.entries[offset >> 1U];
+  // pc < limit
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
+  auto const &entry = decode_cache.entries[cpu.pc >> 1U];
   if (entry.handler == nullptr) {{
     return;
   }}

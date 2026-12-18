@@ -150,18 +150,9 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
   auto &cpu = cpu_;
 #ifndef PRINT_ASM
   // With PRINT_ASM, decode() also starts the trace line, so it is always used
-  if (auto const offset = cpu.pc - decode_cache.base;
-      offset < decode_cache.size && (offset & 1U) == 0U) [[likely]] {
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    auto &entry = decode_cache.entries[offset >> 1U];
-    if (entry.handler == nullptr) [[unlikely]] {
-      if (!MMU::fetch(cpu.pc, entry.insn)) {
-        return false;
-      }
-      entry.handler = decode_lookup(entry.insn);
-    }
+  if (auto *const entry = cached_entry(cpu.pc); entry != nullptr) [[likely]] {
     cpu.instruction_count++;
-    entry.handler(cpu, jit, entry.insn);
+    entry->handler(cpu, jit, entry->insn);
     return true;
   }
 #endif
