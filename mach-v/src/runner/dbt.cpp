@@ -1,0 +1,303 @@
+/**
+ * @file
+ * @brief Run loop of the DBT simulator (see dbt.hpp).
+ */
+
+#include "trace.hpp"
+#include <algorithm>
+#include <architecture/riscv.hpp>
+#include <chrono>
+#include <cpu/cpu.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <decoder/decoder.hpp>
+#include <jit/gccjit/background_compiler.hpp>
+#include <jit/gccjit/batch.hpp>
+#include <jit/gccjit/gccjit.hpp>
+#include <libgccjit.h>
+#include <memory>
+#include <mmu/mmu.hpp>
+#include <print>
+#include <runner/dbt.hpp>
+#include <utility>
+
+Dbt::Dbt(CPU &cpu, JitOptions const &options)
+    : cpu_(cpu), parent_(cpu, options.opt_level),
+      compile_threshold_(options.compile_threshold) {
+  if (!options.sync_compile) {
+    background_compiler_ = std::make_unique<gccjit::BackgroundCompiler>();
+  }
+  std::println("[Main] JIT optimization level: O{}, compile threshold: {}, "
+               "{} compilation",
+               options.opt_level, compile_threshold_,
+               options.sync_compile ? "synchronous" : "background");
+}
+
+auto Dbt::run() -> void {
+  auto &cpu = cpu_;
+  new_batch();
+  auto current_jit =
+      gccjit::GCCJIT(blocks_.size(), &parent_, &cpu, &blocks_, batch_.context);
+  auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
+
+  while (!cpu.exit) {
+    if (!run_known_blocks(current_jit, disabled_jit)) {
+      return;
+    }
+    if (cpu.exit) {
+      break;
+    }
+    // No block found: execute the instruction and record it
+    if (!step(current_jit)) {
+      // TODO: should trap
+      break;
+    }
+#ifdef PRINT_ASM
+    print_trace(cpu);
+#endif
+    if (current_jit.done && current_jit.initialized) {
+      finish_block(current_jit);
+    }
+  }
+}
+
+auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
+                           gccjit::GCCJIT &disabled_jit) -> bool {
+  auto &cpu = cpu_;
+  while (!cpu.exit) {
+    auto const id = cpu.pc_target_map.find(cpu.pc);
+    if (id == PcTargetMap::npos) {
+      return true;
+    }
+    // If a block is currently being built, finish it and directly chain it
+    // to this block
+    if (current_jit.initialized) {
+      finish_block(current_jit);
+    }
+    auto &block = blocks_[id];
+    if (!block.is_compiled && background_compiler_ &&
+        background_compiler_->has_results()) {
+      install_compiled_blocks();
+    }
+    if (!block.is_compiled) {
+      // Record a hot dropped block again from its start, so it is not split
+      // into pieces. If it is not entered there, from where it is entered.
+      auto const &record = records_[id];
+      if (record.state == BlockState::dropped_hot &&
+          (cpu.pc == record.pcs.front() ||
+           record.interpreted >= 2 * compile_threshold_)) {
+        rerecord_block(id);
+        return true;
+      }
+      maybe_submit_batch(current_jit);
+    }
+    if (block.is_compiled) {
+      block.f(cpu.pc);
+      ++records_[id].executions;
+    } else if (!interpret_block(id, disabled_jit)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+auto Dbt::print_stats(double const elapsed) -> void {
+  std::println("[Main] Created {} blocks", blocks_.size());
+  std::println("[Main] Compilation time: {:.4f} s", compile_time_);
+  auto const background_time =
+      background_compiler_ ? background_compiler_->compile_time() : 0.0;
+  if (background_compiler_) {
+    std::println("[Main] Background compilation time: {:.4f} s",
+                 background_time);
+  }
+  std::println("[Main] Simulation time: {:.4f} s", elapsed - compile_time_);
+
+  size_t total_executions = 0;
+  size_t n_executed = 0;
+  double executed_time = 0.0;
+  for (size_t id = 0; id < records_.size(); ++id) {
+    if (records_[id].executions == 0) {
+      continue;
+    }
+    ++n_executed;
+    total_executions += records_[id].executions;
+    executed_time += blocks_[id].comptime;
+  }
+  auto const total_time = compile_time_ + background_time;
+  std::println("[Main] Total compiled blocks executed: {}", total_executions);
+  std::println("[Main] Executed blocks took {:.4f} s out of {:.4f} s of total "
+               "block compilation time ({:.2f} %)",
+               executed_time, total_time, (executed_time / total_time) * 100.0);
+  std::println("[Main] Executed blocks: {} of {}", n_executed, blocks_.size());
+
+  // Blocks whose background compilation finished after their last dispatch
+  // have not been installed yet, but count as compiled
+  if (background_compiler_) {
+    install_compiled_blocks();
+  }
+  auto const n_compiled = std::ranges::count_if(
+      blocks_, [](auto const &block) -> bool { return block.is_compiled; });
+  std::println("[Main] Compiled blocks: {} of {}", n_compiled, blocks_.size());
+}
+
+auto Dbt::finish() -> void {
+  if (background_compiler_ && !background_compiler_->idle()) {
+    std::fflush(stdout);
+    std::fflush(stderr);
+    std::_Exit(static_cast<int>(cpu_.exit_code));
+  }
+  background_compiler_.reset();
+}
+
+auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
+  auto &cpu = cpu_;
+#ifndef PRINT_ASM
+  // With PRINT_ASM, decode() also starts the trace line, so it is always used
+  if (auto const offset = cpu.pc - decode_cache.base;
+      offset < decode_cache.size && (offset & 1U) == 0U) [[likely]] {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+    auto &entry = decode_cache.entries[offset >> 1U];
+    if (entry.handler == nullptr) [[unlikely]] {
+      if (!MMU::fetch(cpu.pc, entry.insn)) {
+        return false;
+      }
+      entry.handler = decode_lookup(entry.insn);
+    }
+    cpu.instruction_count++;
+    entry.handler(cpu, jit, entry.insn);
+    return true;
+  }
+#endif
+  Instruction instruction = 0;
+  if (!MMU::fetch(cpu.pc, instruction)) {
+    return false;
+  }
+  cpu.instruction_count++;
+  decode(cpu, jit, instruction);
+  return true;
+}
+
+auto Dbt::interpret_block(size_t const id, gccjit::GCCJIT &disabled_jit)
+    -> bool {
+  // Interpret with threaded dispatch, but stop once the block may become hot,
+  // so the state change is not delayed
+  auto &record = records_[id];
+  auto const counting = record.state == BlockState::recorded ||
+                        record.state == BlockState::dropped;
+  auto const until_hot = counting && record.interpreted < compile_threshold_
+                             ? compile_threshold_ - record.interpreted
+                             : max_dispatch_budget;
+  disabled_jit.dispatch_block = id;
+  disabled_jit.dispatch_budget = std::min(until_hot, max_dispatch_budget) - 1;
+  auto const before = cpu_.instruction_count;
+  if (!step(disabled_jit)) {
+    return false;
+  }
+  disabled_jit.dispatch_budget = 0;
+  record.interpreted += cpu_.instruction_count - before;
+  if (counting && record.interpreted >= compile_threshold_) {
+    if (record.state == BlockState::recorded) {
+      record.state = BlockState::hot;
+      ++batch_.n_hot;
+    } else {
+      record.state = BlockState::dropped_hot;
+    }
+  }
+  return true;
+}
+
+auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {
+  // The block is finished, but compilation is deferred until it is hot. It
+  // stays in the current batch until the batch is compiled. Block ids are
+  // assigned in order, so the block's id is the size of blocks_.
+  auto const id = jit.index;
+  blocks_.push_back(gccjit::InstructionBlock{
+      .is_compiled = false,
+      .id = id,
+      .f = nullptr,
+      .jit_result = nullptr,
+  });
+  auto record = BlockRecord{
+      .state = next_block_hot_ ? BlockState::hot : BlockState::recorded,
+      .pcs = {},
+  };
+  if (next_block_hot_) {
+    ++batch_.n_hot;
+    next_block_hot_ = false;
+  }
+  for (auto const &info : jit.block_vector) {
+    record.pcs.push_back(info.target_pc);
+  }
+  records_.push_back(std::move(record));
+  batch_.jits.push_back(std::make_unique<gccjit::GCCJIT>(std::move(jit)));
+
+  // The next block is recorded into the same batch
+  jit = gccjit::GCCJIT(id + 1, &parent_, &cpu_, &blocks_, batch_.context);
+}
+
+auto Dbt::new_batch() -> void {
+  batch_ = Batch{
+      .context = gcc_jit_context_new_child_context(parent_.context),
+      .jits = {},
+      .n_hot = 0,
+  };
+}
+
+auto Dbt::maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
+  if (batch_.n_hot == 0 ||
+      (background_compiler_ && !background_compiler_->idle())) {
+    return;
+  }
+  auto const start = std::chrono::steady_clock::now();
+
+  // Hot blocks are compiled (and may call each other directly), the others
+  // are dropped. All blocks have to be finalized, as the context must be valid
+  auto targets = gccjit::BatchTargets{};
+  for (auto const &jit : batch_.jits) {
+    if (records_[jit->index].state == BlockState::hot) {
+      targets.emplace(jit->index, jit->function);
+    }
+  }
+  auto job = gccjit::CompileJob{.context = batch_.context, .blocks = {}};
+  for (auto const &jit : batch_.jits) {
+    jit->finalize(targets);
+    auto &state = records_[jit->index].state;
+    if (state == BlockState::hot) {
+      jit->make_wrapper();
+      job.blocks.push_back({.id = jit->index, .name = jit->name});
+      state = BlockState::submitted;
+    } else {
+      state = BlockState::dropped;
+    }
+  }
+  new_batch();
+  current_jit.rebind(batch_.context);
+
+  if (background_compiler_) {
+    background_compiler_->submit(std::move(job));
+    return;
+  }
+  for (auto const &block : gccjit::compile_job(job)) {
+    blocks_[block.id] = block;
+  }
+  compile_time_ +=
+      std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
+          .count();
+}
+
+auto Dbt::rerecord_block(size_t const id) -> void {
+  for (auto const pc : records_[id].pcs) {
+    if (cpu_.pc_target_map.find(pc) == id) {
+      cpu_.pc_target_map.erase(pc);
+    }
+  }
+  // Recorded again from the current PC, then compiled with the next batch
+  records_[id].state = BlockState::replaced;
+  next_block_hot_ = true;
+}
+
+auto Dbt::install_compiled_blocks() -> void {
+  for (auto const &block : background_compiler_->take_results()) {
+    blocks_[block.id] = block;
+  }
+}
