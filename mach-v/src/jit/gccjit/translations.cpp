@@ -55,8 +55,15 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
         context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
         rs2_rval, imm_rval(XLEN - 1, false));
   }
+  // An arithmetic shift shifts rs1 as a signed value: the operands have to
+  // have the type of the operation
+  auto *rs1_rval = reg_rval(rs1);
+  if (arith_shift) {
+    rs1_rval = to_signed_reg_t_bitcast(rs1_rval);
+    rs2_rval = to_signed_reg_t_bitcast(rs2_rval);
+  }
   auto *jit_result = gcc_jit_context_new_binary_op(
-      context, nullptr, op, result_type, reg_rval(rs1), rs2_rval);
+      context, nullptr, op, result_type, rs1_rval, rs2_rval);
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(context, nullptr, jit_result,
@@ -91,8 +98,12 @@ auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
   // Calculate result
   auto *result_type =
       arith_shift ? parent->types.signed_reg_type : parent->types.reg_type;
+  // An arithmetic shift shifts rs1 as a signed value: the operands have to
+  // have the type of the operation
   auto *jit_result = gcc_jit_context_new_binary_op(
-      context, nullptr, op, result_type, reg_rval(rs1), imm_rval(imm, false));
+      context, nullptr, op, result_type,
+      arith_shift ? to_signed_reg_t_bitcast(reg_rval(rs1)) : reg_rval(rs1),
+      imm_rval(imm, arith_shift));
 
   if (arith_shift) {
     jit_result = gcc_jit_context_new_bitcast(context, nullptr, jit_result,
