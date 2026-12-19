@@ -91,7 +91,7 @@ The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [
 
 | Setting              | Default | Description |
 |----------------------|---------|-------------|
-| `-t <n>`             | `1000000` | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered (used by the `_jit` tests, with `-s`). |
+| `-t <n>`             | `300000` | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered (used by the `_jit` tests, with `-s`). |
 | `-O0` ... `-O3`      | `-O2`   | Optimization level of libgccjit. `-O2` generates code as fast as `-O3` and compiles about 25% faster; `-O1` compiles about twice as fast as `-O3`, but its code is about 30% slower. |
 | `-s`                 | off     | Compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
 
