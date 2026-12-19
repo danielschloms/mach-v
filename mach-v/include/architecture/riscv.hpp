@@ -9,20 +9,21 @@
 #include <array>
 #include <cstdint>
 #include <libgccjit.h>
+#include <machine/config.hpp>
 #include <string>
 #include <type_traits>
 
 using Instruction = uint32_t;
 
-#ifdef RV64
-// RV64
-static_assert(false, "RV64 currently not supported");
+// Register types follow XLEN (machine/config.hpp)
+using reg_t = machine::xlen_uint;
+
+#if MACHV_XLEN == 64
 inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
 inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
 inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT128_T;
 inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT128_T;
 inline constexpr uint64_t u64_lower_mask = 0x0;
-using reg_t = uint64_t;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = __uint128_t;
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
@@ -32,7 +33,6 @@ inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT32_T;
 inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
 inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
 inline constexpr uint64_t u64_lower_mask = 0xFFFFFFFF00000000;
-using reg_t = uint32_t;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = uint64_t;
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
@@ -40,7 +40,7 @@ using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 
 enum class PrivLevel : uint8_t { u = 0, s = 1, h = 2, m = 3 };
 
-inline constexpr auto XLEN = sizeof(reg_t) << 3;
+inline constexpr auto XLEN = machine::xlen;
 
 inline constexpr reg_t operator""_reg(unsigned long long val) {
   return static_cast<reg_t>(val);

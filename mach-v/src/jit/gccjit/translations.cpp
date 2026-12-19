@@ -699,7 +699,7 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   print_read_one(jit_block, rs2);
 #endif
 
-#ifdef RV64
+#if MACHV_XLEN == 64
   CPRINTF("[JIT - mulh] Error, RV64 version of mulh not implemented\n");
   std::exit(EXIT_FAILURE);
 #else // RV32

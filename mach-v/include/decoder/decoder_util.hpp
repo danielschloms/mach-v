@@ -64,7 +64,7 @@ constexpr auto extract_jimm20(Instruction const instruction) -> reg_t {
 }
 
 constexpr auto extract_shamtw(Instruction const instruction) -> reg_t {
-#ifdef RV64
+#if MACHV_XLEN == 64
   // Width is 6 instead of 5 bits on RV64
   return extract_bits(instruction, 20, 6);
 #else

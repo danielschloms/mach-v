@@ -367,7 +367,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
 
 auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t {
   cpu.exit = true;
-#ifdef RV64
+#if MACHV_XLEN == 64
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code

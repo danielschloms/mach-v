@@ -38,7 +38,7 @@ namespace vext {
 inline constexpr auto pc_increment = 4;
 inline constexpr reg_t vill_bit = reg_t{1} << (XLEN - 1);
 inline constexpr unsigned elen = 64;
-inline constexpr unsigned flen = 32;
+inline constexpr unsigned flen = machine::flen;
 inline constexpr unsigned vlen_bytes = vlen / 8;
 
 // --- State ---

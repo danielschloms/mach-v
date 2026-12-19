@@ -8,6 +8,7 @@
 
 #include "softfloat_types.h"
 #include <cstdint>
+#include <machine/config.hpp>
 
 inline constexpr auto rm_rne = 0;
 inline constexpr auto rm_rtz = 1;
@@ -16,7 +17,7 @@ inline constexpr auto rm_rup = 3;
 inline constexpr auto rm_rmm = 4;
 inline constexpr auto rm_dyn = 7;
 
-#ifdef FLEN64
+#if MACHV_FLEN == 64
 using freg_t = uint64_t;
 using float_flen_t = float64_t;
 #else

@@ -27,20 +27,8 @@ class GCCJIT;
 // cppcoreguidelines-pro-bounds-constant-array-index,
 // cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
-consteval auto is_legal_vlen(unsigned const vlen) -> bool {
-  static constexpr auto min_vlen = 64U;
-  static constexpr auto max_vlen = 1U << 16;
-  return (vlen >= min_vlen && vlen <= max_vlen && is_power_of_2(vlen));
-}
-
-#ifdef VLEN
-constexpr unsigned vlen = VLEN;
-#else
-// Use default VLEN of 128
-constexpr unsigned vlen = 128;
-#endif
-
-static_assert(is_legal_vlen(vlen), "Illegal VLEN!");
+// VLEN (machine/config.hpp), also used unqualified by the V extension
+inline constexpr unsigned vlen = machine::vlen;
 
 constexpr auto n_registers = 32;
 constexpr auto n_csrs = 4096;
@@ -159,7 +147,7 @@ public:
   }
 
   auto read_freg_f32(unsigned const reg) -> float32_t {
-#ifdef FLEN64
+#if MACHV_FLEN == 64
     return f64_to_f32(float64_t{f_registers[reg]});
 #else
     return float32_t{f_registers[reg]};
@@ -209,7 +197,7 @@ public:
   }
 
   auto write_freg_f32(unsigned const reg, float32_t const value) -> void {
-#ifdef FLEN64
+#if MACHV_FLEN == 64
     f_registers[reg] = f32_to_f64(value);
 #else
     f_registers[reg] = value.v;

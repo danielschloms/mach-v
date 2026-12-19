@@ -5,7 +5,7 @@ add_subdirectory(thirdparty)
 # --- Simulator ---
 
 # Only for the simulator itself, not for the third party libraries above
-add_compile_definitions(VLEN=${VLEN})
+add_compile_definitions(MACHV_VLEN=${VLEN})
 if(PRINT_ASM)
     add_compile_definitions(PRINT_ASM)
 endif()
