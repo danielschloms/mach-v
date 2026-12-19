@@ -35,6 +35,15 @@ JITParent::JITParent(CPU &cpu, int const level)
   // Guest memory is one byte array, accessed through pointers to 8 to 64 bit
   // types: a store of one width may overlap a load of another
   gcc_jit_context_add_command_line_option(context, "-fno-strict-aliasing");
+  // Compilation runs at about 1 ms per guest instruction, and until a block
+  // is compiled it is interpreted. These passes cost about 11% of the
+  // compilation time and do not make the block functions faster
+  // (-fno-schedule-insns2: Zen 3 is out of order, the others find little in
+  // the straight-line block code)
+  for (auto const *const option :
+       {"-fno-schedule-insns2", "-fno-gcse", "-fno-tree-vrp"}) {
+    gcc_jit_context_add_command_line_option(context, option);
+  }
 
   // Create necessary types
   types = register_types(context);

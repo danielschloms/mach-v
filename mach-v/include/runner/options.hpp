@@ -9,9 +9,12 @@
 #include <cstddef>
 
 // Default of the compile threshold (option -t). Compiling a block costs
-// about 10-50 ms, which only pays off for blocks that execute millions of
-// instructions; interpreting a million instructions takes about 2-3 ms.
-inline constexpr size_t default_compile_threshold = 1'000'000;
+// about 10-50 ms (one background compiler), which only pays off for blocks
+// that execute millions of instructions. A lower threshold compiles hot blocks
+// earlier, but also more lukewarm blocks, which delay the hot ones in the
+// compile queue: on 1000x scaled embench, 300k is 4% faster than 1M, 100k and
+// 30k gain no more, and on 20x scaled embench 100k is slower than 1M.
+inline constexpr size_t default_compile_threshold = 300'000;
 // Default JIT optimization level (option -O). O2 code is as fast as O3 code,
 // but compiles about 25% faster.
 inline constexpr int default_opt_level = 2;
