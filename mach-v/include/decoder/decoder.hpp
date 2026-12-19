@@ -13,13 +13,36 @@
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 
-auto decode(CPU &cpu, gccjit::GCCJIT &jit, Instruction insn) -> void;
+/**
+ * @brief Decodes and executes (and, in DBT mode, translates) one instruction.
+ */
+auto decode(CPU &cpu, Instruction insn) -> void;
 /**
  * @brief Executes one decoded instruction. The handler extracts the operand
  * fields from @a insn and executes (and, in DBT mode, translates) it.
  */
-using DecodeHandler = auto (*)(CPU &cpu, gccjit::GCCJIT &jit, Instruction insn)
-    -> void;
+using DecodeHandler = auto (*)(CPU &cpu, Instruction insn) -> void;
+
+#ifdef INTERPRETED
+// Passed to the instruction semantics, which do not use it in this build
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+inline gccjit::GCCJIT no_jit;
+#endif
+
+/**
+ * @brief The translator of the instruction handlers: the DBT's current one
+ * (CPU::jit), or an empty placeholder in the interpreter. Handlers do not take
+ * it as a parameter, so the interpreter's threaded dispatch passes one
+ * argument less.
+ */
+[[gnu::always_inline]] inline auto jit_of([[maybe_unused]] CPU &cpu)
+    -> gccjit::GCCJIT & {
+#ifdef INTERPRETED
+  return no_jit;
+#else
+  return *cpu.jit;
+#endif
+}
 
 /**
  * @brief Decode an instruction into its handler, without executing it.

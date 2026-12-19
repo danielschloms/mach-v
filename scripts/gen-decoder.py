@@ -250,8 +250,9 @@ class DecoderWriter:
             fields = operand_fields(self.instr_dict_[insn]["variable_fields"])
             args = "".join(f", extract_{field}(insn)" for field in fields)
             out.write(
-                f"auto {handler_name(insn)}(CPU &cpu, [[maybe_unused]] {JIT_TYPE} &jit,\n"
-                f"    [[maybe_unused]] Instruction const insn) -> void {{\n"
+                f"auto {handler_name(insn)}(CPU &cpu, [[maybe_unused]] Instruction const insn)\n"
+                f"    -> void {{\n"
+                f"  auto &jit = jit_of(cpu);\n"
                 f"  MACHV_PERF_HOOK({insn});\n"
                 f"  insn_{insn}(cpu, jit{args});\n"
                 + ("" if insn in NO_CHAIN else "  MACHV_DISPATCH_NEXT();\n")
@@ -314,12 +315,12 @@ namespace {{
 
 #ifdef MACHV_THREADED_DISPATCH
 [[gnu::always_inline]] inline auto
-dispatch_next(CPU &cpu, {JIT_TYPE} &jit,
-              [[maybe_unused]] Instruction const insn) -> void {{
+dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
   // Fall back to the main loop on uncached or out of range PCs. Handlers that
   // may set cpu.exit or jump to a PC from a CSR (possibly odd) do not chain
   // (NO_CHAIN in gen-decoder.py), so cpu.exit is false and the PC even here.
 #ifndef INTERPRETED
+  auto &jit = jit_of(cpu);
   if (jit.dispatch_budget == 0 ||
       cpu.pc_target_map.find(cpu.pc) != jit.dispatch_block) {{
     return;
@@ -336,23 +337,22 @@ dispatch_next(CPU &cpu, {JIT_TYPE} &jit,
     return;
   }}
   cpu.instruction_count++;
-  MACHV_MUSTTAIL return entry.handler(cpu, jit, entry.insn);
+  MACHV_MUSTTAIL return entry.handler(cpu, entry.insn);
 }}
 #define MACHV_DISPATCH_NEXT()                                                  \\
-  MACHV_MUSTTAIL return dispatch_next(cpu, jit, insn)
+  MACHV_MUSTTAIL return dispatch_next(cpu, insn)
 #else
 #define MACHV_DISPATCH_NEXT() (void)0
 #endif
 
 // Executes an illegal instruction, which is currently ignored
 auto {ILLEGAL_HANDLER}([[maybe_unused]] CPU &cpu,
-                     [[maybe_unused]] {JIT_TYPE} &jit,
                      [[maybe_unused]] Instruction const insn) -> void {{}}
 
 """
 
 DECODER_POSTAMBLE = f"""\
-auto decode(CPU &cpu, {JIT_TYPE} &jit, Instruction const insn) -> void {{
+auto decode(CPU &cpu, Instruction const insn) -> void {{
 
 #ifdef PRINT_ASM
   auto const compressed = (insn & 3) != 3;
@@ -362,7 +362,7 @@ auto decode(CPU &cpu, {JIT_TYPE} &jit, Instruction const insn) -> void {{
     cpu.asm_string = std::format("{{:08x}}    {{:08x}}", cpu.pc, insn);
   }}
 #endif
-  decode_lookup(insn)(cpu, jit, insn);
+  decode_lookup(insn)(cpu, insn);
 }}
 """
 

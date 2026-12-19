@@ -57,12 +57,12 @@ namespace {
 
 #ifdef MACHV_THREADED_DISPATCH
 [[gnu::always_inline]] inline auto
-dispatch_next(CPU &cpu, gccjit::GCCJIT &jit,
-              [[maybe_unused]] Instruction const insn) -> void {
+dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
   // Fall back to the main loop on uncached or out of range PCs. Handlers that
   // may set cpu.exit or jump to a PC from a CSR (possibly odd) do not chain
   // (NO_CHAIN in gen-decoder.py), so cpu.exit is false and the PC even here.
 #ifndef INTERPRETED
+  auto &jit = jit_of(cpu);
   if (jit.dispatch_budget == 0 ||
       cpu.pc_target_map.find(cpu.pc) != jit.dispatch_block) {
     return;
@@ -79,5817 +79,6450 @@ dispatch_next(CPU &cpu, gccjit::GCCJIT &jit,
     return;
   }
   cpu.instruction_count++;
-  MACHV_MUSTTAIL return entry.handler(cpu, jit, entry.insn);
+  MACHV_MUSTTAIL return entry.handler(cpu, entry.insn);
 }
-#define MACHV_DISPATCH_NEXT()                                                  \
-  MACHV_MUSTTAIL return dispatch_next(cpu, jit, insn)
+#define MACHV_DISPATCH_NEXT() MACHV_MUSTTAIL return dispatch_next(cpu, insn)
 #else
 #define MACHV_DISPATCH_NEXT() (void)0
 #endif
 
 // Executes an illegal instruction, which is currently ignored
 auto handler_illegal([[maybe_unused]] CPU &cpu,
-                     [[maybe_unused]] gccjit::GCCJIT &jit,
                      [[maybe_unused]] Instruction const insn) -> void {}
 
-auto handler_auipc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_auipc(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(auipc);
   insn_auipc(cpu, jit, extract_rd(insn), extract_imm20(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmadd_s);
   insn_fmadd_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn),
                extract_rs3(insn), extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmsub_s);
   insn_fmsub_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn),
                extract_rs3(insn), extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fnmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fnmadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fnmadd_s);
   insn_fnmadd_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                 extract_rs2(insn), extract_rs3(insn), extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fnmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fnmsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fnmsub_s);
   insn_fnmsub_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                 extract_rs2(insn), extract_rs3(insn), extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_jal(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(jal);
   insn_jal(cpu, jit, extract_rd(insn), extract_jimm20(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_jalr(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(jalr);
   insn_jalr(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_lui(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_lui(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(lui);
   insn_lui(cpu, jit, extract_rd(insn), extract_imm20(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_add(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_add(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(add);
   insn_add(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_and(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(and);
   insn_and(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_div(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_div(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(div);
   insn_div(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_divu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_divu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(divu);
   insn_divu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_mul(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_mul(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(mul);
   insn_mul(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_mulh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_mulh(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(mulh);
   insn_mulh(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_mulhsu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_mulhsu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(mulhsu);
   insn_mulhsu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_mulhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_mulhu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(mulhu);
   insn_mulhu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_or(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_or(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(or);
   insn_or(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_rem(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_rem(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(rem);
   insn_rem(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_remu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_remu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(remu);
   insn_remu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sll(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sll(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sll);
   insn_sll(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_slt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_slt(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(slt);
   insn_slt(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sltu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sltu);
   insn_sltu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sra(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sra(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sra);
   insn_sra(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_srl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_srl(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(srl);
   insn_srl(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sub(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sub(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sub);
   insn_sub(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_xor(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_xor(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(xor);
   insn_xor(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_addi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_addi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(addi);
   insn_addi(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_andi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_andi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(andi);
   insn_andi(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_ori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_ori(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(ori);
   insn_ori(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_slli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_slli(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(slli);
   insn_slli(cpu, jit, extract_rd(insn), extract_rs1(insn),
             extract_shamtw(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_slti(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_slti(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(slti);
   insn_slti(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sltiu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sltiu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sltiu);
   insn_sltiu(cpu, jit, extract_rd(insn), extract_rs1(insn),
              extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_xori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_xori(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(xori);
   insn_xori(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_srai(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_srai(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(srai);
   insn_srai(cpu, jit, extract_rd(insn), extract_rs1(insn),
             extract_shamtw(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_srli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_srli(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(srli);
   insn_srli(cpu, jit, extract_rd(insn), extract_rs1(insn),
             extract_shamtw(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_beq(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_beq(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(beq);
   insn_beq(cpu, jit, extract_rs1(insn), extract_rs2(insn),
            extract_bimm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_bge(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_bge(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(bge);
   insn_bge(cpu, jit, extract_rs1(insn), extract_rs2(insn),
            extract_bimm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_bgeu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_bgeu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(bgeu);
   insn_bgeu(cpu, jit, extract_rs1(insn), extract_rs2(insn),
             extract_bimm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_blt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_blt(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(blt);
   insn_blt(cpu, jit, extract_rs1(insn), extract_rs2(insn),
            extract_bimm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_bltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_bltu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(bltu);
   insn_bltu(cpu, jit, extract_rs1(insn), extract_rs2(insn),
             extract_bimm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_bne(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_bne(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(bne);
   insn_bne(cpu, jit, extract_rs1(insn), extract_rs2(insn),
            extract_bimm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_csrrc(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(csrrc);
   insn_csrrc(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_csr(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_csrrci(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_csrrci(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(csrrci);
   insn_csrrci(cpu, jit, extract_rd(insn), extract_csr(insn),
               extract_zimm5(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_csrrs(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(csrrs);
   insn_csrrs(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_csr(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_csrrsi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(csrrsi);
   insn_csrrsi(cpu, jit, extract_rd(insn), extract_csr(insn),
               extract_zimm5(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_csrrw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(csrrw);
   insn_csrrw(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_csr(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_csrrwi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(csrrwi);
   insn_csrrwi(cpu, jit, extract_rd(insn), extract_csr(insn),
               extract_zimm5(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_ebreak(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(ebreak);
   insn_ebreak(cpu, jit);
 }
 
-auto handler_ecall(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_ecall(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(ecall);
   insn_ecall(cpu, jit);
 }
 
-auto handler_mret(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_mret(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(mret);
   insn_mret(cpu, jit);
 }
 
-auto handler_wfi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_wfi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(wfi);
   insn_wfi(cpu, jit);
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fadd_s);
   insn_fadd_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn),
               extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fdiv_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fdiv_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fdiv_s);
   insn_fdiv_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn),
               extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmul_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmul_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmul_s);
   insn_fmul_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn),
               extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmv_w_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmv_w_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmv_w_x);
   insn_fmv_w_x(cpu, jit, extract_rd(insn), extract_rs1(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fsqrt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fsqrt_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fsqrt_s);
   insn_fsqrt_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fsub_s);
   insn_fsub_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn),
               extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fclass_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fclass_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fclass_s);
   insn_fclass_s(cpu, jit, extract_rd(insn), extract_rs1(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmv_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmv_x_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmv_x_w);
   insn_fmv_x_w(cpu, jit, extract_rd(insn), extract_rs1(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fcvt_s_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fcvt_s_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fcvt_s_w);
   insn_fcvt_s_w(cpu, jit, extract_rd(insn), extract_rs1(insn),
                 extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fcvt_s_wu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fcvt_s_wu(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fcvt_s_wu);
   insn_fcvt_s_wu(cpu, jit, extract_rd(insn), extract_rs1(insn),
                  extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fcvt_w_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fcvt_w_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fcvt_w_s);
   insn_fcvt_w_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                 extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fcvt_wu_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fcvt_wu_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fcvt_wu_s);
   insn_fcvt_wu_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                  extract_rm(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_feq_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_feq_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(feq_s);
   insn_feq_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fle_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fle_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fle_s);
   insn_fle_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_flt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_flt_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(flt_s);
   insn_flt_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmax_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmax_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmax_s);
   insn_fmax_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fmin_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fmin_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fmin_s);
   insn_fmin_s(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fsgnj_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fsgnj_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fsgnj_s);
   insn_fsgnj_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fsgnjn_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fsgnjn_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fsgnjn_s);
   insn_fsgnjn_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                 extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fsgnjx_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fsgnjx_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fsgnjx_s);
   insn_fsgnjx_s(cpu, jit, extract_rd(insn), extract_rs1(insn),
                 extract_rs2(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fence(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fence(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fence);
   insn_fence(cpu, jit, extract_fm(insn), extract_pred(insn), extract_succ(insn),
              extract_rs1(insn), extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fence_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fence_i(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fence_i);
   insn_fence_i(cpu, jit, extract_imm12(insn), extract_rs1(insn),
                extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_flw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(flw);
   insn_flw(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxei16_v);
   insn_vloxei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg2ei16_v);
   insn_vloxseg2ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg3ei16_v);
   insn_vloxseg3ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg4ei16_v);
   insn_vloxseg4ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg5ei16_v);
   insn_vloxseg5ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg6ei16_v);
   insn_vloxseg6ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg7ei16_v);
   insn_vloxseg7ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg8ei16_v);
   insn_vloxseg8ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlse16_v);
   insn_vlse16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg2e16_v);
   insn_vlsseg2e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg3e16_v);
   insn_vlsseg3e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg4e16_v);
   insn_vlsseg4e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg5e16_v);
   insn_vlsseg5e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg6e16_v);
   insn_vlsseg6e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg7e16_v);
   insn_vlsseg7e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg8e16_v);
   insn_vlsseg8e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxei16_v);
   insn_vluxei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg2ei16_v);
   insn_vluxseg2ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg3ei16_v);
   insn_vluxseg3ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg4ei16_v);
   insn_vluxseg4ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg5ei16_v);
   insn_vluxseg5ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg6ei16_v);
   insn_vluxseg6ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg7ei16_v);
   insn_vluxseg7ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg8ei16_v);
   insn_vluxseg8ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl1re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl1re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl1re16_v);
   insn_vl1re16_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle16_v);
   insn_vle16_v(cpu, jit, extract_vm(insn), extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle16ff_v);
   insn_vle16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl2re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl2re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl2re16_v);
   insn_vl2re16_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e16_v);
   insn_vlseg2e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e16ff_v);
   insn_vlseg2e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl4re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl4re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl4re16_v);
   insn_vl4re16_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e16_v);
   insn_vlseg4e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e16ff_v);
   insn_vlseg4e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl8re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl8re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl8re16_v);
   insn_vl8re16_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e16_v);
   insn_vlseg8e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e16ff_v);
   insn_vlseg8e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e16_v);
   insn_vlseg3e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e16ff_v);
   insn_vlseg3e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e16_v);
   insn_vlseg5e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e16ff_v);
   insn_vlseg5e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e16_v);
   insn_vlseg6e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e16ff_v);
   insn_vlseg6e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e16_v);
   insn_vlseg7e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e16ff_v);
   insn_vlseg7e16ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxei32_v);
   insn_vloxei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg2ei32_v);
   insn_vloxseg2ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg3ei32_v);
   insn_vloxseg3ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg4ei32_v);
   insn_vloxseg4ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg5ei32_v);
   insn_vloxseg5ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg6ei32_v);
   insn_vloxseg6ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg7ei32_v);
   insn_vloxseg7ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg8ei32_v);
   insn_vloxseg8ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlse32_v);
   insn_vlse32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg2e32_v);
   insn_vlsseg2e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg3e32_v);
   insn_vlsseg3e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg4e32_v);
   insn_vlsseg4e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg5e32_v);
   insn_vlsseg5e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg6e32_v);
   insn_vlsseg6e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg7e32_v);
   insn_vlsseg7e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg8e32_v);
   insn_vlsseg8e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxei32_v);
   insn_vluxei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg2ei32_v);
   insn_vluxseg2ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg3ei32_v);
   insn_vluxseg3ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg4ei32_v);
   insn_vluxseg4ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg5ei32_v);
   insn_vluxseg5ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg6ei32_v);
   insn_vluxseg6ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg7ei32_v);
   insn_vluxseg7ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg8ei32_v);
   insn_vluxseg8ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl1re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl1re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl1re32_v);
   insn_vl1re32_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle32_v);
   insn_vle32_v(cpu, jit, extract_vm(insn), extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle32ff_v);
   insn_vle32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl2re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl2re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl2re32_v);
   insn_vl2re32_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e32_v);
   insn_vlseg2e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e32ff_v);
   insn_vlseg2e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl4re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl4re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl4re32_v);
   insn_vl4re32_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e32_v);
   insn_vlseg4e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e32ff_v);
   insn_vlseg4e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl8re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl8re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl8re32_v);
   insn_vl8re32_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e32_v);
   insn_vlseg8e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e32ff_v);
   insn_vlseg8e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e32_v);
   insn_vlseg3e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e32ff_v);
   insn_vlseg3e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e32_v);
   insn_vlseg5e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e32ff_v);
   insn_vlseg5e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e32_v);
   insn_vlseg6e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e32ff_v);
   insn_vlseg6e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e32_v);
   insn_vlseg7e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e32ff_v);
   insn_vlseg7e32ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxei64_v);
   insn_vloxei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg2ei64_v);
   insn_vloxseg2ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg3ei64_v);
   insn_vloxseg3ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg4ei64_v);
   insn_vloxseg4ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg5ei64_v);
   insn_vloxseg5ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg6ei64_v);
   insn_vloxseg6ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg7ei64_v);
   insn_vloxseg7ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg8ei64_v);
   insn_vloxseg8ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlse64_v);
   insn_vlse64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg2e64_v);
   insn_vlsseg2e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg3e64_v);
   insn_vlsseg3e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg4e64_v);
   insn_vlsseg4e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg5e64_v);
   insn_vlsseg5e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg6e64_v);
   insn_vlsseg6e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg7e64_v);
   insn_vlsseg7e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg8e64_v);
   insn_vlsseg8e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxei64_v);
   insn_vluxei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg2ei64_v);
   insn_vluxseg2ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg3ei64_v);
   insn_vluxseg3ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg4ei64_v);
   insn_vluxseg4ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg5ei64_v);
   insn_vluxseg5ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg6ei64_v);
   insn_vluxseg6ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg7ei64_v);
   insn_vluxseg7ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg8ei64_v);
   insn_vluxseg8ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl1re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl1re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl1re64_v);
   insn_vl1re64_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle64_v);
   insn_vle64_v(cpu, jit, extract_vm(insn), extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle64ff_v);
   insn_vle64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl2re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl2re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl2re64_v);
   insn_vl2re64_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e64_v);
   insn_vlseg2e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e64ff_v);
   insn_vlseg2e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl4re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl4re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl4re64_v);
   insn_vl4re64_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e64_v);
   insn_vlseg4e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e64ff_v);
   insn_vlseg4e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl8re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl8re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl8re64_v);
   insn_vl8re64_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e64_v);
   insn_vlseg8e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e64ff_v);
   insn_vlseg8e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e64_v);
   insn_vlseg3e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e64ff_v);
   insn_vlseg3e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e64_v);
   insn_vlseg5e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e64ff_v);
   insn_vlseg5e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e64_v);
   insn_vlseg6e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e64ff_v);
   insn_vlseg6e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e64_v);
   insn_vlseg7e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e64ff_v);
   insn_vlseg7e64ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxei8_v);
   insn_vloxei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg2ei8_v);
   insn_vloxseg2ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg3ei8_v);
   insn_vloxseg3ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg4ei8_v);
   insn_vloxseg4ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg5ei8_v);
   insn_vloxseg5ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg6ei8_v);
   insn_vloxseg6ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg7ei8_v);
   insn_vloxseg7ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vloxseg8ei8_v);
   insn_vloxseg8ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlse8_v);
   insn_vlse8_v(cpu, jit, extract_vm(insn), extract_rs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg2e8_v);
   insn_vlsseg2e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg3e8_v);
   insn_vlsseg3e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg4e8_v);
   insn_vlsseg4e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg5e8_v);
   insn_vlsseg5e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg6e8_v);
   insn_vlsseg6e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg7e8_v);
   insn_vlsseg7e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlsseg8e8_v);
   insn_vlsseg8e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxei8_v);
   insn_vluxei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg2ei8_v);
   insn_vluxseg2ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg3ei8_v);
   insn_vluxseg3ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg4ei8_v);
   insn_vluxseg4ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg5ei8_v);
   insn_vluxseg5ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg6ei8_v);
   insn_vluxseg6ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg7ei8_v);
   insn_vluxseg7ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vluxseg8ei8_v);
   insn_vluxseg8ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl1re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl1re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl1re8_v);
   insn_vl1re8_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle8_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle8_v);
   insn_vle8_v(cpu, jit, extract_vm(insn), extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vle8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vle8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vle8ff_v);
   insn_vle8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlm_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlm_v);
   insn_vlm_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl2re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl2re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl2re8_v);
   insn_vl2re8_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e8_v);
   insn_vlseg2e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg2e8ff_v);
   insn_vlseg2e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl4re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl4re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl4re8_v);
   insn_vl4re8_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e8_v);
   insn_vlseg4e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg4e8ff_v);
   insn_vlseg4e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vl8re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vl8re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vl8re8_v);
   insn_vl8re8_v(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e8_v);
   insn_vlseg8e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg8e8ff_v);
   insn_vlseg8e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e8_v);
   insn_vlseg3e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg3e8ff_v);
   insn_vlseg3e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e8_v);
   insn_vlseg5e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg5e8ff_v);
   insn_vlseg5e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e8_v);
   insn_vlseg6e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg6e8ff_v);
   insn_vlseg6e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e8_v);
   insn_vlseg7e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vlseg7e8ff_v);
   insn_vlseg7e8ff_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_fsw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(fsw);
   insn_fsw(cpu, jit, extract_rs1(insn), extract_rs2(insn),
            extract_imm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg3e8_v);
   insn_vsseg3e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg5e8_v);
   insn_vsseg5e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg6e8_v);
   insn_vsseg6e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg7e8_v);
   insn_vsseg7e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxei8_v);
   insn_vsoxei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg2ei8_v);
   insn_vsoxseg2ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg3ei8_v);
   insn_vsoxseg3ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg4ei8_v);
   insn_vsoxseg4ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg5ei8_v);
   insn_vsoxseg5ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg6ei8_v);
   insn_vsoxseg6ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg7ei8_v);
   insn_vsoxseg7ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg8ei8_v);
   insn_vsoxseg8ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsse8_v);
   insn_vsse8_v(cpu, jit, extract_vm(insn), extract_rs2(insn), extract_rs1(insn),
                extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg2e8_v);
   insn_vssseg2e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg3e8_v);
   insn_vssseg3e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg4e8_v);
   insn_vssseg4e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg5e8_v);
   insn_vssseg5e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg6e8_v);
   insn_vssseg6e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg7e8_v);
   insn_vssseg7e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg8e8_v);
   insn_vssseg8e8_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                    extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxei8_v);
   insn_vsuxei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg2ei8_v);
   insn_vsuxseg2ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg3ei8_v);
   insn_vsuxseg3ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg4ei8_v);
   insn_vsuxseg4ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg5ei8_v);
   insn_vsuxseg5ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg6ei8_v);
   insn_vsuxseg6ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg7ei8_v);
   insn_vsuxseg7ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg8ei8_v);
   insn_vsuxseg8ei8_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vs1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vs1r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vs1r_v);
   insn_vs1r_v(cpu, jit, extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vse8_v);
   insn_vse8_v(cpu, jit, extract_vm(insn), extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsm_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsm_v);
   insn_vsm_v(cpu, jit, extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vs2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vs2r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vs2r_v);
   insn_vs2r_v(cpu, jit, extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg2e8_v);
   insn_vsseg2e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vs4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vs4r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vs4r_v);
   insn_vs4r_v(cpu, jit, extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg4e8_v);
   insn_vsseg4e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vs8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vs8r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vs8r_v);
   insn_vs8r_v(cpu, jit, extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg8e8_v);
   insn_vsseg8e8_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                   extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vse16_v);
   insn_vse16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg2e16_v);
   insn_vsseg2e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg3e16_v);
   insn_vsseg3e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg4e16_v);
   insn_vsseg4e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg5e16_v);
   insn_vsseg5e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg6e16_v);
   insn_vsseg6e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg7e16_v);
   insn_vsseg7e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg8e16_v);
   insn_vsseg8e16_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxei16_v);
   insn_vsoxei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg2ei16_v);
   insn_vsoxseg2ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg3ei16_v);
   insn_vsoxseg3ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg4ei16_v);
   insn_vsoxseg4ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg5ei16_v);
   insn_vsoxseg5ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg6ei16_v);
   insn_vsoxseg6ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg7ei16_v);
   insn_vsoxseg7ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg8ei16_v);
   insn_vsoxseg8ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsse16_v);
   insn_vsse16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                 extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg2e16_v);
   insn_vssseg2e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg3e16_v);
   insn_vssseg3e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg4e16_v);
   insn_vssseg4e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg5e16_v);
   insn_vssseg5e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg6e16_v);
   insn_vssseg6e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg7e16_v);
   insn_vssseg7e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg8e16_v);
   insn_vssseg8e16_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxei16_v);
   insn_vsuxei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg2ei16_v);
   insn_vsuxseg2ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg3ei16_v);
   insn_vsuxseg3ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg4ei16_v);
   insn_vsuxseg4ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg5ei16_v);
   insn_vsuxseg5ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg6ei16_v);
   insn_vsuxseg6ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg7ei16_v);
   insn_vsuxseg7ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg8ei16_v);
   insn_vsuxseg8ei16_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vse32_v);
   insn_vse32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg2e32_v);
   insn_vsseg2e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg3e32_v);
   insn_vsseg3e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg4e32_v);
   insn_vsseg4e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg5e32_v);
   insn_vsseg5e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg6e32_v);
   insn_vsseg6e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg7e32_v);
   insn_vsseg7e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg8e32_v);
   insn_vsseg8e32_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxei32_v);
   insn_vsoxei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg2ei32_v);
   insn_vsoxseg2ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg3ei32_v);
   insn_vsoxseg3ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg4ei32_v);
   insn_vsoxseg4ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg5ei32_v);
   insn_vsoxseg5ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg6ei32_v);
   insn_vsoxseg6ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg7ei32_v);
   insn_vsoxseg7ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg8ei32_v);
   insn_vsoxseg8ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsse32_v);
   insn_vsse32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                 extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg2e32_v);
   insn_vssseg2e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg3e32_v);
   insn_vssseg3e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg4e32_v);
   insn_vssseg4e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg5e32_v);
   insn_vssseg5e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg6e32_v);
   insn_vssseg6e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg7e32_v);
   insn_vssseg7e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg8e32_v);
   insn_vssseg8e32_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxei32_v);
   insn_vsuxei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg2ei32_v);
   insn_vsuxseg2ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg3ei32_v);
   insn_vsuxseg3ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg4ei32_v);
   insn_vsuxseg4ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg5ei32_v);
   insn_vsuxseg5ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg6ei32_v);
   insn_vsuxseg6ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg7ei32_v);
   insn_vsuxseg7ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg8ei32_v);
   insn_vsuxseg8ei32_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vse64_v);
   insn_vse64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg2e64_v);
   insn_vsseg2e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg3e64_v);
   insn_vsseg3e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg4e64_v);
   insn_vsseg4e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg5e64_v);
   insn_vsseg5e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg6e64_v);
   insn_vsseg6e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg7e64_v);
   insn_vsseg7e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsseg8e64_v);
   insn_vsseg8e64_v(cpu, jit, extract_vm(insn), extract_rs1(insn),
                    extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxei64_v);
   insn_vsoxei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg2ei64_v);
   insn_vsoxseg2ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg3ei64_v);
   insn_vsoxseg3ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg4ei64_v);
   insn_vsoxseg4ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg5ei64_v);
   insn_vsoxseg5ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg6ei64_v);
   insn_vsoxseg6ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg7ei64_v);
   insn_vsoxseg7ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsoxseg8ei64_v);
   insn_vsoxseg8ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsse64_v);
   insn_vsse64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                 extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg2e64_v);
   insn_vssseg2e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg3e64_v);
   insn_vssseg3e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg4e64_v);
   insn_vssseg4e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg5e64_v);
   insn_vssseg5e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg6e64_v);
   insn_vssseg6e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg7e64_v);
   insn_vssseg7e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssseg8e64_v);
   insn_vssseg8e64_v(cpu, jit, extract_vm(insn), extract_rs2(insn),
                     extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxei64_v);
   insn_vsuxei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg2ei64_v);
   insn_vsuxseg2ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg3ei64_v);
   insn_vsuxseg3ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg4ei64_v);
   insn_vsuxseg4ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg5ei64_v);
   insn_vsuxseg5ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg6ei64_v);
   insn_vsuxseg6ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg7ei64_v);
   insn_vsuxseg7ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsuxseg8ei64_v);
   insn_vsuxseg8ei64_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vs3(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_lb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_lb(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(lb);
   insn_lb(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_lbu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_lbu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(lbu);
   insn_lbu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_lh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_lh(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(lh);
   insn_lh(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_lhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_lhu(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(lhu);
   insn_lhu(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_lw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(lw);
   insn_lw(cpu, jit, extract_rd(insn), extract_rs1(insn), extract_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sb(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sb);
   insn_sb(cpu, jit, extract_rs1(insn), extract_rs2(insn),
           extract_imm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sh(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sh);
   insn_sh(cpu, jit, extract_rs1(insn), extract_rs2(insn),
           extract_imm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_sw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                [[maybe_unused]] Instruction const insn) -> void {
+auto handler_sw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(sw);
   insn_sw(cpu, jit, extract_rs1(insn), extract_rs2(insn),
           extract_imm12hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsetvli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsetvli(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsetvli);
   insn_vsetvli(cpu, jit, extract_zimm11(insn), extract_rs1(insn),
                extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vaadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vaadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vaadd_vv);
   insn_vaadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vaaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vaaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vaaddu_vv);
   insn_vaaddu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vasub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vasub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vasub_vv);
   insn_vasub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vasubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vasubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vasubu_vv);
   insn_vasubu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vcompress_vm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vcompress_vm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vcompress_vm);
   insn_vcompress_vm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmand_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmand_mm);
   insn_vmand_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmandn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmandn_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmandn_mm);
   insn_vmandn_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmnand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmnand_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmnand_mm);
   insn_vmnand_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmnor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmnor_mm);
   insn_vmnor_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmor_mm);
   insn_vmor_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmorn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmorn_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmorn_mm);
   insn_vmorn_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmxnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmxnor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmxnor_mm);
   insn_vmxnor_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmxor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmxor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmxor_mm);
   insn_vmxor_mm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredand_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredand_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredand_vs);
   insn_vredand_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredmax_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredmax_vs);
   insn_vredmax_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredmaxu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredmaxu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredmaxu_vs);
   insn_vredmaxu_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredmin_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredmin_vs);
   insn_vredmin_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredminu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredminu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredminu_vs);
   insn_vredminu_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredor_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredor_vs);
   insn_vredor_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredsum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredsum_vs);
   insn_vredsum_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vredxor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vredxor_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vredxor_vs);
   insn_vredxor_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vcpop_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vcpop_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vcpop_m);
   insn_vcpop_m(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfirst_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfirst_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfirst_m);
   insn_vfirst_m(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv_x_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv_x_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv_x_s);
   insn_vmv_x_s(cpu, jit, extract_vs2(insn), extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vid_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vid_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vid_v);
   insn_vid_v(cpu, jit, extract_vm(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_viota_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_viota_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(viota_m);
   insn_viota_m(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsbf_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsbf_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsbf_m);
   insn_vmsbf_m(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsif_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsif_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsif_m);
   insn_vmsif_m(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsof_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsof_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsof_m);
   insn_vmsof_m(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsext_vf2(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsext_vf2);
   insn_vsext_vf2(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsext_vf4(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsext_vf4);
   insn_vsext_vf4(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsext_vf8(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsext_vf8);
   insn_vsext_vf8(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vzext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vzext_vf2(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vzext_vf2);
   insn_vzext_vf2(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vzext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vzext_vf4(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vzext_vf4);
   insn_vzext_vf4(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vzext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vzext_vf8(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vzext_vf8);
   insn_vzext_vf8(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vaadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vaadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vaadd_vx);
   insn_vaadd_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vaaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vaaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vaaddu_vx);
   insn_vaaddu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vasub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vasub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vasub_vx);
   insn_vasub_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vasubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vasubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vasubu_vx);
   insn_vasubu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv_s_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv_s_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv_s_x);
   insn_vmv_s_x(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vslide1down_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vslide1down_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vslide1down_vx);
   insn_vslide1down_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                       extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vslide1up_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vslide1up_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vslide1up_vx);
   insn_vslide1up_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vadc_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vadc_vim);
   insn_vadc_vim(cpu, jit, extract_vs2(insn), extract_simm5(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vadd_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vadd_vi);
   insn_vadd_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vand_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vand_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vand_vi);
   insn_vand_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmseq_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmseq_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmseq_vi);
   insn_vmseq_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsgt_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsgt_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsgt_vi);
   insn_vmsgt_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsgtu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsgtu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsgtu_vi);
   insn_vmsgtu_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsle_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsle_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsle_vi);
   insn_vmsle_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsleu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsleu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsleu_vi);
   insn_vmsleu_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsne_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsne_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsne_vi);
   insn_vmsne_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vor_vi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vor_vi);
   insn_vor_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
               extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrgather_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrgather_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrgather_vi);
   insn_vrgather_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrsub_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrsub_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrsub_vi);
   insn_vrsub_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vslidedown_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vslidedown_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vslidedown_vi);
   insn_vslidedown_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vslideup_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vslideup_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vslideup_vi);
   insn_vslideup_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vxor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vxor_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vxor_vi);
   insn_vxor_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadc_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadc_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadc_vi);
   insn_vmadc_vi(cpu, jit, extract_vs2(insn), extract_simm5(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadc_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadc_vim);
   insn_vmadc_vim(cpu, jit, extract_vs2(insn), extract_simm5(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmerge_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmerge_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmerge_vim);
   insn_vmerge_vim(cpu, jit, extract_vs2(insn), extract_simm5(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv_v_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv_v_i(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv_v_i);
   insn_vmv_v_i(cpu, jit, extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vadc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vadc_vvm);
   insn_vadc_vvm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vadd_vv);
   insn_vadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vand_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vand_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vand_vv);
   insn_vand_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmax_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmax_vv);
   insn_vmax_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmaxu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmaxu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmaxu_vv);
   insn_vmaxu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmin_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmin_vv);
   insn_vmin_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vminu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vminu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vminu_vv);
   insn_vminu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmseq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmseq_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmseq_vv);
   insn_vmseq_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsle_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsle_vv);
   insn_vmsle_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsleu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsleu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsleu_vv);
   insn_vmsleu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmslt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmslt_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmslt_vv);
   insn_vmslt_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsltu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsltu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsltu_vv);
   insn_vmsltu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsne_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsne_vv);
   insn_vmsne_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vor_vv(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vor_vv);
   insn_vor_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
               extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrgather_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrgather_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrgather_vv);
   insn_vrgather_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                             [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrgatherei16_vv);
   insn_vrgatherei16_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                        extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsbc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsbc_vvm);
   insn_vsbc_vvm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsub_vv);
   insn_vsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vxor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vxor_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vxor_vv);
   insn_vxor_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadc_vv);
   insn_vmadc_vv(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadc_vvm);
   insn_vmadc_vvm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmerge_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmerge_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmerge_vvm);
   insn_vmerge_vvm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv_v_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv_v_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv_v_v);
   insn_vmv_v_v(cpu, jit, extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsbc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsbc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsbc_vv);
   insn_vmsbc_vv(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsbc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsbc_vvm);
   insn_vmsbc_vvm(cpu, jit, extract_vs2(insn), extract_vs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vadc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vadc_vxm);
   insn_vadc_vxm(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vadd_vx);
   insn_vadd_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vand_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vand_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vand_vx);
   insn_vand_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmax_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmax_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmax_vx);
   insn_vmax_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmaxu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmaxu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmaxu_vx);
   insn_vmaxu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmin_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmin_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmin_vx);
   insn_vmin_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vminu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vminu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vminu_vx);
   insn_vminu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmseq_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmseq_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmseq_vx);
   insn_vmseq_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsgt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsgt_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsgt_vx);
   insn_vmsgt_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsgtu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsgtu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsgtu_vx);
   insn_vmsgtu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsle_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsle_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsle_vx);
   insn_vmsle_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsleu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsleu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsleu_vx);
   insn_vmsleu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmslt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmslt_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmslt_vx);
   insn_vmslt_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsltu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsltu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsltu_vx);
   insn_vmsltu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsne_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsne_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsne_vx);
   insn_vmsne_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vor_vx(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vor_vx);
   insn_vor_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
               extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrgather_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrgather_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrgather_vx);
   insn_vrgather_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrsub_vx);
   insn_vrsub_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsbc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsbc_vxm);
   insn_vsbc_vxm(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vslidedown_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vslidedown_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vslidedown_vx);
   insn_vslidedown_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vslideup_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vslideup_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vslideup_vx);
   insn_vslideup_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsub_vx);
   insn_vsub_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vxor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vxor_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vxor_vx);
   insn_vxor_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadc_vx);
   insn_vmadc_vx(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadc_vxm);
   insn_vmadc_vxm(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmerge_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmerge_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmerge_vxm);
   insn_vmerge_vxm(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv_v_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv_v_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv_v_x);
   insn_vmv_v_x(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsbc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsbc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsbc_vx);
   insn_vmsbc_vx(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmsbc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmsbc_vxm);
   insn_vmsbc_vxm(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vdiv_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vdiv_vv);
   insn_vdiv_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vdivu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vdivu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vdivu_vv);
   insn_vdivu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmacc_vv);
   insn_vmacc_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadd_vv);
   insn_vmadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmul_vv);
   insn_vmul_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmulh_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmulh_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmulh_vv);
   insn_vmulh_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmulhsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmulhsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmulhsu_vv);
   insn_vmulhsu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmulhu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmulhu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmulhu_vv);
   insn_vmulhu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnmsac_vv);
   insn_vnmsac_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnmsub_vv);
   insn_vnmsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrem_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrem_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrem_vv);
   insn_vrem_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vremu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vremu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vremu_vv);
   insn_vremu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwadd_vv);
   insn_vwadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwadd_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwadd_wv);
   insn_vwadd_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwaddu_vv);
   insn_vwaddu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwaddu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwaddu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwaddu_wv);
   insn_vwaddu_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmacc_vv);
   insn_vwmacc_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmaccsu_vv);
   insn_vwmaccsu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmaccu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmaccu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmaccu_vv);
   insn_vwmaccu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmul_vv);
   insn_vwmul_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmulsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmulsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmulsu_vv);
   insn_vwmulsu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmulu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmulu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmulu_vv);
   insn_vwmulu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsub_vv);
   insn_vwsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsub_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsub_wv);
   insn_vwsub_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsubu_vv);
   insn_vwsubu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsubu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsubu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsubu_wv);
   insn_vwsubu_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vdiv_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vdiv_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vdiv_vx);
   insn_vdiv_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vdivu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vdivu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vdivu_vx);
   insn_vdivu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmacc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmacc_vx);
   insn_vmacc_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmadd_vx);
   insn_vmadd_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmul_vx);
   insn_vmul_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmulh_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmulh_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmulh_vx);
   insn_vmulh_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmulhsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmulhsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmulhsu_vx);
   insn_vmulhsu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmulhu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmulhu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmulhu_vx);
   insn_vmulhu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnmsac_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnmsac_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnmsac_vx);
   insn_vnmsac_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnmsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnmsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnmsub_vx);
   insn_vnmsub_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vrem_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vrem_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vrem_vx);
   insn_vrem_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vremu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vremu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vremu_vx);
   insn_vremu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwadd_vx);
   insn_vwadd_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwadd_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwadd_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwadd_wx);
   insn_vwadd_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwaddu_vx);
   insn_vwaddu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwaddu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwaddu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwaddu_wx);
   insn_vwaddu_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmacc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmacc_vx);
   insn_vwmacc_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmaccsu_vx);
   insn_vwmaccsu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmaccu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmaccu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmaccu_vx);
   insn_vwmaccu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmaccus_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmaccus_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmaccus_vx);
   insn_vwmaccus_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmul_vx);
   insn_vwmul_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmulsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmulsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmulsu_vx);
   insn_vwmulsu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwmulu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwmulu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwmulu_vx);
   insn_vwmulu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsub_vx);
   insn_vwsub_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsub_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsub_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsub_wx);
   insn_vwsub_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsubu_vx);
   insn_vwsubu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwsubu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwsubu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwsubu_wx);
   insn_vwsubu_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfadd_vf);
   insn_vfadd_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmax_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmax_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmax_vf);
   insn_vfmax_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmin_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmin_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmin_vf);
   insn_vfmin_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmv_s_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmv_s_f(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmv_s_f);
   insn_vfmv_s_f(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsgnj_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsgnj_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsgnj_vf);
   insn_vfsgnj_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsgnjn_vf);
   insn_vfsgnjn_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsgnjx_vf);
   insn_vfsgnjx_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfslide1down_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                             [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfslide1down_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfslide1down_vf);
   insn_vfslide1down_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                        extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfslide1up_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfslide1up_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfslide1up_vf);
   insn_vfslide1up_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsub_vf);
   insn_vfsub_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfeq_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfeq_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfeq_vf);
   insn_vmfeq_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfge_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfge_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfge_vf);
   insn_vmfge_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfgt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfgt_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfgt_vf);
   insn_vmfgt_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfle_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfle_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfle_vf);
   insn_vmfle_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmflt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmflt_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmflt_vf);
   insn_vmflt_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfne_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfne_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfne_vf);
   insn_vmfne_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmerge_vfm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmerge_vfm(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmerge_vfm);
   insn_vfmerge_vfm(cpu, jit, extract_vs2(insn), extract_rs1(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmv_v_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmv_v_f(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmv_v_f);
   insn_vfmv_v_f(cpu, jit, extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfadd_vv);
   insn_vfadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmax_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmax_vv);
   insn_vfmax_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmin_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmin_vv);
   insn_vfmin_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmv_f_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmv_f_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmv_f_s);
   insn_vfmv_f_s(cpu, jit, extract_vs2(insn), extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfredmax_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfredmax_vs);
   insn_vfredmax_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfredmin_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfredmin_vs);
   insn_vfredmin_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfredosum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfredosum_vs);
   insn_vfredosum_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfredusum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfredusum_vs);
   insn_vfredusum_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsgnj_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsgnj_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsgnj_vv);
   insn_vfsgnj_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsgnjn_vv);
   insn_vfsgnjn_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsgnjx_vv);
   insn_vfsgnjx_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsub_vv);
   insn_vfsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfeq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfeq_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfeq_vv);
   insn_vmfeq_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfle_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfle_vv);
   insn_vmfle_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmflt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmflt_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmflt_vv);
   insn_vmflt_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmfne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmfne_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmfne_vv);
   insn_vmfne_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfclass_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfclass_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfclass_v);
   insn_vfclass_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfrec7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfrec7_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfrec7_v);
   insn_vfrec7_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfrsqrt7_v);
   insn_vfrsqrt7_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfsqrt_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfsqrt_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfsqrt_v);
   insn_vfsqrt_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfcvt_f_x_v);
   insn_vfcvt_f_x_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfcvt_f_xu_v);
   insn_vfcvt_f_xu_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                             [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfcvt_rtz_x_f_v);
   insn_vfcvt_rtz_x_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                        extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                              [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfcvt_rtz_xu_f_v);
   insn_vfcvt_rtz_xu_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                         extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfcvt_x_f_v);
   insn_vfcvt_x_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfcvt_xu_f_v);
   insn_vfcvt_xu_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_f_f_w);
   insn_vfncvt_f_f_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_f_x_w);
   insn_vfncvt_f_x_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_f_xu_w);
   insn_vfncvt_f_xu_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                              [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_rod_f_f_w);
   insn_vfncvt_rod_f_f_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                         extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                              [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_rtz_x_f_w);
   insn_vfncvt_rtz_x_f_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                         extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_rtz_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+auto handler_vfncvt_rtz_xu_f_w(CPU &cpu,
                                [[maybe_unused]] Instruction const insn)
     -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_rtz_xu_f_w);
   insn_vfncvt_rtz_xu_f_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                          extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_x_f_w);
   insn_vfncvt_x_f_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfncvt_xu_f_w);
   insn_vfncvt_xu_f_w(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_f_f_v);
   insn_vfwcvt_f_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_f_x_v);
   insn_vfwcvt_f_x_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_f_xu_v);
   insn_vfwcvt_f_xu_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                              [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_rtz_x_f_v);
   insn_vfwcvt_rtz_x_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                         extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+auto handler_vfwcvt_rtz_xu_f_v(CPU &cpu,
                                [[maybe_unused]] Instruction const insn)
     -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_rtz_xu_f_v);
   insn_vfwcvt_rtz_xu_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                          extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_x_f_v);
   insn_vfwcvt_x_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwcvt_xu_f_v);
   insn_vfwcvt_xu_f_v(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfdiv_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfdiv_vf);
   insn_vfdiv_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmacc_vf);
   insn_vfmacc_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmadd_vf);
   insn_vfmadd_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmsac_vf);
   insn_vfmsac_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmsub_vf);
   insn_vfmsub_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmul_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmul_vf);
   insn_vfmul_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmacc_vf);
   insn_vfnmacc_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmadd_vf);
   insn_vfnmadd_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmsac_vf);
   insn_vfnmsac_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmsub_vf);
   insn_vfnmsub_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfrdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfrdiv_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfrdiv_vf);
   insn_vfrdiv_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfrsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfrsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfrsub_vf);
   insn_vfrsub_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwadd_vf);
   insn_vfwadd_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwadd_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwadd_wf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwadd_wf);
   insn_vfwadd_wf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwmacc_vf);
   insn_vfwmacc_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwmsac_vf);
   insn_vfwmsac_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwmul_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwmul_vf);
   insn_vfwmul_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwnmacc_vf);
   insn_vfwnmacc_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwnmsac_vf);
   insn_vfwnmsac_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwsub_vf);
   insn_vfwsub_vf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwsub_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwsub_wf(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwsub_wf);
   insn_vfwsub_wf(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfdiv_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfdiv_vv);
   insn_vfdiv_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmacc_vv);
   insn_vfmacc_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmadd_vv);
   insn_vfmadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmsac_vv);
   insn_vfmsac_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmsub_vv);
   insn_vfmsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfmul_vv);
   insn_vfmul_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmacc_vv);
   insn_vfnmacc_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmadd_vv);
   insn_vfnmadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmsac_vv);
   insn_vfnmsac_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfnmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfnmsub_vv);
   insn_vfnmsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwadd_vv);
   insn_vfwadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwadd_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwadd_wv);
   insn_vfwadd_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwmacc_vv);
   insn_vfwmacc_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwmsac_vv);
   insn_vfwmsac_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwmul_vv);
   insn_vfwmul_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwnmacc_vv);
   insn_vfwnmacc_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwnmsac_vv);
   insn_vfwnmsac_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwredosum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwredosum_vs);
   insn_vfwredosum_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwredusum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwredusum_vs);
   insn_vfwredusum_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                      extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwsub_vv);
   insn_vfwsub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vfwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vfwsub_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vfwsub_wv);
   insn_vfwsub_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnclip_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnclip_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnclip_wi);
   insn_vnclip_wi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnclipu_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnclipu_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnclipu_wi);
   insn_vnclipu_wi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnsra_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnsra_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnsra_wi);
   insn_vnsra_wi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnsrl_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnsrl_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnsrl_wi);
   insn_vnsrl_wi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsadd_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsadd_vi);
   insn_vsadd_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsaddu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsaddu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsaddu_vi);
   insn_vsaddu_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_simm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsll_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsll_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsll_vi);
   insn_vsll_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsra_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsra_vi);
   insn_vsra_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsrl_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsrl_vi);
   insn_vsrl_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssra_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssra_vi);
   insn_vssra_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssrl_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssrl_vi);
   insn_vssrl_vi(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_zimm5(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv1r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv1r_v);
   insn_vmv1r_v(cpu, jit, extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv2r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv2r_v);
   insn_vmv2r_v(cpu, jit, extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv4r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv4r_v);
   insn_vmv4r_v(cpu, jit, extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vmv8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vmv8r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vmv8r_v);
   insn_vmv8r_v(cpu, jit, extract_vs2(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnclip_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnclip_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnclip_wv);
   insn_vnclip_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnclipu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnclipu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnclipu_wv);
   insn_vnclipu_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnsra_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnsra_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnsra_wv);
   insn_vnsra_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnsrl_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnsrl_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnsrl_wv);
   insn_vnsrl_wv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsadd_vv);
   insn_vsadd_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsaddu_vv);
   insn_vsaddu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsll_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsll_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsll_vv);
   insn_vsll_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsmul_vv);
   insn_vsmul_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsra_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsra_vv);
   insn_vsra_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsrl_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsrl_vv);
   insn_vsrl_vv(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_vs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssra_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssra_vv);
   insn_vssra_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssrl_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssrl_vv);
   insn_vssrl_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssub_vv);
   insn_vssub_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssubu_vv);
   insn_vssubu_vv(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwredsum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwredsum_vs);
   insn_vwredsum_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                    extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vwredsumu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vwredsumu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vwredsumu_vs);
   insn_vwredsumu_vs(cpu, jit, extract_vm(insn), extract_vs2(insn),
                     extract_vs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnclip_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnclip_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnclip_wx);
   insn_vnclip_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnclipu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnclipu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnclipu_wx);
   insn_vnclipu_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                   extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnsra_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnsra_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnsra_wx);
   insn_vnsra_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vnsrl_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vnsrl_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vnsrl_wx);
   insn_vnsrl_wx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsadd_vx);
   insn_vsadd_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsaddu_vx);
   insn_vsaddu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsll_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsll_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsll_vx);
   insn_vsll_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsmul_vx);
   insn_vsmul_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsra_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsra_vx);
   insn_vsra_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsrl_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsrl_vx);
   insn_vsrl_vx(cpu, jit, extract_vm(insn), extract_vs2(insn), extract_rs1(insn),
                extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssra_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssra_vx);
   insn_vssra_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssrl_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssrl_vx);
   insn_vssrl_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssub_vx);
   insn_vssub_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                 extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vssubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vssubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vssubu_vx);
   insn_vssubu_vx(cpu, jit, extract_vm(insn), extract_vs2(insn),
                  extract_rs1(insn), extract_vd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsetivli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsetivli(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsetivli);
   insn_vsetivli(cpu, jit, extract_zimm10(insn), extract_zimm5(insn),
                 extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_vsetvl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_vsetvl(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(vsetvl);
   insn_vsetvl(cpu, jit, extract_rs2(insn), extract_rs1(insn), extract_rd(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_flwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_flwsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_flwsp);
   insn_c_flwsp(cpu, jit, extract_rd(insn), extract_c_uimm8sphilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_fswsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_fswsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_fswsp);
   insn_c_fswsp(cpu, jit, extract_c_rs2(insn), extract_c_uimm8sp_s(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_lwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_lwsp(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_lwsp);
   insn_c_lwsp(cpu, jit, extract_rd_n0(insn), extract_c_uimm8sphilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_slli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_slli(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_slli);
   insn_c_slli(cpu, jit, extract_rd_rs1_n0(insn), extract_c_nzuimm6hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_swsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_swsp(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_swsp);
   insn_c_swsp(cpu, jit, extract_c_rs2(insn), extract_c_uimm8sp_s(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_ebreak(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_ebreak);
   insn_c_ebreak(cpu, jit);
 }
 
-auto handler_c_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_jalr(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_jalr);
   insn_c_jalr(cpu, jit, extract_c_rs1_n0(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_jr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_jr(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_jr);
   insn_c_jr(cpu, jit, extract_rs1_n0(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_add(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_add(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_add);
   insn_c_add(cpu, jit, extract_rd_rs1_n0(insn), extract_c_rs2_n0(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_mv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_mv(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_mv);
   insn_c_mv(cpu, jit, extract_rd_n0(insn), extract_c_rs2_n0(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_nop(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_nop(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_nop);
   insn_c_nop(cpu, jit, extract_c_nzimm6hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_addi16sp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_addi16sp(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_addi16sp);
   insn_c_addi16sp(cpu, jit, extract_c_nzimm10hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_addi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_addi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_addi);
   insn_c_addi(cpu, jit, extract_rd_rs1_n0(insn), extract_c_nzimm6hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_lui(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_lui(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_lui);
   insn_c_lui(cpu, jit, extract_rd_n2(insn), extract_c_nzimm18hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_beqz(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_beqz(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_beqz);
   insn_c_beqz(cpu, jit, extract_rs1_p(insn), extract_c_bimm9hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_bnez(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_bnez(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_bnez);
   insn_c_bnez(cpu, jit, extract_rs1_p(insn), extract_c_bimm9hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_j(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_j(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_j);
   insn_c_j(cpu, jit, extract_c_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_jal(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_jal);
   insn_c_jal(cpu, jit, extract_c_imm12(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_li(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_li(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_li);
   insn_c_li(cpu, jit, extract_rd_n0(insn), extract_c_imm6hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_andi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_andi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_andi);
   insn_c_andi(cpu, jit, extract_rd_rs1_p(insn), extract_c_imm6hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_srai(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_srai(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_srai);
   insn_c_srai(cpu, jit, extract_rd_rs1_p(insn), extract_c_nzuimm5(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_srli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_srli(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_srli);
   insn_c_srli(cpu, jit, extract_rd_rs1_p(insn), extract_c_nzuimm5(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_and(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_and);
   insn_c_and(cpu, jit, extract_rd_rs1_p(insn), extract_rs2_p(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_or(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_or(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_or);
   insn_c_or(cpu, jit, extract_rd_rs1_p(insn), extract_rs2_p(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_sub(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_sub(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_sub);
   insn_c_sub(cpu, jit, extract_rd_rs1_p(insn), extract_rs2_p(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_xor(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_xor(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_xor);
   insn_c_xor(cpu, jit, extract_rd_rs1_p(insn), extract_rs2_p(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_addi4spn(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_addi4spn(CPU &cpu, [[maybe_unused]] Instruction const insn)
+    -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_addi4spn);
   insn_c_addi4spn(cpu, jit, extract_rd_p(insn), extract_c_nzuimm10(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_flw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_flw);
   insn_c_flw(cpu, jit, extract_rd_p(insn), extract_rs1_p(insn),
              extract_c_uimm7hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_fsw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_fsw);
   insn_c_fsw(cpu, jit, extract_rs1_p(insn), extract_rs2_p(insn),
              extract_c_uimm7hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_lw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_lw);
   insn_c_lw(cpu, jit, extract_rd_p(insn), extract_rs1_p(insn),
             extract_c_uimm7hilo(insn));
   MACHV_DISPATCH_NEXT();
 }
 
-auto handler_c_sw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  [[maybe_unused]] Instruction const insn) -> void {
+auto handler_c_sw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
+  auto &jit = jit_of(cpu);
   MACHV_PERF_HOOK(c_sw);
   insn_c_sw(cpu, jit, extract_rs1_p(insn), extract_rs2_p(insn),
             extract_c_uimm7hilo(insn));
@@ -8198,7 +8831,7 @@ auto decode_lookup(Instruction const insn) -> DecodeHandler {
   }
 }
 
-auto decode(CPU &cpu, gccjit::GCCJIT &jit, Instruction const insn) -> void {
+auto decode(CPU &cpu, Instruction const insn) -> void {
 
 #ifdef PRINT_ASM
   auto const compressed = (insn & 3) != 3;
@@ -8208,5 +8841,5 @@ auto decode(CPU &cpu, gccjit::GCCJIT &jit, Instruction const insn) -> void {
     cpu.asm_string = std::format("{:08x}    {:08x}", cpu.pc, insn);
   }
 #endif
-  decode_lookup(insn)(cpu, jit, insn);
+  decode_lookup(insn)(cpu, insn);
 }

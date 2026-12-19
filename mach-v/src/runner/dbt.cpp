@@ -194,11 +194,12 @@ auto Dbt::finish() -> void {
 
 auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
   auto &cpu = cpu_;
+  cpu.jit = &jit;
 #ifndef PRINT_ASM
   // With PRINT_ASM, decode() also starts the trace line, so it is always used
   if (auto *const entry = cached_entry(cpu.pc); entry != nullptr) [[likely]] {
     cpu.instruction_count++;
-    entry->handler(cpu, jit, entry->insn);
+    entry->handler(cpu, entry->insn);
     return true;
   }
 #endif
@@ -207,7 +208,7 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
     return false;
   }
   cpu.instruction_count++;
-  decode(cpu, jit, instruction);
+  decode(cpu, instruction);
 #ifdef PRINT_ASM
   // Without the decode cache path, exactly one instruction was executed, both
   // when recording and when interpreting a known block

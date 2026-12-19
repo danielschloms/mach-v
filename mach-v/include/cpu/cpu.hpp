@@ -19,6 +19,10 @@
 #include <utility/utility.hpp>
 #include <vector>
 
+namespace gccjit {
+class GCCJIT;
+} // namespace gccjit
+
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic,
 // cppcoreguidelines-pro-bounds-constant-array-index,
 // cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
@@ -120,6 +124,11 @@ public:
   // layout softvector expects)
   alignas(64) VectorField v_registers{};
   PcTargetMap pc_target_map;
+#ifndef INTERPRETED
+  // The translator that the instruction handlers record into (or a disabled
+  // one), set by the DBT before it runs handlers (jit_of())
+  gccjit::GCCJIT *jit = nullptr;
+#endif
 
 #ifdef PRINT_ASM
   std::string asm_string;

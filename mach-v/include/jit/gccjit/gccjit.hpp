@@ -36,12 +36,8 @@ using BatchTargets = std::unordered_map<reg_t, gcc_jit_function *>;
 #endif
 
 #ifdef INTERPRETED
-class GCCJIT {
-public:
-  GCCJIT([[maybe_unused]] size_t const index,
-         [[maybe_unused]] JITParent const *parent, [[maybe_unused]] void *a,
-         [[maybe_unused]] void *b) {}
-};
+// Without a JIT, the instruction semantics get an empty placeholder
+class GCCJIT {};
 #else
 class GCCJIT {
 private:
