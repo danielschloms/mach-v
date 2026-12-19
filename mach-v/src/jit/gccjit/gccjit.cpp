@@ -12,10 +12,12 @@
 
 namespace gccjit {
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+EntryTable entry_table{};
+
 GCCJIT::GCCJIT(size_t const index, JITParent const *parent, CPU *cpu,
-               std::vector<InstructionBlock> *tb_vector,
                gcc_jit_context *batch_context)
-    : cpu_(cpu), tb_vector_(tb_vector), parent(parent),
+    : cpu_(cpu), parent(parent),
       name(std::string("bf_") + std::to_string(index)),
       internal_name(std::string("bfi_") + std::to_string(index)), index(index),
       context(batch_context) {
@@ -123,9 +125,14 @@ auto GCCJIT::finalize(BatchTargets const &targets,
     // Regular increment or jal: continue at the next PC
     gcc_jit_block_end_with_jump(last_exit, nullptr,
                                 get_jump_target(last_rel_next_pc));
+  } else if (last.indirect_target != nullptr) {
+    // jalr: the translation stored cpu.pc. Chain to the target if it is
+    // compiled.
+    gcc_jit_block_end_with_jump(last_exit, nullptr,
+                                get_table_exit(last.indirect_target));
   } else {
-    // jalr, ecall, mret: the translation stored cpu.pc. The return block adds
-    // the instruction count.
+    // ecall, mret: the translation stored cpu.pc. Always return to the run
+    // loop. The return block adds the instruction count.
     gcc_jit_block_end_with_jump(last_exit, nullptr, get_return_block());
   }
 

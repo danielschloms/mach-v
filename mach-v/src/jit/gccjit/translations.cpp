@@ -452,9 +452,13 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   print_read_one(jit_block, rs1);
 #endif
 
-  // Assign jump target to PC lvalue
+  // The target is kept in a local, as rd may be rs1: finalize() chains to it
+  // through the entry table
+  auto *const target = gcc_jit_function_new_local(
+      function, nullptr, parent->types.reg_type, "jalr_target");
+  gcc_jit_block_add_assignment(jit_block, nullptr, target, target_pc_rval);
   gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval,
-                               target_pc_rval);
+                               gcc_jit_lvalue_as_rvalue(target));
 
   if (rd != zero) {
     // JALR, otherwise just JR
@@ -463,7 +467,7 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
                                  imm_rval(link_pc, false));
   }
 
-  postlude_abs(cpu, jit_block);
+  postlude_abs(cpu, jit_block, gcc_jit_lvalue_as_rvalue(target));
 
 #ifdef PRINT_RW
   print_write(jit_block, rd);

@@ -56,39 +56,86 @@ auto GCCJIT::get_exit_block(reg_t const pc) -> gcc_jit_block * {
 }
 
 auto GCCJIT::exit_target(reg_t const pc) -> gcc_jit_block * {
-  auto const target_id = cpu_->pc_target_map.find(pc);
-
-  // If no block was found, regular return block
-  if (target_id == PcTargetMap::npos) {
-    return get_return_block();
-  }
-
-  // Target in the same batch, which is compiled with this block: direct call
+  // An entry of a block in the same batch, which is compiled with this block:
+  // direct call
   if (batch_targets_ != nullptr) {
-    if (auto const it = batch_targets_->find(target_id);
-        it != batch_targets_->end()) {
-      auto arg = imm_rval(pc, false);
+    if (auto const it = batch_targets_->find(pc); it != batch_targets_->end()) {
+      auto *arg = imm_rval(pc, false);
       return make_call_block(
           gcc_jit_context_new_call(context, nullptr, it->second, 1, &arg));
     }
   }
-
-  // If block was found but not yet compiled, regular return block
-  if (!(*tb_vector_)[target_id].is_compiled) {
+  if (pc >= EntryTable::limit) {
     return get_return_block();
   }
+  // An entry of a compiled block: call through its constant address
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
+  if (auto const target = entry_table.functions[pc >> 1U]; target != nullptr) {
+    auto *const fun_ptr = gcc_jit_context_new_rvalue_from_ptr(
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        context, block_fn_type(), reinterpret_cast<void *>(target));
+    auto *arg = imm_rval(pc, false);
+    return make_call_block(gcc_jit_context_new_call_through_ptr(
+        context, nullptr, fun_ptr, 1, &arg));
+  }
+  // Not an entry of a compiled block yet (maybe not even recorded): chain
+  // through the table once it is
+  return get_table_exit(imm_rval(pc, false));
+}
 
-  // Otherwise call the compiled block function through its address
-  auto params = std::to_array({parent->types.reg_type});
-  gcc_jit_type *blockfun_ptr_type = gcc_jit_context_new_function_ptr_type(
-      context, nullptr, parent->types.void_type, 1, params.data(), 0);
-  auto fun_ptr = (*tb_vector_)[target_id].f;
-  gcc_jit_rvalue *fun_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      context, blockfun_ptr_type, reinterpret_cast<void *>(fun_ptr));
-  auto args = std::to_array({imm_rval(pc, false)});
-  return make_call_block(gcc_jit_context_new_call_through_ptr(
-      context, nullptr, fun_ptr_rval, 1, args.data()));
+auto GCCJIT::block_fn_type() -> gcc_jit_type * {
+  if (block_fn_type_ == nullptr) {
+    auto params = std::to_array({parent->types.reg_type});
+    block_fn_type_ = gcc_jit_context_new_function_ptr_type(
+        context, nullptr, parent->types.void_type, 1, params.data(), 0);
+  }
+  return block_fn_type_;
+}
+
+auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
+  auto const &types = parent->types;
+  if (chain_block_ == nullptr) {
+    chain_pc_ = gcc_jit_function_new_local(function, nullptr, types.reg_type,
+                                           "chain_pc");
+    auto *const chain_pc = gcc_jit_lvalue_as_rvalue(chain_pc_);
+    chain_block_ = gcc_jit_function_new_block(function, "chain");
+    auto *const lookup = gcc_jit_function_new_block(function, "chain_lookup");
+
+    // Targets outside the table return
+    gcc_jit_block_end_with_conditional(
+        chain_block_, nullptr,
+        gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_LT,
+                                       chain_pc,
+                                       imm_rval(EntryTable::limit, false)),
+        lookup, get_return_block());
+
+    // target = entry_table.functions[chain_pc >> 1]; if (target) target(pc)
+    auto *const target = gcc_jit_function_new_local(
+        function, nullptr, block_fn_type(), "chain_target");
+    auto *const table = gcc_jit_context_new_rvalue_from_ptr(
+        context, gcc_jit_type_get_pointer(block_fn_type()),
+        static_cast<void *>(entry_table.functions.data()));
+    auto *const index = gcc_jit_context_new_binary_op(
+        context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, types.reg_type, chain_pc,
+        imm_rval(1, false));
+    gcc_jit_block_add_assignment(
+        lookup, nullptr, target,
+        gcc_jit_lvalue_as_rvalue(
+            gcc_jit_context_new_array_access(context, nullptr, table, index)));
+    auto *const found = gcc_jit_context_new_comparison(
+        context, nullptr, GCC_JIT_COMPARISON_NE,
+        gcc_jit_lvalue_as_rvalue(target),
+        gcc_jit_context_null(context, block_fn_type()));
+    auto args = std::to_array({chain_pc});
+    auto *const call = make_call_block(gcc_jit_context_new_call_through_ptr(
+        context, nullptr, gcc_jit_lvalue_as_rvalue(target), 1, args.data()));
+    gcc_jit_block_end_with_conditional(lookup, nullptr, found, call,
+                                       get_return_block());
+  }
+  auto *const exit = gcc_jit_function_new_block(function, "to_chain");
+  gcc_jit_block_add_assignment(exit, nullptr, chain_pc_, pc);
+  gcc_jit_block_end_with_jump(exit, nullptr, chain_block_);
+  return exit;
 }
 
 // --- Public function definitions ---
@@ -219,11 +266,13 @@ auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
            });
 }
 
-auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block) -> void {
+auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block,
+                          gcc_jit_rvalue *const indirect_target) -> void {
   last_rel = false;
   record_instruction(cpu, BlockInfo{
                               .block = head_of(block),
                               .exit_block = block,
+                              .indirect_target = indirect_target,
                           });
 }
 

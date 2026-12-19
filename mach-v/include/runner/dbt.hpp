@@ -160,6 +160,8 @@ private:
   auto rerecord_block(size_t id) -> void;
 
   auto install_compiled_blocks() -> void;
+  // Install a compiled block: run loop and entry table (gccjit::EntryTable)
+  auto install_block(gccjit::InstructionBlock const &block) -> void;
 };
 
 #endif

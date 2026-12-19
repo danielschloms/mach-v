@@ -30,9 +30,9 @@ namespace gccjit {
 static constexpr auto block_vector_reserve = 20;
 
 #ifndef INTERPRETED
-// Block functions of the batch being finalized that will be compiled, by block
-// id. Exits to them become direct (tail) calls.
-using BatchTargets = std::unordered_map<size_t, gcc_jit_function *>;
+// Entries of the blocks of the batch being finalized that will be compiled:
+// PC -> block function. Exits to them become direct (tail) calls.
+using BatchTargets = std::unordered_map<reg_t, gcc_jit_function *>;
 #endif
 
 #ifdef INTERPRETED
@@ -47,7 +47,6 @@ class GCCJIT {
 private:
   gcc_jit_block *return_block_ = nullptr;
   CPU *cpu_;
-  std::vector<InstructionBlock> *tb_vector_;
   // Only set during finalize()
   BatchTargets const *batch_targets_ = nullptr;
 
@@ -62,11 +61,23 @@ private:
 
   auto get_return_block() -> gcc_jit_block *;
 
-  // Exit to pc: stores it to cpu.pc, then calls the block function of pc if
-  // it is compiled (or in the same batch), else returns
+  // Exit to pc: stores it to cpu.pc, then calls the block function that has
+  // an entry at pc (compiled, in the same batch, or later through the entry
+  // table), else returns
   auto get_exit_block(reg_t pc) -> gcc_jit_block *;
   // The part of get_exit_block() after the store: call or return
   auto exit_target(reg_t pc) -> gcc_jit_block *;
+
+  // Exit to pc (cpu.pc stored): call the function in its entry table slot if
+  // there is one, else return. All such exits of the function share one
+  // lookup (chain_block_), only the PC (chain_pc_) differs.
+  auto get_table_exit(gcc_jit_rvalue *pc) -> gcc_jit_block *;
+  gcc_jit_block *chain_block_ = nullptr;
+  gcc_jit_lvalue *chain_pc_ = nullptr;
+  // Function pointer type of block functions (created on first use, in the
+  // batch context)
+  auto block_fn_type() -> gcc_jit_type *;
+  gcc_jit_type *block_fn_type_ = nullptr;
 
   // Jump to the instruction at pc if it is in this function, else exit to it
   auto get_jump_target(reg_t pc) -> gcc_jit_block *;
@@ -148,12 +159,10 @@ public:
    * the parent that holds many blocks and is compiled at once.
    */
   GCCJIT(size_t index, JITParent const *parent, CPU *cpu,
-         std::vector<InstructionBlock> *tb_vector,
          gcc_jit_context *batch_context);
 
   explicit GCCJIT([[maybe_unused]] DisabledTag tag)
-      : cpu_(nullptr), tb_vector_(nullptr), enabled(false), parent(nullptr),
-        index(0) {}
+      : cpu_(nullptr), enabled(false), parent(nullptr), index(0) {}
 
   /**
    * @brief Terminate all blocks of the function, including chaining to other
@@ -344,7 +353,9 @@ public:
   [[nodiscard]] auto direct_mem_lval(gcc_jit_rvalue *address, size_t n_bytes,
                                      bool is_signed) const -> gcc_jit_lvalue *;
 
-  auto postlude_abs(CPU &cpu, gcc_jit_block *block) -> void;
+  // indirect_target: see BlockInfo
+  auto postlude_abs(CPU &cpu, gcc_jit_block *block,
+                    gcc_jit_rvalue *indirect_target = nullptr) -> void;
 
   auto postlude_branch(CPU &cpu, gcc_jit_block *block, gcc_jit_rvalue *taken,
                        reg_t pc_taken, reg_t pc_not_taken) -> void;

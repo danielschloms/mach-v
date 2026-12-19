@@ -1,12 +1,37 @@
 #pragma once
 
 #include <architecture/riscv.hpp>
+#include <array>
 #include <cstddef>
 #include <libgccjit.h>
+#include <machine/config.hpp>
 
 namespace gccjit {
 
 using BlockFunction = void (*)(reg_t const);
+
+/**
+ * @brief The compiled block function to enter at a PC, by PC / 2 (nullptr:
+ * none). Filled with the entries of compiled blocks when the DBT installs
+ * them. Translated code
+ * chains through it to targets that were not compiled yet when it was
+ * finalized, and to the computed targets of jalr.
+ */
+struct EntryTable {
+  // PCs below limit have an entry
+  static constexpr reg_t limit = machine::memory_size;
+  std::array<BlockFunction, limit / 2> functions{};
+
+  auto set(reg_t const pc, BlockFunction const f) -> void {
+    if (pc < limit) {
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
+      functions[pc >> 1U] = f;
+    }
+  }
+};
+
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+extern EntryTable entry_table;
 
 struct alignas(64) InstructionBlock {
   // Whether the block has been compiled yet. Blocks are compiled lazily, when
@@ -30,6 +55,8 @@ struct BlockInfo {
   gcc_jit_rvalue *taken = nullptr;
   reg_t taken_target = 0;
   reg_t not_taken_target = 0;
+  // jalr: the computed target (a local), chained through the entry table
+  gcc_jit_rvalue *indirect_target = nullptr;
 };
 
 [[nodiscard]] inline auto exit_block_of(BlockInfo const &info)

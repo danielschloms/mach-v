@@ -37,7 +37,7 @@ auto Dbt::run() -> void {
   auto &cpu = cpu_;
   new_batch();
   auto current_jit =
-      gccjit::GCCJIT(blocks_.size(), &parent_, &cpu, &blocks_, batch_.context);
+      gccjit::GCCJIT(blocks_.size(), &parent_, &cpu, batch_.context);
   auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
 
   while (!cpu.exit) {
@@ -260,7 +260,7 @@ auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {
   batch_.jits.push_back(std::make_unique<gccjit::GCCJIT>(std::move(jit)));
 
   // The next block is recorded into the same batch
-  jit = gccjit::GCCJIT(id + 1, &parent_, &cpu_, &blocks_, batch_.context);
+  jit = gccjit::GCCJIT(id + 1, &parent_, &cpu_, batch_.context);
 }
 
 auto Dbt::new_batch() -> void {
@@ -283,7 +283,11 @@ auto Dbt::maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
   auto targets = gccjit::BatchTargets{};
   for (auto const &jit : batch_.jits) {
     if (records_[jit->index].state == BlockState::hot) {
-      targets.emplace(jit->index, jit->function);
+      for (auto const pc : records_[jit->index].entries) {
+        if (cpu_.pc_target_map.find(pc) == jit->index) {
+          targets.emplace(pc, jit->function);
+        }
+      }
     }
   }
   auto job = gccjit::CompileJob{.context = batch_.context, .blocks = {}};
@@ -306,7 +310,7 @@ auto Dbt::maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
     return;
   }
   for (auto const &block : gccjit::compile_job(job)) {
-    blocks_[block.id] = block;
+    install_block(block);
   }
   compile_time_ +=
       std::chrono::duration<double>{std::chrono::steady_clock::now() - start}
@@ -328,6 +332,16 @@ auto Dbt::rerecord_block(size_t const id) -> void {
 
 auto Dbt::install_compiled_blocks() -> void {
   for (auto const &block : background_compiler_->take_results()) {
-    blocks_[block.id] = block;
+    install_block(block);
+  }
+}
+
+auto Dbt::install_block(gccjit::InstructionBlock const &block) -> void {
+  blocks_[block.id] = block;
+  // Compiled code chains to the block's entries from now on
+  for (auto const pc : records_[block.id].entries) {
+    if (cpu_.pc_target_map.find(pc) == block.id) {
+      gccjit::entry_table.set(pc, block.f);
+    }
   }
 }
