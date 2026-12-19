@@ -5,6 +5,7 @@
  * "I" base instruction set, as well as the "M" extension.
  */
 
+#include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
@@ -14,6 +15,7 @@
 #include <decoder/decoder.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
+#include <utility>
 
 namespace gccjit {
 
@@ -23,7 +25,106 @@ namespace gccjit {
 #define CPRINTF(...)
 #endif
 
+namespace {
+
+constexpr auto binary_op(Op const op) -> gcc_jit_binary_op {
+  switch (op) {
+  case Op::add:
+    return GCC_JIT_BINARY_OP_PLUS;
+  case Op::sub:
+    return GCC_JIT_BINARY_OP_MINUS;
+  case Op::and_:
+    return GCC_JIT_BINARY_OP_BITWISE_AND;
+  case Op::or_:
+    return GCC_JIT_BINARY_OP_BITWISE_OR;
+  case Op::xor_:
+    return GCC_JIT_BINARY_OP_BITWISE_XOR;
+  case Op::sll:
+    return GCC_JIT_BINARY_OP_LSHIFT;
+  case Op::srl:
+  case Op::sra:
+    return GCC_JIT_BINARY_OP_RSHIFT;
+  case Op::mul:
+  case Op::mulh:
+  case Op::mulhsu:
+  case Op::mulhu:
+    return GCC_JIT_BINARY_OP_MULT;
+  case Op::div:
+  case Op::divu:
+    return GCC_JIT_BINARY_OP_DIVIDE;
+  case Op::rem:
+  case Op::remu:
+    return GCC_JIT_BINARY_OP_MODULO;
+  default:
+    std::unreachable();
+  }
+}
+
+constexpr auto comparison(Cmp const cmp) -> gcc_jit_comparison {
+  switch (cmp) {
+  case Cmp::eq:
+    return GCC_JIT_COMPARISON_EQ;
+  case Cmp::ne:
+    return GCC_JIT_COMPARISON_NE;
+  case Cmp::lt:
+  case Cmp::ltu:
+    return GCC_JIT_COMPARISON_LT;
+  case Cmp::ge:
+  case Cmp::geu:
+    return GCC_JIT_COMPARISON_GE;
+  default:
+    std::unreachable();
+  }
+}
+
+} // namespace
+
 // --- Public function definitions ---
+
+auto GCCJIT::translate_op(CPU &cpu, Op const op, uint32_t const rs1,
+                          uint32_t const rs2, uint32_t const rd,
+                          reg_t const pc_increment) -> void {
+  switch (op) {
+  case Op::mulh:
+  case Op::mulhsu:
+  case Op::mulhu:
+    translate_mulh(cpu, rs1, rs2, rd, op != Op::mulhu, op == Op::mulh);
+    return;
+  case Op::div:
+  case Op::divu:
+  case Op::rem:
+  case Op::remu:
+    // M has no compressed instructions: translate_div assumes 4 bytes
+    translate_div(cpu, rs1, rs2, rd, binary_op(op),
+                  op == Op::div || op == Op::rem);
+    return;
+  default:
+    translate_binary(cpu, rs1, rs2, rd, op, pc_increment);
+  }
+}
+
+auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
+                           reg_t const csr, uint32_t const rd) -> void {
+  switch (op_bits) {
+  case csr_op_rw:
+    translate_csrrw(cpu, src, csr, rd);
+    break;
+  case csr_op_rs:
+    translate_csrrs(cpu, src, csr, rd);
+    break;
+  case csr_op_rc:
+    translate_csrrc(cpu, src, csr, rd);
+    break;
+  case csr_op_rw | csr_op_imm:
+    translate_csrrwi(cpu, src, csr, rd);
+    break;
+  case csr_op_rs | csr_op_imm:
+    translate_csrrsi(cpu, src, csr, rd);
+    break;
+  default:
+    translate_csrrci(cpu, src, csr, rd);
+  }
+}
 
 auto GCCJIT::translate_nop(CPU &cpu, reg_t const pc_increment) -> void {
   // This exists solely as a jump target
@@ -37,9 +138,10 @@ auto GCCJIT::translate_nop(CPU &cpu, reg_t const pc_increment) -> void {
 }
 
 auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                              uint32_t const rd, gcc_jit_binary_op const op,
-                              bool const arith_shift, reg_t const pc_increment)
-    -> void {
+                              uint32_t const rd, Op const operation,
+                              reg_t const pc_increment) -> void {
+  auto const op = binary_op(operation);
+  auto const arith_shift = operation == Op::sra;
 
   // Create a new block
   auto *jit_block = prelude("bin");
@@ -86,11 +188,11 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
-                                  uint32_t const imm, uint32_t const rd,
-                                  gcc_jit_binary_op const op,
-                                  bool const arith_shift,
-                                  reg_t const pc_increment) -> void {
+auto GCCJIT::translate_op_imm(CPU &cpu, Op const operation, uint32_t const rs1,
+                              uint32_t const imm, uint32_t const rd,
+                              reg_t const pc_increment) -> void {
+  auto const op = binary_op(operation);
+  auto const arith_shift = operation == Op::sra;
 
   // Create a new block
   auto *jit_block = prelude("imm_bin");
@@ -125,11 +227,11 @@ auto GCCJIT::translate_binary_imm(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_binary_cmp(CPU &cpu, uint32_t const rs1,
-                                  uint32_t const rs2, uint32_t const rd,
-                                  gcc_jit_comparison const cmp_op,
-                                  bool const is_signed,
-                                  reg_t const pc_increment) -> void {
+auto GCCJIT::translate_set(CPU &cpu, Cmp const cmp, uint32_t const rs1,
+                           uint32_t const rs2, uint32_t const rd,
+                           reg_t const pc_increment) -> void {
+  auto const cmp_op = comparison(cmp);
+  auto const is_signed = ::is_signed(cmp);
 
   // Create a new block
   auto *jit_block = prelude("bin_cmp");
@@ -160,11 +262,11 @@ auto GCCJIT::translate_binary_cmp(CPU &cpu, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::translate_binary_imm_cmp(CPU &cpu, uint32_t const rs1,
-                                      uint32_t const imm, uint32_t const rd,
-                                      gcc_jit_comparison const cmp_op,
-                                      bool const is_signed,
-                                      reg_t const pc_increment) -> void {
+auto GCCJIT::translate_set_imm(CPU &cpu, Cmp const cmp, uint32_t const rs1,
+                               uint32_t const imm, uint32_t const rd,
+                               reg_t const pc_increment) -> void {
+  auto const cmp_op = comparison(cmp);
+  auto const is_signed = ::is_signed(cmp);
 
   // Create a new block
   auto *jit_block = prelude("imm_bin_cmp");
@@ -366,12 +468,12 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 }
 
 // Doing the branch operation itself can also be JIT compiled
-auto GCCJIT::translate_branch(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
-                              reg_t const taken_offset,
+auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
+                              uint32_t const rs2, reg_t const taken_offset,
                               reg_t const not_taken_offset,
-                              gcc_jit_comparison const cmp_op,
-                              bool const signed_op, bool const recorded_taken)
-    -> void {
+                              bool const recorded_taken) -> void {
+  auto const cmp_op = comparison(cmp);
+  auto const signed_op = is_signed(cmp);
   auto *jit_block = prelude("branch");
 
   // The condition is kept in a local: finalize() ends the block with a

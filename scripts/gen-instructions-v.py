@@ -9,7 +9,7 @@ For every V instruction of instr_dict.json (see gen-encoding.sh) this generates
     same (or a mapped) name, whose arguments are derived from the softvector
     prototype (parameter names), see sv_argument(). Loads and stores are derived
     from the instruction name and call the helpers of instructions_v_common.hpp.
-  - insn_<insn>(CPU &, GCCJIT &, operands...): executes v_<insn> and translates
+  - insn_<insn>(CPU &, Translator &, operands...): executes v_<insn> and translates
     it into a call of v_<insn>, see vext::exec_v.
 
 The softvector prototypes are read from softvector.h, expanded by the C++
@@ -265,7 +265,7 @@ def gen_insn(gen: Generated) -> str:
     ordered = [f for f in ASM_ORDER if f in gen.fields]
     asm_args = "".join(f", vext::asm_operand('{asm_kind(f, gen.name)}', {f})" for f in ordered)
     asm_fmt = " ".join("{}" for _ in ordered)
-    insn = f"auto insn_{gen.name}(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit{insn_params}) -> void {{\n"
+    insn = f"auto insn_{gen.name}(CPU &cpu, Translator &jit{insn_params}) -> void {{\n"
     insn += "#ifdef PRINT_ASM\n"
     insn += f'  cpu.asm_string += std::format("    {mnemonic} {asm_fmt}"{asm_args});\n'
     insn += "#endif\n"
@@ -317,7 +317,7 @@ def main():
         "#include <cpu/cpu.hpp>\n",
         "#include <cstdint>\n",
         "#include <decoder/instructions.hpp>\n",
-        "#include <jit/gccjit/gccjit.hpp>\n\n",
+        "#include <jit/translator.hpp>\n\n",
         "// NOLINTBEGIN(readability-function-cognitive-complexity)\n\n",
         "namespace {\n\n",
     ]

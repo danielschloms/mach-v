@@ -11,6 +11,7 @@
 #include <array>
 #include <cpu/cpu.hpp>
 #include <cstdint>
+#include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <type_traits>
 
@@ -104,6 +105,13 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
     jit.postlude_rel(cpu, jit_block, pc_increment, next);
   }
 };
+
+template <auto F, typename... Args>
+auto GCCJIT::translate_call(CPU &cpu, char const *const name,
+                            reg_t const pc_increment, Args const... args)
+    -> void {
+  PointerCall<F>::jit_add(*this, cpu, name, pc_increment, args...);
+}
 
 } // namespace gccjit
 #endif

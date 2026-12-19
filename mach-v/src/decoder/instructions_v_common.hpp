@@ -7,7 +7,7 @@
  * Instructions are executed by softvector. Every instruction has an inner
  * function (CPU *, operands...), which the interpreter calls directly, and
  * which translated code calls through a function pointer (see
- * gccjit::PointerCall).
+ * GCCJIT::translate_call()).
  *
  * Implemented subset: Zve64f (integer SEW 8-64, FP SEW 32), with VLEN from
  * cpu.hpp. Illegal instructions (e.g. vill set, illegal EMUL) are ignored, as
@@ -26,8 +26,7 @@ extern "C" {
 #include <cstddef>
 #include <cstdint>
 #include <decoder/v_lib.hpp>
-#include <jit/gccjit/gccjit.hpp>
-#include <jit/gccjit/wrapper.hpp>
+#include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #ifdef PRINT_ASM
 #include <format>
@@ -147,8 +146,7 @@ constexpr auto decode_lmul(reg_t const vlmul) -> Lmul {
   }
 }
 
-[[gnu::always_inline]] inline auto sew_of(reg_t const vtype_value)
-    -> uint32_t {
+[[gnu::always_inline]] inline auto sew_of(reg_t const vtype_value) -> uint32_t {
   return 8U << ((vtype_value >> 3) & 0x7U);
 }
 
@@ -351,14 +349,13 @@ inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
  * @brief Execute F, then translate a call to it and advance the PC.
  */
 template <auto F, typename... Args>
-[[gnu::always_inline]] inline auto exec_v(CPU &cpu,
-                                          [[maybe_unused]] gccjit::GCCJIT &jit,
+[[gnu::always_inline]] inline auto exec_v(CPU &cpu, Translator &jit,
                                           [[maybe_unused]] char const *name,
                                           Args const... args) -> void {
   F(&cpu, args...);
-#ifndef INTERPRETED
-  gccjit::PointerCall<F>::jit_add(jit, cpu, name, pc_increment, args...);
-#endif
+  if (jit.enabled) {
+    jit.translate_call<F>(cpu, name, pc_increment, args...);
+  }
   cpu.write_pc_rel(pc_increment);
 }
 

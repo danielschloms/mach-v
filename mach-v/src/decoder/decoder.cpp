@@ -15,7 +15,7 @@
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>

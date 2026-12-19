@@ -1,0 +1,134 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief The interface between the instruction semantics and a translator
+ * (JIT backend).
+ *
+ * Every instruction executes its semantics and then, if the translator is
+ * enabled, describes itself to the translator (operations as Op and Cmp,
+ * registers and immediates as values known at translation time). The
+ * instruction files only use Translator and this interface, never a backend
+ * directly.
+ *
+ * Translator is gccjit::GCCJIT in the DBT build and NullTranslator in the
+ * interpreter build (INTERPRETED), whose translations are no-ops and whose
+ * enabled is a constant false, so the interpreter contains no translation
+ * code. Another backend has to satisfy TranslatorBackend.
+ */
+
+#pragma once
+
+#include <architecture/operations.hpp>
+#include <architecture/riscv.hpp>
+#include <concepts>
+#include <cpu/cpu.hpp>
+#include <cstddef>
+#include <type_traits>
+#ifndef INTERPRETED
+#include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/wrapper.hpp>
+#endif
+
+/**
+ * @brief What the instruction semantics need of a translator. Each translate_*
+ * records one instruction, and is only called if enabled is true. Lengths
+ * (len, not_taken_offset) are the PC increment of the instruction, 4 or 2.
+ *
+ * Besides these, a translator has a member template
+ * translate_call<F>(cpu, name, len, args...): record a call of F(&cpu, args...)
+ * (F and V instructions, see exec_f() and exec_v()). It cannot be checked
+ * here, as F is arbitrary.
+ */
+template <typename T>
+concept TranslatorBackend =
+    requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
+             bool const flag, size_t const bytes) {
+      { jit.enabled } -> std::convertible_to<bool>;
+      // The instruction leaves the block (jumps to a PC not known at
+      // translation time, or changes how later instructions execute)
+      jit.end_block();
+      jit.translate_nop(cpu, reg);
+      // rd = rs1 op rs2: (cpu, op, rs1, rs2, rd, len)
+      jit.translate_op(cpu, op, reg, reg, reg, reg);
+      // rd = rs1 op imm: (cpu, op, rs1, imm, rd, len)
+      jit.translate_op_imm(cpu, op, reg, reg, reg, reg);
+      // rd = rs1 cmp rs2: (cpu, cmp, rs1, rs2, rd, len)
+      jit.translate_set(cpu, cmp, reg, reg, reg, reg);
+      // rd = rs1 cmp imm: (cpu, cmp, rs1, imm, rd, len)
+      jit.translate_set_imm(cpu, cmp, reg, reg, reg, reg);
+      // rd = value: (cpu, rd, value, len)
+      jit.translate_assign(cpu, reg, reg, reg);
+      // (cpu, rd, rs1, offset, n_bytes, len, is_signed)
+      jit.translate_load(cpu, reg, reg, reg, bytes, reg, flag);
+      // (cpu, rs2, rs1, offset, n_bytes, len)
+      jit.translate_store(cpu, reg, reg, reg, bytes, reg);
+      // (cpu, cmp, rs1, rs2, taken_offset, not_taken_offset, recorded_taken)
+      jit.translate_branch(cpu, cmp, reg, reg, reg, reg, flag);
+      // (cpu, rd, offset, len)
+      jit.translate_jal(cpu, reg, reg, reg);
+      // (cpu, rd, rs1, offset, len)
+      jit.translate_jalr(cpu, reg, reg, reg, reg);
+      // (cpu, xtvec_csr, xcause_csr, code)
+      jit.translate_ecall(cpu, reg, reg, reg);
+      // pc = csr: (cpu, csr)
+      jit.translate_csr_jump(cpu, reg);
+      // Zicsr: (cpu, op_bits, src, csr, rd), op_bits as csr_op_*
+      jit.translate_csr(cpu, reg, reg, reg, reg);
+    };
+
+/**
+ * @brief Translator of the interpreter build: records nothing. enabled is a
+ * compile time false, so the instruction semantics contain no translation
+ * code.
+ */
+// The members are called like those of a backend object (jit.translate_*())
+// NOLINTBEGIN(readability-convert-member-functions-to-static)
+class NullTranslator {
+public:
+  [[no_unique_address]] std::false_type enabled;
+
+  auto end_block() -> void {}
+  auto translate_nop(CPU & /*cpu*/, reg_t /*len*/) -> void {}
+  auto translate_op(CPU & /*cpu*/, Op /*op*/, reg_t /*rs1*/, reg_t /*rs2*/,
+                    reg_t /*rd*/, reg_t /*len*/) -> void {}
+  auto translate_op_imm(CPU & /*cpu*/, Op /*op*/, reg_t /*rs1*/, reg_t /*imm*/,
+                        reg_t /*rd*/, reg_t /*len*/) -> void {}
+  auto translate_set(CPU & /*cpu*/, Cmp /*cmp*/, reg_t /*rs1*/, reg_t /*rs2*/,
+                     reg_t /*rd*/, reg_t /*len*/) -> void {}
+  auto translate_set_imm(CPU & /*cpu*/, Cmp /*cmp*/, reg_t /*rs1*/,
+                         reg_t /*imm*/, reg_t /*rd*/, reg_t /*len*/) -> void {}
+  auto translate_assign(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*value*/,
+                        reg_t /*len*/) -> void {}
+  auto translate_load(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
+                      reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
+                      bool /*is_signed*/) -> void {}
+  auto translate_store(CPU & /*cpu*/, reg_t /*rs2*/, reg_t /*rs1*/,
+                       reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/)
+      -> void {}
+  auto translate_branch(CPU & /*cpu*/, Cmp /*cmp*/, reg_t /*rs1*/,
+                        reg_t /*rs2*/, reg_t /*taken_offset*/,
+                        reg_t /*not_taken_offset*/, bool /*recorded_taken*/)
+      -> void {}
+  auto translate_jal(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*offset*/,
+                     reg_t /*len*/) -> void {}
+  auto translate_jalr(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
+                      reg_t /*offset*/, reg_t /*len*/) -> void {}
+  auto translate_ecall(CPU & /*cpu*/, reg_t /*xtvec_csr*/, reg_t /*xcause_csr*/,
+                       reg_t /*code*/) -> void {}
+  auto translate_csr_jump(CPU & /*cpu*/, reg_t /*csr*/) -> void {}
+  auto translate_csr(CPU & /*cpu*/, reg_t /*op_bits*/, reg_t /*src*/,
+                     reg_t /*csr*/, reg_t /*rd*/) -> void {}
+  template <auto F, typename... Args>
+  auto translate_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
+                      Args... /*args*/) -> void {}
+};
+// NOLINTEND(readability-convert-member-functions-to-static)
+
+static_assert(TranslatorBackend<NullTranslator>);
+
+#ifdef INTERPRETED
+using Translator = NullTranslator;
+#else
+using Translator = gccjit::GCCJIT;
+static_assert(TranslatorBackend<Translator>);
+#endif

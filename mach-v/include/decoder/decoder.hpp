@@ -9,7 +9,7 @@
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 
@@ -24,19 +24,19 @@ auto decode(CPU &cpu, Instruction insn) -> void;
 using DecodeHandler = auto (*)(CPU &cpu, Instruction insn) -> void;
 
 #ifdef INTERPRETED
-// Passed to the instruction semantics, which do not use it in this build
+// Passed to the instruction semantics, records nothing (stateless)
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-inline gccjit::GCCJIT no_jit;
+inline NullTranslator no_jit;
 #endif
 
 /**
  * @brief The translator of the instruction handlers: the DBT's current one
- * (CPU::jit), or an empty placeholder in the interpreter. Handlers do not take
+ * (CPU::jit), or a NullTranslator in the interpreter. Handlers do not take
  * it as a parameter, so the interpreter's threaded dispatch passes one
  * argument less.
  */
 [[gnu::always_inline]] inline auto jit_of([[maybe_unused]] CPU &cpu)
-    -> gccjit::GCCJIT & {
+    -> Translator & {
 #ifdef INTERPRETED
   return no_jit;
 #else

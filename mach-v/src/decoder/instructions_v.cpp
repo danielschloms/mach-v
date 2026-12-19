@@ -13,7 +13,7 @@
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 
 // NOLINTBEGIN(readability-function-cognitive-complexity)
 
@@ -6446,9 +6446,8 @@ auto v_vzext_vf8(CPU *cpu, [[maybe_unused]] reg_t const vm,
 
 } // namespace
 
-auto insn_vaadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vaadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vaadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6458,9 +6457,8 @@ auto insn_vaadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vaadd_vv>(cpu, jit, "vaadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vaadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vaadd_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vaadd.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6470,9 +6468,8 @@ auto insn_vaadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vaadd_vx>(cpu, jit, "vaadd_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vaaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vaaddu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vaaddu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6482,9 +6479,8 @@ auto insn_vaaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vaaddu_vv>(cpu, jit, "vaaddu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vaaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vaaddu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vaaddu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6494,8 +6490,8 @@ auto insn_vaaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vaaddu_vx>(cpu, jit, "vaaddu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const simm5, reg_t const vd) -> void {
+auto insn_vadc_vim(CPU &cpu, Translator &jit, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vadc.vim {} {} {}", vext::asm_operand('v', vd),
@@ -6504,8 +6500,8 @@ auto insn_vadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vadc_vim>(cpu, jit, "vadc_vim", vs2, simm5, vd);
 }
 
-auto insn_vadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vadc_vvm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vadc.vvm {} {} {}", vext::asm_operand('v', vd),
@@ -6514,8 +6510,8 @@ auto insn_vadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vadc_vvm>(cpu, jit, "vadc_vvm", vs2, vs1, vd);
 }
 
-auto insn_vadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vadc_vxm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vadc.vxm {} {} {}", vext::asm_operand('v', vd),
@@ -6524,9 +6520,8 @@ auto insn_vadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vadc_vxm>(cpu, jit, "vadc_vxm", vs2, rs1, vd);
 }
 
-auto insn_vadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const simm5,
-                  reg_t const vd) -> void {
+auto insn_vadd_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vadd.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -6536,9 +6531,8 @@ auto insn_vadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vadd_vi>(cpu, jit, "vadd_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6548,9 +6542,8 @@ auto insn_vadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vadd_vv>(cpu, jit, "vadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vadd_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vadd.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6560,9 +6553,8 @@ auto insn_vadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vadd_vx>(cpu, jit, "vadd_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vand_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const simm5,
-                  reg_t const vd) -> void {
+auto insn_vand_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vand.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -6572,9 +6564,8 @@ auto insn_vand_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vand_vi>(cpu, jit, "vand_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vand_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vand_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vand.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6584,9 +6575,8 @@ auto insn_vand_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vand_vv>(cpu, jit, "vand_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vand_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vand_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vand.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6596,9 +6586,8 @@ auto insn_vand_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vand_vx>(cpu, jit, "vand_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vasub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vasub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vasub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6608,9 +6597,8 @@ auto insn_vasub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vasub_vv>(cpu, jit, "vasub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vasub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vasub_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vasub.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6620,9 +6608,8 @@ auto insn_vasub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vasub_vx>(cpu, jit, "vasub_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vasubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vasubu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vasubu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6632,9 +6619,8 @@ auto insn_vasubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vasubu_vv>(cpu, jit, "vasubu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vasubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vasubu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vasubu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6644,9 +6630,8 @@ auto insn_vasubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vasubu_vx>(cpu, jit, "vasubu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vcompress_vm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vs2, reg_t const vs1, reg_t const vd)
-    -> void {
+auto insn_vcompress_vm(CPU &cpu, Translator &jit, reg_t const vs2,
+                       reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vcompress.vm {} {} {}", vext::asm_operand('v', vd),
@@ -6655,8 +6640,8 @@ auto insn_vcompress_vm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vcompress_vm>(cpu, jit, "vcompress_vm", vs2, vs1, vd);
 }
 
-auto insn_vcpop_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rd) -> void {
+auto insn_vcpop_m(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vcpop.m {} {} {}", vext::asm_operand('x', rd),
@@ -6665,9 +6650,8 @@ auto insn_vcpop_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vcpop_m>(cpu, jit, "vcpop_m", vm, vs2, rd);
 }
 
-auto insn_vdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vdiv_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vdiv.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6677,9 +6661,8 @@ auto insn_vdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vdiv_vv>(cpu, jit, "vdiv_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vdiv_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vdiv_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vdiv.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6689,9 +6672,8 @@ auto insn_vdiv_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vdiv_vx>(cpu, jit, "vdiv_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vdivu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vdivu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vdivu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6701,9 +6683,8 @@ auto insn_vdivu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vdivu_vv>(cpu, jit, "vdivu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vdivu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vdivu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vdivu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -6713,9 +6694,8 @@ auto insn_vdivu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vdivu_vx>(cpu, jit, "vdivu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vfadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vfadd_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfadd.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6725,9 +6705,8 @@ auto insn_vfadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfadd_vf>(cpu, jit, "vfadd_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vfadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6737,8 +6716,8 @@ auto insn_vfadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfadd_vv>(cpu, jit, "vfadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfclass_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vfclass_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfclass.v {} {} {}", vext::asm_operand('v', vd),
@@ -6747,8 +6726,8 @@ auto insn_vfclass_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfclass_v>(cpu, jit, "vfclass_v", vm, vs2, vd);
 }
 
-auto insn_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vfcvt_f_x_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfcvt.f.x.v {} {} {}", vext::asm_operand('v', vd),
@@ -6757,9 +6736,8 @@ auto insn_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfcvt_f_x_v>(cpu, jit, "vfcvt_f_x_v", vm, vs2, vd);
 }
 
-auto insn_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfcvt_f_xu_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfcvt.f.xu.v {} {} {}", vext::asm_operand('v', vd),
@@ -6768,9 +6746,8 @@ auto insn_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfcvt_f_xu_v>(cpu, jit, "vfcvt_f_xu_v", vm, vs2, vd);
 }
 
-auto insn_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfcvt_rtz_x_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                          reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfcvt.rtz.x.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -6779,9 +6756,8 @@ auto insn_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfcvt_rtz_x_f_v>(cpu, jit, "vfcvt_rtz_x_f_v", vm, vs2, vd);
 }
 
-auto insn_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfcvt_rtz_xu_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                           reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfcvt.rtz.xu.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -6790,8 +6766,8 @@ auto insn_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfcvt_rtz_xu_f_v>(cpu, jit, "vfcvt_rtz_xu_f_v", vm, vs2, vd);
 }
 
-auto insn_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vfcvt_x_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfcvt.x.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -6800,9 +6776,8 @@ auto insn_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfcvt_x_f_v>(cpu, jit, "vfcvt_x_f_v", vm, vs2, vd);
 }
 
-auto insn_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfcvt_xu_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfcvt.xu.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -6811,9 +6786,8 @@ auto insn_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfcvt_xu_f_v>(cpu, jit, "vfcvt_xu_f_v", vm, vs2, vd);
 }
 
-auto insn_vfdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vfdiv_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfdiv.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6823,9 +6797,8 @@ auto insn_vfdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfdiv_vf>(cpu, jit, "vfdiv_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vfdiv_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfdiv.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6835,8 +6808,8 @@ auto insn_vfdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfdiv_vv>(cpu, jit, "vfdiv_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfirst_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rd) -> void {
+auto insn_vfirst_m(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfirst.m {} {} {}", vext::asm_operand('x', rd),
@@ -6845,9 +6818,8 @@ auto insn_vfirst_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfirst_m>(cpu, jit, "vfirst_m", vm, vs2, rd);
 }
 
-auto insn_vfmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfmacc_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmacc.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6857,9 +6829,8 @@ auto insn_vfmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmacc_vf>(cpu, jit, "vfmacc_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfmacc_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmacc.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6869,9 +6840,8 @@ auto insn_vfmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmacc_vv>(cpu, jit, "vfmacc_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfmadd_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmadd.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6881,9 +6851,8 @@ auto insn_vfmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmadd_vf>(cpu, jit, "vfmadd_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfmadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6893,9 +6862,8 @@ auto insn_vfmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmadd_vv>(cpu, jit, "vfmadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmax_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vfmax_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmax.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6905,9 +6873,8 @@ auto insn_vfmax_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmax_vf>(cpu, jit, "vfmax_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vfmax_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmax.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6917,9 +6884,8 @@ auto insn_vfmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmax_vv>(cpu, jit, "vfmax_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmerge_vfm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vs2, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vfmerge_vfm(CPU &cpu, Translator &jit, reg_t const vs2,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmerge.vfm {} {} {}", vext::asm_operand('v', vd),
@@ -6928,9 +6894,8 @@ auto insn_vfmerge_vfm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmerge_vfm>(cpu, jit, "vfmerge_vfm", vs2, rs1, vd);
 }
 
-auto insn_vfmin_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vfmin_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmin.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6940,9 +6905,8 @@ auto insn_vfmin_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmin_vf>(cpu, jit, "vfmin_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vfmin_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmin.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6952,9 +6916,8 @@ auto insn_vfmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmin_vv>(cpu, jit, "vfmin_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfmsac_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmsac.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6964,9 +6927,8 @@ auto insn_vfmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmsac_vf>(cpu, jit, "vfmsac_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfmsac_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmsac.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -6976,9 +6938,8 @@ auto insn_vfmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmsac_vv>(cpu, jit, "vfmsac_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfmsub_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmsub.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -6988,9 +6949,8 @@ auto insn_vfmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmsub_vf>(cpu, jit, "vfmsub_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfmsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7000,9 +6960,8 @@ auto insn_vfmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmsub_vv>(cpu, jit, "vfmsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vfmul_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmul.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7012,9 +6971,8 @@ auto insn_vfmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmul_vf>(cpu, jit, "vfmul_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vfmul_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmul.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7024,8 +6982,8 @@ auto insn_vfmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmul_vv>(cpu, jit, "vfmul_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfmv_f_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const rd) -> void {
+auto insn_vfmv_f_s(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmv.f.s {} {}", vext::asm_operand('f', rd),
@@ -7034,8 +6992,8 @@ auto insn_vfmv_f_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmv_f_s>(cpu, jit, "vfmv_f_s", vs2, rd);
 }
 
-auto insn_vfmv_s_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const rs1, reg_t const vd) -> void {
+auto insn_vfmv_s_f(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmv.s.f {} {}", vext::asm_operand('v', vd),
@@ -7044,8 +7002,8 @@ auto insn_vfmv_s_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmv_s_f>(cpu, jit, "vfmv_s_f", rs1, vd);
 }
 
-auto insn_vfmv_v_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const rs1, reg_t const vd) -> void {
+auto insn_vfmv_v_f(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfmv.v.f {} {}", vext::asm_operand('v', vd),
@@ -7054,9 +7012,8 @@ auto insn_vfmv_v_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfmv_v_f>(cpu, jit, "vfmv_v_f", rs1, vd);
 }
 
-auto insn_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_f_f_w(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.f.f.w {} {} {}", vext::asm_operand('v', vd),
@@ -7065,9 +7022,8 @@ auto insn_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_f_f_w>(cpu, jit, "vfncvt_f_f_w", vm, vs2, vd);
 }
 
-auto insn_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_f_x_w(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.f.x.w {} {} {}", vext::asm_operand('v', vd),
@@ -7076,9 +7032,8 @@ auto insn_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_f_x_w>(cpu, jit, "vfncvt_f_x_w", vm, vs2, vd);
 }
 
-auto insn_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_f_xu_w(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.f.xu.w {} {} {}", vext::asm_operand('v', vd),
@@ -7087,9 +7042,8 @@ auto insn_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_f_xu_w>(cpu, jit, "vfncvt_f_xu_w", vm, vs2, vd);
 }
 
-auto insn_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_rod_f_f_w(CPU &cpu, Translator &jit, reg_t const vm,
+                           reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.rod.f.f.w {} {} {}", vext::asm_operand('v', vd),
@@ -7098,9 +7052,8 @@ auto insn_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_rod_f_f_w>(cpu, jit, "vfncvt_rod_f_f_w", vm, vs2, vd);
 }
 
-auto insn_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_rtz_x_f_w(CPU &cpu, Translator &jit, reg_t const vm,
+                           reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.rtz.x.f.w {} {} {}", vext::asm_operand('v', vd),
@@ -7109,9 +7062,8 @@ auto insn_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_rtz_x_f_w>(cpu, jit, "vfncvt_rtz_x_f_w", vm, vs2, vd);
 }
 
-auto insn_vfncvt_rtz_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_rtz_xu_f_w(CPU &cpu, Translator &jit, reg_t const vm,
+                            reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.rtz.xu.f.w {} {} {}", vext::asm_operand('v', vd),
@@ -7121,9 +7073,8 @@ auto insn_vfncvt_rtz_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                      vd);
 }
 
-auto insn_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_x_f_w(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.x.f.w {} {} {}", vext::asm_operand('v', vd),
@@ -7132,9 +7083,8 @@ auto insn_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_x_f_w>(cpu, jit, "vfncvt_x_f_w", vm, vs2, vd);
 }
 
-auto insn_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfncvt_xu_f_w(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfncvt.xu.f.w {} {} {}", vext::asm_operand('v', vd),
@@ -7143,9 +7093,8 @@ auto insn_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfncvt_xu_f_w>(cpu, jit, "vfncvt_xu_f_w", vm, vs2, vd);
 }
 
-auto insn_vfnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmacc_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmacc.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7155,9 +7104,8 @@ auto insn_vfnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmacc_vf>(cpu, jit, "vfnmacc_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmacc_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmacc.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7167,9 +7115,8 @@ auto insn_vfnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmacc_vv>(cpu, jit, "vfnmacc_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfnmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmadd_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmadd.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7179,9 +7126,8 @@ auto insn_vfnmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmadd_vf>(cpu, jit, "vfnmadd_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfnmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7191,9 +7137,8 @@ auto insn_vfnmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmadd_vv>(cpu, jit, "vfnmadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmsac_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmsac.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7203,9 +7148,8 @@ auto insn_vfnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmsac_vf>(cpu, jit, "vfnmsac_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmsac_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmsac.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7215,9 +7159,8 @@ auto insn_vfnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmsac_vv>(cpu, jit, "vfnmsac_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfnmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmsub_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmsub.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7227,9 +7170,8 @@ auto insn_vfnmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmsub_vf>(cpu, jit, "vfnmsub_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfnmsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfnmsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7239,9 +7181,8 @@ auto insn_vfnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfnmsub_vv>(cpu, jit, "vfnmsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfrdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfrdiv_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfrdiv.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7251,8 +7192,8 @@ auto insn_vfrdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfrdiv_vf>(cpu, jit, "vfrdiv_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfrec7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vfrec7_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfrec7.v {} {} {}", vext::asm_operand('v', vd),
@@ -7261,9 +7202,9 @@ auto insn_vfrec7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfrec7_v>(cpu, jit, "vfrec7_v", vm, vs2, vd);
 }
 
-auto insn_vfredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vfredmax_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfredmax.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -7273,9 +7214,9 @@ auto insn_vfredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfredmax_vs>(cpu, jit, "vfredmax_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vfredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vfredmin_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfredmin.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -7285,9 +7226,9 @@ auto insn_vfredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfredmin_vs>(cpu, jit, "vfredmin_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vfredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vs1,
-                       reg_t const vd) -> void {
+auto insn_vfredosum_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfredosum.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -7297,9 +7238,9 @@ auto insn_vfredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfredosum_vs>(cpu, jit, "vfredosum_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vfredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vs1,
-                       reg_t const vd) -> void {
+auto insn_vfredusum_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfredusum.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -7309,8 +7250,8 @@ auto insn_vfredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfredusum_vs>(cpu, jit, "vfredusum_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vfrsqrt7_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfrsqrt7.v {} {} {}", vext::asm_operand('v', vd),
@@ -7319,9 +7260,8 @@ auto insn_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfrsqrt7_v>(cpu, jit, "vfrsqrt7_v", vm, vs2, vd);
 }
 
-auto insn_vfrsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfrsub_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfrsub.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7331,9 +7271,8 @@ auto insn_vfrsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfrsub_vf>(cpu, jit, "vfrsub_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfsgnj_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfsgnj_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsgnj.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7343,9 +7282,8 @@ auto insn_vfsgnj_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsgnj_vf>(cpu, jit, "vfsgnj_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfsgnj_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfsgnj_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsgnj.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7355,9 +7293,8 @@ auto insn_vfsgnj_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsgnj_vv>(cpu, jit, "vfsgnj_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfsgnjn_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsgnjn.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7367,9 +7304,8 @@ auto insn_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsgnjn_vf>(cpu, jit, "vfsgnjn_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfsgnjn_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsgnjn.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7379,9 +7315,8 @@ auto insn_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsgnjn_vv>(cpu, jit, "vfsgnjn_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfsgnjx_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsgnjx.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7391,9 +7326,8 @@ auto insn_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsgnjx_vf>(cpu, jit, "vfsgnjx_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfsgnjx_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsgnjx.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7403,9 +7337,9 @@ auto insn_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsgnjx_vv>(cpu, jit, "vfsgnjx_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfslide1down_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          reg_t const vm, reg_t const vs2, reg_t const rs1,
-                          reg_t const vd) -> void {
+auto insn_vfslide1down_vf(CPU &cpu, Translator &jit, reg_t const vm,
+                          reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfslide1down.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7416,9 +7350,9 @@ auto insn_vfslide1down_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                    vd);
 }
 
-auto insn_vfslide1up_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vfslide1up_vf(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfslide1up.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7428,8 +7362,8 @@ auto insn_vfslide1up_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfslide1up_vf>(cpu, jit, "vfslide1up_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfsqrt_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vfsqrt_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsqrt.v {} {} {}", vext::asm_operand('v', vd),
@@ -7438,9 +7372,8 @@ auto insn_vfsqrt_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsqrt_v>(cpu, jit, "vfsqrt_v", vm, vs2, vd);
 }
 
-auto insn_vfsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vfsub_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsub.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7450,9 +7383,8 @@ auto insn_vfsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsub_vf>(cpu, jit, "vfsub_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vfsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7462,9 +7394,8 @@ auto insn_vfsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfsub_vv>(cpu, jit, "vfsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfwadd_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwadd.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7474,9 +7405,8 @@ auto insn_vfwadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwadd_vf>(cpu, jit, "vfwadd_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfwadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7486,9 +7416,8 @@ auto insn_vfwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwadd_vv>(cpu, jit, "vfwadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwadd_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfwadd_wf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwadd.wf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7498,9 +7427,8 @@ auto insn_vfwadd_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwadd_wf>(cpu, jit, "vfwadd_wf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfwadd_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwadd.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7510,9 +7438,8 @@ auto insn_vfwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwadd_wv>(cpu, jit, "vfwadd_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_f_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.f.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -7521,9 +7448,8 @@ auto insn_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwcvt_f_f_v>(cpu, jit, "vfwcvt_f_f_v", vm, vs2, vd);
 }
 
-auto insn_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_f_x_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.f.x.v {} {} {}", vext::asm_operand('v', vd),
@@ -7532,9 +7458,8 @@ auto insn_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwcvt_f_x_v>(cpu, jit, "vfwcvt_f_x_v", vm, vs2, vd);
 }
 
-auto insn_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_f_xu_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.f.xu.v {} {} {}", vext::asm_operand('v', vd),
@@ -7543,9 +7468,8 @@ auto insn_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwcvt_f_xu_v>(cpu, jit, "vfwcvt_f_xu_v", vm, vs2, vd);
 }
 
-auto insn_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_rtz_x_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                           reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.rtz.x.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -7554,9 +7478,8 @@ auto insn_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwcvt_rtz_x_f_v>(cpu, jit, "vfwcvt_rtz_x_f_v", vm, vs2, vd);
 }
 
-auto insn_vfwcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                            reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_rtz_xu_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                            reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.rtz.xu.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -7566,9 +7489,8 @@ auto insn_vfwcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                      vd);
 }
 
-auto insn_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_x_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.x.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -7577,9 +7499,8 @@ auto insn_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwcvt_x_f_v>(cpu, jit, "vfwcvt_x_f_v", vm, vs2, vd);
 }
 
-auto insn_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const vd)
-    -> void {
+auto insn_vfwcvt_xu_f_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwcvt.xu.f.v {} {} {}", vext::asm_operand('v', vd),
@@ -7588,9 +7509,8 @@ auto insn_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwcvt_xu_f_v>(cpu, jit, "vfwcvt_xu_f_v", vm, vs2, vd);
 }
 
-auto insn_vfwmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfwmacc_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwmacc.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7600,9 +7520,8 @@ auto insn_vfwmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwmacc_vf>(cpu, jit, "vfwmacc_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfwmacc_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwmacc.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7612,9 +7531,8 @@ auto insn_vfwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwmacc_vv>(cpu, jit, "vfwmacc_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vfwmsac_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwmsac.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7624,9 +7542,8 @@ auto insn_vfwmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwmsac_vf>(cpu, jit, "vfwmsac_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vfwmsac_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwmsac.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7636,9 +7553,8 @@ auto insn_vfwmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwmsac_vv>(cpu, jit, "vfwmsac_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfwmul_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwmul.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7648,9 +7564,8 @@ auto insn_vfwmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwmul_vf>(cpu, jit, "vfwmul_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfwmul_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwmul.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7660,9 +7575,9 @@ auto insn_vfwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwmul_vv>(cpu, jit, "vfwmul_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vfwnmacc_vf(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwnmacc.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7672,9 +7587,9 @@ auto insn_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwnmacc_vf>(cpu, jit, "vfwnmacc_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vfwnmacc_vv(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwnmacc.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7684,9 +7599,9 @@ auto insn_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwnmacc_vv>(cpu, jit, "vfwnmacc_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vfwnmsac_vf(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwnmsac.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7696,9 +7611,9 @@ auto insn_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwnmsac_vf>(cpu, jit, "vfwnmsac_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vfwnmsac_vv(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwnmsac.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7708,9 +7623,9 @@ auto insn_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwnmsac_vv>(cpu, jit, "vfwnmsac_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const vs1,
-                        reg_t const vd) -> void {
+auto insn_vfwredosum_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwredosum.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -7720,9 +7635,9 @@ auto insn_vfwredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwredosum_vs>(cpu, jit, "vfwredosum_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const vs1,
-                        reg_t const vd) -> void {
+auto insn_vfwredusum_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwredusum.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -7732,9 +7647,8 @@ auto insn_vfwredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwredusum_vs>(cpu, jit, "vfwredusum_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfwsub_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwsub.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7744,9 +7658,8 @@ auto insn_vfwsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwsub_vf>(cpu, jit, "vfwsub_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfwsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7756,9 +7669,8 @@ auto insn_vfwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwsub_vv>(cpu, jit, "vfwsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vfwsub_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vfwsub_wf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwsub.wf {} {} {} {}", vext::asm_operand('v', vd),
@@ -7768,9 +7680,8 @@ auto insn_vfwsub_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwsub_wf>(cpu, jit, "vfwsub_wf", vm, vs2, rs1, vd);
 }
 
-auto insn_vfwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vfwsub_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vfwsub.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -7780,8 +7691,8 @@ auto insn_vfwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vfwsub_wv>(cpu, jit, "vfwsub_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vid_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
-                reg_t const vd) -> void {
+auto insn_vid_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vid.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('m', vm));
@@ -7789,8 +7700,8 @@ auto insn_vid_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
   vext::exec_v<&v_vid_v>(cpu, jit, "vid_v", vm, vd);
 }
 
-auto insn_viota_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_viota_m(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    viota.m {} {} {}", vext::asm_operand('v', vd),
@@ -7799,8 +7710,8 @@ auto insn_viota_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_viota_m>(cpu, jit, "viota_m", vm, vs2, vd);
 }
 
-auto insn_vl1re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl1re16_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl1re16.v {} {}", vext::asm_operand('v', vd),
@@ -7809,8 +7720,8 @@ auto insn_vl1re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl1re16_v>(cpu, jit, "vl1re16_v", rs1, vd);
 }
 
-auto insn_vl1re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl1re32_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl1re32.v {} {}", vext::asm_operand('v', vd),
@@ -7819,8 +7730,8 @@ auto insn_vl1re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl1re32_v>(cpu, jit, "vl1re32_v", rs1, vd);
 }
 
-auto insn_vl1re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl1re64_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl1re64.v {} {}", vext::asm_operand('v', vd),
@@ -7829,8 +7740,8 @@ auto insn_vl1re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl1re64_v>(cpu, jit, "vl1re64_v", rs1, vd);
 }
 
-auto insn_vl1re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl1re8_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl1re8.v {} {}", vext::asm_operand('v', vd),
@@ -7839,8 +7750,8 @@ auto insn_vl1re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl1re8_v>(cpu, jit, "vl1re8_v", rs1, vd);
 }
 
-auto insn_vl2re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl2re16_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl2re16.v {} {}", vext::asm_operand('v', vd),
@@ -7849,8 +7760,8 @@ auto insn_vl2re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl2re16_v>(cpu, jit, "vl2re16_v", rs1, vd);
 }
 
-auto insn_vl2re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl2re32_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl2re32.v {} {}", vext::asm_operand('v', vd),
@@ -7859,8 +7770,8 @@ auto insn_vl2re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl2re32_v>(cpu, jit, "vl2re32_v", rs1, vd);
 }
 
-auto insn_vl2re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl2re64_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl2re64.v {} {}", vext::asm_operand('v', vd),
@@ -7869,8 +7780,8 @@ auto insn_vl2re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl2re64_v>(cpu, jit, "vl2re64_v", rs1, vd);
 }
 
-auto insn_vl2re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl2re8_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl2re8.v {} {}", vext::asm_operand('v', vd),
@@ -7879,8 +7790,8 @@ auto insn_vl2re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl2re8_v>(cpu, jit, "vl2re8_v", rs1, vd);
 }
 
-auto insn_vl4re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl4re16_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl4re16.v {} {}", vext::asm_operand('v', vd),
@@ -7889,8 +7800,8 @@ auto insn_vl4re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl4re16_v>(cpu, jit, "vl4re16_v", rs1, vd);
 }
 
-auto insn_vl4re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl4re32_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl4re32.v {} {}", vext::asm_operand('v', vd),
@@ -7899,8 +7810,8 @@ auto insn_vl4re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl4re32_v>(cpu, jit, "vl4re32_v", rs1, vd);
 }
 
-auto insn_vl4re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl4re64_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl4re64.v {} {}", vext::asm_operand('v', vd),
@@ -7909,8 +7820,8 @@ auto insn_vl4re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl4re64_v>(cpu, jit, "vl4re64_v", rs1, vd);
 }
 
-auto insn_vl4re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl4re8_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl4re8.v {} {}", vext::asm_operand('v', vd),
@@ -7919,8 +7830,8 @@ auto insn_vl4re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl4re8_v>(cpu, jit, "vl4re8_v", rs1, vd);
 }
 
-auto insn_vl8re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl8re16_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl8re16.v {} {}", vext::asm_operand('v', vd),
@@ -7929,8 +7840,8 @@ auto insn_vl8re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl8re16_v>(cpu, jit, "vl8re16_v", rs1, vd);
 }
 
-auto insn_vl8re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl8re32_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl8re32.v {} {}", vext::asm_operand('v', vd),
@@ -7939,8 +7850,8 @@ auto insn_vl8re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl8re32_v>(cpu, jit, "vl8re32_v", rs1, vd);
 }
 
-auto insn_vl8re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl8re64_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl8re64.v {} {}", vext::asm_operand('v', vd),
@@ -7949,8 +7860,8 @@ auto insn_vl8re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl8re64_v>(cpu, jit, "vl8re64_v", rs1, vd);
 }
 
-auto insn_vl8re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const rs1, reg_t const vd) -> void {
+auto insn_vl8re8_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vl8re8.v {} {}", vext::asm_operand('v', vd),
@@ -7959,8 +7870,8 @@ auto insn_vl8re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vl8re8_v>(cpu, jit, "vl8re8_v", rs1, vd);
 }
 
-auto insn_vle16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle16.v {} {} {}", vext::asm_operand('v', vd),
@@ -7969,8 +7880,8 @@ auto insn_vle16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle16_v>(cpu, jit, "vle16_v", vm, rs1, vd);
 }
 
-auto insn_vle16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle16ff_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -7979,8 +7890,8 @@ auto insn_vle16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle16ff_v>(cpu, jit, "vle16ff_v", vm, rs1, vd);
 }
 
-auto insn_vle32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle32.v {} {} {}", vext::asm_operand('v', vd),
@@ -7989,8 +7900,8 @@ auto insn_vle32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle32_v>(cpu, jit, "vle32_v", vm, rs1, vd);
 }
 
-auto insn_vle32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle32ff_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -7999,8 +7910,8 @@ auto insn_vle32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle32ff_v>(cpu, jit, "vle32ff_v", vm, rs1, vd);
 }
 
-auto insn_vle64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8009,8 +7920,8 @@ auto insn_vle64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle64_v>(cpu, jit, "vle64_v", vm, rs1, vd);
 }
 
-auto insn_vle64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle64ff_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8019,8 +7930,8 @@ auto insn_vle64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle64ff_v>(cpu, jit, "vle64ff_v", vm, rs1, vd);
 }
 
-auto insn_vle8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
-                 reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                 reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8029,8 +7940,8 @@ auto insn_vle8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
   vext::exec_v<&v_vle8_v>(cpu, jit, "vle8_v", vm, rs1, vd);
 }
 
-auto insn_vle8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vle8ff_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vle8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8039,8 +7950,8 @@ auto insn_vle8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vle8ff_v>(cpu, jit, "vle8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-                reg_t const vd) -> void {
+auto insn_vlm_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vlm.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('x', rs1));
@@ -8048,9 +7959,8 @@ auto insn_vlm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
   vext::exec_v<&v_vlm_v>(cpu, jit, "vlm_v", rs1, vd);
 }
 
-auto insn_vloxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vloxei16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8060,9 +7970,8 @@ auto insn_vloxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxei16_v>(cpu, jit, "vloxei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vloxei32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8072,9 +7981,8 @@ auto insn_vloxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxei32_v>(cpu, jit, "vloxei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vloxei64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8084,9 +7992,8 @@ auto insn_vloxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxei64_v>(cpu, jit, "vloxei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vloxei8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8096,9 +8003,9 @@ auto insn_vloxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxei8_v>(cpu, jit, "vloxei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg2ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg2ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8108,9 +8015,9 @@ auto insn_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg2ei16_v>(cpu, jit, "vloxseg2ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg2ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg2ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8120,9 +8027,9 @@ auto insn_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg2ei32_v>(cpu, jit, "vloxseg2ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg2ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg2ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8132,9 +8039,9 @@ auto insn_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg2ei64_v>(cpu, jit, "vloxseg2ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg2ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg2ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8144,9 +8051,9 @@ auto insn_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg2ei8_v>(cpu, jit, "vloxseg2ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg3ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg3ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8156,9 +8063,9 @@ auto insn_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg3ei16_v>(cpu, jit, "vloxseg3ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg3ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg3ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8168,9 +8075,9 @@ auto insn_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg3ei32_v>(cpu, jit, "vloxseg3ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg3ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg3ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8180,9 +8087,9 @@ auto insn_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg3ei64_v>(cpu, jit, "vloxseg3ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg3ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg3ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8192,9 +8099,9 @@ auto insn_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg3ei8_v>(cpu, jit, "vloxseg3ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg4ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg4ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8204,9 +8111,9 @@ auto insn_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg4ei16_v>(cpu, jit, "vloxseg4ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg4ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg4ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8216,9 +8123,9 @@ auto insn_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg4ei32_v>(cpu, jit, "vloxseg4ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg4ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg4ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8228,9 +8135,9 @@ auto insn_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg4ei64_v>(cpu, jit, "vloxseg4ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg4ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg4ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8240,9 +8147,9 @@ auto insn_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg4ei8_v>(cpu, jit, "vloxseg4ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg5ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg5ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8252,9 +8159,9 @@ auto insn_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg5ei16_v>(cpu, jit, "vloxseg5ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg5ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg5ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8264,9 +8171,9 @@ auto insn_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg5ei32_v>(cpu, jit, "vloxseg5ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg5ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg5ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8276,9 +8183,9 @@ auto insn_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg5ei64_v>(cpu, jit, "vloxseg5ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg5ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg5ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8288,9 +8195,9 @@ auto insn_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg5ei8_v>(cpu, jit, "vloxseg5ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg6ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg6ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8300,9 +8207,9 @@ auto insn_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg6ei16_v>(cpu, jit, "vloxseg6ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg6ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg6ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8312,9 +8219,9 @@ auto insn_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg6ei32_v>(cpu, jit, "vloxseg6ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg6ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg6ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8324,9 +8231,9 @@ auto insn_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg6ei64_v>(cpu, jit, "vloxseg6ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg6ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg6ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8336,9 +8243,9 @@ auto insn_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg6ei8_v>(cpu, jit, "vloxseg6ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg7ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg7ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8348,9 +8255,9 @@ auto insn_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg7ei16_v>(cpu, jit, "vloxseg7ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg7ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg7ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8360,9 +8267,9 @@ auto insn_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg7ei32_v>(cpu, jit, "vloxseg7ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg7ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg7ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8372,9 +8279,9 @@ auto insn_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg7ei64_v>(cpu, jit, "vloxseg7ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg7ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg7ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8384,9 +8291,9 @@ auto insn_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg7ei8_v>(cpu, jit, "vloxseg7ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg8ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg8ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8396,9 +8303,9 @@ auto insn_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg8ei16_v>(cpu, jit, "vloxseg8ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg8ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg8ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8408,9 +8315,9 @@ auto insn_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg8ei32_v>(cpu, jit, "vloxseg8ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vloxseg8ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg8ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8420,9 +8327,9 @@ auto insn_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg8ei64_v>(cpu, jit, "vloxseg8ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vloxseg8ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vloxseg8ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8432,9 +8339,8 @@ auto insn_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vloxseg8ei8_v>(cpu, jit, "vloxseg8ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vlse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vlse16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlse16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8444,9 +8350,8 @@ auto insn_vlse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlse16_v>(cpu, jit, "vlse16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vlse32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlse32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8456,9 +8361,8 @@ auto insn_vlse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlse32_v>(cpu, jit, "vlse32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vlse64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlse64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8468,9 +8372,8 @@ auto insn_vlse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlse64_v>(cpu, jit, "vlse64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vlse8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlse8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -8480,8 +8383,8 @@ auto insn_vlse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlse8_v>(cpu, jit, "vlse8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg2e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8490,9 +8393,8 @@ auto insn_vlseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e16_v>(cpu, jit, "vlseg2e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg2e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8501,8 +8403,8 @@ auto insn_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e16ff_v>(cpu, jit, "vlseg2e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg2e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -8511,9 +8413,8 @@ auto insn_vlseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e32_v>(cpu, jit, "vlseg2e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg2e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8522,8 +8423,8 @@ auto insn_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e32ff_v>(cpu, jit, "vlseg2e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg2e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8532,9 +8433,8 @@ auto insn_vlseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e64_v>(cpu, jit, "vlseg2e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg2e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8543,8 +8443,8 @@ auto insn_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e64ff_v>(cpu, jit, "vlseg2e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg2e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8553,9 +8453,8 @@ auto insn_vlseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e8_v>(cpu, jit, "vlseg2e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg2e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg2e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8564,8 +8463,8 @@ auto insn_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg2e8ff_v>(cpu, jit, "vlseg2e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg3e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8574,9 +8473,8 @@ auto insn_vlseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e16_v>(cpu, jit, "vlseg3e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg3e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8585,8 +8483,8 @@ auto insn_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e16ff_v>(cpu, jit, "vlseg3e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg3e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -8595,9 +8493,8 @@ auto insn_vlseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e32_v>(cpu, jit, "vlseg3e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg3e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8606,8 +8503,8 @@ auto insn_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e32ff_v>(cpu, jit, "vlseg3e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg3e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8616,9 +8513,8 @@ auto insn_vlseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e64_v>(cpu, jit, "vlseg3e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg3e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8627,8 +8523,8 @@ auto insn_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e64ff_v>(cpu, jit, "vlseg3e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg3e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8637,9 +8533,8 @@ auto insn_vlseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e8_v>(cpu, jit, "vlseg3e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg3e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg3e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8648,8 +8543,8 @@ auto insn_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg3e8ff_v>(cpu, jit, "vlseg3e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg4e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8658,9 +8553,8 @@ auto insn_vlseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e16_v>(cpu, jit, "vlseg4e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg4e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8669,8 +8563,8 @@ auto insn_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e16ff_v>(cpu, jit, "vlseg4e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg4e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -8679,9 +8573,8 @@ auto insn_vlseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e32_v>(cpu, jit, "vlseg4e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg4e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8690,8 +8583,8 @@ auto insn_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e32ff_v>(cpu, jit, "vlseg4e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg4e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8700,9 +8593,8 @@ auto insn_vlseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e64_v>(cpu, jit, "vlseg4e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg4e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8711,8 +8603,8 @@ auto insn_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e64ff_v>(cpu, jit, "vlseg4e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg4e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8721,9 +8613,8 @@ auto insn_vlseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e8_v>(cpu, jit, "vlseg4e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg4e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg4e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8732,8 +8623,8 @@ auto insn_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg4e8ff_v>(cpu, jit, "vlseg4e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg5e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8742,9 +8633,8 @@ auto insn_vlseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e16_v>(cpu, jit, "vlseg5e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg5e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8753,8 +8643,8 @@ auto insn_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e16ff_v>(cpu, jit, "vlseg5e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg5e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -8763,9 +8653,8 @@ auto insn_vlseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e32_v>(cpu, jit, "vlseg5e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg5e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8774,8 +8663,8 @@ auto insn_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e32ff_v>(cpu, jit, "vlseg5e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg5e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8784,9 +8673,8 @@ auto insn_vlseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e64_v>(cpu, jit, "vlseg5e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg5e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8795,8 +8683,8 @@ auto insn_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e64ff_v>(cpu, jit, "vlseg5e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg5e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8805,9 +8693,8 @@ auto insn_vlseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e8_v>(cpu, jit, "vlseg5e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg5e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg5e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8816,8 +8703,8 @@ auto insn_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg5e8ff_v>(cpu, jit, "vlseg5e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg6e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8826,9 +8713,8 @@ auto insn_vlseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e16_v>(cpu, jit, "vlseg6e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg6e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8837,8 +8723,8 @@ auto insn_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e16ff_v>(cpu, jit, "vlseg6e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg6e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -8847,9 +8733,8 @@ auto insn_vlseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e32_v>(cpu, jit, "vlseg6e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg6e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8858,8 +8743,8 @@ auto insn_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e32ff_v>(cpu, jit, "vlseg6e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg6e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8868,9 +8753,8 @@ auto insn_vlseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e64_v>(cpu, jit, "vlseg6e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg6e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8879,8 +8763,8 @@ auto insn_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e64ff_v>(cpu, jit, "vlseg6e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg6e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8889,9 +8773,8 @@ auto insn_vlseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e8_v>(cpu, jit, "vlseg6e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg6e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg6e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8900,8 +8783,8 @@ auto insn_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg6e8ff_v>(cpu, jit, "vlseg6e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg7e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8910,9 +8793,8 @@ auto insn_vlseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e16_v>(cpu, jit, "vlseg7e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg7e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8921,8 +8803,8 @@ auto insn_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e16ff_v>(cpu, jit, "vlseg7e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg7e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -8931,9 +8813,8 @@ auto insn_vlseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e32_v>(cpu, jit, "vlseg7e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg7e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8942,8 +8823,8 @@ auto insn_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e32ff_v>(cpu, jit, "vlseg7e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg7e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -8952,9 +8833,8 @@ auto insn_vlseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e64_v>(cpu, jit, "vlseg7e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg7e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8963,8 +8843,8 @@ auto insn_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e64ff_v>(cpu, jit, "vlseg7e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg7e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -8973,9 +8853,8 @@ auto insn_vlseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e8_v>(cpu, jit, "vlseg7e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg7e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg7e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -8984,8 +8863,8 @@ auto insn_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg7e8ff_v>(cpu, jit, "vlseg7e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg8e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e16.v {} {} {}", vext::asm_operand('v', vd),
@@ -8994,9 +8873,8 @@ auto insn_vlseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e16_v>(cpu, jit, "vlseg8e16_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg8e16ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e16ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -9005,8 +8883,8 @@ auto insn_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e16ff_v>(cpu, jit, "vlseg8e16ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg8e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e32.v {} {} {}", vext::asm_operand('v', vd),
@@ -9015,9 +8893,8 @@ auto insn_vlseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e32_v>(cpu, jit, "vlseg8e32_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg8e32ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e32ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -9026,8 +8903,8 @@ auto insn_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e32ff_v>(cpu, jit, "vlseg8e32ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg8e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e64.v {} {} {}", vext::asm_operand('v', vd),
@@ -9036,9 +8913,8 @@ auto insn_vlseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e64_v>(cpu, jit, "vlseg8e64_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg8e64ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e64ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -9047,8 +8923,8 @@ auto insn_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e64ff_v>(cpu, jit, "vlseg8e64ff_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vlseg8e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e8.v {} {} {}", vext::asm_operand('v', vd),
@@ -9057,9 +8933,8 @@ auto insn_vlseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e8_v>(cpu, jit, "vlseg8e8_v", vm, rs1, vd);
 }
 
-auto insn_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs1, reg_t const vd)
-    -> void {
+auto insn_vlseg8e8ff_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlseg8e8ff.v {} {} {}", vext::asm_operand('v', vd),
@@ -9068,9 +8943,9 @@ auto insn_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlseg8e8ff_v>(cpu, jit, "vlseg8e8ff_v", vm, rs1, vd);
 }
 
-auto insn_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg2e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg2e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9080,9 +8955,9 @@ auto insn_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg2e16_v>(cpu, jit, "vlsseg2e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg2e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg2e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9092,9 +8967,9 @@ auto insn_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg2e32_v>(cpu, jit, "vlsseg2e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg2e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg2e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9104,9 +8979,9 @@ auto insn_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg2e64_v>(cpu, jit, "vlsseg2e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg2e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg2e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9116,9 +8991,9 @@ auto insn_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg2e8_v>(cpu, jit, "vlsseg2e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg3e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg3e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9128,9 +9003,9 @@ auto insn_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg3e16_v>(cpu, jit, "vlsseg3e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg3e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg3e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9140,9 +9015,9 @@ auto insn_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg3e32_v>(cpu, jit, "vlsseg3e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg3e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg3e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9152,9 +9027,9 @@ auto insn_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg3e64_v>(cpu, jit, "vlsseg3e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg3e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg3e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9164,9 +9039,9 @@ auto insn_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg3e8_v>(cpu, jit, "vlsseg3e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg4e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg4e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9176,9 +9051,9 @@ auto insn_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg4e16_v>(cpu, jit, "vlsseg4e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg4e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg4e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9188,9 +9063,9 @@ auto insn_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg4e32_v>(cpu, jit, "vlsseg4e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg4e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg4e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9200,9 +9075,9 @@ auto insn_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg4e64_v>(cpu, jit, "vlsseg4e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg4e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg4e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9212,9 +9087,9 @@ auto insn_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg4e8_v>(cpu, jit, "vlsseg4e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg5e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg5e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9224,9 +9099,9 @@ auto insn_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg5e16_v>(cpu, jit, "vlsseg5e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg5e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg5e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9236,9 +9111,9 @@ auto insn_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg5e32_v>(cpu, jit, "vlsseg5e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg5e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg5e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9248,9 +9123,9 @@ auto insn_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg5e64_v>(cpu, jit, "vlsseg5e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg5e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg5e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9260,9 +9135,9 @@ auto insn_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg5e8_v>(cpu, jit, "vlsseg5e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg6e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg6e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9272,9 +9147,9 @@ auto insn_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg6e16_v>(cpu, jit, "vlsseg6e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg6e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg6e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9284,9 +9159,9 @@ auto insn_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg6e32_v>(cpu, jit, "vlsseg6e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg6e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg6e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9296,9 +9171,9 @@ auto insn_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg6e64_v>(cpu, jit, "vlsseg6e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg6e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg6e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9308,9 +9183,9 @@ auto insn_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg6e8_v>(cpu, jit, "vlsseg6e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg7e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg7e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9320,9 +9195,9 @@ auto insn_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg7e16_v>(cpu, jit, "vlsseg7e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg7e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg7e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9332,9 +9207,9 @@ auto insn_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg7e32_v>(cpu, jit, "vlsseg7e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg7e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg7e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9344,9 +9219,9 @@ auto insn_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg7e64_v>(cpu, jit, "vlsseg7e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg7e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg7e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9356,9 +9231,9 @@ auto insn_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg7e8_v>(cpu, jit, "vlsseg7e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg8e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg8e16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9368,9 +9243,9 @@ auto insn_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg8e16_v>(cpu, jit, "vlsseg8e16_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg8e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg8e32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9380,9 +9255,9 @@ auto insn_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg8e32_v>(cpu, jit, "vlsseg8e32_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vlsseg8e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg8e64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9392,9 +9267,9 @@ auto insn_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg8e64_v>(cpu, jit, "vlsseg8e64_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vlsseg8e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vlsseg8e8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9404,9 +9279,8 @@ auto insn_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vlsseg8e8_v>(cpu, jit, "vlsseg8e8_v", vm, rs2, rs1, vd);
 }
 
-auto insn_vluxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vluxei16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9416,9 +9290,8 @@ auto insn_vluxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxei16_v>(cpu, jit, "vluxei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vluxei32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9428,9 +9301,8 @@ auto insn_vluxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxei32_v>(cpu, jit, "vluxei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vluxei64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9440,9 +9312,8 @@ auto insn_vluxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxei64_v>(cpu, jit, "vluxei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vluxei8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9452,9 +9323,9 @@ auto insn_vluxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxei8_v>(cpu, jit, "vluxei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg2ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg2ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9464,9 +9335,9 @@ auto insn_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg2ei16_v>(cpu, jit, "vluxseg2ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg2ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg2ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9476,9 +9347,9 @@ auto insn_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg2ei32_v>(cpu, jit, "vluxseg2ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg2ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg2ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9488,9 +9359,9 @@ auto insn_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg2ei64_v>(cpu, jit, "vluxseg2ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg2ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg2ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9500,9 +9371,9 @@ auto insn_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg2ei8_v>(cpu, jit, "vluxseg2ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg3ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg3ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9512,9 +9383,9 @@ auto insn_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg3ei16_v>(cpu, jit, "vluxseg3ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg3ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg3ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9524,9 +9395,9 @@ auto insn_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg3ei32_v>(cpu, jit, "vluxseg3ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg3ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg3ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9536,9 +9407,9 @@ auto insn_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg3ei64_v>(cpu, jit, "vluxseg3ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg3ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg3ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9548,9 +9419,9 @@ auto insn_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg3ei8_v>(cpu, jit, "vluxseg3ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg4ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg4ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9560,9 +9431,9 @@ auto insn_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg4ei16_v>(cpu, jit, "vluxseg4ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg4ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg4ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9572,9 +9443,9 @@ auto insn_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg4ei32_v>(cpu, jit, "vluxseg4ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg4ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg4ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9584,9 +9455,9 @@ auto insn_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg4ei64_v>(cpu, jit, "vluxseg4ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg4ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg4ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9596,9 +9467,9 @@ auto insn_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg4ei8_v>(cpu, jit, "vluxseg4ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg5ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg5ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9608,9 +9479,9 @@ auto insn_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg5ei16_v>(cpu, jit, "vluxseg5ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg5ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg5ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9620,9 +9491,9 @@ auto insn_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg5ei32_v>(cpu, jit, "vluxseg5ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg5ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg5ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9632,9 +9503,9 @@ auto insn_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg5ei64_v>(cpu, jit, "vluxseg5ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg5ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg5ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9644,9 +9515,9 @@ auto insn_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg5ei8_v>(cpu, jit, "vluxseg5ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg6ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg6ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9656,9 +9527,9 @@ auto insn_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg6ei16_v>(cpu, jit, "vluxseg6ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg6ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg6ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9668,9 +9539,9 @@ auto insn_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg6ei32_v>(cpu, jit, "vluxseg6ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg6ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg6ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9680,9 +9551,9 @@ auto insn_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg6ei64_v>(cpu, jit, "vluxseg6ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg6ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg6ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9692,9 +9563,9 @@ auto insn_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg6ei8_v>(cpu, jit, "vluxseg6ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg7ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg7ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9704,9 +9575,9 @@ auto insn_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg7ei16_v>(cpu, jit, "vluxseg7ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg7ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg7ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9716,9 +9587,9 @@ auto insn_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg7ei32_v>(cpu, jit, "vluxseg7ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg7ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg7ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9728,9 +9599,9 @@ auto insn_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg7ei64_v>(cpu, jit, "vluxseg7ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg7ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg7ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9740,9 +9611,9 @@ auto insn_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg7ei8_v>(cpu, jit, "vluxseg7ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg8ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg8ei16.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9752,9 +9623,9 @@ auto insn_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg8ei16_v>(cpu, jit, "vluxseg8ei16_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg8ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg8ei32.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9764,9 +9635,9 @@ auto insn_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg8ei32_v>(cpu, jit, "vluxseg8ei32_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vluxseg8ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg8ei64.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9776,9 +9647,9 @@ auto insn_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg8ei64_v>(cpu, jit, "vluxseg8ei64_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vluxseg8ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vluxseg8ei8.v {} {} {} {}", vext::asm_operand('v', vd),
@@ -9788,9 +9659,8 @@ auto insn_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vluxseg8ei8_v>(cpu, jit, "vluxseg8ei8_v", vm, vs2, rs1, vd);
 }
 
-auto insn_vmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmacc_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmacc.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -9800,9 +9670,8 @@ auto insn_vmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmacc_vv>(cpu, jit, "vmacc_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmacc_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmacc.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -9812,8 +9681,8 @@ auto insn_vmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmacc_vx>(cpu, jit, "vmacc_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmadc_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const simm5, reg_t const vd) -> void {
+auto insn_vmadc_vi(CPU &cpu, Translator &jit, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadc.vi {} {} {}", vext::asm_operand('v', vd),
@@ -9822,9 +9691,8 @@ auto insn_vmadc_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadc_vi>(cpu, jit, "vmadc_vi", vs2, simm5, vd);
 }
 
-auto insn_vmadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const simm5, reg_t const vd)
-    -> void {
+auto insn_vmadc_vim(CPU &cpu, Translator &jit, reg_t const vs2,
+                    reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadc.vim {} {} {}", vext::asm_operand('v', vd),
@@ -9833,8 +9701,8 @@ auto insn_vmadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadc_vim>(cpu, jit, "vmadc_vim", vs2, simm5, vd);
 }
 
-auto insn_vmadc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmadc_vv(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadc.vv {} {} {}", vext::asm_operand('v', vd),
@@ -9843,8 +9711,8 @@ auto insn_vmadc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadc_vv>(cpu, jit, "vmadc_vv", vs2, vs1, vd);
 }
 
-auto insn_vmadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmadc_vvm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadc.vvm {} {} {}", vext::asm_operand('v', vd),
@@ -9853,8 +9721,8 @@ auto insn_vmadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadc_vvm>(cpu, jit, "vmadc_vvm", vs2, vs1, vd);
 }
 
-auto insn_vmadc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmadc_vx(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadc.vx {} {} {}", vext::asm_operand('v', vd),
@@ -9863,8 +9731,8 @@ auto insn_vmadc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadc_vx>(cpu, jit, "vmadc_vx", vs2, rs1, vd);
 }
 
-auto insn_vmadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmadc_vxm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadc.vxm {} {} {}", vext::asm_operand('v', vd),
@@ -9873,9 +9741,8 @@ auto insn_vmadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadc_vxm>(cpu, jit, "vmadc_vxm", vs2, rs1, vd);
 }
 
-auto insn_vmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -9885,9 +9752,8 @@ auto insn_vmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadd_vv>(cpu, jit, "vmadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmadd_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmadd.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -9897,8 +9763,8 @@ auto insn_vmadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmadd_vx>(cpu, jit, "vmadd_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmand_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmand.mm {} {} {}", vext::asm_operand('v', vd),
@@ -9907,8 +9773,8 @@ auto insn_vmand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmand_mm>(cpu, jit, "vmand_mm", vs2, vs1, vd);
 }
 
-auto insn_vmandn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmandn_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmandn.mm {} {} {}", vext::asm_operand('v', vd),
@@ -9917,9 +9783,8 @@ auto insn_vmandn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmandn_mm>(cpu, jit, "vmandn_mm", vs2, vs1, vd);
 }
 
-auto insn_vmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vmax_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmax.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -9929,9 +9794,8 @@ auto insn_vmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmax_vv>(cpu, jit, "vmax_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmax_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vmax_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmax.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -9941,9 +9805,8 @@ auto insn_vmax_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmax_vx>(cpu, jit, "vmax_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmaxu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmaxu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmaxu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -9953,9 +9816,8 @@ auto insn_vmaxu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmaxu_vv>(cpu, jit, "vmaxu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmaxu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmaxu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmaxu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -9965,9 +9827,8 @@ auto insn_vmaxu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmaxu_vx>(cpu, jit, "vmaxu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmerge_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vs2, reg_t const simm5, reg_t const vd)
-    -> void {
+auto insn_vmerge_vim(CPU &cpu, Translator &jit, reg_t const vs2,
+                     reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmerge.vim {} {} {}", vext::asm_operand('v', vd),
@@ -9976,8 +9837,8 @@ auto insn_vmerge_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmerge_vim>(cpu, jit, "vmerge_vim", vs2, simm5, vd);
 }
 
-auto insn_vmerge_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmerge_vvm(CPU &cpu, Translator &jit, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmerge.vvm {} {} {}", vext::asm_operand('v', vd),
@@ -9986,8 +9847,8 @@ auto insn_vmerge_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmerge_vvm>(cpu, jit, "vmerge_vvm", vs2, vs1, vd);
 }
 
-auto insn_vmerge_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmerge_vxm(CPU &cpu, Translator &jit, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmerge.vxm {} {} {}", vext::asm_operand('v', vd),
@@ -9996,9 +9857,8 @@ auto insn_vmerge_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmerge_vxm>(cpu, jit, "vmerge_vxm", vs2, rs1, vd);
 }
 
-auto insn_vmfeq_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmfeq_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfeq.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -10008,9 +9868,8 @@ auto insn_vmfeq_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfeq_vf>(cpu, jit, "vmfeq_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vmfeq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmfeq_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfeq.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10020,9 +9879,8 @@ auto insn_vmfeq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfeq_vv>(cpu, jit, "vmfeq_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmfge_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmfge_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfge.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -10032,9 +9890,8 @@ auto insn_vmfge_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfge_vf>(cpu, jit, "vmfge_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vmfgt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmfgt_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfgt.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -10044,9 +9901,8 @@ auto insn_vmfgt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfgt_vf>(cpu, jit, "vmfgt_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vmfle_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmfle_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfle.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -10056,9 +9912,8 @@ auto insn_vmfle_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfle_vf>(cpu, jit, "vmfle_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vmfle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmfle_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfle.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10068,9 +9923,8 @@ auto insn_vmfle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfle_vv>(cpu, jit, "vmfle_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmflt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmflt_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmflt.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -10080,9 +9934,8 @@ auto insn_vmflt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmflt_vf>(cpu, jit, "vmflt_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vmflt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmflt_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmflt.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10092,9 +9945,8 @@ auto insn_vmflt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmflt_vv>(cpu, jit, "vmflt_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmfne_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmfne_vf(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfne.vf {} {} {} {}", vext::asm_operand('v', vd),
@@ -10104,9 +9956,8 @@ auto insn_vmfne_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfne_vf>(cpu, jit, "vmfne_vf", vm, vs2, rs1, vd);
 }
 
-auto insn_vmfne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmfne_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmfne.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10116,9 +9967,8 @@ auto insn_vmfne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmfne_vv>(cpu, jit, "vmfne_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vmin_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmin.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10128,9 +9978,8 @@ auto insn_vmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmin_vv>(cpu, jit, "vmin_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmin_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vmin_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmin.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10140,9 +9989,8 @@ auto insn_vmin_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmin_vx>(cpu, jit, "vmin_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vminu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vminu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vminu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10152,9 +10000,8 @@ auto insn_vminu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vminu_vv>(cpu, jit, "vminu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vminu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vminu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vminu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10164,8 +10011,8 @@ auto insn_vminu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vminu_vx>(cpu, jit, "vminu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmnand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmnand_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmnand.mm {} {} {}", vext::asm_operand('v', vd),
@@ -10174,8 +10021,8 @@ auto insn_vmnand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmnand_mm>(cpu, jit, "vmnand_mm", vs2, vs1, vd);
 }
 
-auto insn_vmnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmnor_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmnor.mm {} {} {}", vext::asm_operand('v', vd),
@@ -10184,8 +10031,8 @@ auto insn_vmnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmnor_mm>(cpu, jit, "vmnor_mm", vs2, vs1, vd);
 }
 
-auto insn_vmor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmor_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmor.mm {} {} {}", vext::asm_operand('v', vd),
@@ -10194,8 +10041,8 @@ auto insn_vmor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmor_mm>(cpu, jit, "vmor_mm", vs2, vs1, vd);
 }
 
-auto insn_vmorn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmorn_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmorn.mm {} {} {}", vext::asm_operand('v', vd),
@@ -10204,8 +10051,8 @@ auto insn_vmorn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmorn_mm>(cpu, jit, "vmorn_mm", vs2, vs1, vd);
 }
 
-auto insn_vmsbc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmsbc_vv(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsbc.vv {} {} {}", vext::asm_operand('v', vd),
@@ -10214,8 +10061,8 @@ auto insn_vmsbc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsbc_vv>(cpu, jit, "vmsbc_vv", vs2, vs1, vd);
 }
 
-auto insn_vmsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmsbc_vvm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsbc.vvm {} {} {}", vext::asm_operand('v', vd),
@@ -10224,8 +10071,8 @@ auto insn_vmsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsbc_vvm>(cpu, jit, "vmsbc_vvm", vs2, vs1, vd);
 }
 
-auto insn_vmsbc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmsbc_vx(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsbc.vx {} {} {}", vext::asm_operand('v', vd),
@@ -10234,8 +10081,8 @@ auto insn_vmsbc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsbc_vx>(cpu, jit, "vmsbc_vx", vs2, rs1, vd);
 }
 
-auto insn_vmsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmsbc_vxm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsbc.vxm {} {} {}", vext::asm_operand('v', vd),
@@ -10244,8 +10091,8 @@ auto insn_vmsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsbc_vxm>(cpu, jit, "vmsbc_vxm", vs2, rs1, vd);
 }
 
-auto insn_vmsbf_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmsbf_m(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsbf.m {} {} {}", vext::asm_operand('v', vd),
@@ -10254,9 +10101,8 @@ auto insn_vmsbf_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsbf_m>(cpu, jit, "vmsbf_m", vm, vs2, vd);
 }
 
-auto insn_vmseq_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const simm5,
-                   reg_t const vd) -> void {
+auto insn_vmseq_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmseq.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10266,9 +10112,8 @@ auto insn_vmseq_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmseq_vi>(cpu, jit, "vmseq_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vmseq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmseq_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmseq.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10278,9 +10123,8 @@ auto insn_vmseq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmseq_vv>(cpu, jit, "vmseq_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmseq_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmseq_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmseq.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10290,9 +10134,8 @@ auto insn_vmseq_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmseq_vx>(cpu, jit, "vmseq_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsgt_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const simm5,
-                   reg_t const vd) -> void {
+auto insn_vmsgt_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsgt.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10302,9 +10145,8 @@ auto insn_vmsgt_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsgt_vi>(cpu, jit, "vmsgt_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vmsgt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmsgt_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsgt.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10314,9 +10156,8 @@ auto insn_vmsgt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsgt_vx>(cpu, jit, "vmsgt_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsgtu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const simm5,
-                    reg_t const vd) -> void {
+auto insn_vmsgtu_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsgtu.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10326,9 +10167,8 @@ auto insn_vmsgtu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsgtu_vi>(cpu, jit, "vmsgtu_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vmsgtu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vmsgtu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsgtu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10338,8 +10178,8 @@ auto insn_vmsgtu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsgtu_vx>(cpu, jit, "vmsgtu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsif_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmsif_m(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsif.m {} {} {}", vext::asm_operand('v', vd),
@@ -10348,9 +10188,8 @@ auto insn_vmsif_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsif_m>(cpu, jit, "vmsif_m", vm, vs2, vd);
 }
 
-auto insn_vmsle_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const simm5,
-                   reg_t const vd) -> void {
+auto insn_vmsle_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsle.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10360,9 +10199,8 @@ auto insn_vmsle_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsle_vi>(cpu, jit, "vmsle_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vmsle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmsle_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsle.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10372,9 +10210,8 @@ auto insn_vmsle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsle_vv>(cpu, jit, "vmsle_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmsle_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmsle_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsle.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10384,9 +10221,8 @@ auto insn_vmsle_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsle_vx>(cpu, jit, "vmsle_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsleu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const simm5,
-                    reg_t const vd) -> void {
+auto insn_vmsleu_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsleu.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10396,9 +10232,8 @@ auto insn_vmsleu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsleu_vi>(cpu, jit, "vmsleu_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vmsleu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vmsleu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsleu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10408,9 +10243,8 @@ auto insn_vmsleu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsleu_vv>(cpu, jit, "vmsleu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmsleu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vmsleu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsleu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10420,9 +10254,8 @@ auto insn_vmsleu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsleu_vx>(cpu, jit, "vmsleu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmslt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmslt_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmslt.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10432,9 +10265,8 @@ auto insn_vmslt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmslt_vv>(cpu, jit, "vmslt_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmslt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmslt_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmslt.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10444,9 +10276,8 @@ auto insn_vmslt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmslt_vx>(cpu, jit, "vmslt_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsltu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vmsltu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsltu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10456,9 +10287,8 @@ auto insn_vmsltu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsltu_vv>(cpu, jit, "vmsltu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmsltu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vmsltu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsltu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10468,9 +10298,8 @@ auto insn_vmsltu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsltu_vx>(cpu, jit, "vmsltu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsne_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const simm5,
-                   reg_t const vd) -> void {
+auto insn_vmsne_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsne.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10480,9 +10309,8 @@ auto insn_vmsne_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsne_vi>(cpu, jit, "vmsne_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vmsne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmsne_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsne.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10492,9 +10320,8 @@ auto insn_vmsne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsne_vv>(cpu, jit, "vmsne_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmsne_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmsne_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsne.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10504,8 +10331,8 @@ auto insn_vmsne_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsne_vx>(cpu, jit, "vmsne_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmsof_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmsof_m(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmsof.m {} {} {}", vext::asm_operand('v', vd),
@@ -10514,9 +10341,8 @@ auto insn_vmsof_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmsof_m>(cpu, jit, "vmsof_m", vm, vs2, vd);
 }
 
-auto insn_vmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vmul_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmul.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10526,9 +10352,8 @@ auto insn_vmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmul_vv>(cpu, jit, "vmul_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vmul_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmul.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10538,9 +10363,8 @@ auto insn_vmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmul_vx>(cpu, jit, "vmul_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmulh_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vmulh_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmulh.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10550,9 +10374,8 @@ auto insn_vmulh_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmulh_vv>(cpu, jit, "vmulh_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmulh_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vmulh_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmulh.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10562,9 +10385,8 @@ auto insn_vmulh_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmulh_vx>(cpu, jit, "vmulh_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmulhsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vmulhsu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmulhsu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10574,9 +10396,8 @@ auto insn_vmulhsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmulhsu_vv>(cpu, jit, "vmulhsu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmulhsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vmulhsu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmulhsu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10586,9 +10407,8 @@ auto insn_vmulhsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmulhsu_vx>(cpu, jit, "vmulhsu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmulhu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vmulhu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmulhu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10598,9 +10418,8 @@ auto insn_vmulhu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmulhu_vv>(cpu, jit, "vmulhu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vmulhu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vmulhu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmulhu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10610,8 +10429,8 @@ auto insn_vmulhu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmulhu_vx>(cpu, jit, "vmulhu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vmv1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmv1r_v(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv1r.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('v', vs2));
@@ -10619,8 +10438,8 @@ auto insn_vmv1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv1r_v>(cpu, jit, "vmv1r_v", vs2, vd);
 }
 
-auto insn_vmv2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmv2r_v(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv2r.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('v', vs2));
@@ -10628,8 +10447,8 @@ auto insn_vmv2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv2r_v>(cpu, jit, "vmv2r_v", vs2, vd);
 }
 
-auto insn_vmv4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmv4r_v(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv4r.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('v', vs2));
@@ -10637,8 +10456,8 @@ auto insn_vmv4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv4r_v>(cpu, jit, "vmv4r_v", vs2, vd);
 }
 
-auto insn_vmv8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs2, reg_t const vd) -> void {
+auto insn_vmv8r_v(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv8r.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('v', vs2));
@@ -10646,8 +10465,8 @@ auto insn_vmv8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv8r_v>(cpu, jit, "vmv8r_v", vs2, vd);
 }
 
-auto insn_vmv_s_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmv_s_x(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv.s.x {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('x', rs1));
@@ -10655,8 +10474,8 @@ auto insn_vmv_s_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv_s_x>(cpu, jit, "vmv_s_x", rs1, vd);
 }
 
-auto insn_vmv_v_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const simm5, reg_t const vd) -> void {
+auto insn_vmv_v_i(CPU &cpu, Translator &jit, reg_t const simm5, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv.v.i {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('i', simm5));
@@ -10664,8 +10483,8 @@ auto insn_vmv_v_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv_v_i>(cpu, jit, "vmv_v_i", simm5, vd);
 }
 
-auto insn_vmv_v_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmv_v_v(CPU &cpu, Translator &jit, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv.v.v {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('v', vs1));
@@ -10673,8 +10492,8 @@ auto insn_vmv_v_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv_v_v>(cpu, jit, "vmv_v_v", vs1, vd);
 }
 
-auto insn_vmv_v_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const rs1, reg_t const vd) -> void {
+auto insn_vmv_v_x(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv.v.x {} {}", vext::asm_operand('v', vd),
                                 vext::asm_operand('x', rs1));
@@ -10682,8 +10501,8 @@ auto insn_vmv_v_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv_v_x>(cpu, jit, "vmv_v_x", rs1, vd);
 }
 
-auto insn_vmv_x_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vs2, reg_t const rd) -> void {
+auto insn_vmv_x_s(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vmv.x.s {} {}", vext::asm_operand('x', rd),
                                 vext::asm_operand('v', vs2));
@@ -10691,8 +10510,8 @@ auto insn_vmv_x_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmv_x_s>(cpu, jit, "vmv_x_s", vs2, rd);
 }
 
-auto insn_vmxnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmxnor_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmxnor.mm {} {} {}", vext::asm_operand('v', vd),
@@ -10701,8 +10520,8 @@ auto insn_vmxnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmxnor_mm>(cpu, jit, "vmxnor_mm", vs2, vs1, vd);
 }
 
-auto insn_vmxor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vmxor_mm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vmxor.mm {} {} {}", vext::asm_operand('v', vd),
@@ -10711,9 +10530,8 @@ auto insn_vmxor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vmxor_mm>(cpu, jit, "vmxor_mm", vs2, vs1, vd);
 }
 
-auto insn_vnclip_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                    reg_t const vd) -> void {
+auto insn_vnclip_wi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnclip.wi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10723,9 +10541,8 @@ auto insn_vnclip_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnclip_wi>(cpu, jit, "vnclip_wi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vnclip_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vnclip_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnclip.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10735,9 +10552,8 @@ auto insn_vnclip_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnclip_wv>(cpu, jit, "vnclip_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vnclip_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vnclip_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnclip.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10747,9 +10563,8 @@ auto insn_vnclip_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnclip_wx>(cpu, jit, "vnclip_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vnclipu_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                     reg_t const vd) -> void {
+auto insn_vnclipu_wi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnclipu.wi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10759,9 +10574,8 @@ auto insn_vnclipu_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnclipu_wi>(cpu, jit, "vnclipu_wi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vnclipu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vnclipu_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnclipu.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10771,9 +10585,8 @@ auto insn_vnclipu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnclipu_wv>(cpu, jit, "vnclipu_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vnclipu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vnclipu_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnclipu.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10783,9 +10596,8 @@ auto insn_vnclipu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnclipu_wx>(cpu, jit, "vnclipu_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vnmsac_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnmsac.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10795,9 +10607,8 @@ auto insn_vnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnmsac_vv>(cpu, jit, "vnmsac_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vnmsac_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vnmsac_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnmsac.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10807,9 +10618,8 @@ auto insn_vnmsac_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnmsac_vx>(cpu, jit, "vnmsac_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vnmsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnmsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10819,9 +10629,8 @@ auto insn_vnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnmsub_vv>(cpu, jit, "vnmsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vnmsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vnmsub_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnmsub.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10831,9 +10640,8 @@ auto insn_vnmsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnmsub_vx>(cpu, jit, "vnmsub_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vnsra_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                   reg_t const vd) -> void {
+auto insn_vnsra_wi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnsra.wi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10843,9 +10651,8 @@ auto insn_vnsra_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnsra_wi>(cpu, jit, "vnsra_wi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vnsra_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vnsra_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnsra.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10855,9 +10662,8 @@ auto insn_vnsra_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnsra_wv>(cpu, jit, "vnsra_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vnsra_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vnsra_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnsra.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10867,9 +10673,8 @@ auto insn_vnsra_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnsra_wx>(cpu, jit, "vnsra_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vnsrl_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                   reg_t const vd) -> void {
+auto insn_vnsrl_wi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnsrl.wi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10879,9 +10684,8 @@ auto insn_vnsrl_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnsrl_wi>(cpu, jit, "vnsrl_wi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vnsrl_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vnsrl_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnsrl.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10891,9 +10695,8 @@ auto insn_vnsrl_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnsrl_wv>(cpu, jit, "vnsrl_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vnsrl_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vnsrl_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vnsrl.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10903,8 +10706,8 @@ auto insn_vnsrl_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vnsrl_wx>(cpu, jit, "vnsrl_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
-                 reg_t const vs2, reg_t const simm5, reg_t const vd) -> void {
+auto insn_vor_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                 reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vor.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -10914,8 +10717,8 @@ auto insn_vor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
   vext::exec_v<&v_vor_vi>(cpu, jit, "vor_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
-                 reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vor_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                 reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vor.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -10925,8 +10728,8 @@ auto insn_vor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
   vext::exec_v<&v_vor_vv>(cpu, jit, "vor_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
-                 reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vor_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                 reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vor.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -10936,9 +10739,8 @@ auto insn_vor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
   vext::exec_v<&v_vor_vx>(cpu, jit, "vor_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vredand_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vredand_vs(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredand.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -10948,9 +10750,8 @@ auto insn_vredand_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredand_vs>(cpu, jit, "vredand_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vredmax_vs(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredmax.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -10960,9 +10761,9 @@ auto insn_vredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredmax_vs>(cpu, jit, "vredmax_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredmaxu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vredmaxu_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredmaxu.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -10972,9 +10773,8 @@ auto insn_vredmaxu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredmaxu_vs>(cpu, jit, "vredmaxu_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vredmin_vs(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredmin.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -10984,9 +10784,9 @@ auto insn_vredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredmin_vs>(cpu, jit, "vredmin_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredminu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vredminu_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredminu.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -10996,9 +10796,8 @@ auto insn_vredminu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredminu_vs>(cpu, jit, "vredminu_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vredor_vs(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredor.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -11008,9 +10807,8 @@ auto insn_vredor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredor_vs>(cpu, jit, "vredor_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vredsum_vs(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredsum.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -11020,9 +10818,8 @@ auto insn_vredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredsum_vs>(cpu, jit, "vredsum_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vredxor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vredxor_vs(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vredxor.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -11032,9 +10829,8 @@ auto insn_vredxor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vredxor_vs>(cpu, jit, "vredxor_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vrem_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vrem_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrem.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11044,9 +10840,8 @@ auto insn_vrem_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrem_vv>(cpu, jit, "vrem_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vrem_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vrem_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrem.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11056,9 +10851,8 @@ auto insn_vrem_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrem_vx>(cpu, jit, "vrem_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vremu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vremu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vremu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11068,9 +10862,8 @@ auto insn_vremu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vremu_vv>(cpu, jit, "vremu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vremu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vremu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vremu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11080,9 +10873,9 @@ auto insn_vremu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vremu_vx>(cpu, jit, "vremu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vrgather_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                      reg_t const vd) -> void {
+auto insn_vrgather_vi(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const zimm5, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrgather.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11092,9 +10885,9 @@ auto insn_vrgather_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrgather_vi>(cpu, jit, "vrgather_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vrgather_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vrgather_vv(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrgather.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11104,9 +10897,9 @@ auto insn_vrgather_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrgather_vv>(cpu, jit, "vrgather_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vrgather_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vrgather_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrgather.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11116,9 +10909,9 @@ auto insn_vrgather_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrgather_vx>(cpu, jit, "vrgather_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          reg_t const vm, reg_t const vs2, reg_t const vs1,
-                          reg_t const vd) -> void {
+auto insn_vrgatherei16_vv(CPU &cpu, Translator &jit, reg_t const vm,
+                          reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrgatherei16.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11129,9 +10922,8 @@ auto insn_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                    vd);
 }
 
-auto insn_vrsub_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const simm5,
-                   reg_t const vd) -> void {
+auto insn_vrsub_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrsub.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11141,9 +10933,8 @@ auto insn_vrsub_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrsub_vi>(cpu, jit, "vrsub_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vrsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vrsub_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vrsub.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11153,8 +10944,8 @@ auto insn_vrsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vrsub_vx>(cpu, jit, "vrsub_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vs1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vs1r_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vs1r.v {} {}", vext::asm_operand('v', vs3),
                                 vext::asm_operand('x', rs1));
@@ -11162,8 +10953,8 @@ auto insn_vs1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vs1r_v>(cpu, jit, "vs1r_v", rs1, vs3);
 }
 
-auto insn_vs2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vs2r_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vs2r.v {} {}", vext::asm_operand('v', vs3),
                                 vext::asm_operand('x', rs1));
@@ -11171,8 +10962,8 @@ auto insn_vs2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vs2r_v>(cpu, jit, "vs2r_v", rs1, vs3);
 }
 
-auto insn_vs4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vs4r_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vs4r.v {} {}", vext::asm_operand('v', vs3),
                                 vext::asm_operand('x', rs1));
@@ -11180,8 +10971,8 @@ auto insn_vs4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vs4r_v>(cpu, jit, "vs4r_v", rs1, vs3);
 }
 
-auto insn_vs8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vs8r_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vs8r.v {} {}", vext::asm_operand('v', vs3),
                                 vext::asm_operand('x', rs1));
@@ -11189,9 +10980,8 @@ auto insn_vs8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vs8r_v>(cpu, jit, "vs8r_v", rs1, vs3);
 }
 
-auto insn_vsadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const simm5,
-                   reg_t const vd) -> void {
+auto insn_vsadd_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsadd.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11201,9 +10991,8 @@ auto insn_vsadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsadd_vi>(cpu, jit, "vsadd_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vsadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vsadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11213,9 +11002,8 @@ auto insn_vsadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsadd_vv>(cpu, jit, "vsadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vsadd_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsadd.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11225,9 +11013,8 @@ auto insn_vsadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsadd_vx>(cpu, jit, "vsadd_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsaddu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const simm5,
-                    reg_t const vd) -> void {
+auto insn_vsaddu_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsaddu.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11237,9 +11024,8 @@ auto insn_vsaddu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsaddu_vi>(cpu, jit, "vsaddu_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vsaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vsaddu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsaddu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11249,9 +11035,8 @@ auto insn_vsaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsaddu_vv>(cpu, jit, "vsaddu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vsaddu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsaddu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11261,8 +11046,8 @@ auto insn_vsaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsaddu_vx>(cpu, jit, "vsaddu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const vs1, reg_t const vd) -> void {
+auto insn_vsbc_vvm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const vs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsbc.vvm {} {} {}", vext::asm_operand('v', vd),
@@ -11271,8 +11056,8 @@ auto insn_vsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsbc_vvm>(cpu, jit, "vsbc_vvm", vs2, vs1, vd);
 }
 
-auto insn_vsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vs2, reg_t const rs1, reg_t const vd) -> void {
+auto insn_vsbc_vxm(CPU &cpu, Translator &jit, reg_t const vs2, reg_t const rs1,
+                   reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsbc.vxm {} {} {}", vext::asm_operand('v', vd),
@@ -11281,8 +11066,8 @@ auto insn_vsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsbc_vxm>(cpu, jit, "vsbc_vxm", vs2, rs1, vd);
 }
 
-auto insn_vse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vse16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                  reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vse16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -11291,8 +11076,8 @@ auto insn_vse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vse16_v>(cpu, jit, "vse16_v", vm, rs1, vs3);
 }
 
-auto insn_vse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vse32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                  reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vse32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -11301,8 +11086,8 @@ auto insn_vse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vse32_v>(cpu, jit, "vse32_v", vm, rs1, vs3);
 }
 
-auto insn_vse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vse64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                  reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vse64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -11311,8 +11096,8 @@ auto insn_vse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vse64_v>(cpu, jit, "vse64_v", vm, rs1, vs3);
 }
 
-auto insn_vse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
-                 reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vse8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                 reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vse8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -11321,9 +11106,8 @@ auto insn_vse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const vm,
   vext::exec_v<&v_vse8_v>(cpu, jit, "vse8_v", vm, rs1, vs3);
 }
 
-auto insn_vsetivli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const zimm10, reg_t const zimm5, reg_t const rd)
-    -> void {
+auto insn_vsetivli(CPU &cpu, Translator &jit, reg_t const zimm10,
+                   reg_t const zimm5, reg_t const rd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format(
       "    vsetivli {} {} {}", vext::asm_operand('x', rd),
@@ -11332,8 +11116,8 @@ auto insn_vsetivli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsetivli>(cpu, jit, "vsetivli", zimm10, zimm5, rd);
 }
 
-auto insn_vsetvl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t const rs2, reg_t const rs1, reg_t const rd) -> void {
+auto insn_vsetvl(CPU &cpu, Translator &jit, reg_t const rs2, reg_t const rs1,
+                 reg_t const rd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsetvl {} {} {}", vext::asm_operand('x', rd),
@@ -11342,8 +11126,8 @@ auto insn_vsetvl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsetvl>(cpu, jit, "vsetvl", rs2, rs1, rd);
 }
 
-auto insn_vsetvli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const zimm11, reg_t const rs1, reg_t const rd) -> void {
+auto insn_vsetvli(CPU &cpu, Translator &jit, reg_t const zimm11,
+                  reg_t const rs1, reg_t const rd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsetvli {} {} {}", vext::asm_operand('x', rd),
@@ -11352,8 +11136,8 @@ auto insn_vsetvli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsetvli>(cpu, jit, "vsetvli", zimm11, rs1, rd);
 }
 
-auto insn_vsext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vsext_vf2(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsext.vf2 {} {} {}", vext::asm_operand('v', vd),
@@ -11362,8 +11146,8 @@ auto insn_vsext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsext_vf2>(cpu, jit, "vsext_vf2", vm, vs2, vd);
 }
 
-auto insn_vsext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vsext_vf4(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsext.vf4 {} {} {}", vext::asm_operand('v', vd),
@@ -11372,8 +11156,8 @@ auto insn_vsext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsext_vf4>(cpu, jit, "vsext_vf4", vm, vs2, vd);
 }
 
-auto insn_vsext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vsext_vf8(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsext.vf8 {} {} {}", vext::asm_operand('v', vd),
@@ -11382,9 +11166,9 @@ auto insn_vsext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsext_vf8>(cpu, jit, "vsext_vf8", vm, vs2, vd);
 }
 
-auto insn_vslide1down_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vd) -> void {
+auto insn_vslide1down_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vslide1down.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11394,9 +11178,9 @@ auto insn_vslide1down_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vslide1down_vx>(cpu, jit, "vslide1down_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vslide1up_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const rs1,
-                       reg_t const vd) -> void {
+auto insn_vslide1up_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vslide1up.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11406,9 +11190,9 @@ auto insn_vslide1up_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vslide1up_vx>(cpu, jit, "vslide1up_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vslidedown_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                        reg_t const vd) -> void {
+auto insn_vslidedown_vi(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const zimm5, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vslidedown.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11418,9 +11202,9 @@ auto insn_vslidedown_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vslidedown_vi>(cpu, jit, "vslidedown_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vslidedown_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vd) -> void {
+auto insn_vslidedown_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vslidedown.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11430,9 +11214,9 @@ auto insn_vslidedown_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vslidedown_vx>(cpu, jit, "vslidedown_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vslideup_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                      reg_t const vd) -> void {
+auto insn_vslideup_vi(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const zimm5, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vslideup.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11442,9 +11226,9 @@ auto insn_vslideup_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vslideup_vi>(cpu, jit, "vslideup_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vslideup_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vslideup_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vslideup.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11454,9 +11238,8 @@ auto insn_vslideup_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vslideup_vx>(cpu, jit, "vslideup_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsll_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                  reg_t const vd) -> void {
+auto insn_vsll_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsll.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11466,9 +11249,8 @@ auto insn_vsll_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsll_vi>(cpu, jit, "vsll_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vsll_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vsll_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsll.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11478,9 +11260,8 @@ auto insn_vsll_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsll_vv>(cpu, jit, "vsll_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsll_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vsll_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsll.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11490,8 +11271,8 @@ auto insn_vsll_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsll_vx>(cpu, jit, "vsll_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
-                reg_t const vs3) -> void {
+auto insn_vsm_v(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += std::format("    vsm.v {} {}", vext::asm_operand('v', vs3),
                                 vext::asm_operand('x', rs1));
@@ -11499,9 +11280,8 @@ auto insn_vsm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t const rs1,
   vext::exec_v<&v_vsm_v>(cpu, jit, "vsm_v", rs1, vs3);
 }
 
-auto insn_vsmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vsmul_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsmul.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11511,9 +11291,8 @@ auto insn_vsmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsmul_vv>(cpu, jit, "vsmul_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vsmul_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsmul.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11523,9 +11302,8 @@ auto insn_vsmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsmul_vx>(cpu, jit, "vsmul_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsoxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vs3) -> void {
+auto insn_vsoxei16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11535,9 +11313,8 @@ auto insn_vsoxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxei16_v>(cpu, jit, "vsoxei16_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vs3) -> void {
+auto insn_vsoxei32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11547,9 +11324,8 @@ auto insn_vsoxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxei32_v>(cpu, jit, "vsoxei32_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vs3) -> void {
+auto insn_vsoxei64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11559,9 +11335,8 @@ auto insn_vsoxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxei64_v>(cpu, jit, "vsoxei64_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vs3) -> void {
+auto insn_vsoxei8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11571,9 +11346,9 @@ auto insn_vsoxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxei8_v>(cpu, jit, "vsoxei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg2ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg2ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11584,9 +11359,9 @@ auto insn_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg2ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg2ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11597,9 +11372,9 @@ auto insn_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg2ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg2ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11610,9 +11385,9 @@ auto insn_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg2ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg2ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11622,9 +11397,9 @@ auto insn_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg2ei8_v>(cpu, jit, "vsoxseg2ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg3ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg3ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11635,9 +11410,9 @@ auto insn_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg3ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg3ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11648,9 +11423,9 @@ auto insn_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg3ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg3ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11661,9 +11436,9 @@ auto insn_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg3ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg3ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11673,9 +11448,9 @@ auto insn_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg3ei8_v>(cpu, jit, "vsoxseg3ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg4ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg4ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11686,9 +11461,9 @@ auto insn_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg4ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg4ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11699,9 +11474,9 @@ auto insn_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg4ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg4ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11712,9 +11487,9 @@ auto insn_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg4ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg4ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11724,9 +11499,9 @@ auto insn_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg4ei8_v>(cpu, jit, "vsoxseg4ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg5ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg5ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11737,9 +11512,9 @@ auto insn_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg5ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg5ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11750,9 +11525,9 @@ auto insn_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg5ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg5ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11763,9 +11538,9 @@ auto insn_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg5ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg5ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11775,9 +11550,9 @@ auto insn_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg5ei8_v>(cpu, jit, "vsoxseg5ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg6ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg6ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11788,9 +11563,9 @@ auto insn_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg6ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg6ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11801,9 +11576,9 @@ auto insn_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg6ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg6ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11814,9 +11589,9 @@ auto insn_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg6ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg6ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11826,9 +11601,9 @@ auto insn_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg6ei8_v>(cpu, jit, "vsoxseg6ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg7ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg7ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11839,9 +11614,9 @@ auto insn_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg7ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg7ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11852,9 +11627,9 @@ auto insn_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg7ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg7ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11865,9 +11640,9 @@ auto insn_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg7ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg7ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11877,9 +11652,9 @@ auto insn_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg7ei8_v>(cpu, jit, "vsoxseg7ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg8ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg8ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11890,9 +11665,9 @@ auto insn_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg8ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg8ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11903,9 +11678,9 @@ auto insn_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsoxseg8ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg8ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11916,9 +11691,9 @@ auto insn_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsoxseg8ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsoxseg8ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -11928,9 +11703,8 @@ auto insn_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsoxseg8ei8_v>(cpu, jit, "vsoxseg8ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                  reg_t const vd) -> void {
+auto insn_vsra_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsra.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11940,9 +11714,8 @@ auto insn_vsra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsra_vi>(cpu, jit, "vsra_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vsra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vsra_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsra.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11952,9 +11725,8 @@ auto insn_vsra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsra_vv>(cpu, jit, "vsra_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vsra_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsra.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -11964,9 +11736,8 @@ auto insn_vsra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsra_vx>(cpu, jit, "vsra_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                  reg_t const vd) -> void {
+auto insn_vsrl_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsrl.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -11976,9 +11747,8 @@ auto insn_vsrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsrl_vi>(cpu, jit, "vsrl_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vsrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vsrl_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsrl.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -11988,9 +11758,8 @@ auto insn_vsrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsrl_vv>(cpu, jit, "vsrl_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vsrl_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsrl.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -12000,9 +11769,8 @@ auto insn_vsrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsrl_vx>(cpu, jit, "vsrl_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs2, reg_t const rs1,
-                   reg_t const vs3) -> void {
+auto insn_vsse16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                   reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsse16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12012,9 +11780,8 @@ auto insn_vsse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsse16_v>(cpu, jit, "vsse16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vsse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs2, reg_t const rs1,
-                   reg_t const vs3) -> void {
+auto insn_vsse32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                   reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsse32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12024,9 +11791,8 @@ auto insn_vsse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsse32_v>(cpu, jit, "vsse32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vsse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const rs2, reg_t const rs1,
-                   reg_t const vs3) -> void {
+auto insn_vsse64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                   reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsse64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12036,9 +11802,8 @@ auto insn_vsse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsse64_v>(cpu, jit, "vsse64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vsse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const rs2, reg_t const rs1,
-                  reg_t const vs3) -> void {
+auto insn_vsse8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs2,
+                  reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsse8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12048,9 +11813,8 @@ auto insn_vsse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsse8_v>(cpu, jit, "vsse8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg2e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg2e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12059,9 +11823,8 @@ auto insn_vsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg2e16_v>(cpu, jit, "vsseg2e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg2e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg2e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12070,9 +11833,8 @@ auto insn_vsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg2e32_v>(cpu, jit, "vsseg2e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg2e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg2e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12081,8 +11843,8 @@ auto insn_vsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg2e64_v>(cpu, jit, "vsseg2e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg2e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg2e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12091,9 +11853,8 @@ auto insn_vsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg2e8_v>(cpu, jit, "vsseg2e8_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg3e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg3e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12102,9 +11863,8 @@ auto insn_vsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg3e16_v>(cpu, jit, "vsseg3e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg3e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg3e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12113,9 +11873,8 @@ auto insn_vsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg3e32_v>(cpu, jit, "vsseg3e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg3e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg3e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12124,8 +11883,8 @@ auto insn_vsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg3e64_v>(cpu, jit, "vsseg3e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg3e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg3e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12134,9 +11893,8 @@ auto insn_vsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg3e8_v>(cpu, jit, "vsseg3e8_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg4e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg4e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12145,9 +11903,8 @@ auto insn_vsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg4e16_v>(cpu, jit, "vsseg4e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg4e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg4e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12156,9 +11913,8 @@ auto insn_vsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg4e32_v>(cpu, jit, "vsseg4e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg4e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg4e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12167,8 +11923,8 @@ auto insn_vsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg4e64_v>(cpu, jit, "vsseg4e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg4e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg4e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12177,9 +11933,8 @@ auto insn_vsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg4e8_v>(cpu, jit, "vsseg4e8_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg5e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg5e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12188,9 +11943,8 @@ auto insn_vsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg5e16_v>(cpu, jit, "vsseg5e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg5e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg5e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12199,9 +11953,8 @@ auto insn_vsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg5e32_v>(cpu, jit, "vsseg5e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg5e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg5e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12210,8 +11963,8 @@ auto insn_vsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg5e64_v>(cpu, jit, "vsseg5e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg5e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg5e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12220,9 +11973,8 @@ auto insn_vsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg5e8_v>(cpu, jit, "vsseg5e8_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg6e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg6e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12231,9 +11983,8 @@ auto insn_vsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg6e16_v>(cpu, jit, "vsseg6e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg6e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg6e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12242,9 +11993,8 @@ auto insn_vsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg6e32_v>(cpu, jit, "vsseg6e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg6e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg6e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12253,8 +12003,8 @@ auto insn_vsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg6e64_v>(cpu, jit, "vsseg6e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg6e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg6e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12263,9 +12013,8 @@ auto insn_vsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg6e8_v>(cpu, jit, "vsseg6e8_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg7e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg7e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12274,9 +12023,8 @@ auto insn_vsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg7e16_v>(cpu, jit, "vsseg7e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg7e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg7e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12285,9 +12033,8 @@ auto insn_vsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg7e32_v>(cpu, jit, "vsseg7e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg7e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg7e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12296,8 +12043,8 @@ auto insn_vsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg7e64_v>(cpu, jit, "vsseg7e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg7e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg7e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12306,9 +12053,8 @@ auto insn_vsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg7e8_v>(cpu, jit, "vsseg7e8_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg8e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg8e16.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12317,9 +12063,8 @@ auto insn_vsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg8e16_v>(cpu, jit, "vsseg8e16_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg8e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg8e32.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12328,9 +12073,8 @@ auto insn_vsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg8e32_v>(cpu, jit, "vsseg8e32_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs1, reg_t const vs3)
-    -> void {
+auto insn_vsseg8e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg8e64.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12339,8 +12083,8 @@ auto insn_vsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg8e64_v>(cpu, jit, "vsseg8e64_v", vm, rs1, vs3);
 }
 
-auto insn_vsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const rs1, reg_t const vs3) -> void {
+auto insn_vsseg8e8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const rs1,
+                     reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsseg8e8.v {} {} {}", vext::asm_operand('v', vs3),
@@ -12349,9 +12093,8 @@ auto insn_vsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsseg8e8_v>(cpu, jit, "vsseg8e8_v", vm, rs1, vs3);
 }
 
-auto insn_vssra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                   reg_t const vd) -> void {
+auto insn_vssra_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssra.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -12361,9 +12104,8 @@ auto insn_vssra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssra_vi>(cpu, jit, "vssra_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vssra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vssra_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssra.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -12373,9 +12115,8 @@ auto insn_vssra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssra_vv>(cpu, jit, "vssra_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vssra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vssra_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssra.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -12385,9 +12126,8 @@ auto insn_vssra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssra_vx>(cpu, jit, "vssra_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vssrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const zimm5,
-                   reg_t const vd) -> void {
+auto insn_vssrl_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const zimm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssrl.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -12397,9 +12137,8 @@ auto insn_vssrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssrl_vi>(cpu, jit, "vssrl_vi", vm, vs2, zimm5, vd);
 }
 
-auto insn_vssrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vssrl_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssrl.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -12409,9 +12148,8 @@ auto insn_vssrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssrl_vv>(cpu, jit, "vssrl_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vssrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vssrl_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssrl.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -12421,9 +12159,9 @@ auto insn_vssrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssrl_vx>(cpu, jit, "vssrl_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vssseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg2e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg2e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12433,9 +12171,9 @@ auto insn_vssseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg2e16_v>(cpu, jit, "vssseg2e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg2e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg2e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12445,9 +12183,9 @@ auto insn_vssseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg2e32_v>(cpu, jit, "vssseg2e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg2e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg2e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12457,9 +12195,9 @@ auto insn_vssseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg2e64_v>(cpu, jit, "vssseg2e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg2e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg2e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12469,9 +12207,9 @@ auto insn_vssseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg2e8_v>(cpu, jit, "vssseg2e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg3e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg3e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12481,9 +12219,9 @@ auto insn_vssseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg3e16_v>(cpu, jit, "vssseg3e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg3e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg3e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12493,9 +12231,9 @@ auto insn_vssseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg3e32_v>(cpu, jit, "vssseg3e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg3e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg3e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12505,9 +12243,9 @@ auto insn_vssseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg3e64_v>(cpu, jit, "vssseg3e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg3e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg3e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12517,9 +12255,9 @@ auto insn_vssseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg3e8_v>(cpu, jit, "vssseg3e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg4e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg4e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12529,9 +12267,9 @@ auto insn_vssseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg4e16_v>(cpu, jit, "vssseg4e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg4e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg4e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12541,9 +12279,9 @@ auto insn_vssseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg4e32_v>(cpu, jit, "vssseg4e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg4e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg4e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12553,9 +12291,9 @@ auto insn_vssseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg4e64_v>(cpu, jit, "vssseg4e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg4e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg4e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12565,9 +12303,9 @@ auto insn_vssseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg4e8_v>(cpu, jit, "vssseg4e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg5e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg5e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12577,9 +12315,9 @@ auto insn_vssseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg5e16_v>(cpu, jit, "vssseg5e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg5e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg5e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12589,9 +12327,9 @@ auto insn_vssseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg5e32_v>(cpu, jit, "vssseg5e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg5e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg5e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12601,9 +12339,9 @@ auto insn_vssseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg5e64_v>(cpu, jit, "vssseg5e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg5e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg5e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12613,9 +12351,9 @@ auto insn_vssseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg5e8_v>(cpu, jit, "vssseg5e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg6e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg6e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12625,9 +12363,9 @@ auto insn_vssseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg6e16_v>(cpu, jit, "vssseg6e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg6e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg6e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12637,9 +12375,9 @@ auto insn_vssseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg6e32_v>(cpu, jit, "vssseg6e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg6e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg6e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12649,9 +12387,9 @@ auto insn_vssseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg6e64_v>(cpu, jit, "vssseg6e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg6e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg6e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12661,9 +12399,9 @@ auto insn_vssseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg6e8_v>(cpu, jit, "vssseg6e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg7e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg7e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12673,9 +12411,9 @@ auto insn_vssseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg7e16_v>(cpu, jit, "vssseg7e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg7e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg7e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12685,9 +12423,9 @@ auto insn_vssseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg7e32_v>(cpu, jit, "vssseg7e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg7e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg7e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12697,9 +12435,9 @@ auto insn_vssseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg7e64_v>(cpu, jit, "vssseg7e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg7e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg7e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12709,9 +12447,9 @@ auto insn_vssseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg7e8_v>(cpu, jit, "vssseg7e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg8e16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg8e16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12721,9 +12459,9 @@ auto insn_vssseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg8e16_v>(cpu, jit, "vssseg8e16_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg8e32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg8e32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12733,9 +12471,9 @@ auto insn_vssseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg8e32_v>(cpu, jit, "vssseg8e32_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const rs2, reg_t const rs1,
-                       reg_t const vs3) -> void {
+auto insn_vssseg8e64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg8e64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12745,9 +12483,9 @@ auto insn_vssseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg8e64_v>(cpu, jit, "vssseg8e64_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const rs2, reg_t const rs1,
-                      reg_t const vs3) -> void {
+auto insn_vssseg8e8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const rs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssseg8e8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12757,9 +12495,8 @@ auto insn_vssseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssseg8e8_v>(cpu, jit, "vssseg8e8_v", vm, rs2, rs1, vs3);
 }
 
-auto insn_vssub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vssub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -12769,9 +12506,8 @@ auto insn_vssub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssub_vv>(cpu, jit, "vssub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vssub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vssub_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssub.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -12781,9 +12517,8 @@ auto insn_vssub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssub_vx>(cpu, jit, "vssub_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vssubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vssubu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssubu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -12793,9 +12528,8 @@ auto insn_vssubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssubu_vv>(cpu, jit, "vssubu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vssubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vssubu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vssubu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -12805,9 +12539,8 @@ auto insn_vssubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vssubu_vx>(cpu, jit, "vssubu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -12817,9 +12550,8 @@ auto insn_vsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsub_vv>(cpu, jit, "vsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vsub_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsub.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -12829,9 +12561,8 @@ auto insn_vsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsub_vx>(cpu, jit, "vsub_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vsuxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vs3) -> void {
+auto insn_vsuxei16_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12841,9 +12572,8 @@ auto insn_vsuxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxei16_v>(cpu, jit, "vsuxei16_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vs3) -> void {
+auto insn_vsuxei32_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12853,9 +12583,8 @@ auto insn_vsuxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxei32_v>(cpu, jit, "vsuxei32_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vs3) -> void {
+auto insn_vsuxei64_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12865,9 +12594,8 @@ auto insn_vsuxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxei64_v>(cpu, jit, "vsuxei64_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vs3) -> void {
+auto insn_vsuxei8_v(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vs3) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12877,9 +12605,9 @@ auto insn_vsuxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxei8_v>(cpu, jit, "vsuxei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg2ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg2ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12890,9 +12618,9 @@ auto insn_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg2ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg2ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12903,9 +12631,9 @@ auto insn_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg2ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg2ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12916,9 +12644,9 @@ auto insn_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg2ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg2ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12928,9 +12656,9 @@ auto insn_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg2ei8_v>(cpu, jit, "vsuxseg2ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg3ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg3ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12941,9 +12669,9 @@ auto insn_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg3ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg3ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12954,9 +12682,9 @@ auto insn_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg3ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg3ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12967,9 +12695,9 @@ auto insn_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg3ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg3ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12979,9 +12707,9 @@ auto insn_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg3ei8_v>(cpu, jit, "vsuxseg3ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg4ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg4ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -12992,9 +12720,9 @@ auto insn_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg4ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg4ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13005,9 +12733,9 @@ auto insn_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg4ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg4ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13018,9 +12746,9 @@ auto insn_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg4ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg4ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13030,9 +12758,9 @@ auto insn_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg4ei8_v>(cpu, jit, "vsuxseg4ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg5ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg5ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13043,9 +12771,9 @@ auto insn_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg5ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg5ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13056,9 +12784,9 @@ auto insn_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg5ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg5ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13069,9 +12797,9 @@ auto insn_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg5ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg5ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13081,9 +12809,9 @@ auto insn_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg5ei8_v>(cpu, jit, "vsuxseg5ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg6ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg6ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13094,9 +12822,9 @@ auto insn_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg6ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg6ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13107,9 +12835,9 @@ auto insn_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg6ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg6ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13120,9 +12848,9 @@ auto insn_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg6ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg6ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13132,9 +12860,9 @@ auto insn_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg6ei8_v>(cpu, jit, "vsuxseg6ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg7ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg7ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13145,9 +12873,9 @@ auto insn_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg7ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg7ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13158,9 +12886,9 @@ auto insn_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg7ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg7ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13171,9 +12899,9 @@ auto insn_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg7ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg7ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13183,9 +12911,9 @@ auto insn_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg7ei8_v>(cpu, jit, "vsuxseg7ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg8ei16_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg8ei16.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13196,9 +12924,9 @@ auto insn_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg8ei32_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg8ei32.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13209,9 +12937,9 @@ auto insn_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t const vm, reg_t const vs2, reg_t const rs1,
-                         reg_t const vs3) -> void {
+auto insn_vsuxseg8ei64_v(CPU &cpu, Translator &jit, reg_t const vm,
+                         reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg8ei64.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13222,9 +12950,9 @@ auto insn_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
                                   vs3);
 }
 
-auto insn_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t const vm, reg_t const vs2, reg_t const rs1,
-                        reg_t const vs3) -> void {
+auto insn_vsuxseg8ei8_v(CPU &cpu, Translator &jit, reg_t const vm,
+                        reg_t const vs2, reg_t const rs1, reg_t const vs3)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vsuxseg8ei8.v {} {} {} {}", vext::asm_operand('v', vs3),
@@ -13234,9 +12962,8 @@ auto insn_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vsuxseg8ei8_v>(cpu, jit, "vsuxseg8ei8_v", vm, vs2, rs1, vs3);
 }
 
-auto insn_vwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vwadd_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwadd.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13246,9 +12973,8 @@ auto insn_vwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwadd_vv>(cpu, jit, "vwadd_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vwadd_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwadd.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13258,9 +12984,8 @@ auto insn_vwadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwadd_vx>(cpu, jit, "vwadd_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vwadd_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwadd.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13270,9 +12995,8 @@ auto insn_vwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwadd_wv>(cpu, jit, "vwadd_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwadd_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vwadd_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwadd.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13282,9 +13006,8 @@ auto insn_vwadd_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwadd_wx>(cpu, jit, "vwadd_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vwaddu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwaddu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13294,9 +13017,8 @@ auto insn_vwaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwaddu_vv>(cpu, jit, "vwaddu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vwaddu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwaddu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13306,9 +13028,8 @@ auto insn_vwaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwaddu_vx>(cpu, jit, "vwaddu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwaddu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vwaddu_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwaddu.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13318,9 +13039,8 @@ auto insn_vwaddu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwaddu_wv>(cpu, jit, "vwaddu_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwaddu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vwaddu_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwaddu.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13330,9 +13050,8 @@ auto insn_vwaddu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwaddu_wx>(cpu, jit, "vwaddu_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vwmacc_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmacc.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13342,9 +13061,8 @@ auto insn_vwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmacc_vv>(cpu, jit, "vwmacc_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vwmacc_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmacc.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13354,9 +13072,9 @@ auto insn_vwmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmacc_vx>(cpu, jit, "vwmacc_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vwmaccsu_vv(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmaccsu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13366,9 +13084,9 @@ auto insn_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmaccsu_vv>(cpu, jit, "vwmaccsu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vwmaccsu_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmaccsu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13378,9 +13096,8 @@ auto insn_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmaccsu_vx>(cpu, jit, "vwmaccsu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmaccu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vwmaccu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmaccu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13390,9 +13107,8 @@ auto insn_vwmaccu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmaccu_vv>(cpu, jit, "vwmaccu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwmaccu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vwmaccu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmaccu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13402,9 +13118,9 @@ auto insn_vwmaccu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmaccu_vx>(cpu, jit, "vwmaccu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmaccus_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const rs1,
-                      reg_t const vd) -> void {
+auto insn_vwmaccus_vx(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const rs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmaccus.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13414,9 +13130,8 @@ auto insn_vwmaccus_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmaccus_vx>(cpu, jit, "vwmaccus_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vwmul_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmul.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13426,9 +13141,8 @@ auto insn_vwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmul_vv>(cpu, jit, "vwmul_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vwmul_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmul.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13438,9 +13152,8 @@ auto insn_vwmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmul_vx>(cpu, jit, "vwmul_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmulsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const vs1,
-                     reg_t const vd) -> void {
+auto insn_vwmulsu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmulsu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13450,9 +13163,8 @@ auto insn_vwmulsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmulsu_vv>(cpu, jit, "vwmulsu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwmulsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const vm, reg_t const vs2, reg_t const rs1,
-                     reg_t const vd) -> void {
+auto insn_vwmulsu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                     reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmulsu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13462,9 +13174,8 @@ auto insn_vwmulsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmulsu_vx>(cpu, jit, "vwmulsu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwmulu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vwmulu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmulu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13474,9 +13185,8 @@ auto insn_vwmulu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmulu_vv>(cpu, jit, "vwmulu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwmulu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vwmulu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwmulu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13486,9 +13196,9 @@ auto insn_vwmulu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwmulu_vx>(cpu, jit, "vwmulu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                      reg_t const vm, reg_t const vs2, reg_t const vs1,
-                      reg_t const vd) -> void {
+auto insn_vwredsum_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                      reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwredsum.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -13498,9 +13208,9 @@ auto insn_vwredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwredsum_vs>(cpu, jit, "vwredsum_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vwredsumu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t const vm, reg_t const vs2, reg_t const vs1,
-                       reg_t const vd) -> void {
+auto insn_vwredsumu_vs(CPU &cpu, Translator &jit, reg_t const vm,
+                       reg_t const vs2, reg_t const vs1, reg_t const vd)
+    -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwredsumu.vs {} {} {} {}", vext::asm_operand('v', vd),
@@ -13510,9 +13220,8 @@ auto insn_vwredsumu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwredsumu_vs>(cpu, jit, "vwredsumu_vs", vm, vs2, vs1, vd);
 }
 
-auto insn_vwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vwsub_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsub.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13522,9 +13231,8 @@ auto insn_vwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsub_vv>(cpu, jit, "vwsub_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vwsub_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsub.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13534,9 +13242,8 @@ auto insn_vwsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsub_vx>(cpu, jit, "vwsub_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const vs1,
-                   reg_t const vd) -> void {
+auto insn_vwsub_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsub.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13546,9 +13253,8 @@ auto insn_vwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsub_wv>(cpu, jit, "vwsub_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwsub_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                   reg_t const vm, reg_t const vs2, reg_t const rs1,
-                   reg_t const vd) -> void {
+auto insn_vwsub_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                   reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsub.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13558,9 +13264,8 @@ auto insn_vwsub_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsub_wx>(cpu, jit, "vwsub_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwsubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vwsubu_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsubu.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13570,9 +13275,8 @@ auto insn_vwsubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsubu_vv>(cpu, jit, "vwsubu_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwsubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vwsubu_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsubu.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13582,9 +13286,8 @@ auto insn_vwsubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsubu_vx>(cpu, jit, "vwsubu_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vwsubu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vs1,
-                    reg_t const vd) -> void {
+auto insn_vwsubu_wv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsubu.wv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13594,9 +13297,8 @@ auto insn_vwsubu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsubu_wv>(cpu, jit, "vwsubu_wv", vm, vs2, vs1, vd);
 }
 
-auto insn_vwsubu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const rs1,
-                    reg_t const vd) -> void {
+auto insn_vwsubu_wx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vwsubu.wx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13606,9 +13308,8 @@ auto insn_vwsubu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vwsubu_wx>(cpu, jit, "vwsubu_wx", vm, vs2, rs1, vd);
 }
 
-auto insn_vxor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const simm5,
-                  reg_t const vd) -> void {
+auto insn_vxor_vi(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const simm5, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vxor.vi {} {} {} {}", vext::asm_operand('v', vd),
@@ -13618,9 +13319,8 @@ auto insn_vxor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vxor_vi>(cpu, jit, "vxor_vi", vm, vs2, simm5, vd);
 }
 
-auto insn_vxor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const vs1,
-                  reg_t const vd) -> void {
+auto insn_vxor_vv(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const vs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vxor.vv {} {} {} {}", vext::asm_operand('v', vd),
@@ -13630,9 +13330,8 @@ auto insn_vxor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vxor_vv>(cpu, jit, "vxor_vv", vm, vs2, vs1, vd);
 }
 
-auto insn_vxor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                  reg_t const vm, reg_t const vs2, reg_t const rs1,
-                  reg_t const vd) -> void {
+auto insn_vxor_vx(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                  reg_t const rs1, reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vxor.vx {} {} {} {}", vext::asm_operand('v', vd),
@@ -13642,8 +13341,8 @@ auto insn_vxor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vxor_vx>(cpu, jit, "vxor_vx", vm, vs2, rs1, vd);
 }
 
-auto insn_vzext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vzext_vf2(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vzext.vf2 {} {} {}", vext::asm_operand('v', vd),
@@ -13652,8 +13351,8 @@ auto insn_vzext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vzext_vf2>(cpu, jit, "vzext_vf2", vm, vs2, vd);
 }
 
-auto insn_vzext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vzext_vf4(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vzext.vf4 {} {} {}", vext::asm_operand('v', vd),
@@ -13662,8 +13361,8 @@ auto insn_vzext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
   vext::exec_v<&v_vzext_vf4>(cpu, jit, "vzext_vf4", vm, vs2, vd);
 }
 
-auto insn_vzext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                    reg_t const vm, reg_t const vs2, reg_t const vd) -> void {
+auto insn_vzext_vf8(CPU &cpu, Translator &jit, reg_t const vm, reg_t const vs2,
+                    reg_t const vd) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string +=
       std::format("    vzext.vf8 {} {} {}", vext::asm_operand('v', vd),

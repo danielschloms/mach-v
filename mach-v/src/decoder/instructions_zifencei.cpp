@@ -8,7 +8,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html
@@ -18,8 +18,7 @@
 
 // Opcode MISC-MEM
 
-auto insn_fence_i(CPU &cpu, gccjit::GCCJIT &jit,
-                  [[maybe_unused]] reg_t const imm12,
+auto insn_fence_i(CPU &cpu, Translator &jit, [[maybe_unused]] reg_t const imm12,
                   [[maybe_unused]] reg_t const rs1,
                   [[maybe_unused]] reg_t const rd) -> void {
   // TODO: For now implemented as NOP. Fine while instructions are only cached

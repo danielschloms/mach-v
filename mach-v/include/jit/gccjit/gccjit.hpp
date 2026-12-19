@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
@@ -24,6 +25,9 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#ifdef INTERPRETED
+#include <jit/translator.hpp>
+#endif
 
 namespace gccjit {
 
@@ -36,8 +40,9 @@ using BatchTargets = std::unordered_map<reg_t, gcc_jit_function *>;
 #endif
 
 #ifdef INTERPRETED
-// Without a JIT, the instruction semantics get an empty placeholder
-class GCCJIT {};
+// The generated performance model hook (perf::on) names the translator
+// gccjit::GCCJIT in the interpreter build too
+using GCCJIT = NullTranslator;
 #else
 class GCCJIT {
 private:
@@ -289,23 +294,20 @@ public:
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
-  // --- Instruction translation ---
+  // --- Instruction translation (TranslatorBackend, jit/translator.hpp) ---
 
   // Each translate_* function records one instruction. Call them only if
   // enabled is true (the shape helpers in instructions_common.hpp check it).
+  auto end_block() -> void { done = true; }
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
-  auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                        gcc_jit_binary_op op, bool arith_shift,
-                        reg_t pc_increment) -> void;
-  auto translate_binary_imm(CPU &cpu, uint32_t rs1, uint32_t imm, uint32_t rd,
-                            gcc_jit_binary_op op, bool arith_shift,
-                            reg_t pc_increment) -> void;
-  auto translate_binary_cmp(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                            gcc_jit_comparison cmp_op, bool is_signed,
-                            reg_t pc_increment) -> void;
-  auto translate_binary_imm_cmp(CPU &cpu, uint32_t rs1, uint32_t imm,
-                                uint32_t rd, gcc_jit_comparison cmp_op,
-                                bool is_signed, reg_t pc_increment) -> void;
+  auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                    reg_t pc_increment) -> void;
+  auto translate_op_imm(CPU &cpu, Op op, uint32_t rs1, uint32_t imm,
+                        uint32_t rd, reg_t pc_increment) -> void;
+  auto translate_set(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                     reg_t pc_increment) -> void;
+  auto translate_set_imm(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t imm,
+                         uint32_t rd, reg_t pc_increment) -> void;
   auto translate_assign(CPU &cpu, uint32_t rd, uint32_t value,
                         reg_t pc_increment) -> void;
   auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t offset,
@@ -313,27 +315,23 @@ public:
       -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, uint32_t offset,
                        size_t n_bytes, reg_t pc_increment) -> void;
-  auto translate_branch(CPU &cpu, uint32_t rs1, uint32_t rs2,
+  auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
-                        gcc_jit_comparison cmp_op, bool signed_op,
                         bool recorded_taken) -> void;
   auto translate_jal(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
       -> void;
   auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
                       reg_t pc_increment) -> void;
-  auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                     gcc_jit_binary_op op, bool is_signed) -> void;
-  auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                      bool signed_rs1, bool signed_rs2) -> void;
   auto translate_ecall(CPU &cpu, uint32_t xtvec_csr, uint32_t xcause_csr,
                        reg_t code) -> void;
   auto translate_csr_jump(CPU &cpu, uint32_t csr) -> void;
-  auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrs(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrc(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrwi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrsi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrci(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+  auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
+      -> void;
+  // A call of F(&cpu, args...) through a constant function pointer (defined
+  // in wrapper.hpp)
+  template <auto F, typename... Args>
+  auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
+                      Args const... args) -> void;
 
   // Helpers
 
@@ -393,6 +391,20 @@ private:
   // Common part of postlude_*(): the instruction count increment (and trace)
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
+
+  // Parts of translate_op() and translate_csr()
+  auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                        Op op, reg_t pc_increment) -> void;
+  auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                     gcc_jit_binary_op op, bool is_signed) -> void;
+  auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                      bool signed_rs1, bool signed_rs2) -> void;
+  auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrs(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrc(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrwi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrsi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
+  auto translate_csrrci(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
 };
 #endif
 } // namespace gccjit

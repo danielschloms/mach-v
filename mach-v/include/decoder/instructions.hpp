@@ -13,7 +13,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 
 // NOLINTNEXTLINE(performance-enum-size)
 enum class InsnId : uint16_t {
@@ -762,1510 +762,1510 @@ enum class InsnId : uint16_t {
 
 // Extension: rv32_c
 
-auto insn_c_jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t c_imm12)
+auto insn_c_jal(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t c_imm12)
     -> void;
-auto insn_c_slli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t rd_rs1_n0, reg_t c_nzuimm6) -> void;
-auto insn_c_srai(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_slli(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_n0,
+                 reg_t c_nzuimm6) -> void;
+auto insn_c_srai(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                  reg_t c_nzuimm5) -> void;
-auto insn_c_srli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_srli(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                  reg_t c_nzuimm5) -> void;
 
 // Extension: rv32_c_f
 
-auto insn_c_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_p,
+auto insn_c_flw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_p,
                 reg_t rs1_p, reg_t c_uimm7) -> void;
-auto insn_c_flwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_c_flwsp(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t c_uimm8sp) -> void;
-auto insn_c_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1_p,
+auto insn_c_fsw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1_p,
                 reg_t rs2_p, reg_t c_uimm7) -> void;
-auto insn_c_fswsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t c_rs2,
+auto insn_c_fswsp(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t c_rs2,
                   reg_t c_uimm8sp_s) -> void;
 
 // Extension: rv32_i
 
-auto insn_slli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t shamtw) -> void;
-auto insn_srai(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t shamtw) -> void;
-auto insn_srli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t shamtw) -> void;
+auto insn_slli(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t shamtw) -> void;
+auto insn_srai(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t shamtw) -> void;
+auto insn_srli(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t shamtw) -> void;
 
 // Extension: rv_c
 
-auto insn_c_add(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_n0,
+auto insn_c_add(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_n0,
                 reg_t c_rs2_n0) -> void;
-auto insn_c_addi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                 reg_t rd_rs1_n0, reg_t c_nzimm6) -> void;
-auto insn_c_addi16sp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+auto insn_c_addi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_n0,
+                 reg_t c_nzimm6) -> void;
+auto insn_c_addi16sp(CPU &cpu, [[maybe_unused]] Translator &jit,
                      reg_t c_nzimm10) -> void;
-auto insn_c_addi4spn(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_p,
+auto insn_c_addi4spn(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_p,
                      reg_t c_nzuimm10) -> void;
-auto insn_c_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_and(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                 reg_t rs2_p) -> void;
-auto insn_c_andi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_andi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                  reg_t c_imm6) -> void;
-auto insn_c_beqz(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1_p,
+auto insn_c_beqz(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1_p,
                  reg_t c_bimm9) -> void;
-auto insn_c_bnez(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1_p,
+auto insn_c_bnez(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1_p,
                  reg_t c_bimm9) -> void;
-auto insn_c_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void;
-auto insn_c_j(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t c_imm12)
+auto insn_c_ebreak(CPU &cpu, [[maybe_unused]] Translator &jit) -> void;
+auto insn_c_j(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t c_imm12)
     -> void;
-auto insn_c_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t c_rs1_n0)
+auto insn_c_jalr(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t c_rs1_n0)
     -> void;
-auto insn_c_jr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1_n0)
+auto insn_c_jr(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1_n0)
     -> void;
-auto insn_c_li(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_n0,
+auto insn_c_li(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_n0,
                reg_t c_imm6) -> void;
-auto insn_c_lui(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_n2,
+auto insn_c_lui(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_n2,
                 reg_t c_nzimm18) -> void;
-auto insn_c_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_p,
+auto insn_c_lw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_p,
                reg_t rs1_p, reg_t c_uimm7) -> void;
-auto insn_c_lwsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_n0,
+auto insn_c_lwsp(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_n0,
                  reg_t c_uimm8sp) -> void;
-auto insn_c_mv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_n0,
+auto insn_c_mv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_n0,
                reg_t c_rs2_n0) -> void;
-auto insn_c_nop(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t c_nzimm6)
+auto insn_c_nop(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t c_nzimm6)
     -> void;
-auto insn_c_or(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_or(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                reg_t rs2_p) -> void;
-auto insn_c_sub(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_sub(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                 reg_t rs2_p) -> void;
-auto insn_c_sw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1_p,
+auto insn_c_sw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1_p,
                reg_t rs2_p, reg_t c_uimm7) -> void;
-auto insn_c_swsp(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t c_rs2,
+auto insn_c_swsp(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t c_rs2,
                  reg_t c_uimm8sp_s) -> void;
-auto insn_c_xor(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd_rs1_p,
+auto insn_c_xor(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd_rs1_p,
                 reg_t rs2_p) -> void;
 
 // Extension: rv_f
 
-auto insn_fadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fadd_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2, reg_t rm) -> void;
-auto insn_fclass_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fclass_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1) -> void;
-auto insn_fcvt_s_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fcvt_s_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1, reg_t rm) -> void;
-auto insn_fcvt_s_wu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fcvt_s_wu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                     reg_t rs1, reg_t rm) -> void;
-auto insn_fcvt_w_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fcvt_w_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1, reg_t rm) -> void;
-auto insn_fcvt_wu_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fcvt_wu_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                     reg_t rs1, reg_t rm) -> void;
-auto insn_fdiv_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fdiv_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2, reg_t rm) -> void;
-auto insn_feq_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t rs2) -> void;
-auto insn_fle_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t rs2) -> void;
-auto insn_flt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t rs2) -> void;
-auto insn_flw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t imm12) -> void;
-auto insn_fmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_feq_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t rs2) -> void;
+auto insn_fle_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t rs2) -> void;
+auto insn_flt_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t rs2) -> void;
+auto insn_flw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t imm12) -> void;
+auto insn_fmadd_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t rs1, reg_t rs2, reg_t rs3, reg_t rm) -> void;
-auto insn_fmax_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fmax_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2) -> void;
-auto insn_fmin_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fmin_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2) -> void;
-auto insn_fmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fmsub_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t rs1, reg_t rs2, reg_t rs3, reg_t rm) -> void;
-auto insn_fmul_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fmul_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2, reg_t rm) -> void;
-auto insn_fmv_w_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fmv_w_x(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t rs1) -> void;
-auto insn_fmv_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fmv_x_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t rs1) -> void;
-auto insn_fnmadd_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fnmadd_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1, reg_t rs2, reg_t rs3, reg_t rm) -> void;
-auto insn_fnmsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fnmsub_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1, reg_t rs2, reg_t rs3, reg_t rm) -> void;
-auto insn_fsgnj_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fsgnj_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t rs1, reg_t rs2) -> void;
-auto insn_fsgnjn_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fsgnjn_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1, reg_t rs2) -> void;
-auto insn_fsgnjx_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fsgnjx_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                    reg_t rs1, reg_t rs2) -> void;
-auto insn_fsqrt_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fsqrt_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                   reg_t rs1, reg_t rm) -> void;
-auto insn_fsub_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_fsub_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2, reg_t rm) -> void;
-auto insn_fsw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-              reg_t rs2, reg_t imm12) -> void;
+auto insn_fsw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+              reg_t imm12) -> void;
 
 // Extension: rv_i
 
-auto insn_add(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_addi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t imm12) -> void;
-auto insn_and(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_andi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t imm12) -> void;
-auto insn_auipc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_add(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_addi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t imm12) -> void;
+auto insn_and(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_andi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t imm12) -> void;
+auto insn_auipc(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                 reg_t imm20) -> void;
-auto insn_beq(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-              reg_t rs2, reg_t bimm12) -> void;
-auto insn_bge(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-              reg_t rs2, reg_t bimm12) -> void;
-auto insn_bgeu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-               reg_t rs2, reg_t bimm12) -> void;
-auto insn_blt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-              reg_t rs2, reg_t bimm12) -> void;
-auto insn_bltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-               reg_t rs2, reg_t bimm12) -> void;
-auto insn_bne(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-              reg_t rs2, reg_t bimm12) -> void;
-auto insn_ebreak(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void;
-auto insn_ecall(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void;
-auto insn_fence(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t fm,
+auto insn_beq(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+              reg_t bimm12) -> void;
+auto insn_bge(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+              reg_t bimm12) -> void;
+auto insn_bgeu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+               reg_t bimm12) -> void;
+auto insn_blt(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+              reg_t bimm12) -> void;
+auto insn_bltu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+               reg_t bimm12) -> void;
+auto insn_bne(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+              reg_t bimm12) -> void;
+auto insn_ebreak(CPU &cpu, [[maybe_unused]] Translator &jit) -> void;
+auto insn_ecall(CPU &cpu, [[maybe_unused]] Translator &jit) -> void;
+auto insn_fence(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t fm,
                 reg_t pred, reg_t succ, reg_t rs1, reg_t rd) -> void;
-auto insn_jal(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_jal(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
               reg_t jimm20) -> void;
-auto insn_jalr(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t imm12) -> void;
-auto insn_lb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-             reg_t rs1, reg_t imm12) -> void;
-auto insn_lbu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t imm12) -> void;
-auto insn_lh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-             reg_t rs1, reg_t imm12) -> void;
-auto insn_lhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t imm12) -> void;
-auto insn_lui(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t imm20) -> void;
-auto insn_lw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-             reg_t rs1, reg_t imm12) -> void;
-auto insn_or(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-             reg_t rs1, reg_t rs2) -> void;
-auto insn_ori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t imm12) -> void;
-auto insn_sb(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-             reg_t rs2, reg_t imm12) -> void;
-auto insn_sh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-             reg_t rs2, reg_t imm12) -> void;
-auto insn_sll(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_slt(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_slti(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t imm12) -> void;
-auto insn_sltiu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t imm12) -> void;
-auto insn_sltu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t rs2) -> void;
-auto insn_sra(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_srl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_sub(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_sw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-             reg_t rs2, reg_t imm12) -> void;
-auto insn_xor(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_xori(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t imm12) -> void;
+auto insn_jalr(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t imm12) -> void;
+auto insn_lb(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+             reg_t imm12) -> void;
+auto insn_lbu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t imm12) -> void;
+auto insn_lh(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+             reg_t imm12) -> void;
+auto insn_lhu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t imm12) -> void;
+auto insn_lui(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t imm20)
+    -> void;
+auto insn_lw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+             reg_t imm12) -> void;
+auto insn_or(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+             reg_t rs2) -> void;
+auto insn_ori(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t imm12) -> void;
+auto insn_sb(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+             reg_t imm12) -> void;
+auto insn_sh(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+             reg_t imm12) -> void;
+auto insn_sll(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_slt(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_slti(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t imm12) -> void;
+auto insn_sltiu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t imm12) -> void;
+auto insn_sltu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t rs2) -> void;
+auto insn_sra(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_srl(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_sub(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_sw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t rs2,
+             reg_t imm12) -> void;
+auto insn_xor(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_xori(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t imm12) -> void;
 
 // Extension: rv_m
 
-auto insn_div(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_divu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t rs2) -> void;
-auto insn_mul(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_mulh(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t rs2) -> void;
-auto insn_mulhsu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_div(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_divu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t rs2) -> void;
+auto insn_mul(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_mulh(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t rs2) -> void;
+auto insn_mulhsu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t rs1, reg_t rs2) -> void;
-auto insn_mulhu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t rs2) -> void;
-auto insn_rem(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-              reg_t rs1, reg_t rs2) -> void;
-auto insn_remu(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-               reg_t rs1, reg_t rs2) -> void;
+auto insn_mulhu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t rs2) -> void;
+auto insn_rem(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+              reg_t rs2) -> void;
+auto insn_remu(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+               reg_t rs2) -> void;
 
 // Extension: rv_system
 
-auto insn_mret(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void;
-auto insn_wfi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit) -> void;
+auto insn_mret(CPU &cpu, [[maybe_unused]] Translator &jit) -> void;
+auto insn_wfi(CPU &cpu, [[maybe_unused]] Translator &jit) -> void;
 
 // Extension: rv_v
 
-auto insn_vaadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vaadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vaadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vaadd_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vaaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vaaddu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vaaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vaaddu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vadc_vim(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t simm5, reg_t vd) -> void;
-auto insn_vadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vadc_vvm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vadc_vxm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t rs1, reg_t vd) -> void;
-auto insn_vadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vadd_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vadd_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vand_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vand_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vand_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vand_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vand_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vand_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vasub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vasub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vasub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vasub_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vasubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vasubu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vasubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vasubu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vcompress_vm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vcpop_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vcompress_vm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
+                       reg_t vs1, reg_t vd) -> void;
+auto insn_vcpop_m(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rd) -> void;
-auto insn_vdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vdiv_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vdiv_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vdiv_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vdivu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vdivu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vdivu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vdivu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfadd_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfclass_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfclass_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
-auto insn_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vd) -> void;
-auto insn_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                          reg_t vs2, reg_t vd) -> void;
+auto insn_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                           reg_t vs2, reg_t vd) -> void;
+auto insn_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vd) -> void;
-auto insn_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfdiv_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfdiv_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfdiv_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfirst_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfirst_m(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rd) -> void;
-auto insn_vfmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmacc_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmacc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmadd_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmax_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmax_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmax_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmerge_vfm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vfmerge_vfm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vfmin_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmin_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmin_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmsac_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmsac_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmsub_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmul_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfmul_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfmv_f_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vfmv_f_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t rd) -> void;
-auto insn_vfmv_s_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vfmv_s_f(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                    reg_t vd) -> void;
-auto insn_vfmv_v_f(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vfmv_v_f(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                    reg_t vd) -> void;
-auto insn_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_rtz_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+auto insn_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t vd) -> void;
+auto insn_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                           reg_t vs2, reg_t vd) -> void;
+auto insn_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                           reg_t vs2, reg_t vd) -> void;
+auto insn_vfncvt_rtz_xu_f_w(CPU &cpu, [[maybe_unused]] Translator &jit,
                             reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t vd) -> void;
+auto insn_vfnmacc_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmacc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfnmadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmadd_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfnmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmsac_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmsac_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfnmsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmsub_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfnmsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfrdiv_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfrdiv_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfrec7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfrec7_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vd) -> void;
-auto insn_vfredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfredmax_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfredmin_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfredosum_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfredusum_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vd) -> void;
-auto insn_vfrsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfrsub_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfsgnj_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsgnj_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfsgnj_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsgnj_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfslide1down_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfslide1up_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfsqrt_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfslide1down_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                          reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vfslide1up_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vfsqrt_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vd) -> void;
-auto insn_vfsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsub_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwadd_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwadd_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwadd_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwadd_wf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwadd_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                           reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfwcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
+auto insn_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t vd) -> void;
+auto insn_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                           reg_t vs2, reg_t vd) -> void;
+auto insn_vfwcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] Translator &jit,
                             reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vd) -> void;
-auto insn_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t vd) -> void;
-auto insn_vfwmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t vd) -> void;
+auto insn_vfwmacc_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwmacc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwmsac_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwmsac_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwmul_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwmul_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwmul_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwredosum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwredusum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwsub_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwredosum_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t vs1, reg_t vd) -> void;
+auto insn_vfwredusum_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t vs1, reg_t vd) -> void;
+auto insn_vfwsub_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vfwsub_wf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwsub_wf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vfwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vfwsub_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vid_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
-                reg_t vd) -> void;
-auto insn_viota_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vid_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm, reg_t vd)
+    -> void;
+auto insn_viota_m(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vd) -> void;
-auto insn_vl1re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl1re16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl1re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl1re32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl1re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl1re64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl1re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl1re8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                    reg_t vd) -> void;
-auto insn_vl2re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl2re16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl2re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl2re32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl2re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl2re64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl2re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl2re8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                    reg_t vd) -> void;
-auto insn_vl4re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl4re16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl4re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl4re32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl4re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl4re64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl4re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl4re8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                    reg_t vd) -> void;
-auto insn_vl8re16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl8re16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl8re32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl8re32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl8re64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl8re64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                     reg_t vd) -> void;
-auto insn_vl8re8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vl8re8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                    reg_t vd) -> void;
-auto insn_vle16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vle16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg3e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg4e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg5e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg6e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg7e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg8e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vle16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vle16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vle32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vle32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg3e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg4e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg5e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg6e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg7e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg8e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vle32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vle32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vle64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vle64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg3e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg4e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg5e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg6e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg7e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg8e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vd) -> void;
-auto insn_vle64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vle64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t rs1, reg_t vd) -> void;
-auto insn_vle8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t rs1, reg_t vd) -> void;
+auto insn_vle8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                  reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg3e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg4e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg5e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg6e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg7e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg8e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vle8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vle8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs1, reg_t vd) -> void;
-auto insn_vlm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
-                reg_t vd) -> void;
-auto insn_vloxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlm_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1, reg_t vd)
+    -> void;
+auto insn_vloxei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vlse16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlse32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlse64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlse8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vluxei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vmacc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmacc_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmadc_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmadc_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t simm5, reg_t vd) -> void;
-auto insn_vmadc_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmadc_vim(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t simm5, reg_t vd) -> void;
-auto insn_vmadc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmadc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vmadc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmadc_vvm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t vs1, reg_t vd) -> void;
-auto insn_vmadc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmadc_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t rs1, reg_t vd) -> void;
-auto insn_vmadc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmadc_vxm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t rs1, reg_t vd) -> void;
-auto insn_vmadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmadd_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmand_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vmandn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmandn_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t vs1, reg_t vd) -> void;
-auto insn_vmax_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmax_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmax_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmax_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmaxu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmaxu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmaxu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmaxu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmerge_vim(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmerge_vim(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                      reg_t simm5, reg_t vd) -> void;
-auto insn_vmerge_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmerge_vvm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                      reg_t vs1, reg_t vd) -> void;
-auto insn_vmerge_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmerge_vxm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                      reg_t rs1, reg_t vd) -> void;
-auto insn_vmfeq_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfeq_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmfeq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfeq_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmfge_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfge_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmfgt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfgt_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmfle_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfle_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmfle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfle_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmflt_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmflt_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmflt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmflt_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmfne_vf(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfne_vf(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmfne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmfne_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmin_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmin_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmin_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmin_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vminu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vminu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vminu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vminu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmnand_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmnand_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t vs1, reg_t vd) -> void;
-auto insn_vmnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmnor_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vmor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmor_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                   reg_t vs1, reg_t vd) -> void;
-auto insn_vmorn_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmorn_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vmsbc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmsbc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vmsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmsbc_vvm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t vs1, reg_t vd) -> void;
-auto insn_vmsbc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmsbc_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t rs1, reg_t vd) -> void;
-auto insn_vmsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmsbc_vxm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t rs1, reg_t vd) -> void;
-auto insn_vmsbf_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsbf_m(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vd) -> void;
-auto insn_vmseq_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmseq_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vmseq_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmseq_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmseq_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmseq_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsgt_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsgt_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vmsgt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsgt_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsgtu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsgtu_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vmsgtu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsgtu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsif_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsif_m(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vd) -> void;
-auto insn_vmsle_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsle_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vmsle_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsle_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmsle_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsle_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsleu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsleu_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vmsleu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsleu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmsleu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsleu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmslt_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmslt_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmslt_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmslt_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsltu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsltu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmsltu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsltu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsne_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsne_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vmsne_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsne_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmsne_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsne_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmsof_m(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmsof_m(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vd) -> void;
-auto insn_vmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmul_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmul_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmulh_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmulh_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmulh_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmulh_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmulhsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmulhsu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmulhsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmulhsu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmulhu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmulhu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vmulhu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vmulhu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vmv1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmv1r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                   reg_t vd) -> void;
-auto insn_vmv2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmv2r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                   reg_t vd) -> void;
-auto insn_vmv4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmv4r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                   reg_t vd) -> void;
-auto insn_vmv8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmv8r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                   reg_t vd) -> void;
-auto insn_vmv_s_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vmv_s_x(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                   reg_t vd) -> void;
-auto insn_vmv_v_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t simm5,
+auto insn_vmv_v_i(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t simm5,
                   reg_t vd) -> void;
-auto insn_vmv_v_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs1,
+auto insn_vmv_v_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs1,
                   reg_t vd) -> void;
-auto insn_vmv_v_x(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vmv_v_x(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                   reg_t vd) -> void;
-auto insn_vmv_x_s(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmv_x_s(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                   reg_t rd) -> void;
-auto insn_vmxnor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmxnor_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                     reg_t vs1, reg_t vd) -> void;
-auto insn_vmxor_mm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vmxor_mm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vnclip_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnclip_wi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vnclip_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnclip_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vnclip_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnclip_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vnclipu_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnclipu_wi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vnclipu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnclipu_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vnclipu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnclipu_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vnmsac_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnmsac_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vnmsac_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnmsac_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vnmsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnmsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vnmsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnmsub_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vnsra_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnsra_wi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vnsra_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnsra_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vnsra_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnsra_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vnsrl_wi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnsrl_wi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vnsrl_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnsrl_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vnsrl_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vnsrl_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vor_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                  reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vor_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                  reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vor_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                  reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vredand_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredand_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredmax_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredmax_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredmaxu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredmaxu_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredmin_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredmin_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredminu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredminu_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredor_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredsum_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vredxor_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vredxor_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vrem_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrem_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vrem_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrem_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vremu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vremu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vremu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vremu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vrgather_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrgather_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vrgather_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrgather_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vrgather_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrgather_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                          reg_t vm, reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vrsub_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                          reg_t vs2, reg_t vs1, reg_t vd) -> void;
+auto insn_vrsub_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vrsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vrsub_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vs1r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vs1r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                  reg_t vs3) -> void;
-auto insn_vs2r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vs2r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                  reg_t vs3) -> void;
-auto insn_vs4r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vs4r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                  reg_t vs3) -> void;
-auto insn_vs8r_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vs8r_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                  reg_t vs3) -> void;
-auto insn_vsadd_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsadd_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vsadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsadd_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsaddu_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsaddu_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vsaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsaddu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsaddu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsbc_vvm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vsbc_vvm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t vs1, reg_t vd) -> void;
-auto insn_vsbc_vxm(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vs2,
+auto insn_vsbc_vxm(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vs2,
                    reg_t rs1, reg_t vd) -> void;
-auto insn_vse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vse16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg2e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg3e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg4e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg5e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg6e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg7e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg8e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vse32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg2e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg3e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg4e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg5e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg6e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg7e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg8e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vse64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg2e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg3e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg4e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg5e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg6e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg7e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg8e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs1, reg_t vs3) -> void;
-auto insn_vse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vse8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                  reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg2e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg3e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg4e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg5e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg6e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg7e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsseg8e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t rs1, reg_t vs3) -> void;
-auto insn_vsetivli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t zimm10,
+auto insn_vsetivli(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t zimm10,
                    reg_t zimm5, reg_t rd) -> void;
-auto insn_vsetvl(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs2,
+auto insn_vsetvl(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs2,
                  reg_t rs1, reg_t rd) -> void;
-auto insn_vsetvli(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t zimm11,
+auto insn_vsetvli(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t zimm11,
                   reg_t rs1, reg_t rd) -> void;
-auto insn_vsext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsext_vf2(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
-auto insn_vsext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsext_vf4(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
-auto insn_vsext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsext_vf8(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
-auto insn_vslide1down_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vslide1up_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vslide1down_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vslide1up_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vslidedown_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vslidedown_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vslideup_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vslidedown_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t zimm5, reg_t vd) -> void;
+auto insn_vslidedown_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vd) -> void;
+auto insn_vslideup_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vslideup_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vslideup_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsll_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsll_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vsll_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsll_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsll_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsll_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsm_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rs1,
+auto insn_vsm_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rs1,
                 reg_t vs3) -> void;
-auto insn_vsmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsmul_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsmul_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsoxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsoxei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsra_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vsra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsra_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsra_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsrl_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vsrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsrl_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsrl_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsse16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsse16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg2e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg2e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg3e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg3e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg4e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg4e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg5e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg5e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg6e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg6e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg7e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg7e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg8e16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg8e16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsse32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsse32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg2e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg2e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg3e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg3e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg4e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg4e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg5e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg5e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg6e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg6e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg7e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg7e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg8e32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg8e32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsse64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsse64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg2e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg2e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg3e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg3e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg4e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg4e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg5e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg5e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg6e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg6e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg7e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg7e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg8e64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg8e64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsse8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsse8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg2e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg2e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg3e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg3e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg4e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg4e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg5e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg5e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg6e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg6e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg7e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg7e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssseg8e8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssseg8e8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t rs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vssra_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssra_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vssra_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssra_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vssra_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssra_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vssrl_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssrl_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t zimm5, reg_t vd) -> void;
-auto insn_vssrl_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssrl_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vssrl_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssrl_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vssub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vssub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssub_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vssubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssubu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vssubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vssubu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsub_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vsuxei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsuxei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                         reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                         reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                        reg_t vm, reg_t vs2, reg_t rs1, reg_t vs3) -> void;
-auto insn_vwadd_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
+                        reg_t vs2, reg_t rs1, reg_t vs3) -> void;
+auto insn_vwadd_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwadd_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwadd_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwadd_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwadd_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwadd_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwadd_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwaddu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwaddu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwaddu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwaddu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwaddu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwaddu_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwaddu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwaddu_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmacc_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmacc_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwmacc_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmacc_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmaccu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmaccu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwmaccu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmaccu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmaccus_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmaccus_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmul_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmul_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwmul_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmul_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmulsu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmulsu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwmulsu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmulsu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                      reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwmulu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmulu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwmulu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwmulu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwredsum_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwredsum_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                       reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwredsumu_vs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwredsumu_vs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                        reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwsub_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsub_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwsub_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsub_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwsub_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsub_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwsub_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsub_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                    reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwsubu_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsubu_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwsubu_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsubu_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vwsubu_wv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsubu_wv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vwsubu_wx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vwsubu_wx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vxor_vi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vxor_vi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t simm5, reg_t vd) -> void;
-auto insn_vxor_vv(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vxor_vv(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t vs1, reg_t vd) -> void;
-auto insn_vxor_vx(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vxor_vx(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                   reg_t vs2, reg_t rs1, reg_t vd) -> void;
-auto insn_vzext_vf2(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vzext_vf2(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
-auto insn_vzext_vf4(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vzext_vf4(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
-auto insn_vzext_vf8(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t vm,
+auto insn_vzext_vf8(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t vm,
                     reg_t vs2, reg_t vd) -> void;
 
 // Extension: rv_zicsr
 
-auto insn_csrrc(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t csr) -> void;
-auto insn_csrrci(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_csrrc(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t csr) -> void;
+auto insn_csrrci(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t csr, reg_t zimm5) -> void;
-auto insn_csrrs(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t csr) -> void;
-auto insn_csrrsi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_csrrs(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t csr) -> void;
+auto insn_csrrsi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t csr, reg_t zimm5) -> void;
-auto insn_csrrw(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
-                reg_t rs1, reg_t csr) -> void;
-auto insn_csrrwi(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t rd,
+auto insn_csrrw(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd, reg_t rs1,
+                reg_t csr) -> void;
+auto insn_csrrwi(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t rd,
                  reg_t csr, reg_t zimm5) -> void;
 
 // Extension: rv_zifencei
 
-auto insn_fence_i(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit, reg_t imm12,
+auto insn_fence_i(CPU &cpu, [[maybe_unused]] Translator &jit, reg_t imm12,
                   reg_t rs1, reg_t rd) -> void;

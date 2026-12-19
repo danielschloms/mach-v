@@ -30,7 +30,7 @@ DECODER_SRC = MACHV_DIR / "src" / "decoder"
 DECODER_INCL = MACHV_DIR / "include" / "decoder"
 ONES = 0xFFFFFFFF
 UTC_NOW = datetime.datetime.now(datetime.timezone.utc)
-JIT_TYPE = "gccjit::GCCJIT"
+JIT_TYPE = "Translator"
 ILLEGAL_HANDLER = "handler_illegal"
 # Handlers that return to the main loop instead of dispatching the next
 # instruction: they may set cpu.exit (semihosting) or jump to a PC from a CSR,
@@ -273,7 +273,7 @@ DECODER_PREAMBLE = f"""\
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>
@@ -403,7 +403,7 @@ def gen_insn_decls(sorted_dict: dict, unique_exts: list[str]) -> str:
     out.write("#include <architecture/riscv.hpp>\n")
     out.write("#include <cpu/cpu.hpp>\n")
     out.write("#include <cstdint>\n")
-    out.write("#include <jit/gccjit/gccjit.hpp>\n")
+    out.write("#include <jit/translator.hpp>\n")
     # Compile-time instruction id, e.g. for the performance model hook
     # (include/perf/perf.hpp). Prefixed, as some names are C++ keywords.
     out.write("\n// NOLINTNEXTLINE(performance-enum-size)\n")

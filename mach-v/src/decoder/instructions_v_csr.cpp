@@ -9,7 +9,7 @@
 #include <cpu/cpu.hpp>
 #include <decoder/f_lib.hpp>
 #include <decoder/v_lib.hpp>
-#include <jit/gccjit/gccjit.hpp>
+#include <jit/translator.hpp>
 #ifdef PRINT_ASM
 #include <array>
 #include <format>
@@ -78,9 +78,8 @@ auto csr_vector(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
 
 } // namespace
 
-auto insn_csr_vector(CPU &cpu, [[maybe_unused]] gccjit::GCCJIT &jit,
-                     reg_t const rd, reg_t const src, reg_t const csr,
-                     reg_t const op) -> void {
+auto insn_csr_vector(CPU &cpu, Translator &jit, reg_t const rd, reg_t const src,
+                     reg_t const csr, reg_t const op) -> void {
 #ifdef PRINT_ASM
   constexpr auto mnemonics = std::to_array<char const *>(
       {"csrrw", "csrrs", "csrrc", "", "csrrwi", "csrrsi", "csrrci", ""});

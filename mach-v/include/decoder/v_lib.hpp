@@ -8,10 +8,7 @@
 
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-
-namespace gccjit {
-class GCCJIT;
-} // namespace gccjit
+#include <jit/translator.hpp>
 
 /**
  * @brief Whether the CSR is one of the fixed-point CSRs (vxsat, vxrm, vcsr),
@@ -26,5 +23,5 @@ constexpr auto is_vector_csr(reg_t const csr) -> bool {
  * @brief Execute a Zicsr instruction on a fixed-point vector CSR. op as for
  * insn_csr_float (see f_lib.hpp).
  */
-auto insn_csr_vector(CPU &cpu, gccjit::GCCJIT &jit, reg_t rd, reg_t src,
-                     reg_t csr, reg_t op) -> void;
+auto insn_csr_vector(CPU &cpu, Translator &jit, reg_t rd, reg_t src, reg_t csr,
+                     reg_t op) -> void;

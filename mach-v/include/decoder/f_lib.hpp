@@ -5,25 +5,16 @@
  *
  * These are shared by the interpreter and the JIT: insn_* call them directly,
  * translated code calls them through a constant function pointer (see
- * gccjit::PointerCall). They don't update the PC, as the PC is handled by the
- * caller (insn_* or the translated code).
+ * GCCJIT::translate_call()). They don't update the PC, as the PC is handled by
+ * the caller (insn_* or the translated code).
  */
 
 #pragma once
 
+#include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
-
-namespace gccjit {
-class GCCJIT;
-} // namespace gccjit
-
-// Operations of csr_float, bits 0-1
-inline constexpr reg_t csr_op_rw = 0;
-inline constexpr reg_t csr_op_rs = 1;
-inline constexpr reg_t csr_op_rc = 2;
-// Set if the source is an immediate (zimm5) instead of a register index
-inline constexpr reg_t csr_op_imm = 4;
+#include <jit/translator.hpp>
 
 /**
  * @brief Whether the CSR is a floating-point CSR (fflags, frm, fcsr), which
@@ -36,8 +27,8 @@ constexpr auto is_float_csr(reg_t const csr) -> bool {
 /**
  * @brief Execute a Zicsr instruction on a floating-point CSR.
  */
-auto insn_csr_float(CPU &cpu, gccjit::GCCJIT &jit, reg_t rd, reg_t src,
-                    reg_t csr, reg_t op) -> void;
+auto insn_csr_float(CPU &cpu, Translator &jit, reg_t rd, reg_t src, reg_t csr,
+                    reg_t op) -> void;
 
 // NOLINTBEGIN(readability-avoid-const-params-in-decls)
 
