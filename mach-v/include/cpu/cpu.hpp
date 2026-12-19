@@ -118,6 +118,11 @@ public:
   gccjit::GCCJIT *jit = nullptr;
 #endif
 
+  // LR/SC reservation (A extension): the address of the last lr.w, until the
+  // next sc.w
+  bool reservation_valid = false;
+  reg_t reservation_address = 0;
+
 #ifdef PRINT_ASM
   std::string asm_string;
   std::string reads;

@@ -44,5 +44,6 @@ endif()
 # Suites of the extensions supported by the simulator
 add_isa_suite(rv32ui i ${RV32UI_EXCLUDED})
 add_isa_suite(rv32um m)
+add_isa_suite(rv32ua a)
 add_isa_suite(rv32uc c)
 add_isa_suite(rv32uf f)

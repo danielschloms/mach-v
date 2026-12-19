@@ -8,6 +8,7 @@ BASE_EXTENSIONS="rv_i rv32_i rv_system rv_zicsr rv_zifencei"
 
 EXTENSIONS="${BASE_EXTENSIONS}"
 EXTENSIONS+=" rv_m rv32_m"
+EXTENSIONS+=" rv_a"
 EXTENSIONS+=" rv_c rv32_c"
 EXTENSIONS+=" rv_f"
 EXTENSIONS+=" rv32_c_f"

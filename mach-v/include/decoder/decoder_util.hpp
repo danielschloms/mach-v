@@ -84,6 +84,15 @@ constexpr auto extract_succ(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 20, 4);
 }
 
+// Acquire and release bits of the A extension
+constexpr auto extract_aq(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 26, 1);
+}
+
+constexpr auto extract_rl(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 25, 1);
+}
+
 constexpr auto extract_csr(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 20, 12);
 }

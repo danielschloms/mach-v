@@ -196,6 +196,7 @@ The target instruction count used for the QEMU MIPS figure is reported by the Ma
 #### Extensions
 
 + M
++ A (word size: Zalrsc, Zaamo; single hart)
 + F
 + C
 + V

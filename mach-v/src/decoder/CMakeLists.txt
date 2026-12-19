@@ -2,6 +2,7 @@ set(DECODER_SOURCES
     decoder.cpp
     instructions_i.cpp
     instructions_m.cpp
+    instructions_a.cpp
     instructions_c.cpp
     instructions_f.cpp
     instructions_v.cpp
