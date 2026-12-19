@@ -199,13 +199,9 @@ auto GCCJIT::record_instruction(CPU &cpu, BlockInfo info) -> void {
   gcc_jit_block_add_assignment_op(tail, nullptr, icount, GCC_JIT_BINARY_OP_PLUS,
                                   parent->const_1_rval);
 
-  // The instruction is an entry of this block function: add it to the PC
-  // target map and as a case of the entry switch. The case value needs to be
-  // a constant.
+  // The instruction belongs to this block function (finalize() decides which
+  // instructions are entries)
   cpu.pc_target_map.set(cpu.pc, index);
-  auto *const pc_rval = imm_rval(cpu.pc, false);
-  case_vector.push_back(
-      gcc_jit_context_new_case(context, pc_rval, pc_rval, info.block));
   info.target_pc = cpu.pc;
   block_vector.push_back(info);
 }

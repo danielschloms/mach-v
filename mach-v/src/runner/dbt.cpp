@@ -76,24 +76,55 @@ auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
         background_compiler_->has_results()) {
       install_compiled_blocks();
     }
+    auto &record = records_[id];
+    if (!block.is_compiled && !std::ranges::contains(record.entries, cpu.pc)) {
+      record.entries.push_back(cpu.pc);
+    }
+    // Record a hot dropped block, or a compiled block that is often entered
+    // where it has no entry, again from its start, so it is not split into
+    // pieces. If it is not entered there, from where it is entered.
+    if (record.state == BlockState::dropped_hot &&
+        (cpu.pc == record.pcs.front() ||
+         (block.is_compiled ? record.missed : record.interpreted) >=
+             2 * compile_threshold_)) {
+      rerecord_block(id);
+      return true;
+    }
     if (!block.is_compiled) {
-      // Record a hot dropped block again from its start, so it is not split
-      // into pieces. If it is not entered there, from where it is entered.
-      auto const &record = records_[id];
-      if (record.state == BlockState::dropped_hot &&
-          (cpu.pc == record.pcs.front() ||
-           record.interpreted >= 2 * compile_threshold_)) {
-        rerecord_block(id);
-        return true;
-      }
+      // Compiles the block if it is hot and compilation is synchronous
       maybe_submit_batch(current_jit);
     }
-    if (block.is_compiled) {
-      block.f(cpu.pc);
-      ++records_[id].executions;
-    } else if (!interpret_block(id, disabled_jit)) {
+    if (block.is_compiled ? !run_compiled_block(id, disabled_jit)
+                          : !interpret_block(id, disabled_jit)) {
       return false;
     }
+  }
+  return true;
+}
+
+auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
+    -> bool {
+  auto &record = records_[id];
+  auto const pc = cpu_.pc;
+  auto const before = cpu_.instruction_count;
+  blocks_[id].f(pc);
+  if (cpu_.instruction_count != before) {
+    ++record.executions;
+    return true;
+  }
+  // The block function has no entry at pc (it was not entered there before
+  // it was compiled): interpret. If that happens often, the block is
+  // recorded again, with pc as an entry.
+  if (!interpret_block(id, disabled_jit)) {
+    return false;
+  }
+  if (!std::ranges::contains(record.entries, pc)) {
+    record.entries.push_back(pc);
+  }
+  record.missed += cpu_.instruction_count - before;
+  if (record.state == BlockState::submitted &&
+      record.missed >= compile_threshold_) {
+    record.state = BlockState::dropped_hot;
   }
   return true;
 }
@@ -213,6 +244,7 @@ auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {
   auto record = BlockRecord{
       .state = next_block_hot_ ? BlockState::hot : BlockState::recorded,
       .pcs = {},
+      .entries = std::exchange(next_block_entries_, {}),
   };
   if (next_block_hot_) {
     ++batch_.n_hot;
@@ -220,6 +252,9 @@ auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {
   }
   for (auto const &info : jit.block_vector) {
     record.pcs.push_back(info.target_pc);
+  }
+  if (!std::ranges::contains(record.entries, record.pcs.front())) {
+    record.entries.push_back(record.pcs.front());
   }
   records_.push_back(std::move(record));
   batch_.jits.push_back(std::make_unique<gccjit::GCCJIT>(std::move(jit)));
@@ -253,7 +288,7 @@ auto Dbt::maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
   }
   auto job = gccjit::CompileJob{.context = batch_.context, .blocks = {}};
   for (auto const &jit : batch_.jits) {
-    jit->finalize(targets);
+    jit->finalize(targets, records_[jit->index].entries);
     auto &state = records_[jit->index].state;
     if (state == BlockState::hot) {
       jit->make_wrapper();
@@ -284,9 +319,11 @@ auto Dbt::rerecord_block(size_t const id) -> void {
       cpu_.pc_target_map.erase(pc);
     }
   }
-  // Recorded again from the current PC, then compiled with the next batch
+  // Recorded again from the current PC, then compiled with the next batch.
+  // The new block keeps the entries (those it contains).
   records_[id].state = BlockState::replaced;
   next_block_hot_ = true;
+  next_block_entries_ = std::move(records_[id].entries);
 }
 
 auto Dbt::install_compiled_blocks() -> void {

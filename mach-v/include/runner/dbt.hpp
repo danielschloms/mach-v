@@ -67,8 +67,9 @@ private:
     hot,         // in the current batch, compiled with it
     submitted,   // compiling or compiled
     dropped,     // not hot when its batch was compiled
-    dropped_hot, // dropped, then hot: recorded again when entered at its start
-    replaced,    // dropped, then recorded again as a new block
+    dropped_hot, // dropped, then hot, or compiled and often entered where it
+                 // has no entry: recorded again when entered at its start
+    replaced,    // dropped_hot, then recorded again as a new block
   };
 
   /// Bookkeeping of a block, indexed by block id like blocks_
@@ -76,8 +77,15 @@ private:
     BlockState state = BlockState::recorded;
     // PCs of the block's instructions
     std::vector<reg_t> pcs;
-    // Instructions interpreted inside the block while it was not compiled
+    // PCs at which the run loop entered the block (or the block it replaces),
+    // and its first instruction. Only they are entries of the compiled block
+    // function.
+    std::vector<reg_t> entries;
+    // Instructions interpreted inside the block (including missed)
     size_t interpreted = 0;
+    // Instructions interpreted because the compiled block has no entry at the
+    // PC it was entered at
+    size_t missed = 0;
     // Executions as compiled code
     size_t executions = 0;
   };
@@ -106,6 +114,8 @@ private:
   Batch batch_;
   // The next finished block is a dropped block that became hot
   bool next_block_hot_ = false;
+  // Entries of the block it replaces (rerecord_block())
+  std::vector<reg_t> next_block_entries_;
   double compile_time_ = 0.0;
 
   /**
@@ -124,11 +134,18 @@ private:
                         gccjit::GCCJIT &disabled_jit) -> bool;
 
   /**
-   * @brief Interpret the known, not compiled block @a id, without recording
-   * it, and count its instructions towards the compile threshold. Returns
-   * false on a fetch fault.
+   * @brief Interpret the known block @a id, without recording it, and count
+   * its instructions towards the compile threshold (if it is not compiled).
+   * Returns false on a fetch fault.
    */
   auto interpret_block(size_t id, gccjit::GCCJIT &disabled_jit) -> bool;
+
+  /**
+   * @brief Run the compiled block @a id at cpu.pc. If its function has no
+   * entry there, interpret it instead (and record cpu.pc as an entry for
+   * when it is recorded again). Returns false on a fetch fault.
+   */
+  auto run_compiled_block(size_t id, gccjit::GCCJIT &disabled_jit) -> bool;
 
   /// Add the block recorded by @a jit to the batch and start the next one
   auto finish_block(gccjit::GCCJIT &jit) -> void;

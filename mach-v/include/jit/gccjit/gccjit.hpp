@@ -20,6 +20,7 @@
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <print>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -99,7 +100,6 @@ public:
   size_t index;
 
   std::vector<BlockInfo> block_vector;
-  std::vector<gcc_jit_case *> case_vector;
 
   gcc_jit_param *pc_param = nullptr;
   gcc_jit_context *context = nullptr;
@@ -159,9 +159,11 @@ public:
    * @brief Terminate all blocks of the function, including chaining to other
    * (compiled) translation blocks and to @a targets of the same batch. Reads
    * the PC target map and the translation block vector, so it has to run on
-   * the execution thread.
+   * the execution thread. The function can only be entered at @a entries
+   * (PCs of its instructions); at any other PC it returns at once.
    */
-  auto finalize(BatchTargets const &targets) -> void;
+  auto finalize(BatchTargets const &targets, std::span<reg_t const> entries)
+      -> void;
 
   /**
    * @brief Export the (finalized) block as name, a wrapper of the internal
@@ -380,7 +382,7 @@ private:
   auto head_of(gcc_jit_block *block) -> gcc_jit_block *;
 
   // Common part of postlude_*(): the instruction count increment (and trace)
-  // at the end of info.exit_block, and info.block as entry for cpu.pc
+  // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
 };
 #endif

@@ -7,6 +7,8 @@
 #include <mmu/mmu.hpp>
 #include <print>
 #include <ranges>
+#include <span>
+#include <vector>
 
 namespace gccjit {
 
@@ -18,7 +20,6 @@ GCCJIT::GCCJIT(size_t const index, JITParent const *parent, CPU *cpu,
       internal_name(std::string("bfi_") + std::to_string(index)), index(index),
       context(batch_context) {
   block_vector.reserve(block_vector_reserve);
-  case_vector.reserve(block_vector_reserve);
 }
 
 auto GCCJIT::init() -> void {
@@ -72,7 +73,8 @@ auto GCCJIT::end_branch(BlockInfo const &block_info) -> void {
       get_jump_target(block_info.not_taken_target));
 }
 
-auto GCCJIT::finalize(BatchTargets const &targets) -> void {
+auto GCCJIT::finalize(BatchTargets const &targets,
+                      std::span<reg_t const> const entries) -> void {
   batch_targets_ = &targets;
   if (block_vector.empty()) {
     std::println("[JIT] Error, finalize() called with empty block_vector");
@@ -85,10 +87,24 @@ auto GCCJIT::finalize(BatchTargets const &targets) -> void {
   // Load the cached state on entry
   state_cache.load_all(jump_block);
 
-  // Jump block ends witch switch
-  gcc_jit_block_end_with_switch(
-      jump_block, nullptr, gcc_jit_param_as_rvalue(pc_param),
-      block_vector.front().block, case_vector.size(), case_vector.data());
+  // Only the entries are cases, so GCC sees the trace as straight-line code
+  // between them. Any other PC returns without executing anything (the caller
+  // sees that the instruction count did not change).
+  auto cases = std::vector<gcc_jit_case *>{};
+  for (auto const pc : entries) {
+    auto const it = std::ranges::find(block_vector, pc, &BlockInfo::target_pc);
+    if (it == block_vector.end()) {
+      continue;
+    }
+    auto *const pc_rval = imm_rval(pc, false);
+    cases.push_back(
+        gcc_jit_context_new_case(context, pc_rval, pc_rval, it->block));
+  }
+  auto *const no_entry = gcc_jit_function_new_block(function, "no_entry");
+  gcc_jit_block_end_with_void_return(no_entry, nullptr);
+  gcc_jit_block_end_with_switch(jump_block, nullptr,
+                                gcc_jit_param_as_rvalue(pc_param), no_entry,
+                                static_cast<int>(cases.size()), cases.data());
 
   // All but the last instruction: continue with the next one
   for (auto const &[info, next] : std::views::pairwise(block_vector)) {
