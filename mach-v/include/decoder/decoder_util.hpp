@@ -311,6 +311,42 @@ constexpr auto extract_c_uimm7hilo(Instruction const instruction) -> reg_t {
   return extract_c_uimm7hi(instruction) | extract_c_uimm7lo(instruction);
 }
 
+// Doubleword offsets of c.fld/c.fsd (CL), c.fldsp (CI) and c.fsdsp (CSS)
+constexpr auto extract_c_uimm8hi(Instruction const instruction) -> reg_t {
+  reg_t const imm_5_3 = extract_bits(instruction, 10, 3);
+  return imm_5_3 << 3;
+}
+
+constexpr auto extract_c_uimm8lo(Instruction const instruction) -> reg_t {
+  reg_t const imm_7_6 = extract_bits(instruction, 5, 2);
+  return imm_7_6 << 6;
+}
+
+constexpr auto extract_c_uimm8hilo(Instruction const instruction) -> reg_t {
+  return extract_c_uimm8hi(instruction) | extract_c_uimm8lo(instruction);
+}
+
+constexpr auto extract_c_uimm9sphi(Instruction const instruction) -> reg_t {
+  reg_t const imm_5 = extract_bits(instruction, 12, 1);
+  return imm_5 << 5;
+}
+
+constexpr auto extract_c_uimm9splo(Instruction const instruction) -> reg_t {
+  reg_t const imm_4_3 = extract_bits(instruction, 5, 2);
+  reg_t const imm_8_6 = extract_bits(instruction, 2, 3);
+  return (imm_4_3 << 3) | (imm_8_6 << 6);
+}
+
+constexpr auto extract_c_uimm9sphilo(Instruction const instruction) -> reg_t {
+  return extract_c_uimm9sphi(instruction) | extract_c_uimm9splo(instruction);
+}
+
+constexpr auto extract_c_uimm9sp_s(Instruction const instruction) -> reg_t {
+  reg_t const imm_5_3 = extract_bits(instruction, 10, 3);
+  reg_t const imm_8_6 = extract_bits(instruction, 7, 3);
+  return (imm_5_3 << 3) | (imm_8_6 << 6);
+}
+
 constexpr auto extract_c_nzimm6hi(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 12, 1) << 5;
 }

@@ -13,6 +13,7 @@ extern "C" {
 #include "softfloat.h"
 #include "softfloat_patches.h"
 }
+#include "instructions_float_common.hpp"
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
@@ -36,47 +37,16 @@ extern "C" {
 
 namespace {
 
-constexpr auto pc_increment = 4;
-constexpr auto c_pc_increment = 2;
+// Shared with the D extension
+using namespace fpu; // NOLINT(google-build-using-namespace): helpers of F and D
 
 constexpr uint32_t f32_sign_mask = 0x80000000U;
-constexpr uint32_t f32_canonical_nan = 0x7fc00000U;
 
 // fcsr layout: fflags in bits 0-4, frm in bits 5-7. fflags and frm are only
 // views of fcsr, so only csrs[fcsr] holds state.
-constexpr reg_t fflags_mask = 0x1fU;
-constexpr reg_t frm_shift = 5;
-constexpr reg_t frm_mask = 0x7U;
 constexpr reg_t fcsr_mask = 0xffU;
 
 // --- Private function definitions ---
-
-auto read_frm(CPU const *cpu) -> reg_t {
-  return (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
-}
-
-auto to_softfloat_rm(CPU const *cpu, reg_t const rm) -> uint_fast8_t {
-  // The RISC-V rounding modes RNE, RTZ, RDN, RUP, RMM have the same encoding
-  // as the softfloat ones
-  auto const resolved = rm == rm_dyn ? read_frm(cpu) : rm;
-  if (resolved > rm_rmm) [[unlikely]] {
-    // Reserved, should raise an illegal instruction exception
-    // TODO: error handling
-    return softfloat_round_near_even;
-  }
-  return static_cast<uint_fast8_t>(resolved);
-}
-
-auto set_rounding_mode(CPU const *cpu, reg_t const rm) -> void {
-  softfloat_roundingMode = to_softfloat_rm(cpu, rm);
-}
-
-// Accrue the exception flags of the last softfloat operation(s) into fflags.
-// The softfloat flags have the same layout as fflags.
-auto accrue_flags(CPU *cpu) -> void {
-  cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
-  softfloat_exceptionFlags = 0;
-}
 
 auto f32_is_nan(float32_t const value) -> bool {
   return (~value.v & 0x7f800000U) == 0 && (value.v & 0x007fffffU) != 0;
@@ -104,48 +74,6 @@ auto f32_min_max(float32_t const a, float32_t const b, bool const is_max)
       f32_lt_quiet(a, b) || (f32_eq(a, b) && (a.v & f32_sign_mask) != 0);
   return a_less != is_max ? a : b;
 }
-
-/**
- * @brief Execute F, then translate a call to it and advance the PC.
- */
-template <auto F, reg_t Increment = pc_increment, typename... Args>
-[[gnu::always_inline]] inline auto exec_f(CPU &cpu, Translator &jit,
-                                          [[maybe_unused]] char const *name,
-                                          Args const... args) -> void {
-  F(&cpu, args...);
-  if (jit.enabled) {
-    jit.translate_call<F>(cpu, name, Increment, args...);
-  }
-  cpu.write_pc_rel(Increment);
-}
-
-#ifdef PRINT_ASM
-constexpr auto rm_names = std::to_array<char const *>(
-    {"rne", "rtz", "rdn", "rup", "rmm", "", "", ""});
-
-auto f_name(reg_t const reg) -> std::string { return std::format("f{}", reg); }
-
-auto rm_suffix(reg_t const rm) -> std::string {
-  return rm == rm_dyn ? std::string{} : std::format(", {}", rm_names.at(rm));
-}
-
-auto asm_r(CPU &cpu, char const *mnemonic, std::string const &rd,
-           std::string const &rs1, std::string const &rs2 = {},
-           std::string const &suffix = {}) -> void {
-  cpu.asm_string += std::format("    {} {}, {}", mnemonic, rd, rs1);
-  if (!rs2.empty()) {
-    cpu.asm_string += std::format(", {}", rs2);
-  }
-  cpu.asm_string += suffix;
-}
-
-auto asm_r4(CPU &cpu, char const *mnemonic, reg_t const rd, reg_t const rs1,
-            reg_t const rs2, reg_t const rs3, reg_t const rm) -> void {
-  cpu.asm_string +=
-      std::format("    {} {}, {}, {}, {}{}", mnemonic, f_name(rd), f_name(rs1),
-                  f_name(rs2), f_name(rs3), rm_suffix(rm));
-}
-#endif
 
 } // namespace
 
@@ -471,10 +399,18 @@ auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
   cpu->write_reg(rd, old_value);
 }
 
+namespace {
+// Loaded single-precision values are NaN-boxed
+auto load_f32(CPU *cpu, reg_t const rd, reg_t const address) -> void {
+  uint32_t value = 0;
+  if (MMU::mmu_read(address, &value, sizeof(value))) {
+    cpu->write_freg_f32(rd, float32_t{value});
+  }
+}
+} // namespace
+
 auto flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void {
-  auto const memory_address = cpu->read_reg(rs1) + sign_extend(imm12, 12);
-  constexpr auto n_load_bytes = 4;
-  MMU::mmu_read_to_freg(memory_address, cpu->freg_ptr(rd), n_load_bytes);
+  load_f32(cpu, rd, cpu->read_reg(rs1) + sign_extend(imm12, 12));
 }
 
 auto fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
@@ -486,9 +422,7 @@ auto fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
 
 auto c_flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const uimm)
     -> void {
-  auto const memory_address = cpu->read_reg(rs1) + uimm;
-  constexpr auto n_load_bytes = 4;
-  MMU::mmu_read_to_freg(memory_address, cpu->freg_ptr(rd), n_load_bytes);
+  load_f32(cpu, rd, cpu->read_reg(rs1) + uimm);
 }
 
 auto c_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
@@ -649,9 +583,10 @@ auto fmv_w_x(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
       rd, float32_t{.v = static_cast<uint32_t>(cpu->read_reg(rs1))});
 }
 
-// freg -> reg
+// freg -> reg: the low 32 bits, whether NaN-boxed or not
 auto fmv_x_w(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
-  cpu->write_sreg_i32(rd, static_cast<int32_t>(cpu->read_freg_f32(rs1).v));
+  cpu->write_sreg_i32(rd, static_cast<int32_t>(
+                              static_cast<uint32_t>(cpu->f_registers.at(rs1))));
 }
 
 auto feq_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {

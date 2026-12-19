@@ -19,8 +19,11 @@ inline constexpr auto rm_dyn = 7;
 
 #if MACHV_FLEN == 64
 using freg_t = uint64_t;
-using float_flen_t = float64_t;
+// Upper half of a NaN-boxed single-precision value in a 64-bit register
+inline constexpr freg_t f32_box = 0xffffffff00000000U;
 #else
 using freg_t = uint32_t;
-using float_flen_t = float32_t;
 #endif
+
+inline constexpr uint32_t f32_canonical_nan = 0x7fc00000U;
+inline constexpr uint64_t f64_canonical_nan = 0x7ff8000000000000U;

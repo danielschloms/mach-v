@@ -19,9 +19,9 @@
 // preprocessor (#if MACHV_XLEN == 64); use machine::xlen etc. elsewhere.
 // Integer registers: 32 (RV64 is not supported yet)
 #define MACHV_XLEN 32
-// Floating-point registers: 32 (F). The 64 bit paths (#if MACHV_FLEN == 64,
-// NaN-boxed F values) are incomplete and D is not implemented.
-#define MACHV_FLEN 32
+// Floating-point registers: 64 (F and D, single-precision values NaN-boxed).
+// 32 (F only) would need a decoder without D.
+#define MACHV_FLEN 64
 // Vector registers (CMake option VLEN, default 128). Programs for the V
 // extension (riscv-vector-tests) have to be built for the same VLEN.
 #ifndef MACHV_VLEN
@@ -45,7 +45,7 @@ inline constexpr unsigned flen = MACHV_FLEN;
 inline constexpr unsigned vlen = MACHV_VLEN;
 
 static_assert(xlen == 32, "RV64 is not supported yet");
-static_assert(flen == 32, "FLEN 64 (D) is not supported yet");
+static_assert(flen == 64, "The decoder has D, which needs FLEN 64");
 static_assert(vlen >= 64 && vlen <= (1U << 16) && std::has_single_bit(vlen),
               "VLEN must be a power of 2 from 64 to 65536");
 

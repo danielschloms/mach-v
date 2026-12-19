@@ -10,8 +10,8 @@ EXTENSIONS="${BASE_EXTENSIONS}"
 EXTENSIONS+=" rv_m rv32_m"
 EXTENSIONS+=" rv_a"
 EXTENSIONS+=" rv_c rv32_c"
-EXTENSIONS+=" rv_f"
-EXTENSIONS+=" rv32_c_f"
+EXTENSIONS+=" rv_f rv_d"
+EXTENSIONS+=" rv32_c_f rv_c_d"
 EXTENSIONS+=" rv_v"
 
 cd $OPCODES_DIR

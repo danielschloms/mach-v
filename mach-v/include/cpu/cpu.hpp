@@ -147,17 +147,24 @@ public:
     return registers[reg];
   }
 
-  auto read_freg(unsigned const reg) -> float_flen_t {
-    return float_flen_t{f_registers[reg]};
-  }
-
+  // With FLEN 64, single-precision values are NaN-boxed: the upper 32 bits
+  // of the register are all ones. Single-precision operations read a register
+  // that is not NaN-boxed as the canonical NaN.
   auto read_freg_f32(unsigned const reg) -> float32_t {
 #if MACHV_FLEN == 64
-    return f64_to_f32(float64_t{f_registers[reg]});
+    auto const value = f_registers[reg];
+    return float32_t{(value & f32_box) == f32_box ? static_cast<uint32_t>(value)
+                                                  : f32_canonical_nan};
 #else
     return float32_t{f_registers[reg]};
 #endif
   }
+
+#if MACHV_FLEN == 64
+  auto read_freg_f64(unsigned const reg) -> float64_t {
+    return float64_t{f_registers[reg]};
+  }
+#endif
 
   auto read_reg_signed(unsigned const reg) -> signed_reg_t {
 #ifdef PRINT_RW
@@ -197,17 +204,19 @@ public:
     }
   }
 
-  auto write_freg(unsigned const reg, float_flen_t const value) -> void {
-    f_registers[reg] = value.v;
-  }
-
   auto write_freg_f32(unsigned const reg, float32_t const value) -> void {
 #if MACHV_FLEN == 64
-    f_registers[reg] = f32_to_f64(value);
+    f_registers[reg] = f32_box | value.v;
 #else
     f_registers[reg] = value.v;
 #endif
   }
+
+#if MACHV_FLEN == 64
+  auto write_freg_f64(unsigned const reg, float64_t const value) -> void {
+    f_registers[reg] = value.v;
+  }
+#endif
 
   auto write_pc_abs(reg_t const value) -> void { pc = value; }
 

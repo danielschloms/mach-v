@@ -1,0 +1,116 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Helpers shared by the F and D extensions: rounding modes, exception
+ * flags, execution and translation (exec_f()), and the PRINT_ASM trace.
+ */
+
+#pragma once
+
+extern "C" {
+#include "softfloat.h"
+}
+#include <architecture/float.hpp>
+#include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
+#include <cstdint>
+#include <jit/translator.hpp>
+#ifdef PRINT_ASM
+#include <array>
+#include <format>
+#include <string>
+#endif
+
+namespace fpu {
+
+inline constexpr reg_t pc_increment = 4;
+inline constexpr reg_t c_pc_increment = 2;
+
+// fcsr layout: fflags in bits 0-4, frm in bits 5-7. fflags and frm are only
+// views of fcsr, so only csrs[fcsr] holds state.
+inline constexpr reg_t fflags_mask = 0x1fU;
+inline constexpr reg_t frm_shift = 5;
+inline constexpr reg_t frm_mask = 0x7U;
+
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+inline auto read_frm(CPU const *cpu) -> reg_t {
+  return (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
+}
+
+inline auto to_softfloat_rm(CPU const *cpu, reg_t const rm) -> uint_fast8_t {
+  // The RISC-V rounding modes RNE, RTZ, RDN, RUP, RMM have the same encoding
+  // as the softfloat ones
+  auto const resolved = rm == rm_dyn ? read_frm(cpu) : rm;
+  if (resolved > rm_rmm) [[unlikely]] {
+    // Reserved, should raise an illegal instruction exception
+    // TODO: error handling
+    return softfloat_round_near_even;
+  }
+  return static_cast<uint_fast8_t>(resolved);
+}
+
+inline auto set_rounding_mode(CPU const *cpu, reg_t const rm) -> void {
+  softfloat_roundingMode = to_softfloat_rm(cpu, rm);
+}
+
+// Accrue the exception flags of the last softfloat operation(s) into fflags.
+// The softfloat flags have the same layout as fflags.
+inline auto accrue_flags(CPU *cpu) -> void {
+  cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
+  softfloat_exceptionFlags = 0;
+}
+// NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+
+/**
+ * @brief Execute F, then translate a call to it and advance the PC.
+ */
+template <auto F, reg_t Increment = pc_increment, typename... Args>
+[[gnu::always_inline]] inline auto exec_f(CPU &cpu, Translator &jit,
+                                          [[maybe_unused]] char const *name,
+                                          Args const... args) -> void {
+  F(&cpu, args...);
+  if (jit.enabled) {
+    jit.translate_call<F>(cpu, name, Increment, args...);
+  }
+  cpu.write_pc_rel(Increment);
+}
+
+#ifdef PRINT_ASM
+inline constexpr auto rm_names = std::to_array<char const *>(
+    {"rne", "rtz", "rdn", "rup", "rmm", "", "", ""});
+
+inline auto f_name(reg_t const reg) -> std::string {
+  return std::format("f{}", reg);
+}
+
+inline auto rm_suffix(reg_t const rm) -> std::string {
+  return rm == rm_dyn ? std::string{} : std::format(", {}", rm_names.at(rm));
+}
+
+inline auto asm_r(CPU &cpu, char const *mnemonic, std::string const &rd,
+                  std::string const &rs1, std::string const &rs2 = {},
+                  std::string const &suffix = {}) -> void {
+  cpu.asm_string += std::format("    {} {}, {}", mnemonic, rd, rs1);
+  if (!rs2.empty()) {
+    cpu.asm_string += std::format(", {}", rs2);
+  }
+  cpu.asm_string += suffix;
+}
+
+inline auto asm_r4(CPU &cpu, char const *mnemonic, reg_t const rd,
+                   reg_t const rs1, reg_t const rs2, reg_t const rs3,
+                   reg_t const rm) -> void {
+  cpu.asm_string +=
+      std::format("    {} {}, {}, {}, {}{}", mnemonic, f_name(rd), f_name(rs1),
+                  f_name(rs2), f_name(rs3), rm_suffix(rm));
+}
+
+/// Trace of loads and stores: mnemonic freg, offset(xreg)
+inline auto asm_mem(CPU &cpu, char const *mnemonic, reg_t const freg,
+                    signed_reg_t const offset, char const *base) -> void {
+  cpu.asm_string +=
+      std::format("    {} {}, {}({})", mnemonic, f_name(freg), offset, base);
+}
+#endif
+
+} // namespace fpu

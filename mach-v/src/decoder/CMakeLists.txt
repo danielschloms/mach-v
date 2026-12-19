@@ -5,6 +5,7 @@ set(DECODER_SOURCES
     instructions_a.cpp
     instructions_c.cpp
     instructions_f.cpp
+    instructions_d.cpp
     instructions_v.cpp
     instructions_v_csr.cpp
     instructions_zicsr.cpp
