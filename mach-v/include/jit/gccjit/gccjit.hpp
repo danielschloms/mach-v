@@ -55,20 +55,22 @@ private:
   // Create the block function, on the first translated instruction
   auto init() -> void;
 
-  // Exit to the block function at pc: add the instruction count, then tail
-  // call it
+  // The ends of an exit, after the cached state was written back
+  // (StateCache::store_block()):
+  // Add the instruction count, then tail call call
   auto make_call_block(gcc_jit_rvalue *call) -> gcc_jit_block *;
-
+  // Add the instruction count, then return (shared by the function)
   auto get_return_block() -> gcc_jit_block *;
 
-  // Exit to pc: stores it to cpu.pc, then calls the block function that has
-  // an entry at pc (compiled, in the same batch, or later through the entry
-  // table), else returns
+  // Exit to pc: stores it to cpu.pc, writes back the cached state, then calls
+  // the block function that has an entry at pc (compiled, in the same batch,
+  // or later through the entry table), else returns
   auto get_exit_block(reg_t pc) -> gcc_jit_block *;
-  // The part of get_exit_block() after the store: call or return
+  // The part of get_exit_block() after the stores: call or return
   auto exit_target(reg_t pc) -> gcc_jit_block *;
 
-  // Exit to pc (cpu.pc stored): call the function in its entry table slot if
+  // Exit to pc (cpu.pc and the cached state stored): call the function in its
+  // entry table slot if
   // there is one, else return. All such exits of the function share one
   // lookup (chain_block_), only the PC (chain_pc_) differs.
   auto get_table_exit(gcc_jit_rvalue *pc) -> gcc_jit_block *;

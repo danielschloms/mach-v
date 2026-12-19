@@ -14,7 +14,12 @@
  *     affected values are written back before it and reloaded after it
  *     (store_block() and load_block()).
  *
- * Only values that the function writes are written back. The guest registers
+ * A store block only writes back the values that may have changed on a path
+ * from an entry of the function to it: each value records the instructions
+ * that write it (begin_instruction() names the instruction being translated),
+ * and finalize() propagates them along the control flow between the
+ * instructions. Values that are never written back are never used after
+ * their load either, so GCC removes the load too. The guest registers
  * (GCCJIT::reg_rval(), reg_lval()) and the state of the performance model
  * are cached.
  *
@@ -27,8 +32,10 @@
 
 #ifndef INTERPRETED
 
+#include <cstddef>
 #include <cstdint>
 #include <libgccjit.h>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -40,8 +47,12 @@ public:
   auto init(gcc_jit_context *context, gcc_jit_function *function,
             gcc_jit_type *u64_type, gcc_jit_type *u64_ptr_type) -> void;
 
+  // The following locals and blocks belong to instruction index of the
+  // function (its index in GCCJIT::block_vector)
+  auto begin_instruction(size_t index) -> void;
+
   // Local that holds the value of type at address (created on first use).
-  // written: the function may change it, so it is written back.
+  // written: the current instruction may change it.
   auto local(void *address, gcc_jit_type *type, gcc_jit_type *ptr_type,
              bool written) -> gcc_jit_lvalue *;
 
@@ -50,8 +61,9 @@ public:
     return local(address, u64_type_, u64_ptr_type_, true);
   }
 
-  // New block that writes back the cached values in [begin, end), then jumps
-  // to next. Default: all of them, in front of an exit.
+  // New block that writes back the cached values in [begin, end) that may
+  // have changed up to the end of the current instruction, then jumps to
+  // next. Default: all of them, in front of an exit.
   auto store_block(gcc_jit_block *next, uintptr_t begin = 0,
                    uintptr_t end = UINTPTR_MAX) -> gcc_jit_block *;
   // New block that reloads the cached values in [begin, end), then jumps to
@@ -63,8 +75,9 @@ public:
   auto load_all(gcc_jit_block *block) const -> void;
 
   // Fills and terminates the store and load blocks. Called once all
-  // instructions of the function are translated.
-  auto finalize() -> void;
+  // instructions of the function are translated. successors[i]: the
+  // instructions that can follow instruction i in the function.
+  auto finalize(std::span<std::vector<size_t> const> successors) -> void;
 
 private:
   struct Fixup {
@@ -73,13 +86,13 @@ private:
     uintptr_t begin;
     uintptr_t end;
     bool reload;
+    size_t instruction;
   };
 
   struct Entry {
     void *address;
     gcc_jit_type *ptr_type;
     gcc_jit_lvalue *local;
-    bool written;
   };
 
   gcc_jit_context *context_ = nullptr;
@@ -91,7 +104,15 @@ private:
   // Index into values_ by address
   std::unordered_map<void *, size_t> index_;
   std::vector<Fixup> fixups_;
+  // Indices into values_ written by each instruction
+  std::vector<std::vector<size_t>> written_;
+  size_t instruction_ = 0;
 
+  // changed[i][v]: value v may have changed on a path from an entry of the
+  // function to the end of instruction i
+  [[nodiscard]] auto
+  changed_values(std::span<std::vector<size_t> const> successors) const
+      -> std::vector<std::vector<bool>>;
   auto new_fixup(gcc_jit_block *next, uintptr_t begin, uintptr_t end,
                  bool reload) -> gcc_jit_block *;
   [[nodiscard]] auto memory(Entry const &entry) const -> gcc_jit_lvalue *;

@@ -26,8 +26,6 @@ auto GCCJIT::get_return_block() -> gcc_jit_block * {
     return_block_ = gcc_jit_function_new_block(function, "return");
     tb_end_block(return_block_);
     gcc_jit_block_end_with_void_return(return_block_, nullptr);
-    // Write the cached state back before returning
-    return_block_ = state_cache.store_block(return_block_);
   }
   return return_block_;
 }
@@ -40,18 +38,20 @@ auto GCCJIT::make_call_block(gcc_jit_rvalue *const call) -> gcc_jit_block * {
   gcc_jit_rvalue_set_bool_require_tail_call(call, 1);
   gcc_jit_block_add_eval(call_block, nullptr, call);
   gcc_jit_block_end_with_void_return(call_block, nullptr);
-  // The target loads the cached state from memory
-  return state_cache.store_block(call_block);
+  return call_block;
 }
 
 // All exit blocks (return, and calls of a compiled target or of a target in
 // the same batch) add the instruction count of this block function exactly
-// once, so callers must not add it themselves (tb_end_block()).
+// once, so callers must not add it themselves (tb_end_block()). Each exit
+// writes the cached state back first (the target, or the run loop, reads it
+// from memory): only what may have changed before it.
 auto GCCJIT::get_exit_block(reg_t const pc) -> gcc_jit_block * {
   auto *const exit = gcc_jit_function_new_block(function, "exit");
   gcc_jit_block_add_assignment(exit, nullptr, parent->pc_lval,
                                imm_rval(pc, false));
-  gcc_jit_block_end_with_jump(exit, nullptr, exit_target(pc));
+  gcc_jit_block_end_with_jump(exit, nullptr,
+                              state_cache.store_block(exit_target(pc)));
   return exit;
 }
 
@@ -204,6 +204,7 @@ auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
     init();
   }
   initialized = true;
+  state_cache.begin_instruction(block_vector.size());
 
   // Create a new block
   auto *const block = gcc_jit_function_new_block(function, name);

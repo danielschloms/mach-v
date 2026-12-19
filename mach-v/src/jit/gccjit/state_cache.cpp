@@ -6,9 +6,13 @@
 
 #ifndef INTERPRETED
 
+#include <cstddef>
 #include <cstdint>
 #include <jit/gccjit/state_cache.hpp>
 #include <libgccjit.h>
+#include <ranges>
+#include <span>
+#include <vector>
 
 namespace gccjit {
 
@@ -23,27 +27,36 @@ auto StateCache::init(gcc_jit_context *const context,
   values_.clear();
   index_.clear();
   fixups_.clear();
+  written_.clear();
+  begin_instruction(0);
+}
+
+auto StateCache::begin_instruction(size_t const index) -> void {
+  instruction_ = index;
+  if (written_.size() <= index) {
+    written_.resize(index + 1);
+  }
 }
 
 auto StateCache::local(void *const address, gcc_jit_type *const type,
                        gcc_jit_type *const ptr_type, bool const written)
     -> gcc_jit_lvalue * {
-  if (auto const it = index_.find(address); it != index_.end()) {
-    // index_ only holds indices of values_
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
-    auto &entry = values_[it->second];
-    entry.written = entry.written || written;
-    return entry.local;
+  auto [it, inserted] = index_.try_emplace(address, values_.size());
+  if (inserted) {
+    values_.push_back(Entry{
+        .address = address,
+        .ptr_type = ptr_type,
+        .local = gcc_jit_function_new_temp(function_, nullptr, type),
+    });
   }
-  auto *const local = gcc_jit_function_new_temp(function_, nullptr, type);
-  index_.emplace(address, values_.size());
-  values_.push_back(Entry{
-      .address = address,
-      .ptr_type = ptr_type,
-      .local = local,
-      .written = written,
-  });
-  return local;
+  if (written) {
+    // begin_instruction() sized written_
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    written_[instruction_].push_back(it->second);
+  }
+  // index_ only holds indices of values_
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+  return values_[it->second].local;
 }
 
 auto StateCache::store_block(gcc_jit_block *const next, uintptr_t const begin,
@@ -63,9 +76,40 @@ auto StateCache::load_all(gcc_jit_block *const block) const -> void {
   }
 }
 
-auto StateCache::finalize() -> void {
+auto StateCache::changed_values(
+    std::span<std::vector<size_t> const> const successors) const
+    -> std::vector<std::vector<bool>> {
+  // Entries start with nothing changed, so it is the least solution of
+  // changed[s] >= changed[i] for every successor s of instruction i
+  auto changed = std::vector<std::vector<bool>>(
+      written_.size(), std::vector<bool>(values_.size(), false));
+  for (auto &&[row, written] : std::views::zip(changed, written_)) {
+    for (auto const value : written) {
+      row.at(value) = true;
+    }
+  }
+  for (auto updated = true; updated;) {
+    updated = false;
+    for (auto &&[from, next] : std::views::zip(changed, successors)) {
+      for (auto const successor : next) {
+        for (auto &&[changed_before, changed_after] :
+             std::views::zip(from, changed.at(successor))) {
+          if (changed_before && !changed_after) {
+            changed_after = true;
+            updated = true;
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+auto StateCache::finalize(std::span<std::vector<size_t> const> successors)
+    -> void {
+  auto const changed = changed_values(successors);
   for (auto const &fixup : fixups_) {
-    for (auto const &entry : values_) {
+    for (auto const &[index, entry] : std::views::enumerate(values_)) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       auto const value = reinterpret_cast<uintptr_t>(entry.address);
       if (value < fixup.begin || value >= fixup.end) {
@@ -74,8 +118,8 @@ auto StateCache::finalize() -> void {
       if (fixup.reload) {
         gcc_jit_block_add_assignment(fixup.block, nullptr, entry.local,
                                      gcc_jit_lvalue_as_rvalue(memory(entry)));
-      } else if (entry.written) {
-        // Values the function never writes still equal the memory
+      } else if (changed.at(fixup.instruction).at(static_cast<size_t>(index))) {
+        // Values that did not change still equal the memory
         gcc_jit_block_add_assignment(fixup.block, nullptr, memory(entry),
                                      gcc_jit_lvalue_as_rvalue(entry.local));
       }
@@ -96,6 +140,7 @@ auto StateCache::new_fixup(gcc_jit_block *const next, uintptr_t const begin,
       .begin = begin,
       .end = end,
       .reload = reload,
+      .instruction = instruction_,
   });
   return block;
 }

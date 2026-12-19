@@ -143,6 +143,20 @@ auto Dbt::print_stats(double const elapsed) -> void {
   size_t total_executions = 0;
   size_t n_executed = 0;
   double executed_time = 0.0;
+  size_t interpreted = 0;
+  size_t missed = 0;
+  for (auto const &record : records_) {
+    interpreted += record.interpreted;
+    missed += record.missed;
+  }
+  // Recorded instructions are interpreted too, the rest ran compiled
+  auto const share = [&](size_t const n) -> double {
+    return 100.0 * static_cast<double>(n) /
+           static_cast<double>(cpu_.instruction_count);
+  };
+  std::println("[Main] Interpreted instructions in known blocks: {} ({:.2f} "
+               "%), of them without a compiled entry: {} ({:.2f} %)",
+               interpreted, share(interpreted), missed, share(missed));
   for (size_t id = 0; id < records_.size(); ++id) {
     if (records_[id].executions == 0) {
       continue;

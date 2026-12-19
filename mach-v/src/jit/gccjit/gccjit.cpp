@@ -108,17 +108,44 @@ auto GCCJIT::finalize(BatchTargets const &targets,
                                 gcc_jit_param_as_rvalue(pc_param), no_entry,
                                 static_cast<int>(cases.size()), cases.data());
 
-  // All but the last instruction: continue with the next one
-  for (auto const &[info, next] : std::views::pairwise(block_vector)) {
+  // Control flow between the instructions, for the state cache
+  auto const n_instructions = block_vector.size();
+  auto successors = std::vector<std::vector<size_t>>(n_instructions);
+  auto const add_successor = [&](size_t const from, reg_t const pc) -> void {
+    auto const it = std::ranges::find(block_vector, pc, &BlockInfo::target_pc);
+    if (it != block_vector.end()) {
+      successors.at(from).push_back(
+          static_cast<size_t>(it - block_vector.begin()));
+    }
+  };
+  for (size_t i = 0; i < n_instructions; ++i) {
+    auto const &info = block_vector.at(i);
+    if (info.branch_block) {
+      add_successor(i, info.taken_target);
+      add_successor(i, info.not_taken_target);
+    } else if (i + 1 < n_instructions) {
+      successors.at(i).push_back(i + 1);
+    } else if (last_rel) {
+      add_successor(i, last_rel_next_pc);
+    }
+  }
+
+  // All but the last instruction: continue with the next one. Exits belong to
+  // the instruction they leave from.
+  for (size_t i = 0; i + 1 < n_instructions; ++i) {
+    auto const &info = block_vector.at(i);
+    state_cache.begin_instruction(i);
     if (info.branch_block) {
       end_branch(info);
     } else {
-      gcc_jit_block_end_with_jump(exit_block_of(info), nullptr, next.block);
+      gcc_jit_block_end_with_jump(exit_block_of(info), nullptr,
+                                  block_vector.at(i + 1).block);
     }
   }
 
   auto const &last = block_vector.back();
   auto *const last_exit = exit_block_of(last);
+  state_cache.begin_instruction(n_instructions - 1);
   if (last.branch_block) {
     end_branch(last);
   } else if (last_rel) {
@@ -128,16 +155,18 @@ auto GCCJIT::finalize(BatchTargets const &targets,
   } else if (last.indirect_target != nullptr) {
     // jalr: the translation stored cpu.pc. Chain to the target if it is
     // compiled.
-    gcc_jit_block_end_with_jump(last_exit, nullptr,
-                                get_table_exit(last.indirect_target));
+    gcc_jit_block_end_with_jump(
+        last_exit, nullptr,
+        state_cache.store_block(get_table_exit(last.indirect_target)));
   } else {
     // ecall, mret: the translation stored cpu.pc. Always return to the run
     // loop. The return block adds the instruction count.
-    gcc_jit_block_end_with_jump(last_exit, nullptr, get_return_block());
+    gcc_jit_block_end_with_jump(last_exit, nullptr,
+                                state_cache.store_block(get_return_block()));
   }
 
   // All instructions are translated: the set of cached values is complete
-  state_cache.finalize();
+  state_cache.finalize(successors);
 }
 
 } // namespace gccjit
