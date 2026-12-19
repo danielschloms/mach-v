@@ -1,3 +1,10 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Extraction of opcodes, register indices and immediates from
+ * instruction words.
+ */
+
 #pragma once
 
 #include <architecture/riscv.hpp>

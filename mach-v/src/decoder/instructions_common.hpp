@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Execution, translation and tracing of the integer instructions (I, M,
  * C, Zicsr) by instruction shape.
  *

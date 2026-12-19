@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Run loop of the DBT simulator (mach-v): tiered execution of
  * translation blocks.
  *

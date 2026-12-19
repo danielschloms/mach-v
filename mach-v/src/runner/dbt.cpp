@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Run loop of the DBT simulator (see dbt.hpp).
  */
 

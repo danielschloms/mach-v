@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Floating point rounding modes and the F register types.
+ */
+
 #pragma once
 
 #include "softfloat_types.h"

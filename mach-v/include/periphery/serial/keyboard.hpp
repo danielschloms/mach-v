@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Memory mapped keyboard: state of a few keys (raylib input).
+ */
+
 #pragma once
 
 #include <periphery/memory_mapped_device.hpp>

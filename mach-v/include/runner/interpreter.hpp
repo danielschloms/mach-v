@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Run loop of the interpreting simulator (mach-v-interpreted).
  *
  * Has the same interface as Dbt (dbt.hpp), so main() uses either one.

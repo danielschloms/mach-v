@@ -1,3 +1,10 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Sets up the parent libgccjit context: options, types and imported
+ * functions.
+ */
+
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 

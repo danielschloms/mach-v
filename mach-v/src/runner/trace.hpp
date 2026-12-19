@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Instruction trace output of the run loops (PRINT_ASM, PRINT_RW).
  */
 

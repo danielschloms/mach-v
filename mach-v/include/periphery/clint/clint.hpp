@@ -1,3 +1,10 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Core-local interruptor (CLINT): mtime and mtimecmp as a memory
+ * mapped device.
+ */
+
 #pragma once
 
 #include <algorithm>

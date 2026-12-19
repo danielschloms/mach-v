@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Loads ELF programs into the simulated memory.
+ */
+
 #pragma once
 
 #include <architecture/riscv.hpp>

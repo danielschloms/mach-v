@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Loads the segments of an ELF program into the simulated memory.
+ */
+
 #include <architecture/riscv.hpp>
 #include <elfio/elf_types.hpp>
 #include <elfio/elfio.hpp>

@@ -1,3 +1,10 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief The parent libgccjit context: options, types and imported functions
+ * shared by all batch contexts.
+ */
+
 #pragma once
 
 #include <array>

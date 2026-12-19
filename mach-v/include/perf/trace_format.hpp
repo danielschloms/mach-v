@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Compact binary timing trace (MVTR), written instead of the CSV when
  * MACHV_PERF_TRACE does not end in ".csv".
  *

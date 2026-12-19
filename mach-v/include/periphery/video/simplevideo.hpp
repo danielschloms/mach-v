@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Memory mapped framebuffer, shown in a raylib window.
+ */
+
 #pragma once
 
 #include "architecture/riscv.hpp"

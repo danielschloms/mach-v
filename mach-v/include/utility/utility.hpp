@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Small helpers: trace printing, sign extension and bit masks.
+ */
+
 #pragma once
 
 #include <architecture/riscv.hpp>

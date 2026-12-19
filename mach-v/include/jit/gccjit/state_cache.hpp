@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Keeps values of simulator state in locals of a block function.
  *
  * Translated code that reads and writes the same memory locations in every

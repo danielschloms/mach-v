@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Keeps values of simulator state in locals of a block function (see
  * include/jit/gccjit/state_cache.hpp).
  */

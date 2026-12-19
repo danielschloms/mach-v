@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Helpers for generated performance models (see include/perf/perf.hpp).
  */
 

@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief libgccjit emitter for generated performance models.
  */
 

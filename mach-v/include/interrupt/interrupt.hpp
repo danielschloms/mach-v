@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Machine timer interrupts (CLINT), also called from JIT code.
+ */
+
 #pragma once
 
 #include <cpu/cpu.hpp>

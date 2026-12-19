@@ -1,3 +1,9 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Compiles a batch of block functions (one libgccjit child context).
+ */
+
 #include <chrono>
 #include <cstdlib>
 #include <jit/gccjit/batch.hpp>

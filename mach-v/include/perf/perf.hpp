@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Optional performance estimation (CMake option PERF_MODEL).
  *
  * With MACHV_PERF, the model generated from a CorePerfDSL description by

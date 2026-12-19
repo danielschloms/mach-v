@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Options of the run loops (see interpreter.hpp and dbt.hpp).
  */
 

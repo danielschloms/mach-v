@@ -1,5 +1,6 @@
 /**
  * @file
+ * @author Daniel Schloms
  * @brief Emits the scheduling function of a performance model as libgccjit
  * code into the block of a translated instruction. Used by the generated
  * emit_<F>() functions (M2-ISA-R-Perf, backend machv_jit).

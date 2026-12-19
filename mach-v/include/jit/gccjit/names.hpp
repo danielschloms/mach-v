@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Types shared by the JIT and the DBT: block functions, the entry table
+ * of compiled blocks, per-instruction translation info and the libgccjit
+ * types.
+ */
+
 #pragma once
 
 #include <architecture/riscv.hpp>

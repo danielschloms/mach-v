@@ -1,3 +1,10 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Block functions: creation, entry switch, finalization (control flow
+ * between the recorded instructions) and the exported wrapper.
+ */
+
 #include <algorithm>
 #include <architecture/riscv.hpp>
 #include <cstdint>
