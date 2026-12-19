@@ -280,6 +280,14 @@ public:
                                     parent->types.signed_reg_type);
   }
 
+  /// A 32 bit integer, sign extended to a register
+  [[nodiscard]] constexpr auto sign_extend_word(gcc_jit_rvalue *rval) const
+      -> gcc_jit_rvalue * {
+    auto *const word = gcc_jit_context_new_cast(context, nullptr, rval,
+                                                parent->types.i32_type);
+    return to_reg_t(to_signed_reg_t(word));
+  }
+
   [[nodiscard]] constexpr auto cond_signed_reg_t(bool const is_signed) const
       -> gcc_jit_type * {
     return is_signed ? parent->types.signed_reg_type : parent->types.reg_type;
@@ -302,18 +310,18 @@ public:
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
                     reg_t pc_increment) -> void;
-  auto translate_op_imm(CPU &cpu, Op op, uint32_t rs1, uint32_t imm,
-                        uint32_t rd, reg_t pc_increment) -> void;
+  auto translate_op_imm(CPU &cpu, Op op, uint32_t rs1, reg_t imm, uint32_t rd,
+                        reg_t pc_increment) -> void;
   auto translate_set(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2, uint32_t rd,
                      reg_t pc_increment) -> void;
-  auto translate_set_imm(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t imm,
+  auto translate_set_imm(CPU &cpu, Cmp cmp, uint32_t rs1, reg_t imm,
                          uint32_t rd, reg_t pc_increment) -> void;
-  auto translate_assign(CPU &cpu, uint32_t rd, uint32_t value,
-                        reg_t pc_increment) -> void;
-  auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t offset,
+  auto translate_assign(CPU &cpu, uint32_t rd, reg_t value, reg_t pc_increment)
+      -> void;
+  auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
                       size_t n_bytes, reg_t pc_increment, bool is_signed)
       -> void;
-  auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, uint32_t offset,
+  auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
                        size_t n_bytes, reg_t pc_increment) -> void;
   auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
@@ -395,8 +403,12 @@ private:
   // Parts of translate_op() and translate_csr()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                         Op op, reg_t pc_increment) -> void;
+  // word: on the low 32 bits, sign extended result (RV64 *w)
   auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                     gcc_jit_binary_op op, bool is_signed) -> void;
+                     gcc_jit_binary_op op, bool is_signed, bool word) -> void;
+  // Word operations (RV64 *w): of rs1 and rs2, or with use_imm of rs1 and imm
+  auto translate_word(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, reg_t imm,
+                      bool use_imm, uint32_t rd, reg_t pc_increment) -> void;
   auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                       bool signed_rs1, bool signed_rs2) -> void;
   auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;

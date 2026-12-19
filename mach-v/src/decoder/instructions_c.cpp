@@ -1,7 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the RISC-V C extension.
+ * @brief This file implements the RISC-V C extension (RV32C, and with XLEN 64
+ * RV64C).
  */
 
 #include "instructions_common.hpp"
@@ -161,13 +162,8 @@ auto insn_c_xor(CPU &cpu, Translator &jit, reg_t const rd_rs1_p,
                                        rs2_p);
 }
 
-// Extension: rv32_c
-
-auto insn_c_jal(CPU &cpu, Translator &jit, reg_t const c_imm12) -> void {
-  shape::jal<pc_increment>(cpu, jit, "c.jal", ra, sign_extend(c_imm12, 12));
-}
-
-// TODO: shamt[5] must be 0 for XLEN 32 (c.slli, c.srai, c.srli)
+// Shifts: shamt is 5 bits on RV32 (shamt[5] is reserved, the decoder of RV32
+// only accepts 0), 6 bits on RV64
 
 auto insn_c_slli(CPU &cpu, Translator &jit, reg_t const rd_rs1_n0,
                  reg_t const c_nzuimm6) -> void {
@@ -176,13 +172,66 @@ auto insn_c_slli(CPU &cpu, Translator &jit, reg_t const rd_rs1_n0,
 }
 
 auto insn_c_srai(CPU &cpu, Translator &jit, reg_t const rd_rs1_p,
-                 reg_t const c_nzuimm5) -> void {
+                 reg_t const c_nzuimm) -> void {
   shape::op_ri<Op::sra, pc_increment>(cpu, jit, "c.srai", rd_rs1_p, rd_rs1_p,
-                                      c_nzuimm5);
+                                      c_nzuimm);
 }
 
 auto insn_c_srli(CPU &cpu, Translator &jit, reg_t const rd_rs1_p,
-                 reg_t const c_nzuimm5) -> void {
+                 reg_t const c_nzuimm) -> void {
   shape::op_ri<Op::srl, pc_increment>(cpu, jit, "c.srli", rd_rs1_p, rd_rs1_p,
-                                      c_nzuimm5);
+                                      c_nzuimm);
 }
+
+#if MACHV_XLEN == 32
+
+// rv32_c
+
+auto insn_c_jal(CPU &cpu, Translator &jit, reg_t const c_imm12) -> void {
+  shape::jal<pc_increment>(cpu, jit, "c.jal", ra, sign_extend(c_imm12, 12));
+}
+
+#else
+
+// rv64_c: doubleword loads and stores, word operations. c.addiw has the
+// encoding of c.jal.
+
+auto insn_c_ld(CPU &cpu, Translator &jit, reg_t const rd_p, reg_t const rs1_p,
+               reg_t const c_uimm8) -> void {
+  shape::load<8, false, pc_increment>(cpu, jit, "c.ld", rd_p, rs1_p, c_uimm8);
+}
+
+auto insn_c_ldsp(CPU &cpu, Translator &jit, reg_t const rd_n0,
+                 reg_t const c_uimm9sp) -> void {
+  shape::load<8, false, pc_increment>(cpu, jit, "c.ldsp", rd_n0, sp, c_uimm9sp);
+}
+
+auto insn_c_sd(CPU &cpu, Translator &jit, reg_t const rs1_p, reg_t const rs2_p,
+               reg_t const c_uimm8) -> void {
+  shape::store<8, pc_increment>(cpu, jit, "c.sd", rs2_p, rs1_p, c_uimm8);
+}
+
+auto insn_c_sdsp(CPU &cpu, Translator &jit, reg_t const c_rs2,
+                 reg_t const c_uimm9sp_s) -> void {
+  shape::store<8, pc_increment>(cpu, jit, "c.sdsp", c_rs2, sp, c_uimm9sp_s);
+}
+
+auto insn_c_addiw(CPU &cpu, Translator &jit, reg_t const rd_rs1_n0,
+                  reg_t const c_imm6) -> void {
+  shape::op_ri<Op::addw, pc_increment>(cpu, jit, "c.addiw", rd_rs1_n0,
+                                       rd_rs1_n0, sign_extend(c_imm6, 6));
+}
+
+auto insn_c_addw(CPU &cpu, Translator &jit, reg_t const rd_rs1_p,
+                 reg_t const rs2_p) -> void {
+  shape::op_rr<Op::addw, pc_increment>(cpu, jit, "c.addw", rd_rs1_p, rd_rs1_p,
+                                       rs2_p);
+}
+
+auto insn_c_subw(CPU &cpu, Translator &jit, reg_t const rd_rs1_p,
+                 reg_t const rs2_p) -> void {
+  shape::op_rr<Op::subw, pc_increment>(cpu, jit, "c.subw", rd_rs1_p, rd_rs1_p,
+                                       rs2_p);
+}
+
+#endif

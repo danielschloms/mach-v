@@ -117,7 +117,10 @@ auto insn_fsw(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const rs2,
   exec_f<fsw>(cpu, jit, "fsw", rs1, rs2, imm12);
 }
 
-// Compressed loads & stores (C + F)
+// Compressed loads & stores (C + F, RV32 only: RV64 has c.ld, c.sd, c.ldsp,
+// c.sdsp in their place)
+
+#if MACHV_XLEN == 32
 
 auto insn_c_flw(CPU &cpu, Translator &jit, reg_t const rd_p, reg_t const rs1_p,
                 reg_t const c_uimm7) -> void {
@@ -155,6 +158,8 @@ auto insn_c_fswsp(CPU &cpu, Translator &jit, reg_t const c_rs2,
   exec_f<c_fsw, c_pc_increment>(cpu, jit, "c_fsw", reg_t{sp}, c_rs2,
                                 c_uimm8sp_s);
 }
+
+#endif
 
 // Opcodes MADD, MSUB, NMSUB, NMADD
 
@@ -610,3 +615,75 @@ auto fle_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
 auto fclass_s(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
   cpu->write_reg(rd, f32_classify(cpu->read_freg_f32(rs1)));
 }
+
+#if MACHV_XLEN == 64
+
+// --- RV64F: conversions between single precision and 64 bit integers ---
+
+namespace {
+
+auto fcvt_l_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  auto const result =
+      f32_to_i64(cpu->read_freg_f32(rs1), to_softfloat_rm(cpu, rm), true);
+  cpu->write_reg(rd, static_cast<reg_t>(result));
+  accrue_flags(cpu);
+}
+
+auto fcvt_lu_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  auto const result =
+      f32_to_ui64(cpu->read_freg_f32(rs1), to_softfloat_rm(cpu, rm), true);
+  cpu->write_reg(rd, static_cast<reg_t>(result));
+  accrue_flags(cpu);
+}
+
+auto fcvt_s_l(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  set_rounding_mode(cpu, rm);
+  cpu->write_freg_f32(rd, i64_to_f32(static_cast<int64_t>(cpu->read_reg(rs1))));
+  accrue_flags(cpu);
+}
+
+auto fcvt_s_lu(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  set_rounding_mode(cpu, rm);
+  cpu->write_freg_f32(rd, ui64_to_f32(cpu->read_reg(rs1)));
+  accrue_flags(cpu);
+}
+
+} // namespace
+
+auto insn_fcvt_l_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.l.s", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_l_s>(cpu, jit, "fcvt_l_s", rd, rs1, rm);
+}
+
+auto insn_fcvt_lu_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.lu.s", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_lu_s>(cpu, jit, "fcvt_lu_s", rd, rs1, rm);
+}
+
+auto insn_fcvt_s_l(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.s.l", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_s_l>(cpu, jit, "fcvt_s_l", rd, rs1, rm);
+}
+
+auto insn_fcvt_s_lu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.s.lu", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_s_lu>(cpu, jit, "fcvt_s_lu", rd, rs1, rm);
+}
+
+#endif

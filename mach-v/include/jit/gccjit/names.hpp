@@ -87,6 +87,9 @@ struct JITTypes {
   gcc_jit_type *uintptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
   gcc_jit_type *signed_reg_type = nullptr;
+  // Twice the width of a register (high bits of products)
+  gcc_jit_type *wide_reg_type = nullptr;
+  gcc_jit_type *wide_signed_reg_type = nullptr;
 
   // Pointer types
   gcc_jit_type *reg_ptr_type = nullptr;

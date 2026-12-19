@@ -25,10 +25,18 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
                  elf_path.c_str());
     return {};
   }
+  // RV32 programs are ELF32, RV64 programs ELF64
+  auto const elf_class = XLEN == 64 ? ELFIO::ELFCLASS64 : ELFIO::ELFCLASS32;
+  if (reader.get_class() != elf_class) {
+    std::println("[ELF Loader] Error, {} is not a program for RV{} ({})",
+                 elf_path.c_str(), XLEN,
+                 reader.get_class() == ELFIO::ELFCLASS64 ? "ELF64" : "ELF32");
+    return {};
+  }
   std::println("[ELF Loader] Loading program {}", elf_path.c_str());
 
   // Load segments
-  for (auto const &pseg : reader.segments){
+  for (auto const &pseg : reader.segments) {
     // auto const virtual_address = pseg->get_virtual_address();
     auto const physical_address = pseg->get_physical_address();
     auto const memory_size = pseg->get_memory_size();

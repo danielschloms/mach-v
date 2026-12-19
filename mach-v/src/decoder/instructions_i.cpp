@@ -1,7 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the RISC-V I base instruction set.
+ * @brief This file implements the RISC-V I base instruction set (RV32I, and
+ * with XLEN 64 RV64I).
  */
 
 #include "instructions_common.hpp"
@@ -98,18 +99,18 @@ auto insn_andi(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 }
 
 auto insn_slli(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
-               reg_t const shamtw) -> void {
-  shape::op_ri<Op::sll>(cpu, jit, "slli", rd, rs1, shamtw);
+               reg_t const shamt) -> void {
+  shape::op_ri<Op::sll>(cpu, jit, "slli", rd, rs1, shamt);
 }
 
 auto insn_srli(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
-               reg_t const shamtw) -> void {
-  shape::op_ri<Op::srl>(cpu, jit, "srli", rd, rs1, shamtw);
+               reg_t const shamt) -> void {
+  shape::op_ri<Op::srl>(cpu, jit, "srli", rd, rs1, shamt);
 }
 
 auto insn_srai(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
-               reg_t const shamtw) -> void {
-  shape::op_ri<Op::sra>(cpu, jit, "srai", rd, rs1, shamtw);
+               reg_t const shamt) -> void {
+  shape::op_ri<Op::sra>(cpu, jit, "srai", rd, rs1, shamt);
 }
 
 auto insn_slti(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -211,6 +212,77 @@ auto insn_sw(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const rs2,
              reg_t const imm12) -> void {
   shape::store<4>(cpu, jit, "sw", rs2, rs1, sign_extend(imm12, 12));
 }
+
+#if MACHV_XLEN == 64
+
+// RV64I: doubleword loads and stores, and word operations on the low 32 bits
+// with sign extended results
+
+auto insn_lwu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+              reg_t const imm12) -> void {
+  shape::load<4, false>(cpu, jit, "lwu", rd, rs1, sign_extend(imm12, 12));
+}
+
+auto insn_ld(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+             reg_t const imm12) -> void {
+  shape::load<8, false>(cpu, jit, "ld", rd, rs1, sign_extend(imm12, 12));
+}
+
+auto insn_sd(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const rs2,
+             reg_t const imm12) -> void {
+  shape::store<8>(cpu, jit, "sd", rs2, rs1, sign_extend(imm12, 12));
+}
+
+// Opcode OP_IMM_32
+
+auto insn_addiw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                reg_t const imm12) -> void {
+  shape::op_ri<Op::addw>(cpu, jit, "addiw", rd, rs1, sign_extend(imm12, 12));
+}
+
+auto insn_slliw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                reg_t const shamtw) -> void {
+  shape::op_ri<Op::sllw>(cpu, jit, "slliw", rd, rs1, shamtw);
+}
+
+auto insn_srliw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                reg_t const shamtw) -> void {
+  shape::op_ri<Op::srlw>(cpu, jit, "srliw", rd, rs1, shamtw);
+}
+
+auto insn_sraiw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                reg_t const shamtw) -> void {
+  shape::op_ri<Op::sraw>(cpu, jit, "sraiw", rd, rs1, shamtw);
+}
+
+// Opcode OP_32
+
+auto insn_addw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::addw>(cpu, jit, "addw", rd, rs1, rs2);
+}
+
+auto insn_subw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::subw>(cpu, jit, "subw", rd, rs1, rs2);
+}
+
+auto insn_sllw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::sllw>(cpu, jit, "sllw", rd, rs1, rs2);
+}
+
+auto insn_srlw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::srlw>(cpu, jit, "srlw", rd, rs1, rs2);
+}
+
+auto insn_sraw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::sraw>(cpu, jit, "sraw", rd, rs1, rs2);
+}
+
+#endif
 
 // Opcodes JAL, JALR
 

@@ -32,6 +32,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-march=${RISCV_ARCH} -mabi=${RISCV_ABI})
 add_link_options(-march=${RISCV_ARCH} -mabi=${RISCV_ABI})
 
+# The simulator's devices are at 32 bit addresses sign extended to XLEN: on
+# RV64, tohost is at 0xffffffff80000000 (the linker scripts default to RV32)
+if(RISCV_ARCH MATCHES "^rv64")
+    add_link_options(-Wl,--defsym=tohost=0xffffffff80000000)
+endif()
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/utility.cmake)
 
 # Extensions of RISCV_ARCH, e.g. i;m;zicsr;zifencei;zve32x;zvl128b
@@ -50,8 +56,11 @@ if(QEMU)
     set(LDSCRIPT "${CRT_DIR}/link_qemu.ld")
 endif()
 
-set(SIMULATOR_JIT "${PROJECT_SOURCE_DIR}/../build/src/mach-v")
-set(SIMULATOR_INTERPRETED "${PROJECT_SOURCE_DIR}/../build/src/mach-v-interpreted")
+# Build directory of the simulators the tests run on. Their XLEN has to match
+# RISCV_ARCH: scripts/tvbuild.sh builds RV32 into build/, RV64 into build-rv64/.
+set(SIMULATOR_BUILD_DIR "${PROJECT_SOURCE_DIR}/../build" CACHE PATH "Build directory of the simulators")
+set(SIMULATOR_JIT "${SIMULATOR_BUILD_DIR}/src/mach-v")
+set(SIMULATOR_INTERPRETED "${SIMULATOR_BUILD_DIR}/src/mach-v-interpreted")
 
 # --- Helpers ---
 

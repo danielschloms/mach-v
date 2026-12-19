@@ -12,11 +12,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <elfloader/elfloader.hpp>
+#include <machine/config.hpp>
 #include <periphery/memory_mapped_device.hpp>
 
 namespace MMU {
 
-inline constexpr auto mmio_low_address = 0x80000000;
+using machine::mmio_low_address;
 
 auto init() -> void;
 

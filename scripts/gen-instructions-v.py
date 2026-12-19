@@ -3,7 +3,8 @@
 Generates src/decoder/instructions_v.cpp, the RISC-V V extension, which is
 executed by softvector.
 
-For every V instruction of instr_dict.json (see gen-encoding.sh) this generates
+For every V instruction of instr_dict_rv32.json (see gen-encoding.sh; V is the
+same in instr_dict_rv64.json) this generates
   - v_<insn>(CPU *, operands...): the inner function, which executes the
     instruction. Arithmetic instructions call the softvector function of the
     same (or a mapped) name, whose arguments are derived from the softvector
@@ -282,13 +283,13 @@ def operand_fields(varfields: list[str]) -> list[str]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--dict", type=pathlib.Path, default=SCRIPT_DIR / "instr_dict.json")
+    parser.add_argument("--dict", type=pathlib.Path, default=SCRIPT_DIR / "instr_dict_rv32.json")
     parser.add_argument(
         "--softvector-header",
         type=pathlib.Path,
         default=ROOT_DIR / "mach-v" / "thirdparty" / "softvector" / "include" / "target" / "riscv" / "softvector.h",
     )
-    parser.add_argument("--out", type=pathlib.Path, default=ROOT_DIR / "src" / "decoder" / "instructions_v.cpp")
+    parser.add_argument("--out", type=pathlib.Path, default=ROOT_DIR / "mach-v" / "src" / "decoder" / "instructions_v.cpp")
     parser.add_argument("--cxx", default=shutil.which("clang++") or "c++")
     parser.add_argument("--no-format", action="store_true", help="Don't run clang-format")
     args = parser.parse_args()

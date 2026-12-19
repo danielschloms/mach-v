@@ -45,7 +45,8 @@ using machine::ram_start;
 using machine::rom_size;
 using machine::rom_start;
 auto const page_size = static_cast<unsigned>(getpagesize());
-auto const page_mask = page_size - 1;
+// reg_t, so that ~page_mask keeps the upper bits of RV64 addresses
+auto const page_mask = reg_t{page_size} - 1;
 
 // --- Private globals ---
 
@@ -387,12 +388,20 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     default:
       return false;
     }
-    if (is_signed && n_bytes < 4) {
+    if (is_signed && n_bytes < sizeof(reg_t)) {
       *dest = sign_extend(*dest, n_bytes << 3U);
     }
     return true;
   }
-  return mmio_read(address, dest, n_bytes);
+  // Devices read the low n_bytes, the rest is extended like from memory
+  reg_t value = 0;
+  if (!mmio_read(address, &value, n_bytes)) {
+    return false;
+  }
+  *dest = is_signed && n_bytes < sizeof(reg_t)
+              ? sign_extend(value, n_bytes << 3U)
+              : value;
+  return true;
 }
 
 auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)

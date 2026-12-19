@@ -1,16 +1,16 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements the RISC-V A extension (RV32A: Zalrsc and
- * Zaamo, word size).
+ * @brief This file implements the RISC-V A extension (Zalrsc and Zaamo: word
+ * size, and with XLEN 64 also doubleword size).
  *
- * As in the F extension, each instruction is implemented once (amo(), lr_w(),
- * sc_w()): insn_* execute it directly and, in DBT mode, translate it into a
+ * As in the F extension, each instruction is implemented once (amo(), lr(),
+ * sc()): insn_* execute it directly and, in DBT mode, translate it into a
  * call of the same function (GCCJIT::translate_call()).
  *
  * With a single hart, a read and a write through the MMU are atomic, and aq/rl
  * need no ordering. The reservation of lr.w (CPU::reservation_*) holds until
- * the next sc.w. With several harts, stores of the others to the reserved
+ * the next sc. With several harts, stores of the others to the reserved
  * address would have to end it too.
  */
 
@@ -30,7 +30,22 @@
 namespace {
 
 constexpr auto pc_increment = 4;
-constexpr uint32_t word_bytes = 4;
+constexpr unsigned word_bytes = 4;
+#if MACHV_XLEN == 64
+constexpr unsigned doubleword_bytes = 8;
+#endif
+
+/// A register value as the operand of a Bytes wide access: word operands are
+/// the sign extended low 32 bits (which keeps the order of signed and unsigned
+/// comparisons of words)
+template <unsigned Bytes> constexpr auto operand(reg_t const value) -> reg_t {
+  if constexpr (Bytes == word_bytes) {
+    return static_cast<reg_t>(
+        static_cast<signed_reg_t>(static_cast<int32_t>(value)));
+  } else {
+    return value;
+  }
+}
 
 enum class Amo : uint8_t { swap, add, xor_, and_, or_, min, max, minu, maxu };
 
@@ -63,25 +78,25 @@ constexpr auto apply(Amo const op, reg_t const old, reg_t const src) -> reg_t {
 
 // --- Implementations (also called by translated code) ---
 
-/// rd = M[rs1], M[rs1] = M[rs1] op rs2
-template <Amo Op>
+/// rd = M[rs1], M[rs1] = M[rs1] op rs2, Bytes wide (words sign extended)
+template <Amo Op, unsigned Bytes>
 auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
   auto const address = cpu->read_reg(rs1);
   reg_t old = 0;
-  if (!MMU::mmu_read_to_reg(address, &old, word_bytes, true)) {
+  if (!MMU::mmu_read_to_reg(address, &old, Bytes, true)) {
     return;
   }
-  auto const result = apply(Op, old, cpu->read_reg(rs2));
-  MMU::mmu_write(address, &result, word_bytes);
+  auto const result = apply(Op, old, operand<Bytes>(cpu->read_reg(rs2)));
+  MMU::mmu_write(address, &result, Bytes);
   cpu->write_reg(rd, old);
 }
 
 /// rd = M[rs1], reserve M[rs1]
-auto lr_w(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
+template <unsigned Bytes>
+auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
   auto const address = cpu->read_reg(rs1);
   reg_t value = 0;
-  cpu->reservation_valid =
-      MMU::mmu_read_to_reg(address, &value, word_bytes, true);
+  cpu->reservation_valid = MMU::mmu_read_to_reg(address, &value, Bytes, true);
   cpu->reservation_address = address;
   if (cpu->reservation_valid) {
     cpu->write_reg(rd, value);
@@ -89,11 +104,12 @@ auto lr_w(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
 }
 
 /// M[rs1] = rs2 if M[rs1] is reserved; rd = 0 on success, else 1
-auto sc_w(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
+template <unsigned Bytes>
+auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
   auto const address = cpu->read_reg(rs1);
   auto const success = cpu->reservation_valid &&
                        cpu->reservation_address == address &&
-                       MMU::mmu_write(address, cpu->reg_ptr(rs2), word_bytes);
+                       MMU::mmu_write(address, cpu->reg_ptr(rs2), Bytes);
   cpu->reservation_valid = false;
   cpu->write_reg(rd, success ? 0 : 1);
 }
@@ -131,7 +147,7 @@ auto trace_amo(CPU &cpu, char const *name, reg_t const rd, reg_t const rs1,
 #endif
 
 /// The AMO instructions
-template <Amo Op>
+template <Amo Op, unsigned Bytes = word_bytes>
 [[gnu::always_inline]] inline auto
 insn_amo(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
          reg_t const rd, reg_t const rs1, reg_t const rs2,
@@ -140,7 +156,7 @@ insn_amo(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
 #ifdef PRINT_ASM
   trace_amo(cpu, name, rd, rs1, rs2, aq, rl);
 #endif
-  exec_a<amo<Op>>(cpu, jit, "amo", rd, rs1, rs2);
+  exec_a<amo<Op, Bytes>>(cpu, jit, "amo", rd, rs1, rs2);
 }
 
 } // namespace
@@ -154,7 +170,7 @@ auto insn_lr_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
   cpu.asm_string += std::format("    lr.w{} {}, ({})", order_suffix(aq, rl),
                                 abi_name_table[rd], abi_name_table[rs1]);
 #endif
-  exec_a<lr_w>(cpu, jit, "lr_w", rd, rs1);
+  exec_a<lr<word_bytes>>(cpu, jit, "lr_w", rd, rs1);
 }
 
 auto insn_sc_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -163,7 +179,7 @@ auto insn_sc_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   trace_amo(cpu, "sc.w", rd, rs1, rs2, aq, rl);
 #endif
-  exec_a<sc_w>(cpu, jit, "sc_w", rd, rs1, rs2);
+  exec_a<sc<word_bytes>>(cpu, jit, "sc_w", rd, rs1, rs2);
 }
 
 auto insn_amoswap_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -210,3 +226,82 @@ auto insn_amomaxu_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
   insn_amo<Amo::maxu>(cpu, jit, "amomaxu.w", rd, rs1, rs2, aq, rl);
 }
+
+#if MACHV_XLEN == 64
+
+// RV64A: doubleword size
+
+auto insn_lr_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               [[maybe_unused]] reg_t const aq, [[maybe_unused]] reg_t const rl)
+    -> void {
+#ifdef PRINT_ASM
+  cpu.asm_string += std::format("    lr.d{} {}, ({})", order_suffix(aq, rl),
+                                abi_name_table[rd], abi_name_table[rs1]);
+#endif
+  exec_a<lr<doubleword_bytes>>(cpu, jit, "lr_d", rd, rs1);
+}
+
+auto insn_sc_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2, [[maybe_unused]] reg_t const aq,
+               [[maybe_unused]] reg_t const rl) -> void {
+#ifdef PRINT_ASM
+  trace_amo(cpu, "sc.d", rd, rs1, rs2, aq, rl);
+#endif
+  exec_a<sc<doubleword_bytes>>(cpu, jit, "sc_d", rd, rs1, rs2);
+}
+
+auto insn_amoswap_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::swap, doubleword_bytes>(cpu, jit, "amoswap.d", rd, rs1, rs2, aq,
+                                        rl);
+}
+
+auto insn_amoadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::add, doubleword_bytes>(cpu, jit, "amoadd.d", rd, rs1, rs2, aq,
+                                       rl);
+}
+
+auto insn_amoxor_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::xor_, doubleword_bytes>(cpu, jit, "amoxor.d", rd, rs1, rs2, aq,
+                                        rl);
+}
+
+auto insn_amoand_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::and_, doubleword_bytes>(cpu, jit, "amoand.d", rd, rs1, rs2, aq,
+                                        rl);
+}
+
+auto insn_amoor_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                  reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::or_, doubleword_bytes>(cpu, jit, "amoor.d", rd, rs1, rs2, aq,
+                                       rl);
+}
+
+auto insn_amomin_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::min, doubleword_bytes>(cpu, jit, "amomin.d", rd, rs1, rs2, aq,
+                                       rl);
+}
+
+auto insn_amomax_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::max, doubleword_bytes>(cpu, jit, "amomax.d", rd, rs1, rs2, aq,
+                                       rl);
+}
+
+auto insn_amominu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::minu, doubleword_bytes>(cpu, jit, "amominu.d", rd, rs1, rs2, aq,
+                                        rl);
+}
+
+auto insn_amomaxu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
+  insn_amo<Amo::maxu, doubleword_bytes>(cpu, jit, "amomaxu.d", rd, rs1, rs2, aq,
+                                        rl);
+}
+
+#endif

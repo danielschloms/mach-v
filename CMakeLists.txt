@@ -23,6 +23,14 @@ option(NO_MMU "No virtual addressing, simple access checking" OFF)
 set(MEMORY_ROM_BASE "0x0" CACHE STRING "Base address of the ROM")
 set(MEMORY_RAM_BASE "0x100000" CACHE STRING "Base address of the RAM (after the ROM)")
 
+# XLEN (bits) of the simulated hart, RV32 or RV64, fixed at compile time.
+# Programs have to be built for the same XLEN.
+set(XLEN 32 CACHE STRING "RISC-V XLEN in bits (32 or 64)")
+set_property(CACHE XLEN PROPERTY STRINGS 32 64)
+if(NOT XLEN MATCHES "^(32|64)$")
+    message(FATAL_ERROR "XLEN must be 32 or 64, not ${XLEN}")
+endif()
+
 # VLEN (bits) of the simulated hart, fixed at compile time. Programs for the V
 # extension (e.g. riscv-vector-tests) have to be built for the same VLEN.
 set(VLEN 128 CACHE STRING "RISC-V V extension VLEN in bits (power of 2, 64-65536)")

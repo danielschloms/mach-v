@@ -84,6 +84,10 @@ constexpr auto comparison(Cmp const cmp) -> gcc_jit_comparison {
 auto GCCJIT::translate_op(CPU &cpu, Op const op, uint32_t const rs1,
                           uint32_t const rs2, uint32_t const rd,
                           reg_t const pc_increment) -> void {
+  if (is_word(op)) {
+    translate_word(cpu, op, rs1, rs2, 0, false, rd, pc_increment);
+    return;
+  }
   switch (op) {
   case Op::mulh:
   case Op::mulhsu:
@@ -96,7 +100,7 @@ auto GCCJIT::translate_op(CPU &cpu, Op const op, uint32_t const rs1,
   case Op::remu:
     // M has no compressed instructions: translate_div assumes 4 bytes
     translate_div(cpu, rs1, rs2, rd, binary_op(op),
-                  op == Op::div || op == Op::rem);
+                  op == Op::div || op == Op::rem, false);
     return;
   default:
     translate_binary(cpu, rs1, rs2, rd, op, pc_increment);
@@ -189,8 +193,12 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 }
 
 auto GCCJIT::translate_op_imm(CPU &cpu, Op const operation, uint32_t const rs1,
-                              uint32_t const imm, uint32_t const rd,
+                              reg_t const imm, uint32_t const rd,
                               reg_t const pc_increment) -> void {
+  if (is_word(operation)) {
+    translate_word(cpu, operation, rs1, zero, imm, true, rd, pc_increment);
+    return;
+  }
   auto const op = binary_op(operation);
   auto const arith_shift = operation == Op::sra;
 
@@ -263,7 +271,7 @@ auto GCCJIT::translate_set(CPU &cpu, Cmp const cmp, uint32_t const rs1,
 }
 
 auto GCCJIT::translate_set_imm(CPU &cpu, Cmp const cmp, uint32_t const rs1,
-                               uint32_t const imm, uint32_t const rd,
+                               reg_t const imm, uint32_t const rd,
                                reg_t const pc_increment) -> void {
   auto const cmp_op = comparison(cmp);
   auto const is_signed = ::is_signed(cmp);
@@ -577,12 +585,69 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
 #endif
 }
 
+auto GCCJIT::translate_word(CPU &cpu, Op const op, uint32_t const rs1,
+                            uint32_t const rs2, reg_t const imm,
+                            bool const use_imm, uint32_t const rd,
+                            reg_t const pc_increment) -> void {
+  auto const base = base_op(op);
+  if (is_mul_div(op) && base != Op::mul) {
+    translate_div(cpu, rs1, rs2, rd, binary_op(base),
+                  base == Op::div || base == Op::rem, true);
+    return;
+  }
+
+  auto const &types = parent->types;
+  auto *jit_block = prelude(use_imm ? "imm_word" : "word");
+
+  // On the low 32 bits of the operands. An arithmetic shift shifts rs1 as a
+  // signed value.
+  auto const arith_shift = base == Op::sra;
+  auto *type = arith_shift ? types.i32_type : types.u32_type;
+  auto low_word = [&](gcc_jit_rvalue *value) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_cast(
+        context, nullptr,
+        gcc_jit_context_new_cast(context, nullptr, value, types.u32_type),
+        type);
+  };
+  auto *lhs = low_word(reg_rval(rs1));
+  auto *rhs = low_word(use_imm ? imm_rval(imm, false) : reg_rval(rs2));
+  auto const jit_op = binary_op(base);
+  if (jit_op == GCC_JIT_BINARY_OP_LSHIFT ||
+      jit_op == GCC_JIT_BINARY_OP_RSHIFT) {
+    // Shifts only use the low 5 bits of the shift amount
+    rhs = gcc_jit_context_new_binary_op(
+        context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, type, rhs,
+        gcc_jit_context_new_rvalue_from_int(context, type, 31));
+  }
+  auto *result =
+      gcc_jit_context_new_binary_op(context, nullptr, jit_op, type, lhs, rhs);
+
+#ifdef PRINT_RW
+  print_read_one(jit_block, rs1);
+  if (!use_imm) {
+    print_read_one(jit_block, rs2);
+  }
+#endif
+
+  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
+                               sign_extend_word(result));
+
+  postlude_rel(cpu, jit_block, pc_increment);
+
+#ifdef PRINT_RW
+  print_write(jit_block, rd);
+  print_dash(jit_block);
+#endif
+}
+
 auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                            uint32_t const rd, gcc_jit_binary_op const op,
-                           bool const is_signed) -> void {
+                           bool const is_signed, bool const word) -> void {
+
+  auto const &types = parent->types;
 
   // Create a new block
-  auto *jit_block = prelude("div");
+  auto *jit_block = prelude(word ? "divw" : "div");
 
   // Branchless solution:
   // Check if divisor is 0, increment by one if it is, multiply both the
@@ -593,44 +658,60 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // bool zdiv = divisor == 0;
   // divisor += zdiv;
   // int res = (dividend / divisor) * !zdiv | static_solution * zdiv;
-  auto *result_type = cond_signed_reg_t(is_signed);
+  auto *const word_type = is_signed ? types.i32_type : types.u32_type;
+  auto *result_type = word ? word_type : cond_signed_reg_t(is_signed);
+  // The operands: registers, or their low 32 bits
+  auto operand = [&](uint32_t const reg) -> gcc_jit_rvalue * {
+    if (!word) {
+      return cond_signed_reg_rval(reg, is_signed);
+    }
+    return gcc_jit_context_new_cast(context, nullptr,
+                                    gcc_jit_context_new_cast(context, nullptr,
+                                                             reg_rval(reg),
+                                                             types.u32_type),
+                                    result_type);
+  };
+  auto constant = [&](long const value) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_rvalue_from_long(context, result_type, value);
+  };
 
   // Check if we have a division by zero
-  auto *zero_div = to_cond_signed_reg_t(
+  auto *zero_div = gcc_jit_context_new_cast(
+      context, nullptr,
       gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
-                                     cond_signed_reg_rval(rs2, is_signed),
-                                     imm_rval(0, is_signed)),
-      is_signed);
+                                     operand(rs2), constant(0)),
+      result_type);
 
   auto *zero_div_neg = gcc_jit_context_new_unary_op(
       context, nullptr, GCC_JIT_UNARY_OP_LOGICAL_NEGATE, result_type, zero_div);
 
   // Add this check to the divisor, so no exception can occur on hosts that trap
   // on division by zero
-  auto *divisor_rval = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_PLUS, result_type,
-      cond_signed_reg_rval(rs2, is_signed), zero_div);
+  auto *divisor_rval =
+      gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
+                                    result_type, operand(rs2), zero_div);
 
   if (is_signed) {
     // The most negative value / -1 overflows, which also traps on some hosts.
     // RISC-V defines the results as dividend / 1 and dividend % 1, so in that
     // case divide by -1 + 2 = 1 instead.
+    auto const min_value = word ? static_cast<long>(INT32_MIN)
+                                : static_cast<long>(static_cast<signed_reg_t>(
+                                      reg_t{1} << (XLEN - 1)));
     auto *min_dividend =
         gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
-                                       cond_signed_reg_rval(rs1, true),
-                                       imm_rval(reg_t{1} << (XLEN - 1), true));
-    auto *minus_one_divisor =
-        gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
-                                       cond_signed_reg_rval(rs2, true),
-                                       imm_rval(static_cast<reg_t>(-1), true));
-    auto *overflow = to_cond_signed_reg_t(
+                                       operand(rs1), constant(min_value));
+    auto *minus_one_divisor = gcc_jit_context_new_comparison(
+        context, nullptr, GCC_JIT_COMPARISON_EQ, operand(rs2), constant(-1));
+    auto *overflow = gcc_jit_context_new_cast(
+        context, nullptr,
         gcc_jit_context_new_binary_op(
             context, nullptr, GCC_JIT_BINARY_OP_LOGICAL_AND,
             parent->types.bool_type, min_dividend, minus_one_divisor),
-        true);
+        result_type);
     auto *overflow_fix = gcc_jit_context_new_binary_op(
         context, nullptr, GCC_JIT_BINARY_OP_LSHIFT, result_type, overflow,
-        imm_rval(1, true));
+        constant(1));
     divisor_rval =
         gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
                                       result_type, divisor_rval, overflow_fix);
@@ -640,13 +721,13 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   gcc_jit_rvalue *zdiv_result = nullptr;
   switch (op) {
   case GCC_JIT_BINARY_OP_DIVIDE:
-    zdiv_result = imm_rval(-1, is_signed);
+    zdiv_result = constant(-1);
     break;
   case GCC_JIT_BINARY_OP_MODULO:
-    zdiv_result = cond_signed_reg_rval(rs1, is_signed);
+    zdiv_result = operand(rs1);
     break;
   default:
-    zdiv_result = imm_rval(0, is_signed);
+    zdiv_result = constant(0);
     CPRINTF("[JIT - Division] Warning, this function is meant for division "
             "and remainder, zero division result set to 0\n");
     break;
@@ -658,8 +739,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                     result_type, zdiv_result, zero_div);
 
   auto *regular_result = gcc_jit_context_new_binary_op(
-      context, nullptr, op, result_type, cond_signed_reg_rval(rs1, is_signed),
-      divisor_rval);
+      context, nullptr, op, result_type, operand(rs1), divisor_rval);
 
   // This result will be used if not dividing by zero
   regular_result =
@@ -677,7 +757,8 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
-                               to_reg_t(final_result));
+                               word ? sign_extend_word(final_result)
+                                    : to_reg_t(final_result));
 
   postlude_rel(cpu, jit_block, 4);
 
@@ -699,30 +780,30 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   print_read_one(jit_block, rs2);
 #endif
 
-#if MACHV_XLEN == 64
-  CPRINTF("[JIT - mulh] Error, RV64 version of mulh not implemented\n");
-  std::exit(EXIT_FAILURE);
-#else // RV32
-  // Sign or zero extend both operands to 64 bit. The exact product always
-  // fits into 64 bits, so it can be computed modulo 2^64, i.e. unsigned
-  auto *u64_type = parent->types.u64_type;
-  auto *wide_rs1 = gcc_jit_context_new_cast(
-      context, nullptr,
-      to_64_t(cond_signed_reg_rval(rs1, signed_rs1), signed_rs1), u64_type);
-  auto *wide_rs2 = gcc_jit_context_new_cast(
-      context, nullptr,
-      to_64_t(cond_signed_reg_rval(rs2, signed_rs2), signed_rs2), u64_type);
+  // Sign or zero extend both operands to twice the register width. The exact
+  // product always fits into it, so it can be computed modulo 2^(2 * XLEN),
+  // i.e. unsigned
+  auto const &types = parent->types;
+  auto *wide_type = types.wide_reg_type;
+  auto widen = [&](uint32_t const reg,
+                   bool const is_signed) -> gcc_jit_rvalue * {
+    auto *value = cond_signed_reg_rval(reg, is_signed);
+    if (is_signed) {
+      value = gcc_jit_context_new_cast(context, nullptr, value,
+                                       types.wide_signed_reg_type);
+    }
+    return gcc_jit_context_new_cast(context, nullptr, value, wide_type);
+  };
   auto *wide_result = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_MULT, u64_type, wide_rs1, wide_rs2);
+      context, nullptr, GCC_JIT_BINARY_OP_MULT, wide_type,
+      widen(rs1, signed_rs1), widen(rs2, signed_rs2));
 
-  // Shift out lower 32 bits and assign to rd
-  auto *shift = to_64_t(imm_rval(32, false), false);
-  auto *shifted_result =
-      gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_RSHIFT,
-                                    parent->types.u64_type, wide_result, shift);
+  // The high XLEN bits
+  auto *shifted_result = gcc_jit_context_new_binary_op(
+      context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, wide_type, wide_result,
+      gcc_jit_context_new_rvalue_from_int(context, wide_type, XLEN));
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                to_reg_t(shifted_result));
-#endif
 
   postlude_rel(cpu, jit_block, 4);
 

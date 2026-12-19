@@ -63,13 +63,14 @@ constexpr auto extract_jimm20(Instruction const instruction) -> reg_t {
   return (imm_10_1 << 1) | (imm_11 << 11) | (imm_19_12 << 12) | (imm_20 << 20);
 }
 
+// Shift amount of RV32 shifts and of the RV64 *w shifts
 constexpr auto extract_shamtw(Instruction const instruction) -> reg_t {
-#if MACHV_XLEN == 64
-  // Width is 6 instead of 5 bits on RV64
-  return extract_bits(instruction, 20, 6);
-#else
   return extract_bits(instruction, 20, 5);
-#endif
+}
+
+// Shift amount of RV64 shifts
+constexpr auto extract_shamtd(Instruction const instruction) -> reg_t {
+  return extract_bits(instruction, 20, 6);
 }
 
 constexpr auto extract_fm(Instruction const instruction) -> reg_t {
@@ -387,8 +388,9 @@ constexpr auto extract_c_nzimm18hilo(Instruction const instruction) -> reg_t {
   return extract_c_nzimm18hi(instruction) | extract_c_nzimm18lo(instruction);
 }
 
+// shamt[5] of c.slli, c.srli, c.srai (RV64; reserved on RV32)
 constexpr auto extract_c_nzuimm6hi(Instruction const instruction) -> reg_t {
-  return extract_bits(instruction, 12, 1);
+  return extract_bits(instruction, 12, 1) << 5;
 }
 
 constexpr auto extract_c_nzuimm6lo(Instruction const instruction) -> reg_t {

@@ -65,7 +65,7 @@ template <Op O, reg_t Len = 4>
 [[gnu::always_inline]] inline auto
 op_rr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  static_assert(Len == 4 || O < Op::div, "Division is 4 bytes long only");
+  static_assert(Len == 4 || !is_mul_div(O), "M has no compressed instructions");
   cpu.write_reg(rd, eval(O, cpu.read_reg(rs1), cpu.read_reg(rs2)));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), abi(rs2));
@@ -85,7 +85,7 @@ template <Op O, reg_t Len = 4>
 [[gnu::always_inline]] inline auto
 op_ri(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rd, reg_t const rs1, reg_t const imm) -> void {
-  static_assert(O <= Op::sra, "No immediate form");
+  static_assert(has_imm_form(O), "No immediate form");
   cpu.write_reg(rd, eval(O, cpu.read_reg(rs1), imm));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), as_signed(imm));

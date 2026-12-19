@@ -54,10 +54,10 @@ add_custom_command(
     COMMAND ${CMAKE_C_COMPILER} -E -P -x c -I${PERF_MODEL_DIR} ${PERF_DEFINE_FLAGS} ${PERF_MODEL_ABS} -o ${PERF_MODEL_PREPROCESSED}
     COMMAND ${PERF_PYTHON} ${PERF_GENERATOR_DIR}/m2isar_perf/run.py ${PERF_MODEL_PREPROCESSED}
             ${PERF_VARIANT_ARGS}
-            --instr_dict ${PROJECT_SOURCE_DIR}/scripts/instr_dict.json
+            --instr_dict ${PROJECT_SOURCE_DIR}/scripts/instr_dict_rv${XLEN}.json
             -o ${PERF_GEN_DIR}
     DEPENDS ${PERF_MODEL_ABS} ${PERF_MODEL_DEPENDS} ${PERF_GENERATOR_DEPENDS}
-            ${PROJECT_SOURCE_DIR}/scripts/instr_dict.json
+            ${PROJECT_SOURCE_DIR}/scripts/instr_dict_rv${XLEN}.json
     COMMENT "Generating performance model from ${PERF_MODEL}"
     VERBATIM
 )

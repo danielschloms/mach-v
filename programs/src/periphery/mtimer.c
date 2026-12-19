@@ -1,8 +1,12 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define CLINT_MTIME_ADDR 0x90000000
-#define CLINT_MTIMECMP_ADDR 0x90000008
+// Device addresses are 32 bit addresses, sign extended to XLEN (on RV64 in the
+// highest 2 GiB, see machine::device_address() of the simulator)
+#define DEVICE_ADDR(address) ((uintptr_t)(intptr_t)(int32_t)(address##u))
+
+#define CLINT_MTIME_ADDR DEVICE_ADDR(0x90000000)
+#define CLINT_MTIMECMP_ADDR DEVICE_ADDR(0x90000008)
 #define MS 1000000
 
 void mti_interrupt_handler() {

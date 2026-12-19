@@ -15,6 +15,8 @@ CXX="clang++"
 PRINT_ASM="OFF"
 PRINT_RW="OFF"
 NO_MMU="OFF"
+# XLEN of the simulated hart: 32 (build/) or 64 (build-rv64/)
+XLEN="32"
 # When set (via --vlen), pass -DVLEN=<bits> to CMake, else keep the cached value
 VLEN=""
 # When set (via --pgo), pass -DPGO=<mode> to CMake. When empty, leave the
@@ -36,7 +38,9 @@ Build options:
   -p                    Print executed instructions (PRINT_ASM)
   -pp                   Also print register reads/writes (PRINT_RW)
   -g, --generator <g>   CMake generator (default: Ninja)
-  -B, --build-dir <dir> Build directory (default: build, build-perf with --perf)
+  -B, --build-dir <dir> Build directory (default: build, build-rv64 with
+                        --xlen 64, build-perf with --perf)
+  --xlen <bits>         XLEN: 32 (default, RV32) or 64 (RV64)
   --vlen <bits>         VLEN of the V extension
   --pgo <mode>          Profile-guided optimization: OFF, GENERATE or USE
   --no_mmu              No virtual addressing, simple access checking
@@ -113,6 +117,10 @@ while [[ $# -gt 0 ]]; do
             PGO="${2^^}"
             shift 2
             ;;
+        --xlen)
+            XLEN="$2"
+            shift 2
+            ;;
         --vlen)
             VLEN="$2"
             shift 2
@@ -158,9 +166,16 @@ if [[ -z "$PERF_MODEL" && ( -n "$PERF_VARIANT" || "$PERF_TRACE" == "ON" ) ]]; th
     exit 1
 fi
 
+if [[ "$XLEN" != "32" && "$XLEN" != "64" ]]; then
+    >&2 echo "--xlen must be 32 or 64"
+    exit 1
+fi
+
 if [[ -z "$BUILD_DIR" ]]; then
     if [[ -n "$PERF_MODEL" ]]; then
         BUILD_DIR="$PROJECT_ROOT_DIR/build-perf"
+    elif [[ "$XLEN" == "64" ]]; then
+        BUILD_DIR="$PROJECT_ROOT_DIR/build-rv64"
     else
         BUILD_DIR="$PROJECT_ROOT_DIR/build"
     fi
@@ -174,6 +189,7 @@ CMAKE_ARGS=(
     -DPRINT_ASM="$PRINT_ASM"
     -DPRINT_RW="$PRINT_RW"
     -DNO_MMU="$NO_MMU"
+    -DXLEN="$XLEN"
     # Always passed, so a build directory never keeps a model from the cache
     -DPERF_MODEL="$PERF_MODEL"
     -DPERF_VARIANT="$PERF_VARIANT"

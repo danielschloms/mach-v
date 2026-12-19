@@ -9,7 +9,11 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define VIDEO_ADDR 0x80001000
+// Device addresses are 32 bit addresses, sign extended to XLEN (on RV64 in the
+// highest 2 GiB, see machine::device_address() of the simulator)
+#define DEVICE_ADDR(address) ((uintptr_t)(intptr_t)(int32_t)(address##u))
+
+#define VIDEO_ADDR DEVICE_ADDR(0x80001000)
 #define VIDEO_WR (*((volatile uint32_t *)(VIDEO_ADDR)))
 #define VIDEO_UPDATE (*((volatile uint32_t *)(VIDEO_ADDR + 1)))
 #define VIDEO_SET_WR_BUFFER (*((volatile uint32_t *)(VIDEO_ADDR + 5)))
@@ -20,16 +24,17 @@
 #define WIDTH 640
 #define RESOLUTION (WIDTH * HEIGHT)
 
-#define CLINT_MTIME_ADDR 0x90000000
+#define CLINT_MTIME_ADDR DEVICE_ADDR(0x90000000)
 #define CLINT_TIME (*((volatile uint64_t *)CLINT_MTIME_ADDR))
 #define MS 1000000
 
-#define KB_ADDR 0x80002000
+#define KB_ADDR DEVICE_ADDR(0x80002000)
 #define KB_CHAR (*((volatile uint32_t *)(KB_ADDR)))
 
 void DG_Init() {
   // Set framebuffer pointer and size in SimpleVideo
-  VIDEO_SET_WR_BUFFER = (uint32_t)DG_ScreenBuffer;
+  // A 32 bit register: the memory is below 2 GiB
+  VIDEO_SET_WR_BUFFER = (uint32_t)(uintptr_t)DG_ScreenBuffer;
   VIDEO_SET_WR_BYTES = RESOLUTION * sizeof(pixel_t);
 }
 

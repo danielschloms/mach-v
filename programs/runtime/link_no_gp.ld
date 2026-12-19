@@ -98,6 +98,8 @@ SECTIONS
 
   /* ================ MMIO ================ */
 
-  tohost = 0x80000000;
+  /* RV64 links define tohost as 0xffffffff80000000 (--defsym): devices are at
+     sign extended 32 bit addresses there */
+  PROVIDE(tohost = 0x80000000);
 
 }

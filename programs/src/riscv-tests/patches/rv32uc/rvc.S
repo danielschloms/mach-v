@@ -9,8 +9,11 @@
 # test 2 keeps the same padding, so its page crossing fetch is unchanged.
 
 #include "riscv_test.h"
+// patches/rv64uc/rvc.S includes this file with PATCHED_RVC_RV64
+#ifndef PATCHED_RVC_RV64
 #undef RVTEST_RV64U
 #define RVTEST_RV64U RVTEST_RV32U
+#endif
 
 #-----------------------------------------------------------------------------
 # Patched isa/rv64uc/rvc.S

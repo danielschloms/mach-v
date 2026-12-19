@@ -55,3 +55,34 @@ auto insn_mulhu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                 reg_t const rs2) -> void {
   shape::op_rr<Op::mulhu>(cpu, jit, "mulhu", rd, rs1, rs2);
 }
+
+#if MACHV_XLEN == 64
+
+// RV64M: word operations on the low 32 bits, with sign extended results
+
+auto insn_mulw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::mulw>(cpu, jit, "mulw", rd, rs1, rs2);
+}
+
+auto insn_divw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::divw>(cpu, jit, "divw", rd, rs1, rs2);
+}
+
+auto insn_divuw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                reg_t const rs2) -> void {
+  shape::op_rr<Op::divuw>(cpu, jit, "divuw", rd, rs1, rs2);
+}
+
+auto insn_remw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+               reg_t const rs2) -> void {
+  shape::op_rr<Op::remw>(cpu, jit, "remw", rd, rs1, rs2);
+}
+
+auto insn_remuw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                reg_t const rs2) -> void {
+  shape::op_rr<Op::remuw>(cpu, jit, "remuw", rd, rs1, rs2);
+}
+
+#endif

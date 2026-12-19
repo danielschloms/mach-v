@@ -17,8 +17,11 @@
 
 // Register widths in bits. Macros, as some code is selected by the
 // preprocessor (#if MACHV_XLEN == 64); use machine::xlen etc. elsewhere.
-// Integer registers: 32 (RV64 is not supported yet)
+// Integer registers: 32 or 64 (CMake option XLEN, default 32). Programs have
+// to be built for the same XLEN.
+#ifndef MACHV_XLEN
 #define MACHV_XLEN 32
+#endif
 // Floating-point registers: 64 (F and D, single-precision values NaN-boxed).
 // 32 (F only) would need a decoder without D.
 #define MACHV_FLEN 64
@@ -44,7 +47,7 @@ inline constexpr unsigned xlen = MACHV_XLEN;
 inline constexpr unsigned flen = MACHV_FLEN;
 inline constexpr unsigned vlen = MACHV_VLEN;
 
-static_assert(xlen == 32, "RV64 is not supported yet");
+static_assert(xlen == 32 || xlen == 64, "XLEN must be 32 or 64");
 static_assert(flen == 64, "The decoder has D, which needs FLEN 64");
 static_assert(vlen >= 64 && vlen <= (1U << 16) && std::has_single_bit(vlen),
               "VLEN must be a power of 2 from 64 to 65536");
@@ -64,11 +67,25 @@ inline constexpr xlen_uint memory_size = ram_start + ram_size;
 
 static_assert(ram_start >= rom_start + rom_size,
               "RAM must be located after the ROM");
-// Addresses with the highest bit set are memory mapped devices (MMU)
+// --- Memory mapped devices ---
+
+/**
+ * @brief Address of a device, given as a 32 bit address: sign extended to
+ * XLEN. On RV64, the devices are in the highest 2 GiB (0xffffffff80000000 and
+ * above), which code in the lowest 2 GiB reaches with lui or auipc, like the
+ * address 0x80000000 on RV32. Programs have to sign extend these addresses too.
+ */
+constexpr auto device_address(uint32_t const address) -> xlen_uint {
+  return static_cast<xlen_uint>(static_cast<std::make_signed_t<xlen_uint>>(
+      static_cast<int32_t>(address)));
+}
+
+// Addresses from here on (on RV32 those with the highest bit set, on RV64
+// those of at least 0x80000000) are memory mapped devices (MMU)
+inline constexpr xlen_uint mmio_low_address = device_address(0x80000000);
+
 static_assert(memory_size <= 0x80000000U,
               "Memory must end below the memory mapped devices");
-
-// --- Memory mapped devices ---
 
 struct Device {
   bool enabled;
@@ -77,22 +94,22 @@ struct Device {
 
 // Exits the simulation when the guest writes (exit_code << 1) | 1, always
 // present
-inline constexpr xlen_uint tohost_address = 0x80000000;
+inline constexpr xlen_uint tohost_address = device_address(0x80000000);
 
 // Core local interruptor (mtime, mtimecmp). Timer interrupts are not delivered
 // yet: no run loop calls Clint::update() or handles mip.MTI.
 inline constexpr auto clint =
-    Device{.enabled = false, .base_address = 0x90000000};
+    Device{.enabled = false, .base_address = device_address(0x90000000)};
 
 // Frame buffer shown in a raylib window
 inline constexpr auto video =
-    Device{.enabled = false, .base_address = 0x80001000};
+    Device{.enabled = false, .base_address = device_address(0x80001000)};
 inline constexpr int video_width = 640;
 inline constexpr int video_height = 400;
 
 // Key input from the video window (needs video)
 inline constexpr auto keyboard =
-    Device{.enabled = false, .base_address = 0x80002000};
+    Device{.enabled = false, .base_address = device_address(0x80002000)};
 static_assert(!keyboard.enabled || video.enabled,
               "The keyboard reads from the video window");
 

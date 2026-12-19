@@ -38,7 +38,17 @@ build/mach-v(-interpreted) <path-to-risc-v-elf>
 
 # Alternatively, run example programs with ctest.
 ctest --test-dir programs/build -j$(nproc)
+
+# RV64: simulators in build-rv64/, programs in programs/build-rv64/.
+scripts/tvbuild.sh --xlen 64
+scripts/pbuild.sh --xlen 64
+ctest --test-dir programs/build-rv64 -j$(nproc)
 ```
+
+XLEN is fixed at build time, and a simulator only runs programs of its XLEN.
+On RV64, the memory mapped devices are at their 32 bit addresses sign extended
+(e.g. `tohost` at 0xffffffff80000000), which code in the lowest 2 GiB reaches
+with `lui` or `auipc`.
 
 ### Profile-Guided Optimization
 
@@ -176,11 +186,10 @@ The target instruction count used for the QEMU MIPS figure is reported by the Ma
 
 + Full semihosting implementation
 + Alternative JIT backends
-+ Support RV32GCV
++ Support RV32GCV and RV64GCV
 + Virtual addressing
 + Run RTOS (e.g. Zephyr)
 + Run Linux
-+ RV64
 + Multi-core
 + Performance estimation with CorePerfDSL
 
@@ -190,13 +199,13 @@ The target instruction count used for the QEMU MIPS figure is reported by the Ma
 
 + [x] RV32I
 + [ ] RV32E
-+ [ ] RV64I
++ [x] RV64I
 + [ ] RV64E
 
 #### Extensions
 
 + M
-+ A (word size: Zalrsc, Zaamo; single hart)
++ A (Zalrsc, Zaamo; single hart)
 + F
 + D (FLEN 64, single-precision values NaN-boxed)
 + C

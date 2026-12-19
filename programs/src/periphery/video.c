@@ -1,7 +1,11 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define VIDEO_ADDR 0x80001000
+// Device addresses are 32 bit addresses, sign extended to XLEN (on RV64 in the
+// highest 2 GiB, see machine::device_address() of the simulator)
+#define DEVICE_ADDR(address) ((uintptr_t)(intptr_t)(int32_t)(address##u))
+
+#define VIDEO_ADDR DEVICE_ADDR(0x80001000)
 #define OFFSET_UPDATE 1
 #define UPDATE_ADDR VIDEO_ADDR + OFFSET_UPDATE
 #define OFFSET_RESET 1

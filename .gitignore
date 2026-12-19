@@ -9,7 +9,7 @@ build*
 .vscode
 
 opencode.json
-instr_dict.json
+instr_dict*.json
 
 # Profile-Guided Optimization artifacts
 *.gcda

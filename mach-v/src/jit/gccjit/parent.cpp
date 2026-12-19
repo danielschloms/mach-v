@@ -119,6 +119,9 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
           gcc_jit_context_get_int_type(context, sizeof(uintptr_t), 0),
       .reg_type = reg_type,
       .signed_reg_type = gcc_jit_context_get_type(context, JIT_SIGNED_REG_TYPE),
+      .wide_reg_type = gcc_jit_context_get_type(context, JIT_WIDE_REG_TYPE),
+      .wide_signed_reg_type =
+          gcc_jit_context_get_type(context, JIT_WIDE_SIGNED_REG_TYPE),
       // Pointer types
       .reg_ptr_type = gcc_jit_type_get_pointer(reg_type),
       .void_ptr_type = gcc_jit_type_get_pointer(void_type),

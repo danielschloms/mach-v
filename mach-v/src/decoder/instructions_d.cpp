@@ -2,7 +2,7 @@
  * @file
  * @author Daniel Schloms
  * @brief This file implements the RISC-V D extension (and its compressed
- * loads and stores).
+ * loads and stores; with XLEN 64 also RV64D).
  *
  * As in the F extension, each instruction is implemented once, in the inner
  * functions below: insn_* execute it directly and, in DBT mode, translate it
@@ -453,3 +453,100 @@ auto insn_fcvt_d_wu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #endif
   exec_f<fcvt_d_wu>(cpu, jit, "fcvt_d_wu", rd, rs1, rm);
 }
+
+#if MACHV_XLEN == 64
+
+// --- RV64D: conversions between double precision and 64 bit integers, and
+// moves of the raw bits ---
+
+namespace {
+
+auto fcvt_l_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  auto const result =
+      f64_to_i64(cpu->read_freg_f64(rs1), to_softfloat_rm(cpu, rm), true);
+  cpu->write_reg(rd, static_cast<reg_t>(result));
+  accrue_flags(cpu);
+}
+
+auto fcvt_lu_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  auto const result =
+      f64_to_ui64(cpu->read_freg_f64(rs1), to_softfloat_rm(cpu, rm), true);
+  cpu->write_reg(rd, static_cast<reg_t>(result));
+  accrue_flags(cpu);
+}
+
+auto fcvt_d_l(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  set_rounding_mode(cpu, rm);
+  cpu->write_freg_f64(rd, i64_to_f64(static_cast<int64_t>(cpu->read_reg(rs1))));
+  accrue_flags(cpu);
+}
+
+auto fcvt_d_lu(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
+    -> void {
+  set_rounding_mode(cpu, rm);
+  cpu->write_freg_f64(rd, ui64_to_f64(cpu->read_reg(rs1)));
+  accrue_flags(cpu);
+}
+
+auto fmv_x_d(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
+  cpu->write_reg(rd, cpu->read_freg_f64(rs1).v);
+}
+
+auto fmv_d_x(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
+  cpu->write_freg_f64(rd, float64_t{.v = cpu->read_reg(rs1)});
+}
+
+} // namespace
+
+auto insn_fcvt_l_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.l.d", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_l_d>(cpu, jit, "fcvt_l_d", rd, rs1, rm);
+}
+
+auto insn_fcvt_lu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.lu.d", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_lu_d>(cpu, jit, "fcvt_lu_d", rd, rs1, rm);
+}
+
+auto insn_fcvt_d_l(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                   reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.d.l", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_d_l>(cpu, jit, "fcvt_d_l", rd, rs1, rm);
+}
+
+auto insn_fcvt_d_lu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
+                    reg_t const rm) -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fcvt.d.lu", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
+#endif
+  exec_f<fcvt_d_lu>(cpu, jit, "fcvt_d_lu", rd, rs1, rm);
+}
+
+auto insn_fmv_x_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
+    -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fmv.x.d", abi_name_table[rd], f_name(rs1));
+#endif
+  exec_f<fmv_x_d>(cpu, jit, "fmv_x_d", rd, rs1);
+}
+
+auto insn_fmv_d_x(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
+    -> void {
+#ifdef PRINT_ASM
+  asm_r(cpu, "fmv.d.x", f_name(rd), abi_name_table[rs1]);
+#endif
+  exec_f<fmv_d_x>(cpu, jit, "fmv_d_x", rd, rs1);
+}
+
+#endif
