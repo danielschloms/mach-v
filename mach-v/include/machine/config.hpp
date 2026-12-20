@@ -89,8 +89,8 @@ static_assert(memory_size <= 0x80000000U,
               "Memory must end below the memory mapped devices");
 
 struct Device {
-  bool enabled;
-  xlen_uint base_address;
+  bool enabled = false;
+  xlen_uint base_address = 0;
 };
 
 // Exits the simulation when the guest writes (exit_code << 1) | 1, always

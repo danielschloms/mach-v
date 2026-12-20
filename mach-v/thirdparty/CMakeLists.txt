@@ -33,7 +33,7 @@ add_subdirectory(${SOFTVECTOR_DIR} softvector)
 # --- Link time ---
 
 # The two biggest libraries are compiled to machine code up front instead of
-# going through LTO with the simulator: LTO of softvector.cpp and raylib made
+# going through LTO with the simulator: LTO of softvector and raylib made
 # every link of mach-v take about 30 s. Their functions do enough work per call
 # that inlining them does not matter. softfloat stays in LTO, so that F
 # instruction handlers inline its entry points.

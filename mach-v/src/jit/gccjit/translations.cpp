@@ -239,7 +239,7 @@ auto GCCJIT::translate_set(CPU &cpu, Cmp const cmp, uint32_t const rs1,
                            uint32_t const rs2, uint32_t const rd,
                            reg_t const pc_increment) -> void {
   auto const cmp_op = comparison(cmp);
-  auto const is_signed = ::is_signed(cmp);
+  auto const is_signed = is_signed_cmp(cmp);
 
   // Create a new block
   auto *jit_block = prelude("bin_cmp");
@@ -274,7 +274,7 @@ auto GCCJIT::translate_set_imm(CPU &cpu, Cmp const cmp, uint32_t const rs1,
                                reg_t const imm, uint32_t const rd,
                                reg_t const pc_increment) -> void {
   auto const cmp_op = comparison(cmp);
-  auto const is_signed = ::is_signed(cmp);
+  auto const is_signed = is_signed_cmp(cmp);
 
   // Create a new block
   auto *jit_block = prelude("imm_bin_cmp");
@@ -485,7 +485,7 @@ auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
                               reg_t const not_taken_offset,
                               bool const recorded_taken) -> void {
   auto const cmp_op = comparison(cmp);
-  auto const signed_op = is_signed(cmp);
+  auto const signed_op = is_signed_cmp(cmp);
   auto *jit_block = prelude("branch");
 
   // The condition is kept in a local: finalize() ends the block with a

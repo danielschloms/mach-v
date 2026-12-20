@@ -14,6 +14,7 @@
 // The interface functions without anything to do are members nonetheless, as
 // they are members of Dbt.
 // NOLINTBEGIN(readability-convert-member-functions-to-static)
+// cppcheck-suppress-begin functionStatic
 
 class Interpreter {
 public:
@@ -40,5 +41,7 @@ public:
 private:
   CPU &cpu_;
 };
+
+// cppcheck-suppress-end functionStatic
 
 // NOLINTEND(readability-convert-member-functions-to-static)

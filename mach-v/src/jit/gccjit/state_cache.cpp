@@ -112,8 +112,8 @@ auto StateCache::finalize(std::span<std::vector<size_t> const> successors)
   for (auto const &fixup : fixups_) {
     for (auto const &[index, entry] : std::views::enumerate(values_)) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      auto const value = reinterpret_cast<uintptr_t>(entry.address);
-      if (value < fixup.begin || value >= fixup.end) {
+      auto const address = reinterpret_cast<uintptr_t>(entry.address);
+      if (address < fixup.begin || address >= fixup.end) {
         continue;
       }
       if (fixup.reload) {

@@ -34,9 +34,9 @@ namespace MMU {
 // --- Private constants & structs ---
 
 struct SegmentInfo {
-  reg_t base_address;
-  unsigned size;
-  AccessFlags flags;
+  reg_t base_address = 0;
+  unsigned size = 0;
+  AccessFlags flags = 0;
 };
 
 using machine::memory_size;
@@ -292,7 +292,6 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   // executable region.
   if (cached_code_valid && pc >= cached_code_base &&
       pc <= cached_code_end - 4) {
-    // cppcheck-suppress bufferAccessOutOfBounds
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     std::memcpy(&out, main_memory.data() + pc, sizeof(out));
     return true;
@@ -307,7 +306,6 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   cached_code_end = seg.base_address + seg.size;
   cached_code_valid = true;
 #endif
-  // cppcheck-suppress bufferAccessOutOfBounds
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   std::memcpy(&out, main_memory.data() + pc, sizeof(out));
   return true;
@@ -323,11 +321,11 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
       return false;
     }
 #ifdef PRINT_RW
-    reg_t val = 0;
-    std::memcpy(&val, main_memory.data() + address, n_bytes);
+    reg_t traced = 0;
+    std::memcpy(&traced, main_memory.data() + address, n_bytes);
     CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-            static_cast<uint64_t>(val), static_cast<int64_t>(val));
+            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
+            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     std::memcpy(dest, main_memory.data() + address, n_bytes);
@@ -355,11 +353,11 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     }
 #endif
 #ifdef PRINT_RW
-    reg_t val = 0;
-    std::memcpy(&val, main_memory.data() + address, n_bytes);
+    reg_t traced = 0;
+    std::memcpy(&traced, main_memory.data() + address, n_bytes);
     CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-            static_cast<uint64_t>(val), static_cast<int64_t>(val));
+            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
+            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto const *src = main_memory.data() + address;
@@ -423,11 +421,11 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     }
 #endif
 #ifdef PRINT_RW
-    freg_t val = 0;
-    std::memcpy(&val, main_memory.data() + address, n_bytes);
+    freg_t traced = 0;
+    std::memcpy(&traced, main_memory.data() + address, n_bytes);
     CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-            static_cast<uint64_t>(val), static_cast<int64_t>(val));
+            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
+            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto const *src = main_memory.data() + address;
@@ -480,11 +478,11 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     }
 #endif
 #ifdef PRINT_RW
-    reg_t val = 0;
-    std::memcpy(&val, src, n_bytes);
+    reg_t traced = 0;
+    std::memcpy(&traced, src, n_bytes);
     CPRINTF("Write M[0x%lx] <- [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(val),
-            static_cast<uint64_t>(val), static_cast<int64_t>(val));
+            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
+            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto *const dst = main_memory.data() + address;
@@ -537,12 +535,10 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
 }
 
 auto check_x_access(reg_t const address) -> bool {
-  // cppcheck-suppress unsignedPositive
   return address >= rom_start && (address + 4) <= rom_start + rom_size;
 }
 
 auto check_r_access(reg_t const address, reg_t const n_bytes) -> bool {
-  // cppcheck-suppress unsignedPositive
   return (address >= rom_start &&
           ((address + n_bytes) <= rom_start + rom_size)) ||
          (address >= ram_start &&

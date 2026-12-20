@@ -83,6 +83,7 @@ concept TranslatorBackend =
  */
 // The members are called like those of a backend object (jit.translate_*())
 // NOLINTBEGIN(readability-convert-member-functions-to-static)
+// cppcheck-suppress-begin functionStatic
 class NullTranslator {
 public:
   [[no_unique_address]] std::false_type enabled;
@@ -122,6 +123,7 @@ public:
   auto translate_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
                       Args... /*args*/) -> void {}
 };
+// cppcheck-suppress-end functionStatic
 // NOLINTEND(readability-convert-member-functions-to-static)
 
 static_assert(TranslatorBackend<NullTranslator>);

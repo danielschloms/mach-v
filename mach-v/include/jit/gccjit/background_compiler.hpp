@@ -106,7 +106,7 @@ public:
 private:
   auto run() -> void {
     while (true) {
-      auto job = CompileJob{};
+      CompileJob job;
       {
         auto lock = std::unique_lock(mutex_);
         cv_.wait(lock, [this] -> bool { return stop_ || !queue_.empty(); });

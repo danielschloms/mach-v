@@ -72,7 +72,7 @@ auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
     if (current_jit.initialized) {
       finish_block(current_jit);
     }
-    auto &block = blocks_[id];
+    auto const &block = blocks_[id];
     if (!block.is_compiled && background_compiler_ &&
         background_compiler_->has_results()) {
       install_compiled_blocks();

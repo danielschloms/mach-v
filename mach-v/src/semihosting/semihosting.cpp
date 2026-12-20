@@ -216,7 +216,7 @@ auto file_map = std::array<HostFile, max_files>{HostFile{}};
 auto find_lowest_available_fd() -> int;
 
 template <size_t n_fields>
-auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields>;
+auto deserialize_fields(void const *base_addr) -> std::array<reg_t, n_fields>;
 
 // NOLINTBEGIN(readability-identifier-naming)
 auto handle_SYS_CLOSE(reg_t param) -> reg_t;
@@ -314,16 +314,15 @@ auto semihosting_call(CPU &cpu) -> void {
 // starting from the old lowest_fd. When closing a file, if that file's fd is
 // lower than lowest_fd, set lowest_fd to that file's fd.
 auto find_lowest_available_fd() -> int {
-  for (size_t i = 0; i < file_map.size(); ++i) {
-    if (!file_map[i].is_open) {
-      return static_cast<int>(i);
-    }
-  }
-  return -1;
+  auto const *const file = std::ranges::find_if(
+      file_map, [](auto const &entry) -> bool { return !entry.is_open; });
+  return file == file_map.end()
+             ? -1
+             : static_cast<int>(std::distance(file_map.cbegin(), file));
 }
 
 template <size_t n_fields>
-auto deserialize_fields(void *base_addr) -> std::array<reg_t, n_fields> {
+auto deserialize_fields(void const *base_addr) -> std::array<reg_t, n_fields> {
   auto fields = std::array<reg_t, n_fields>{0};
   std::memcpy(fields.data(), base_addr, n_fields * sizeof(reg_t));
   return fields;

@@ -142,10 +142,11 @@ public:
    * @brief Runs hook in prelude() of the next translated instruction. Called
    * while that instruction is executed (before its translate_*() call).
    */
-  auto arm_instruction_hook(InstructionHook const hook, void *const context,
-                            Instruction const insn, reg_t const pc) -> void {
+  auto arm_instruction_hook(InstructionHook const hook,
+                            void *const hook_context, Instruction const insn,
+                            reg_t const pc) -> void {
     hook_ = hook;
-    hook_context_ = context;
+    hook_context_ = hook_context;
     hook_insn_ = insn;
     hook_pc_ = pc;
   }
@@ -343,7 +344,7 @@ public:
 
   // Helpers
 
-  auto prelude(char const *name) -> gcc_jit_block *;
+  auto prelude(char const *block_name) -> gcc_jit_block *;
 
   auto postlude_rel(CPU &cpu, gcc_jit_block *block, reg_t pc_increment,
                     gcc_jit_block *exit_block = nullptr) -> void;

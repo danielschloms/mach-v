@@ -96,7 +96,7 @@ constexpr auto has_imm_form(Op const op) -> bool {
 enum class Cmp : uint8_t { eq, ne, lt, ltu, ge, geu };
 
 /// Whether the comparison treats its operands as signed
-constexpr auto is_signed(Cmp const cmp) -> bool {
+constexpr auto is_signed_cmp(Cmp const cmp) -> bool {
   return cmp == Cmp::lt || cmp == Cmp::ge;
 }
 

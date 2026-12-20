@@ -115,13 +115,13 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
     auto *const table = gcc_jit_context_new_rvalue_from_ptr(
         context, gcc_jit_type_get_pointer(block_fn_type()),
         static_cast<void *>(entry_table.functions.data()));
-    auto *const index = gcc_jit_context_new_binary_op(
+    auto *const entry_index = gcc_jit_context_new_binary_op(
         context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, types.reg_type, chain_pc,
         imm_rval(1, false));
     gcc_jit_block_add_assignment(
         lookup, nullptr, target,
-        gcc_jit_lvalue_as_rvalue(
-            gcc_jit_context_new_array_access(context, nullptr, table, index)));
+        gcc_jit_lvalue_as_rvalue(gcc_jit_context_new_array_access(
+            context, nullptr, table, entry_index)));
     auto *const found = gcc_jit_context_new_comparison(
         context, nullptr, GCC_JIT_COMPARISON_NE,
         gcc_jit_lvalue_as_rvalue(target),
@@ -199,7 +199,7 @@ auto GCCJIT::direct_mem_lval(gcc_jit_rvalue *address, size_t const n_bytes,
   return gcc_jit_rvalue_dereference(ptr, nullptr);
 }
 
-auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
+auto GCCJIT::prelude(char const *block_name) -> gcc_jit_block * {
   if (!initialized) {
     init();
   }
@@ -207,7 +207,7 @@ auto GCCJIT::prelude(char const *name) -> gcc_jit_block * {
   state_cache.begin_instruction(block_vector.size());
 
   // Create a new block
-  auto *const block = gcc_jit_function_new_block(function, name);
+  auto *const block = gcc_jit_function_new_block(function, block_name);
   // Instrumentation (e.g. the performance model) before the semantics
   if (hook_ != nullptr) {
     auto *const hook = hook_;

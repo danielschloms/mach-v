@@ -7,6 +7,8 @@ find_program(CPPCHECK_EXECUTABLE cppcheck REQUIRED)
 set(CMAKE_CXX_CPPCHECK
     ${CPPCHECK_EXECUTABLE}
     --enable=all
+    # Analyze all branches (only about 15% slower than the default level)
+    --check-level=exhaustive
     --error-exitcode=1
     --inline-suppr
     -i${CMAKE_SOURCE_DIR}/tools

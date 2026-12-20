@@ -195,6 +195,7 @@ inline auto set_vl(CPU *cpu, reg_t const rd, reg_t const new_vtype,
 /// Memory as seen by the hart, through the MMU
 struct Memory {
   // NOLINTBEGIN(readability-convert-member-functions-to-static)
+  // cppcheck-suppress-begin functionStatic
   auto read(uint64_t const address, uint8_t *const dest,
             size_t const n_bytes) const -> bool {
     return MMU::mmu_read(static_cast<reg_t>(address), dest,
@@ -206,6 +207,7 @@ struct Memory {
     return MMU::mmu_write(static_cast<reg_t>(address), src,
                           static_cast<uint32_t>(n_bytes));
   }
+  // cppcheck-suppress-end functionStatic
   // NOLINTEND(readability-convert-member-functions-to-static)
 };
 
