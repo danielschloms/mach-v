@@ -1,6 +1,13 @@
 # --- Third party ---
 
+# Static analysis (ENABLE_CLANG_TIDY, ENABLE_CPPCHECK) only checks the simulator
+set(MACHV_CXX_CLANG_TIDY ${CMAKE_CXX_CLANG_TIDY})
+set(MACHV_CXX_CPPCHECK ${CMAKE_CXX_CPPCHECK})
+unset(CMAKE_CXX_CLANG_TIDY)
+unset(CMAKE_CXX_CPPCHECK)
 add_subdirectory(thirdparty)
+set(CMAKE_CXX_CLANG_TIDY ${MACHV_CXX_CLANG_TIDY})
+set(CMAKE_CXX_CPPCHECK ${MACHV_CXX_CPPCHECK})
 
 # --- Simulator ---
 
