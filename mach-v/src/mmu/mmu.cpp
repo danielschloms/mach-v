@@ -132,7 +132,7 @@ auto compute_direct_access_ranges() -> DirectAccessRanges {
   // Writable: the largest writable (and readable, as stores are usually
   // followed by loads) region
   for (auto const &seg : memory_regions) {
-    auto const flags = w_access_flag | r_access_flag;
+    constexpr AccessFlags flags = w_access_flag | r_access_flag;
     if ((seg.flags & flags) == flags &&
         seg.size > (ranges.write_end - ranges.write_begin)) {
       ranges.write_begin = seg.base_address;

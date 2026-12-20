@@ -23,19 +23,22 @@ private:
   Image img_{};
   reg_t dma_wr_bytes_ = 0;
   reg_t dma_buffer_src_ = 0;
-  uint8_t *const memory_ = MMU::get_memory_pointer();
-  std::array<RGBA8Pixel, static_cast<std::size_t>(width * height)> framebuffer_{0};
+  uint8_t *memory_ = MMU::get_memory_pointer();
+  std::array<RGBA8Pixel, static_cast<std::size_t>(width) * height>
+      framebuffer_{};
 
 public:
   SimpleVideo(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(width * 2, height * 2, name);
-    img_ = Image{.data = framebuffer_.data(),
-                 .width = width,
-                 .height = height,
-                 .mipmaps = 1,
-                 .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+    img_ = Image{
+        .data = framebuffer_.data(),
+        .width = width,
+        .height = height,
+        .mipmaps = 1,
+        .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8,
+    };
     tex_ = LoadTextureFromImage(img_);
   }
 
@@ -66,7 +69,7 @@ public:
       {
         UpdateTexture(tex_, framebuffer_.data());
         BeginDrawing();
-        DrawTextureEx(tex_, Vector2{0, 0}, 0, 2.0F, WHITE);
+        DrawTextureEx(tex_, Vector2{.x = 0, .y = 0}, 0, 2.0F, WHITE);
         EndDrawing();
       }
       buffer_position_ = 0;

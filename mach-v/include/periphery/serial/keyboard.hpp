@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <array>
 #include <periphery/memory_mapped_device.hpp>
 #include <periphery/serial/host_tty.hpp>
 #include <raylib.h>
@@ -13,95 +14,50 @@
 
 class Keyboard : public MemoryMappedDevice {
 private:
-  bool down_w_ = false;
-  bool down_a_ = false;
-  bool down_s_ = false;
-  bool down_d_ = false;
-  bool down_enter_ = false;
-  bool down_p_ = false;
-  bool down_o_ = false;
-  bool down_esc_ = false;
+  struct Key {
+    KeyboardKey key;
+    uint8_t code; // Reported to the guest
+  };
+  // In the order they are reported, when several keys change
+  static constexpr auto keys = std::to_array<Key>({
+      {.key = KEY_W, .code = 'w'},
+      {.key = KEY_A, .code = 'a'},
+      {.key = KEY_S, .code = 's'},
+      {.key = KEY_D, .code = 'd'},
+      {.key = KEY_ENTER, .code = '\n'},
+      {.key = KEY_P, .code = 'p'}, // Fire
+      {.key = KEY_O, .code = 'o'},
+      {.key = KEY_ESCAPE, .code = 27},
+  });
+  std::array<bool, keys.size()> down_{};
 
 public:
   Keyboard(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {}
 
+  /// Reports one key whose state changed: code, down, 1. Or 0, 0, 0 if none
+  /// did.
   auto read(reg_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
-    (void)n_bytes;
     if (offset != 0 || n_bytes != 4) {
       return false;
     }
 
-    if ((IsKeyDown(KEY_W) && !down_w_) || (IsKeyUp(KEY_W) && down_w_)) {
-      // W state changed
-      down_w_ = !down_w_;
-      *static_cast<uint8_t *>(dest) = 'w';
-      *(static_cast<uint8_t *>(dest) + 1) = down_w_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
+    auto *const bytes = static_cast<uint8_t *>(dest);
+    for (auto i = size_t{0}; i < keys.size(); ++i) {
+      auto const key = keys[i].key;
+      auto &down = down_[i];
+      if ((IsKeyDown(key) && !down) || (IsKeyUp(key) && down)) {
+        down = !down;
+        bytes[0] = keys[i].code;
+        bytes[1] = static_cast<uint8_t>(down);
+        bytes[2] = 1;
+        return true;
+      }
     }
-    if ((IsKeyDown(KEY_A) && !down_a_) || (IsKeyUp(KEY_A) && down_a_)) {
-      // A state changed
-      down_a_ = !down_a_;
-      *static_cast<uint8_t *>(dest) = 'a';
-      *(static_cast<uint8_t *>(dest) + 1) = down_a_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    if ((IsKeyDown(KEY_S) && !down_s_) || (IsKeyUp(KEY_S) && down_s_)) {
-      // S state changed
-      down_s_ = !down_s_;
-      *static_cast<uint8_t *>(dest) = 's';
-      *(static_cast<uint8_t *>(dest) + 1) = down_s_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    if ((IsKeyDown(KEY_D) && !down_d_) || (IsKeyUp(KEY_D) && down_d_)) {
-      // D state changed
-      down_d_ = !down_d_;
-      *static_cast<uint8_t *>(dest) = 'd';
-      *(static_cast<uint8_t *>(dest) + 1) = down_d_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    if ((IsKeyDown(KEY_ENTER) && !down_enter_) ||
-        (IsKeyUp(KEY_ENTER) && down_enter_)) {
-      // Enter state changed
-      down_enter_ = !down_enter_;
-      *static_cast<uint8_t *>(dest) = '\n';
-      *(static_cast<uint8_t *>(dest) + 1) = down_enter_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    if ((IsKeyDown(KEY_P) && !down_p_) || (IsKeyUp(KEY_P) && down_p_)) {
-      // Fire state changed
-      down_p_ = !down_p_;
-      *static_cast<uint8_t *>(dest) = 'p';
-      *(static_cast<uint8_t *>(dest) + 1) = down_p_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    if ((IsKeyDown(KEY_O) && !down_o_) || (IsKeyUp(KEY_O) && down_o_)) {
-      // Fire state changed
-      down_o_ = !down_o_;
-      *static_cast<uint8_t *>(dest) = 'o';
-      *(static_cast<uint8_t *>(dest) + 1) = down_o_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    if ((IsKeyDown(KEY_ESCAPE) && !down_esc_) ||
-        (IsKeyUp(KEY_ESCAPE) && down_esc_)) {
-      // Fire state changed
-      down_esc_ = !down_esc_;
-      *static_cast<uint8_t *>(dest) = 27;
-      *(static_cast<uint8_t *>(dest) + 1) = down_esc_;
-      *(static_cast<uint8_t *>(dest) + 2) = 1;
-      return true;
-    }
-    *static_cast<uint8_t *>(dest) = 0;
-    *(static_cast<uint8_t *>(dest) + 1) = false;
-    *(static_cast<uint8_t *>(dest) + 2) = 0;
+    bytes[0] = 0;
+    bytes[1] = 0;
+    bytes[2] = 0;
     return true;
   }
 

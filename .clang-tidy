@@ -11,11 +11,16 @@ Checks: >
   -cppcoreguidelines-avoid-magic-numbers,
   -cppcoreguidelines-non-private-member-variables-in-classes,
   -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -portability-avoid-pragma-once,
   -readability-magic-numbers,
   -bugprone-easily-swappable-parameters
 
 WarningsAsErrors: ''
-HeaderFilterRegex: '^(src|include)/'
+# Absolute paths: the headers of mach-v/, not of the third party libraries
+HeaderFilterRegex: '.*/mach-v/(src|include)/'
 FormatStyle: file
 CheckOptions:
   # Case style
@@ -31,3 +36,7 @@ CheckOptions:
     value: '2'
   - key: readability-identifier-length.MinimumParameterNameLength
     value: '2'
+
+  # Positive literals are safe with unsigned operands (insn & 0xffff, x << 5)
+  - key: bugprone-signed-bitwise.IgnorePositiveIntegerLiterals
+    value: true

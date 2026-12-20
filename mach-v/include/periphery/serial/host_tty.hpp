@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
+#include <print>
 #include <termios.h>
 #include <unistd.h>
 #include <utility>
@@ -68,8 +69,8 @@ public:
   HostTTY(char const *name, Baudrate const baudrate)
       : name_(name), baudrate_(std::to_underlying(baudrate)) {
     if (!open()) {
-      std::printf("[HostTTY] Warning, failed to open device %s\n",
-                  name_ != nullptr ? name_ : "(null)");
+      std::println("[HostTTY] Warning, failed to open device {}",
+                   name_ != nullptr ? name_ : "(null)");
     }
   }
 
@@ -80,17 +81,18 @@ public:
       return is_open_;
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX open
     fd_ = ::open(name_, O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (fd_ < 0) {
-      std::printf("[HostTTY] Warning, open(%s) failed: %s\n", name_,
-                  std::strerror(errno));
+      std::println("[HostTTY] Warning, open({}) failed: {}", name_,
+                   std::strerror(errno));
       return false;
     }
 
-    struct termios tty {};
+    struct termios tty{};
     if (tcgetattr(fd_, &tty) != 0) {
-      std::printf("[HostTTY] Warning, tcgetattr(%s) failed: %s\n", name_,
-                  std::strerror(errno));
+      std::println("[HostTTY] Warning, tcgetattr({}) failed: {}", name_,
+                   std::strerror(errno));
       ::close(fd_);
       fd_ = -1;
       return false;
@@ -99,12 +101,12 @@ public:
     cfmakeraw(&tty);
     // 8N1 mode
     tty.c_cflag |= CLOCAL | CREAD;
-    tty.c_cflag &= ~(PARENB | CSTOPB | CSIZE);
+    tty.c_cflag &= ~(tcflag_t{PARENB} | tcflag_t{CSTOPB} | tcflag_t{CSIZE});
     tty.c_cflag |= CS8;
 
     if (tcsetattr(fd_, TCSANOW, &tty) != 0) {
-      std::printf("[HostTTY] Warning, tcsetattr(%s) failed: %s\n", name_,
-                  std::strerror(errno));
+      std::println("[HostTTY] Warning, tcsetattr({}) failed: {}", name_,
+                   std::strerror(errno));
       ::close(fd_);
       fd_ = -1;
       return false;
@@ -125,21 +127,21 @@ public:
       return true;
     }
 
-    struct termios tty {};
+    struct termios tty{};
     if (tcgetattr(fd_, &tty) != 0) {
-      std::printf("[HostTTY] Warning, tcgetattr(%s) failed: %s\n", name_,
-                  std::strerror(errno));
+      std::println("[HostTTY] Warning, tcgetattr({}) failed: {}", name_,
+                   std::strerror(errno));
       return false;
     }
     if (cfsetispeed(&tty, baudrate_) != 0 ||
         cfsetospeed(&tty, baudrate_) != 0) {
-      std::printf("[HostTTY] Warning, cfset*speed(%s) failed: %s\n", name_,
-                  std::strerror(errno));
+      std::println("[HostTTY] Warning, cfset*speed({}) failed: {}", name_,
+                   std::strerror(errno));
       return false;
     }
     if (tcsetattr(fd_, TCSANOW, &tty) != 0) {
-      std::printf("[HostTTY] Warning, tcsetattr(%s) failed: %s\n", name_,
-                  std::strerror(errno));
+      std::println("[HostTTY] Warning, tcsetattr({}) failed: {}", name_,
+                   std::strerror(errno));
       return false;
     }
     return true;
@@ -153,18 +155,18 @@ public:
     }
   }
 
-  auto is_open() const -> bool { return is_open_; }
+  [[nodiscard]] auto is_open() const -> bool { return is_open_; }
 
-  auto get_name() const -> char const * { return name_; }
+  [[nodiscard]] auto get_name() const -> char const * { return name_; }
 
-  auto read(void *dest, size_t const n_bytes) -> ssize_t {
+  auto read(void *dest, size_t const n_bytes) const -> ssize_t {
     if (!is_open_) {
       return -1;
     }
     return ::read(fd_, dest, n_bytes);
   }
 
-  auto write(void const *src, size_t const n_bytes) -> ssize_t {
+  auto write(void const *src, size_t const n_bytes) const -> ssize_t {
     if (!is_open_) {
       return -1;
     }

@@ -128,7 +128,7 @@ def sv_argument(param: str, name: str, sv_name: str, fields: list[str]) -> str:
     if param in ("float_scalar_field", "pF"):
         return "vext::fregs(cpu)"
     if param == "vtype":
-        return "s.vtype"
+        return "state.vtype"
     if param in ("masked_instruction_bit", "mask_bit"):
         if "vm" in fields:
             return "vm"
@@ -147,14 +147,14 @@ def sv_argument(param: str, name: str, sv_name: str, fields: list[str]) -> str:
     if param == "extension_encoding":
         return str(EXTENSIONS[name])
     if param == "vstart":
-        return "s.vstart"
+        return "state.vstart"
     if param == "vlen":
         return "vlen"
     if param == "vl":
         # Whole register moves don't depend on vl
-        return "UINT32_MAX" if WHOLE_MOVE.match(name) else "s.vl"
+        return "UINT32_MAX" if WHOLE_MOVE.match(name) else "state.vl"
     if param == "xlen":
-        return "XLEN"
+        return "machine::xlen"
     if param == "flen":
         return "vext::flen"
     if param in ("rounding_mode", "pRm"):
@@ -178,7 +178,7 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     # Whole register moves don't depend on vtype
     if not WHOLE_MOVE.match(name):
         body += ["if (!vext::legal(cpu)) {", "  return;", "}"]
-    body.append("[[maybe_unused]] auto const s = vext::state(cpu);")
+    body.append("[[maybe_unused]] auto const state = vext::state(cpu);")
     fp = is_fp(sv_name)
     saturating = SATURATING.match(name) is not None
     if fp:

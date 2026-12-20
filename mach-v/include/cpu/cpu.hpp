@@ -96,7 +96,7 @@ private:
     auto csrs = CSRFile(n_csrs, 0);
     csrs[vlenb] = vlen / 8;
     // Until the first vsetvl, vtype is illegal
-    csrs[vtype] = reg_t{1} << (XLEN - 1);
+    csrs[vtype] = reg_t{1} << (machine::xlen - 1);
     return csrs;
   }
 

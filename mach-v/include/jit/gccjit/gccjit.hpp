@@ -51,7 +51,7 @@ private:
   // Only set during finalize()
   BatchTargets const *batch_targets_ = nullptr;
 
-  auto tb_end_block(gcc_jit_block *block) -> void;
+  auto tb_end_block(gcc_jit_block *block) const -> void;
 
   // Create the block function, on the first translated instruction
   auto init() -> void;
@@ -182,7 +182,7 @@ public:
    * block function. Blocks without a wrapper are not referenced, so GCC drops
    * them without compiling them.
    */
-  auto make_wrapper() -> void;
+  auto make_wrapper() const -> void;
 
   /**
    * @brief Move a JIT that has not recorded anything yet to another batch.
@@ -298,7 +298,7 @@ public:
       -> gcc_jit_rvalue * {
     // TODO: not all rvals are reg_t, could do with more specialization
     auto *rval = gcc_jit_context_new_rvalue_from_long(
-        context, parent->types.reg_type, imm);
+        context, parent->types.reg_type, static_cast<long>(imm));
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
 
@@ -345,7 +345,7 @@ public:
 
   auto prelude(char const *name) -> gcc_jit_block *;
 
-  auto postlude_rel(CPU &cpu, gcc_jit_block *block, reg_t const pc_increment,
+  auto postlude_rel(CPU &cpu, gcc_jit_block *block, reg_t pc_increment,
                     gcc_jit_block *exit_block = nullptr) -> void;
 
   [[nodiscard]] auto mem_type(size_t n_bytes, bool is_signed) const
@@ -366,20 +366,19 @@ public:
 
 #ifdef PRINT_RW
   // Register and memory access trace (print_rw.cpp)
-  auto print_write(gcc_jit_block *block, unsigned const rd) -> void;
+  auto print_write(gcc_jit_block *block, unsigned rd) -> void;
 
-  auto print_read_two(gcc_jit_block *block, unsigned const rs1,
-                      unsigned const rs2) -> void;
+  auto print_read_two(gcc_jit_block *block, unsigned rs1, unsigned rs2) -> void;
 
-  auto print_read_one(gcc_jit_block *block, unsigned const reg) -> void;
+  auto print_read_one(gcc_jit_block *block, unsigned reg) -> void;
 
   auto print_read_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
-                      gcc_jit_rvalue *mem_addr) -> void;
+                      gcc_jit_rvalue *mem_addr) const -> void;
 
   auto print_write_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
-                       gcc_jit_rvalue *mem_addr) -> void;
+                       gcc_jit_rvalue *mem_addr) const -> void;
 
-  auto print_dash(gcc_jit_block *block) -> void;
+  auto print_dash(gcc_jit_block *block) const -> void;
 #endif
 
 private:

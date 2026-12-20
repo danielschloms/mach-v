@@ -19,7 +19,7 @@
 
 template <unsigned long nHarts> class Clint : public MemoryMappedDevice {
 private:
-  std::chrono::steady_clock::time_point const start_time_ =
+  std::chrono::steady_clock::time_point start_time_ =
       std::chrono::steady_clock::now();
   std::array<uint64_t, nHarts> mtimecmp_{0};
   std::array<reg_t *, nHarts> mie_ptr_;
@@ -48,13 +48,13 @@ public:
       if (interrupt) {
         // std::printf("Interrupt\n");
       }
-      *(mip_ptr_[i]) |= static_cast<reg_t>(interrupt) << mti;
+      *mip_ptr_[i] |= static_cast<reg_t>(interrupt) << mti;
     }
   }
 
-  virtual auto read(reg_t const offset, void *dest, size_t const n_bytes)
-      -> bool {
-    if (offset % sizeof(reg_t)) {
+  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+      -> bool override {
+    if ((offset % sizeof(reg_t)) != 0U) {
       return false;
     }
     auto const reg = offset / sizeof(uint64_t);
@@ -70,7 +70,7 @@ public:
           std::chrono::duration_cast<std::chrono::nanoseconds>(
               std::chrono::steady_clock::now() - start_time_)
               .count());
-      if (!half) {
+      if (half == 0U) {
         // Read lower bytes, or all on RV64
         std::memcpy(dest, &mtime, std::min(n_bytes, sizeof(reg_t)));
       } else {
@@ -79,9 +79,9 @@ public:
         std::memcpy(dest, &mtime_upper, std::min(n_bytes, 4UL));
       }
     } else {
-      if (!half) {
+      if (half == 0U) {
         // Read lower bytes, or all on RV64
-        std::memcpy(dest, &(mtimecmp_[reg - 1]),
+        std::memcpy(dest, &mtimecmp_[reg - 1],
                     std::min(n_bytes, sizeof(reg_t)));
       } else {
         // Read upper bytes
@@ -93,9 +93,9 @@ public:
     return true;
   }
 
-  virtual auto write(reg_t const offset, void const *src, size_t const n_bytes)
-      -> bool {
-    if (offset % sizeof(reg_t)) {
+  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+      -> bool override {
+    if ((offset % sizeof(reg_t)) != 0U) {
       return false;
     }
     auto const reg = offset / sizeof(uint64_t);
@@ -108,24 +108,23 @@ public:
 
     if (reg == 0) {
       return false;
-    } else {
-      if (!half) {
-        // Write lower bytes, or all on RV64
-        uint64_t val = 0;
-        std::memcpy(&val, src, std::min(n_bytes, sizeof(reg_t)));
-        if (n_bytes > 4UL) {
-          mtimecmp_[reg - 1] = 0;
-        } else {
-          mtimecmp_[reg - 1] &= 0xFFFFFFFF_u64 << 32;
-        }
-        mtimecmp_[reg - 1] |= val;
+    }
+    if (half == 0U) {
+      // Write lower bytes, or all on RV64
+      uint64_t val = 0;
+      std::memcpy(&val, src, std::min(n_bytes, sizeof(reg_t)));
+      if (n_bytes > 4UL) {
+        mtimecmp_[reg - 1] = 0;
       } else {
-        // Write upper bytes
-        uint64_t val = 0;
-        std::memcpy(&val, src, std::min(n_bytes, 4UL));
-        mtimecmp_[reg - 1] &= 0xFFFFFFFF;
-        mtimecmp_[reg - 1] |= (val << 32);
+        mtimecmp_[reg - 1] &= 0xFFFFFFFF_u64 << 32;
       }
+      mtimecmp_[reg - 1] |= val;
+    } else {
+      // Write upper bytes
+      uint64_t val = 0;
+      std::memcpy(&val, src, std::min(n_bytes, 4UL));
+      mtimecmp_[reg - 1] &= 0xFFFFFFFF;
+      mtimecmp_[reg - 1] |= (val << 32);
     }
 
     return true;

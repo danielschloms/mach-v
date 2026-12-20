@@ -147,13 +147,13 @@ auto main(int argc, char **argv) -> int {
 #endif
 
   runner.finish();
-  return cpu.exit_code;
+  return static_cast<int>(cpu.exit_code);
 }
 
 // --- Private function definitions ---
 
 auto parse_args(int argc, char **argv) -> std::optional<Options> {
-  auto const usage = []() -> std::optional<Options> {
+  auto const usage = [] -> std::optional<Options> {
     std::println("Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
                  "[-s] <elf_file>");
     return std::nullopt;

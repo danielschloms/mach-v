@@ -19,19 +19,19 @@ using Instruction = uint32_t;
 using reg_t = machine::xlen_uint;
 
 #if MACHV_XLEN == 64
-inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
-inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
-inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT128_T;
-inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT128_T;
+inline constexpr auto jit_reg_type = GCC_JIT_TYPE_UINT64_T;
+inline constexpr auto jit_signed_reg_type = GCC_JIT_TYPE_INT64_T;
+inline constexpr auto jit_wide_reg_type = GCC_JIT_TYPE_UINT128_T;
+inline constexpr auto jit_wide_signed_reg_type = GCC_JIT_TYPE_INT128_T;
 inline constexpr uint64_t u64_lower_mask = 0x0;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = __uint128_t;
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 #else // RV32
-inline constexpr auto JIT_REG_TYPE = GCC_JIT_TYPE_UINT32_T;
-inline constexpr auto JIT_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT32_T;
-inline constexpr auto JIT_WIDE_REG_TYPE = GCC_JIT_TYPE_UINT64_T;
-inline constexpr auto JIT_WIDE_SIGNED_REG_TYPE = GCC_JIT_TYPE_INT64_T;
+inline constexpr auto jit_reg_type = GCC_JIT_TYPE_UINT32_T;
+inline constexpr auto jit_signed_reg_type = GCC_JIT_TYPE_INT32_T;
+inline constexpr auto jit_wide_reg_type = GCC_JIT_TYPE_UINT64_T;
+inline constexpr auto jit_wide_signed_reg_type = GCC_JIT_TYPE_INT64_T;
 inline constexpr uint64_t u64_lower_mask = 0xFFFFFFFF00000000;
 using signed_reg_t = std::make_signed_t<reg_t>;
 using wide_reg_t = uint64_t;
@@ -40,35 +40,13 @@ using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
 
 enum class PrivLevel : uint8_t { u = 0, s = 1, h = 2, m = 3 };
 
-inline constexpr auto XLEN = machine::xlen;
-
-inline constexpr reg_t operator""_reg(unsigned long long val) {
+constexpr auto operator""_reg(unsigned long long val) -> reg_t {
   return static_cast<reg_t>(val);
 }
 
-inline constexpr reg_t operator""_sreg(unsigned long long val) {
+constexpr auto operator""_sreg(unsigned long long val) -> reg_t {
   return static_cast<signed_reg_t>(val);
 }
-
-// Immediate widths
-inline constexpr auto imm_width_I = 12;
-inline constexpr auto imm_width_S = 12;
-inline constexpr auto imm_width_B = 13;
-inline constexpr auto imm_width_U = 32;
-inline constexpr auto imm_width_J = 21;
-inline constexpr auto imm_width_CIW = 10;
-
-// Load/Store
-inline constexpr auto imm_width_CL = 7;
-inline constexpr auto imm_width_CI_LWSP = 8;
-inline constexpr auto imm_width_CS = 7;
-inline constexpr auto imm_width_CSS_SWSP = 8;
-
-inline constexpr auto imm_width_CJ = 12;
-inline constexpr auto imm_width_CI_CB_arith = 6;
-inline constexpr auto imm_width_CI_ADDI16SP = 10;
-inline constexpr auto imm_width_CI_LUI = 18;
-inline constexpr auto imm_width_CB_branch = 9;
 
 // Data width
 inline constexpr auto width_byte = 8;
@@ -81,39 +59,6 @@ inline constexpr auto bytes_hword = 2;
 inline constexpr auto bytes_word = 4;
 inline constexpr auto bytes_dword = 8;
 inline constexpr auto bytes_qword = 16;
-
-// Opcodes
-inline constexpr auto LOAD = 0b0000011;
-inline constexpr auto STORE = 0b0100011;
-inline constexpr auto MADD = 0b1000011;
-inline constexpr auto BRANCH = 0b1100011;
-
-inline constexpr auto LOAD_FP = 0b0000111;
-inline constexpr auto STORE_FP = 0b0100111;
-inline constexpr auto MSUB = 0b1000111;
-inline constexpr auto JALR = 0b1100111;
-
-inline constexpr auto CUSTOM_0 = 0b0001011;
-inline constexpr auto CUSTOM_1 = 0b0101011;
-inline constexpr auto NMSUB = 0b1001011;
-
-inline constexpr auto MISC_MEM = 0b0001111;
-inline constexpr auto AMO = 0b0101111;
-inline constexpr auto NMADD = 0b1001111;
-inline constexpr auto JAL = 0b1101111;
-
-inline constexpr auto OP_IMM = 0b0010011;
-inline constexpr auto OP = 0b0110011;
-inline constexpr auto OP_FP = 0b1010011;
-inline constexpr auto SYSTEM = 0b1110011;
-
-inline constexpr auto AUIPC = 0b0010111;
-inline constexpr auto LUI = 0b0110111;
-
-inline constexpr auto OP_IMM_32 = 0b0011011;
-inline constexpr auto OP_32 = 0b0111011;
-inline constexpr auto CUSTOM_2_OR_RV128 = 0b1011011;
-inline constexpr auto CUSTOM_3_OR_RV128 = 0b1111011;
 
 // ABI names
 inline constexpr auto zero = 0;
@@ -151,10 +96,11 @@ inline constexpr auto t5 = 30;
 inline constexpr auto t6 = 31;
 
 // ABI names table
-inline constexpr auto abi_name_table = std::to_array(
-    {"zero", "ra", "sp", "gp", "tp",  "t0",  "t1", "t2", "s0/fp", "s1", "a0",
-     "a1",   "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3",    "s4", "s5",
-     "s6",   "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5",    "t6"});
+inline constexpr auto abi_name_table = std::to_array({
+    "zero", "ra", "sp", "gp", "tp",  "t0",  "t1", "t2", "s0/fp", "s1", "a0",
+    "a1",   "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3",    "s4", "s5",
+    "s6",   "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5",    "t6",
+});
 
 // --- Exceptions ---
 
@@ -172,7 +118,7 @@ inline constexpr reg_t sti = 5;
 inline constexpr reg_t msi = 3; // Machine software interrupt
 inline constexpr reg_t ssi = 1;
 
-inline consteval auto interrupt_exception(reg_t const code) -> reg_t {
+consteval auto interrupt_exception(reg_t const code) -> reg_t {
   return static_cast<reg_t>(1) << ((sizeof(reg_t) << 3) - 1) | code;
 }
 inline constexpr reg_t m_supervisor_software_interrupt = interrupt_exception(1);
@@ -288,13 +234,13 @@ inline constexpr unsigned mseccfgh =
 // Machine Memory Protection
 
 // Physical memory protection configuration. Odd index is RV32 only.
-template <unsigned index> inline consteval auto pmpcfg() -> unsigned {
+template <unsigned index> consteval auto pmpcfg() -> unsigned {
   static_assert(index <= 15, "Index outside pmpcfg0 - pmpcfg15");
   return 0x3A0 + index;
 }
 
 // Physical memory protection address register.
-template <unsigned index> inline consteval auto pmpaddr() -> unsigned {
+template <unsigned index> consteval auto pmpaddr() -> unsigned {
   static_assert(index <= 63, "Index outside pmpaddr0 - pmpaddr63");
   return 0x3AE + index;
 }
@@ -328,7 +274,7 @@ inline constexpr unsigned minstret =
     0xB02; // Machine instructions-retired counter.
 
 // Machine performance-monitoring counter.
-template <unsigned index> inline consteval auto mhpmcounter() -> unsigned {
+template <unsigned index> consteval auto mhpmcounter() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mphcounter3 - mphcounter31");
@@ -341,7 +287,7 @@ inline constexpr unsigned minstreth =
     0xB82; // Upper 32 bits of minstret, RV32 only.
 
 // Upper 32 bits of respective mhpmcounter, RV32 only.
-template <unsigned index> inline consteval auto mphmcounterh() -> unsigned {
+template <unsigned index> consteval auto mphmcounterh() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mphcounter3h - mphcounter31h");
@@ -358,7 +304,7 @@ inline constexpr unsigned minstretcfg =
     0x322; // Machine instret counter configuration register.
 
 // Machine performance-monitoring event selector.
-template <unsigned index> inline consteval auto mhpmevent() -> unsigned {
+template <unsigned index> consteval auto mhpmevent() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mhpmevent3 - mhpmevent31");
@@ -371,7 +317,7 @@ inline constexpr unsigned minstretcfgh =
     0x722; // Upper 32 bits of minstretcfg, RV32 only.
 
 // Upper 32 bits of respective mhpmevent, RV32 only.
-template <unsigned index> inline consteval auto mhpmeventh() -> unsigned {
+template <unsigned index> consteval auto mhpmeventh() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
                 "Index outside mhpmevent3h - mhpmevent31h");
@@ -403,7 +349,7 @@ inline constexpr unsigned dscratch0 = 0x7B2; // Debug scratch register 0.
 inline constexpr unsigned dscratch1 = 0x7B3; // Debug scratch register 1.
 
 // CSR name table
-inline constexpr auto csr_name(reg_t const number) -> std::string {
+constexpr auto csr_name(reg_t const number) -> std::string {
 
   static constexpr auto pmpcfg_base = 0x3A0;
   static constexpr auto pmpcfg_csrs = 16;

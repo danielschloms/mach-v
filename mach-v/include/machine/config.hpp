@@ -24,6 +24,7 @@
 #endif
 // Floating-point registers: 64 (F and D, single-precision values NaN-boxed).
 // 32 (F only) would need a decoder without D.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage): used in #if
 #define MACHV_FLEN 64
 // Vector registers (CMake option VLEN, default 128). Programs for the V
 // extension (riscv-vector-tests) have to be built for the same VLEN.

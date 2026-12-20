@@ -113,63 +113,65 @@ namespace detail {
 /// Semantics of an XLEN wide operation on Bits wide operands (U: unsigned
 /// integer of Bits bits)
 template <typename U>
-constexpr auto eval_bits(Op const op, U const a, U const b) -> U {
+constexpr auto eval_bits(Op const op, U const lhs, U const rhs) -> U {
   using S = std::make_signed_t<U>;
   // Twice as wide, for the high bits of products
   using Wide = std::conditional_t<sizeof(U) == 4, uint64_t, __uint128_t>;
   using WideS = std::make_signed_t<Wide>;
   constexpr auto bits = static_cast<unsigned>(sizeof(U) * 8);
-  auto const sa = static_cast<S>(a);
-  auto const sb = static_cast<S>(b);
+  auto const sa = static_cast<S>(lhs);
+  auto const sb = static_cast<S>(rhs);
   // Shifts only use the low log2(bits) bits of the shift amount
-  auto const shamt = b & (bits - 1);
+  auto const shamt = rhs & (bits - 1);
   // Most negative value / -1, which traps on some hosts
   auto const overflow = sb == -1 && sa == std::numeric_limits<S>::min();
   switch (op) {
   case Op::add:
-    return a + b;
+    return lhs + rhs;
   case Op::sub:
-    return a - b;
+    return lhs - rhs;
   case Op::and_:
-    return a & b;
+    return lhs & rhs;
   case Op::or_:
-    return a | b;
+    return lhs | rhs;
   case Op::xor_:
-    return a ^ b;
+    return lhs ^ rhs;
   case Op::sll:
-    return a << shamt;
+    return lhs << shamt;
   case Op::srl:
-    return a >> shamt;
+    return lhs >> shamt;
   case Op::sra:
+    // NOLINTNEXTLINE(bugprone-signed-bitwise): an arithmetic shift
     return static_cast<U>(sa >> shamt);
   case Op::mul:
-    return a * b;
+    return lhs * rhs;
   case Op::mulh:
+    // NOLINTNEXTLINE(bugprone-signed-bitwise): the signed high half
     return static_cast<U>((static_cast<WideS>(sa) * static_cast<WideS>(sb)) >>
                           bits);
   case Op::mulhsu:
     // rs1 is sign extended, rs2 zero extended. The product of both always
     // fits into the wide type, so it can be computed modulo 2^(2 * bits)
     return static_cast<U>(
-        (static_cast<Wide>(static_cast<WideS>(sa)) * static_cast<Wide>(b)) >>
+        (static_cast<Wide>(static_cast<WideS>(sa)) * static_cast<Wide>(rhs)) >>
         bits);
   case Op::mulhu:
-    return static_cast<U>((static_cast<Wide>(a) * static_cast<Wide>(b)) >>
+    return static_cast<U>((static_cast<Wide>(lhs) * static_cast<Wide>(rhs)) >>
                           bits);
   case Op::div:
-    if (b == 0) [[unlikely]] {
+    if (rhs == 0) [[unlikely]] {
       return static_cast<U>(-1);
     }
-    return overflow ? a : static_cast<U>(sa / sb);
+    return overflow ? lhs : static_cast<U>(sa / sb);
   case Op::divu:
-    return b == 0 ? static_cast<U>(-1) : a / b;
+    return rhs == 0 ? static_cast<U>(-1) : lhs / rhs;
   case Op::rem:
-    if (b == 0) [[unlikely]] {
-      return a;
+    if (rhs == 0) [[unlikely]] {
+      return lhs;
     }
     return overflow ? 0 : static_cast<U>(sa % sb);
   case Op::remu:
-    return b == 0 ? a : a % b;
+    return rhs == 0 ? lhs : lhs % rhs;
   default:
     std::unreachable();
   }
@@ -178,33 +180,33 @@ constexpr auto eval_bits(Op const op, U const a, U const b) -> U {
 } // namespace detail
 
 /// Semantics of an operation
-constexpr auto eval(Op const op, reg_t const a, reg_t const b) -> reg_t {
+constexpr auto eval(Op const op, reg_t const lhs, reg_t const rhs) -> reg_t {
   if (is_word(op)) {
     auto const result = detail::eval_bits<uint32_t>(
-        base_op(op), static_cast<uint32_t>(a), static_cast<uint32_t>(b));
+        base_op(op), static_cast<uint32_t>(lhs), static_cast<uint32_t>(rhs));
     return static_cast<reg_t>(
         static_cast<signed_reg_t>(static_cast<int32_t>(result)));
   }
-  return detail::eval_bits<reg_t>(op, a, b);
+  return detail::eval_bits<reg_t>(op, lhs, rhs);
 }
 
 /// Semantics of a comparison
-constexpr auto eval(Cmp const cmp, reg_t const a, reg_t const b) -> bool {
-  auto const sa = static_cast<signed_reg_t>(a);
-  auto const sb = static_cast<signed_reg_t>(b);
+constexpr auto eval(Cmp const cmp, reg_t const lhs, reg_t const rhs) -> bool {
+  auto const sa = static_cast<signed_reg_t>(lhs);
+  auto const sb = static_cast<signed_reg_t>(rhs);
   switch (cmp) {
   case Cmp::eq:
-    return a == b;
+    return lhs == rhs;
   case Cmp::ne:
-    return a != b;
+    return lhs != rhs;
   case Cmp::lt:
     return sa < sb;
   case Cmp::ltu:
-    return a < b;
+    return lhs < rhs;
   case Cmp::ge:
     return sa >= sb;
   case Cmp::geu:
-    return a >= b;
+    return lhs >= rhs;
   default:
     std::unreachable();
   }

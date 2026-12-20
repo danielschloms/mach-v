@@ -258,6 +258,11 @@ class DecoderWriter:
         indent_p = " " * (2 * depth + 4)
 
         self._write_zero_insns(node, depth)
+        # Nothing to switch on: the caller returns the illegal handler
+        if depth > 0 and not node.decided_insns_ and all(
+            child.skip_ for child in node.children_.values()
+        ):
+            return
         self.out_.write(f"{indent}switch ({insn_compress_cpp(node.decider_)}) {{\n")
         self._write_decided_insns(node, depth)
         self._write_children(node, depth)
@@ -325,10 +330,10 @@ auto decode_cache_init() -> void {{
 // chained, at most jit.dispatch_budget of them, so the main loop still sees
 // every block boundary and regularly gets back control.
 #ifndef PRINT_ASM
-#if defined(__clang__)
+#ifdef __clang__
 #define MACHV_MUSTTAIL [[clang::musttail]]
 #define MACHV_THREADED_DISPATCH
-#elif defined(__has_cpp_attribute)
+#elifdef __has_cpp_attribute
 #if __has_cpp_attribute(gnu::musttail)
 #define MACHV_MUSTTAIL [[gnu::musttail]]
 #define MACHV_THREADED_DISPATCH
@@ -362,11 +367,16 @@ dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
     return;
   }}
   cpu.instruction_count++;
+  // A tail call: musttail needs the return of the (void) call
+  // NOLINTNEXTLINE(readability-avoid-return-with-void-value)
   MACHV_MUSTTAIL return entry.handler(cpu, entry.insn);
 }}
+// A macro: the tail call has to return from the handler
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
 #define MACHV_DISPATCH_NEXT()                                                  \\
   MACHV_MUSTTAIL return dispatch_next(cpu, insn)
 #else
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
 #define MACHV_DISPATCH_NEXT() (void)0
 #endif
 
@@ -413,6 +423,8 @@ def gen_decoder(
     out.write(DECODER_PREAMBLE)
     out.write(writer.handlers())
     out.write("} // namespace\n\n")
+    out.write("// A generated decision tree\n")
+    out.write("// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)\n")
     out.write("auto decode_lookup(Instruction const insn) -> DecodeHandler {\n\n")
     out.write(writer.lookup_body())
     out.write("}\n\n")

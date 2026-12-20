@@ -19,6 +19,8 @@
 #include <perf_model.hpp>
 #include <print>
 #include <string_view>
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage): builds the InsnId from the
+// name
 #define MACHV_PERF_HOOK(name) perf::on<InsnId::i_##name>(cpu, jit, insn)
 
 namespace perf {
@@ -60,5 +62,6 @@ inline auto trace_end() -> void {
 
 } // namespace perf
 #else
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage): see above
 #define MACHV_PERF_HOOK(name) ((void)0)
 #endif

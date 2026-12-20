@@ -30,10 +30,10 @@ struct EntryTable {
   static constexpr reg_t limit = machine::memory_size;
   std::array<BlockFunction, limit / 2> functions{};
 
-  auto set(reg_t const pc, BlockFunction const f) -> void {
+  auto set(reg_t const pc, BlockFunction const function) -> void {
     if (pc < limit) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-      functions[pc >> 1U] = f;
+      functions[pc >> 1U] = function;
     }
   }
 };

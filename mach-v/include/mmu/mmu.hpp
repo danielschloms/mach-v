@@ -68,17 +68,15 @@ auto load(reg_t address, void const *src, size_t n_bytes,
  *          instruction. Returns false (and @a out is untouched) on an access
  *          fault.
  */
-auto fetch(reg_t const pc, Instruction &out) -> bool;
+auto fetch(reg_t pc, Instruction &out) -> bool;
 
-auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool;
+auto mmu_read(reg_t address, void *dest, uint32_t n_bytes) -> bool;
 
-auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
-                     bool const is_signed) -> bool;
+auto mmu_read_to_reg(reg_t address, reg_t *dest, uint32_t n_bytes,
+                     bool is_signed) -> bool;
 
-auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
-    -> bool;
+auto mmu_read_to_freg(reg_t address, freg_t *dest, uint32_t n_bytes) -> bool;
 
-auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
-    -> bool;
+auto mmu_write(reg_t address, void const *src, uint32_t n_bytes) -> bool;
 
 } // namespace MMU

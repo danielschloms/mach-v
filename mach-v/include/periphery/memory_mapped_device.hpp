@@ -13,11 +13,15 @@
 
 class MemoryMappedDevice {
 private:
-  reg_t const base_address_;
-  size_t const n_pages_;
+  reg_t base_address_;
+  size_t n_pages_;
   char const *name_;
 
 public:
+  MemoryMappedDevice(MemoryMappedDevice const &) = delete;
+  MemoryMappedDevice(MemoryMappedDevice &&) = delete;
+  auto operator=(MemoryMappedDevice const &) -> MemoryMappedDevice & = delete;
+  auto operator=(MemoryMappedDevice &&) -> MemoryMappedDevice & = delete;
   virtual ~MemoryMappedDevice() = default;
   [[nodiscard]] auto get_base_address() const -> reg_t { return base_address_; }
   [[nodiscard]] auto get_n_pages() const -> size_t { return n_pages_; }

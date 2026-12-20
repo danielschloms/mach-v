@@ -85,9 +85,11 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
     auto *const fun_ptr_type = gcc_jit_context_new_function_ptr_type(
         context, nullptr, JITType<R>::get(context), param_types.size(),
         param_types.data(), 0);
+    // libgccjit takes the address of F as a data pointer
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    auto *const fun_ptr = gcc_jit_context_new_rvalue_from_ptr(
-        context, fun_ptr_type, reinterpret_cast<void *>(F));
+    auto *const fun_address = reinterpret_cast<void *>(F);
+    auto *const fun_ptr =
+        gcc_jit_context_new_rvalue_from_ptr(context, fun_ptr_type, fun_address);
 
     auto jit_args = std::array<gcc_jit_rvalue *, sizeof...(Args) + 1>{
         gcc_jit_context_new_rvalue_from_ptr(context, param_types[0], &cpu),
@@ -97,12 +99,12 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
                 static_cast<std::remove_cvref_t<Args>>(args)))...};
 
     // F may access the guest registers through the CPU
-    auto *const next = jit.add_call_with_registers(
+    auto *const exit_block = jit.add_call_with_registers(
         jit_block,
         gcc_jit_context_new_call_through_ptr(context, nullptr, fun_ptr,
                                              jit_args.size(), jit_args.data()));
 
-    jit.postlude_rel(cpu, jit_block, pc_increment, next);
+    jit.postlude_rel(cpu, jit_block, pc_increment, exit_block);
   }
 };
 

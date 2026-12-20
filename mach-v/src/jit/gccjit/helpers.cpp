@@ -15,7 +15,7 @@ namespace gccjit {
 
 // --- Private function definitions ---
 
-auto GCCJIT::tb_end_block(gcc_jit_block *block) -> void {
+auto GCCJIT::tb_end_block(gcc_jit_block *block) const -> void {
   gcc_jit_block_add_assignment_op(block, nullptr, parent->icount_lval,
                                   GCC_JIT_BINARY_OP_PLUS,
                                   gcc_jit_lvalue_as_rvalue(icount));
@@ -158,16 +158,16 @@ auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
 
 auto GCCJIT::mem_type(size_t const n_bytes, bool const is_signed) const
     -> gcc_jit_type * {
-  auto const &t = parent->types;
+  auto const &types = parent->types;
   switch (n_bytes) {
   case 1:
-    return is_signed ? t.i8_type : t.u8_type;
+    return is_signed ? types.i8_type : types.u8_type;
   case 2:
-    return is_signed ? t.i16_type : t.u16_type;
+    return is_signed ? types.i16_type : types.u16_type;
   case 4:
-    return is_signed ? t.i32_type : t.u32_type;
+    return is_signed ? types.i32_type : types.u32_type;
   default:
-    return is_signed ? t.i64_type : t.u64_type;
+    return is_signed ? types.i64_type : types.u64_type;
   }
 }
 
@@ -175,16 +175,16 @@ auto GCCJIT::mem_ptr_type(size_t const n_bytes, bool const is_signed) const
     -> gcc_jit_type * {
   // Pointer types are created in the parent up front: getting the pointer type
   // of a parent type here would record a new object into the parent context
-  auto const &t = parent->types;
+  auto const &types = parent->types;
   switch (n_bytes) {
   case 1:
-    return is_signed ? t.i8_ptr_type : t.u8_ptr_type;
+    return is_signed ? types.i8_ptr_type : types.u8_ptr_type;
   case 2:
-    return is_signed ? t.i16_ptr_type : t.u16_ptr_type;
+    return is_signed ? types.i16_ptr_type : types.u16_ptr_type;
   case 4:
-    return is_signed ? t.i32_ptr_type : t.u32_ptr_type;
+    return is_signed ? types.i32_ptr_type : types.u32_ptr_type;
   default:
-    return is_signed ? t.i64_ptr_type : t.u64_ptr_type;
+    return is_signed ? types.i64_ptr_type : types.u64_ptr_type;
   }
 }
 
@@ -236,12 +236,14 @@ auto GCCJIT::record_instruction(CPU &cpu, BlockInfo info) -> void {
   auto *const tail = info.exit_block;
 #ifdef PRINT_ASM
   // Optionally print ASM
-  gcc_jit_rvalue *args[1] = {gcc_jit_context_new_string_literal(
-      context, (cpu.asm_string + "\n").c_str())};
+  auto args = std::array{
+      gcc_jit_context_new_string_literal(context,
+                                         (cpu.asm_string + "\n").c_str()),
+  };
   gcc_jit_block_add_eval(tail, nullptr,
                          gcc_jit_context_new_call(context, nullptr,
                                                   parent->functions.jit_printf,
-                                                  1, args));
+                                                  args.size(), args.data()));
 #endif
   // Increment instruction count
   gcc_jit_block_add_assignment_op(tail, nullptr, icount, GCC_JIT_BINARY_OP_PLUS,

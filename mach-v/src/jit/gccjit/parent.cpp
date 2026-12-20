@@ -80,7 +80,9 @@ JITParent::JITParent(CPU &cpu, int const level)
   const_1_rval =
       gcc_jit_context_new_rvalue_from_long(context, types.u64_type, 1U);
 
-  // Compile, so children can use it
+  // Compile, so children can use it. Last, after the types, functions and
+  // values above are created in the context
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   result = gcc_jit_context_compile(context);
 }
 
@@ -88,7 +90,7 @@ JITParent::JITParent(CPU &cpu, int const level)
 
 auto register_types(gcc_jit_context *context) -> JITTypes {
   auto *const void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
-  auto *const reg_type = gcc_jit_context_get_type(context, JIT_REG_TYPE);
+  auto *const reg_type = gcc_jit_context_get_type(context, jit_reg_type);
   auto *const u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
   auto *const u16_type =
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
@@ -118,10 +120,10 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .uintptr_type =
           gcc_jit_context_get_int_type(context, sizeof(uintptr_t), 0),
       .reg_type = reg_type,
-      .signed_reg_type = gcc_jit_context_get_type(context, JIT_SIGNED_REG_TYPE),
-      .wide_reg_type = gcc_jit_context_get_type(context, JIT_WIDE_REG_TYPE),
+      .signed_reg_type = gcc_jit_context_get_type(context, jit_signed_reg_type),
+      .wide_reg_type = gcc_jit_context_get_type(context, jit_wide_reg_type),
       .wide_signed_reg_type =
-          gcc_jit_context_get_type(context, JIT_WIDE_SIGNED_REG_TYPE),
+          gcc_jit_context_get_type(context, jit_wide_signed_reg_type),
       // Pointer types
       .reg_ptr_type = gcc_jit_type_get_pointer(reg_type),
       .void_ptr_type = gcc_jit_type_get_pointer(void_type),
@@ -134,7 +136,8 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .i32_ptr_type = gcc_jit_type_get_pointer(i32_type),
       .i64_ptr_type = gcc_jit_type_get_pointer(i64_type),
       .const_char_ptr_type =
-          gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR)};
+          gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR),
+  };
 }
 
 auto register_imported_functions(gcc_jit_context *const context,

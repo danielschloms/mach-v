@@ -45,7 +45,8 @@ public:
     (void)offset;
     signed_reg_t value = 0;
     std::memcpy(&value, src, n_bytes);
-    auto const lsb = value & 1;
+    auto const lsb = static_cast<reg_t>(value) & 1U;
+    // NOLINTNEXTLINE(bugprone-signed-bitwise): the code is signed
     auto const code = value >> 1;
     if (lsb != 1) {
       std::println("[ToHostExit] Warning, ToHostExit only supports exit call "
@@ -53,6 +54,6 @@ public:
     }
     std::println("[ToHostExit] Writing to host, code {}",
                  static_cast<int64_t>(code));
-    std::exit(code);
+    std::exit(static_cast<int>(code));
   }
 };

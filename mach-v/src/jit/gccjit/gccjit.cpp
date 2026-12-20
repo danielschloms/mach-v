@@ -54,14 +54,14 @@ auto GCCJIT::rebind(gcc_jit_context *const batch_context) -> void {
   context = batch_context;
 }
 
-auto GCCJIT::make_wrapper() -> void {
+auto GCCJIT::make_wrapper() const -> void {
   auto *param =
       gcc_jit_context_new_param(context, nullptr, parent->types.reg_type, "PC");
   auto *const wrapper = gcc_jit_context_new_function(
       context, nullptr, GCC_JIT_FUNCTION_EXPORTED, parent->types.void_type,
       name.c_str(), 1, &param, 0);
   auto *const block = gcc_jit_function_new_block(wrapper, "entry");
-  auto arg = gcc_jit_param_as_rvalue(param);
+  auto *arg = gcc_jit_param_as_rvalue(param);
   auto *const call =
       gcc_jit_context_new_call(context, nullptr, function, 1, &arg);
   gcc_jit_rvalue_set_bool_require_tail_call(call, 1);

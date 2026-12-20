@@ -17,12 +17,12 @@
 
 constexpr auto extract_bits(size_t const value, unsigned const low_bit,
                             unsigned const width) -> reg_t {
-  return (value >> low_bit) & ((1 << width) - 1);
+  return (value >> low_bit) & ((1U << width) - 1);
 }
 
 constexpr auto ones_mask(unsigned const low_bit, unsigned const width)
     -> reg_t {
-  return ((1 << width) - 1) << low_bit;
+  return ((1U << width) - 1) << low_bit;
 }
 
 constexpr auto extract_opcode(Instruction const instruction) -> uint8_t {

@@ -20,80 +20,80 @@
 // --- Private structs & constants ---
 
 // Semihosting operations
-constexpr auto SYS_CLOCK = 0x10;
-constexpr auto SYS_CLOSE = 0x02;
-constexpr auto SYS_ELAPSED = 0x30;
-constexpr auto SYS_ERRNO = 0x13;
-constexpr auto SYS_EXIT = 0x18;
-constexpr auto SYS_EXIT_EXTENDED = 0x20;
-constexpr auto SYS_FLEN = 0x0c;
-constexpr auto SYS_GET_CMDLINE = 0x15;
-constexpr auto SYS_HEAPINFO = 0x16;
-constexpr auto SYS_ISERROR = 0x08;
-constexpr auto SYS_ISTTY = 0x09;
-constexpr auto SYS_OPEN = 0x01;
-constexpr auto SYS_READ = 0x06;
-constexpr auto SYS_READC = 0x07;
-constexpr auto SYS_REMOVE = 0x0e;
-constexpr auto SYS_RENAME = 0x0f;
-constexpr auto SYS_SEEK = 0x0a;
-constexpr auto SYS_SYSTEM = 0x12;
-constexpr auto SYS_TICKFREQ = 0x31;
-constexpr auto SYS_TIME = 0x11;
-constexpr auto SYS_TMPNAM = 0x0d;
-constexpr auto SYS_WRITE = 0x05;
-constexpr auto SYS_WRITEC = 0x03;
-constexpr auto SYS_WRITE0 = 0x04;
+constexpr auto sys_clock = 0x10;
+constexpr auto sys_close = 0x02;
+constexpr auto sys_elapsed = 0x30;
+constexpr auto sys_errno = 0x13;
+constexpr auto sys_exit = 0x18;
+constexpr auto sys_exit_extended = 0x20;
+constexpr auto sys_flen = 0x0c;
+constexpr auto sys_get_cmdline = 0x15;
+constexpr auto sys_heapinfo = 0x16;
+constexpr auto sys_iserror = 0x08;
+constexpr auto sys_istty = 0x09;
+constexpr auto sys_open = 0x01;
+constexpr auto sys_read = 0x06;
+constexpr auto sys_readc = 0x07;
+constexpr auto sys_remove = 0x0e;
+constexpr auto sys_rename = 0x0f;
+constexpr auto sys_seek = 0x0a;
+constexpr auto sys_system = 0x12;
+constexpr auto sys_tickfreq = 0x31;
+constexpr auto sys_time = 0x11;
+constexpr auto sys_tmpnam = 0x0d;
+constexpr auto sys_write = 0x05;
+constexpr auto sys_writec = 0x03;
+constexpr auto sys_write0 = 0x04;
 
-inline constexpr auto sh_string(reg_t const op_number) -> char const * {
+constexpr auto sh_string(reg_t const op_number) -> char const * {
   switch (op_number) {
-  case SYS_CLOCK:
+  case sys_clock:
     return "SYS_CLOCK";
-  case SYS_CLOSE:
+  case sys_close:
     return "SYS_CLOSE";
-  case SYS_ELAPSED:
+  case sys_elapsed:
     return "SYS_ELAPSED";
-  case SYS_ERRNO:
+  case sys_errno:
     return "SYS_ERRNO";
-  case SYS_EXIT:
+  case sys_exit:
     return "SYS_EXIT";
-  case SYS_EXIT_EXTENDED:
+  case sys_exit_extended:
     return "SYS_EXIT_EXTENDED";
-  case SYS_FLEN:
+  case sys_flen:
     return "SYS_FLEN";
-  case SYS_GET_CMDLINE:
+  case sys_get_cmdline:
     return "SYS_GET_CMDLINE";
-  case SYS_HEAPINFO:
+  case sys_heapinfo:
     return "SYS_HEAPINFO";
-  case SYS_ISERROR:
+  case sys_iserror:
     return "SYS_ISERROR";
-  case SYS_ISTTY:
+  case sys_istty:
     return "SYS_ISTTY";
-  case SYS_OPEN:
+  case sys_open:
     return "SYS_OPEN";
-  case SYS_READ:
+  case sys_read:
     return "SYS_READ";
-  case SYS_READC:
+  case sys_readc:
     return "SYS_READC";
-  case SYS_REMOVE:
+  case sys_remove:
     return "SYS_REMOVE";
-  case SYS_RENAME:
+  case sys_rename:
     return "SYS_RENAME";
-  case SYS_SEEK:
+  case sys_seek:
     return "SYS_SEEK";
-  case SYS_SYSTEM:
+  case sys_system:
     return "SYS_SYSTEM";
-  case SYS_TICKFREQ:
+  case sys_tickfreq:
     return "SYS_TICKFREQ";
-  case SYS_TIME:
+  case sys_time:
     return "SYS_TIME";
-  case SYS_TMPNAM:
+  case sys_tmpnam:
     return "SYS_TMPNAM";
-  case SYS_WRITE:
+  case sys_write:
     return "SYS_WRITE";
-  case SYS_WRITEC:
+  case sys_writec:
     return "SYS_WRITEC";
-  case SYS_WRITE0:
+  case sys_write0:
     return "SYS_WRITE0";
   default:
     return "Invalid semihosting number";
@@ -241,57 +241,57 @@ auto semihosting_call(CPU &cpu) -> void {
   auto const param = cpu.registers[a1];
   reg_t retval = -1;
   switch (op_number) {
-  case SYS_CLOSE:
+  case sys_close:
     retval = handle_SYS_CLOSE(param);
     break;
-  case SYS_ERRNO:
+  case sys_errno:
     retval = static_cast<reg_t>(sh_errno);
     break;
-  case SYS_EXIT:
+  case sys_exit:
     retval = handle_SYS_EXIT(cpu, param);
     break;
-  case SYS_EXIT_EXTENDED:
+  case sys_exit_extended:
     retval = handle_SYS_EXIT_EXTENDED(cpu, param);
     break;
-  case SYS_FLEN:
+  case sys_flen:
     retval = handle_SYS_FLEN(param);
     break;
-  case SYS_ISTTY:
+  case sys_istty:
     retval = handle_SYS_ISTTY(param);
     break;
-  case SYS_OPEN:
+  case sys_open:
     retval = handle_SYS_OPEN(param);
     break;
-  case SYS_READ:
+  case sys_read:
     retval = handle_SYS_READ(param);
     break;
-  case SYS_READC:
+  case sys_readc:
     retval = static_cast<reg_t>(std::getchar());
     break;
-  case SYS_SEEK:
+  case sys_seek:
     retval = handle_SYS_SEEK(param);
     break;
-  case SYS_WRITE:
+  case sys_write:
     retval = handle_SYS_WRITE(param);
     break;
-  case SYS_WRITEC:
+  case sys_writec:
     retval = handle_SYS_WRITEC(param);
     break;
-  case SYS_WRITE0:
+  case sys_write0:
     retval = handle_SYS_WRITE0(param);
     break;
   // Not implemented
-  case SYS_CLOCK:
-  case SYS_ELAPSED:
-  case SYS_GET_CMDLINE:
-  case SYS_HEAPINFO:
-  case SYS_ISERROR:
-  case SYS_REMOVE:
-  case SYS_RENAME:
-  case SYS_SYSTEM:
-  case SYS_TICKFREQ:
-  case SYS_TIME:
-  case SYS_TMPNAM:
+  case sys_clock:
+  case sys_elapsed:
+  case sys_get_cmdline:
+  case sys_heapinfo:
+  case sys_iserror:
+  case sys_remove:
+  case sys_rename:
+  case sys_system:
+  case sys_tickfreq:
+  case sys_time:
+  case sys_tmpnam:
     std::println("[Semihosting] Warning, operation 0x{:x} ({}) not implemented",
                  static_cast<uint64_t>(op_number), sh_string(op_number));
     break;
@@ -316,7 +316,7 @@ auto semihosting_call(CPU &cpu) -> void {
 auto find_lowest_available_fd() -> int {
   for (size_t i = 0; i < file_map.size(); ++i) {
     if (!file_map[i].is_open) {
-      return i;
+      return static_cast<int>(i);
     }
   }
   return -1;
@@ -356,6 +356,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   }
 
   auto *host_stream = file_map[fd].host_stream;
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): file_map owns the stream
   if (std::fclose(host_stream) != 0) {
     std::println("[Semihosting - SYS_CLOSE] Warning, fclose() failed");
     sh_errno = errno;
@@ -423,9 +424,9 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   }
 
   auto *host_stream = file_map[fd].host_stream;
-  size_t saved_position = std::ftell(host_stream);
+  auto const saved_position = std::ftell(host_stream);
   std::fseek(host_stream, 0, SEEK_END);
-  size_t flen = std::ftell(host_stream);
+  auto const flen = std::ftell(host_stream);
   std::fseek(host_stream, saved_position, SEEK_SET);
   return static_cast<reg_t>(flen);
 }
@@ -479,10 +480,11 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
 
   // TODO: Field 1 should point to null-terminated string, but this is not
   // checked against length here
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): guest string
   auto const *file_name = reinterpret_cast<char const *>(
       MMU::get_memory_pointer() + file_name_addr);
 
-  if (!std::strcmp(file_name, sh_feature_bits_path)) {
+  if (std::strcmp(file_name, sh_feature_bits_path) == 0) {
     // Open feature bits file handle
     if (opening_mode > 1) {
       // Per spec: feature bits path can only be opened with modes 0 (r) and 1
@@ -498,7 +500,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
     return fd;
   }
 
-  if (!std::strcmp(file_name, sh_tty_path)) {
+  if (std::strcmp(file_name, sh_tty_path) == 0) {
     // Open stdin/stdout/stderr
     if (opening_mode < 4) {
       // Opening modes 0-3 are read -> stdin
@@ -518,6 +520,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   }
 
   // Open regular file
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): file_map owns the stream
   file_map[fd].host_stream =
       std::fopen(file_name, opening_mode_map[opening_mode]);
   if (file_map[fd].host_stream == nullptr) {
@@ -558,11 +561,10 @@ auto handle_SYS_READ(reg_t const param) -> reg_t {
     std::memcpy(MMU::get_memory_pointer() + dest_addr, feature_bytes.data(),
                 n_to_read);
     return n_bytes - n_to_read;
-  } else {
-    auto const n_read = std::fread(MMU::get_memory_pointer() + dest_addr, 1,
-                                   n_bytes, file_map[fd].host_stream);
-    return n_bytes - n_read;
   }
+  auto const n_read = std::fread(MMU::get_memory_pointer() + dest_addr, 1,
+                                 n_bytes, file_map[fd].host_stream);
+  return n_bytes - n_read;
 }
 
 auto handle_SYS_SEEK(reg_t const param) -> reg_t {
@@ -591,7 +593,8 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
     return 0_reg;
   }
 
-  auto const res = std::fseek(file_map[fd].host_stream, seek_pos, SEEK_SET);
+  auto const res = std::fseek(file_map[fd].host_stream,
+                              static_cast<long>(seek_pos), SEEK_SET);
   if (res < 0) {
     sh_errno = errno;
     return -1_reg;
@@ -640,8 +643,8 @@ auto handle_SYS_WRITEC(reg_t const param) -> reg_t {
 auto handle_SYS_WRITE0(reg_t const param) -> reg_t {
   auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
   auto const str_addr = fields[0];
-  std::fputs(
-      reinterpret_cast<char const *>(MMU::get_memory_pointer() + str_addr),
-      stdout);
+  auto const *const guest_str = MMU::get_memory_pointer() + str_addr;
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): guest string
+  std::fputs(reinterpret_cast<char const *>(guest_str), stdout);
   return 0;
 }

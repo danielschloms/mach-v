@@ -93,7 +93,7 @@ auto GCCJIT::print_read_one(gcc_jit_block *block, unsigned const reg) -> void {
 }
 
 auto GCCJIT::print_read_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
-                            gcc_jit_rvalue *mem_addr) -> void {
+                            gcc_jit_rvalue *mem_addr) const -> void {
   auto *format = gcc_jit_context_new_string_literal(context, read_mem_format);
   auto args = std::to_array({format, mem_addr, mem_val, mem_val, mem_val});
   gcc_jit_block_add_eval(block, nullptr,
@@ -103,7 +103,7 @@ auto GCCJIT::print_read_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
 }
 
 auto GCCJIT::print_write_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
-                             gcc_jit_rvalue *mem_addr) -> void {
+                             gcc_jit_rvalue *mem_addr) const -> void {
   auto *format = gcc_jit_context_new_string_literal(context, write_mem_format);
   auto args = std::to_array({format, mem_addr, mem_val, mem_val, mem_val});
   gcc_jit_block_add_eval(block, nullptr,
@@ -112,7 +112,7 @@ auto GCCJIT::print_write_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
                                                   args.size(), args.data()));
 }
 
-auto GCCJIT::print_dash(gcc_jit_block *block) -> void {
+auto GCCJIT::print_dash(gcc_jit_block *block) const -> void {
 
   auto *format = gcc_jit_context_new_string_literal(context, "==========\n");
   auto args = std::to_array({format});

@@ -26,10 +26,11 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
     return {};
   }
   // RV32 programs are ELF32, RV64 programs ELF64
-  auto const elf_class = XLEN == 64 ? ELFIO::ELFCLASS64 : ELFIO::ELFCLASS32;
+  auto const elf_class =
+      machine::xlen == 64 ? ELFIO::ELFCLASS64 : ELFIO::ELFCLASS32;
   if (reader.get_class() != elf_class) {
     std::println("[ELF Loader] Error, {} is not a program for RV{} ({})",
-                 elf_path.c_str(), XLEN,
+                 elf_path.c_str(), machine::xlen,
                  reader.get_class() == ELFIO::ELFCLASS64 ? "ELF64" : "ELF32");
     return {};
   }

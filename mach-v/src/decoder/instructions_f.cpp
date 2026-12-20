@@ -53,26 +53,26 @@ auto f32_is_nan(float32_t const value) -> bool {
 }
 
 // IEEE 754-2019 minimumNumber / maximumNumber, as required by RISC-V F 2.2
-auto f32_min_max(float32_t const a, float32_t const b, bool const is_max)
+auto f32_min_max(float32_t const lhs, float32_t const rhs, bool const is_max)
     -> float32_t {
-  if (f32_isSignalingNaN(a) || f32_isSignalingNaN(b)) {
+  if (f32_isSignalingNaN(lhs) || f32_isSignalingNaN(rhs)) {
     softfloat_raiseFlags(softfloat_flag_invalid);
   }
-  auto const a_nan = f32_is_nan(a);
-  auto const b_nan = f32_is_nan(b);
-  if (a_nan && b_nan) {
+  auto const lhs_nan = f32_is_nan(lhs);
+  auto const rhs_nan = f32_is_nan(rhs);
+  if (lhs_nan && rhs_nan) {
     return float32_t{f32_canonical_nan};
   }
-  if (a_nan) {
-    return b;
+  if (lhs_nan) {
+    return rhs;
   }
-  if (b_nan) {
-    return a;
+  if (rhs_nan) {
+    return lhs;
   }
   // -0.0 is considered smaller than +0.0
-  auto const a_less =
-      f32_lt_quiet(a, b) || (f32_eq(a, b) && (a.v & f32_sign_mask) != 0);
-  return a_less != is_max ? a : b;
+  auto const lhs_less = f32_lt_quiet(lhs, rhs) ||
+                        (f32_eq(lhs, rhs) && (lhs.v & f32_sign_mask) != 0);
+  return lhs_less != is_max ? lhs : rhs;
 }
 
 } // namespace
@@ -381,7 +381,7 @@ auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
 
   auto const is_imm = (op & csr_op_imm) != 0;
   auto const src_value = is_imm ? src : cpu->read_reg(src);
-  reg_t new_value = old_value;
+  reg_t new_value = 0;
   // csrrs/csrrc with x0 or zimm 0 as source don't write
   auto do_write = true;
   switch (op & ~csr_op_imm) {

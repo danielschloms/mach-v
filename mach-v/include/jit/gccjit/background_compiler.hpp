@@ -38,7 +38,7 @@ namespace gccjit {
  */
 class BackgroundCompiler {
 public:
-  BackgroundCompiler() : worker_([this]() -> void { run(); }) {}
+  BackgroundCompiler() : worker_([this] -> void { run(); }) {}
 
   BackgroundCompiler(BackgroundCompiler const &) = delete;
   BackgroundCompiler(BackgroundCompiler &&) = delete;
@@ -109,7 +109,7 @@ private:
       auto job = CompileJob{};
       {
         auto lock = std::unique_lock(mutex_);
-        cv_.wait(lock, [this]() -> bool { return stop_ || !queue_.empty(); });
+        cv_.wait(lock, [this] -> bool { return stop_ || !queue_.empty(); });
         if (stop_) {
           return;
         }

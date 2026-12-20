@@ -36,7 +36,7 @@ extern "C" {
 namespace vext {
 
 inline constexpr auto pc_increment = 4;
-inline constexpr reg_t vill_bit = reg_t{1} << (XLEN - 1);
+inline constexpr reg_t vill_bit = reg_t{1} << (machine::xlen - 1);
 inline constexpr unsigned elen = 64;
 inline constexpr unsigned flen = machine::flen;
 inline constexpr unsigned vlen_bytes = vlen / 8;
@@ -50,9 +50,11 @@ struct State {
 };
 
 [[gnu::always_inline]] inline auto state(CPU const *cpu) -> State {
-  return State{.vtype = static_cast<uint16_t>(cpu->csrs[vtype]),
-               .vstart = static_cast<uint16_t>(cpu->csrs[vstart]),
-               .vl = static_cast<uint32_t>(cpu->csrs[vl])};
+  return State{
+      .vtype = static_cast<uint16_t>(cpu->csrs[vtype]),
+      .vstart = static_cast<uint16_t>(cpu->csrs[vstart]),
+      .vl = static_cast<uint32_t>(cpu->csrs[vl]),
+  };
 }
 
 /// False if vtype is illegal (vill), which makes most V instructions illegal
@@ -86,7 +88,7 @@ struct State {
 
 /// Dynamic FP rounding mode (frm). Reserved modes are treated as RNE.
 [[gnu::always_inline]] inline auto frm_of(CPU const *cpu) -> uint8_t {
-  constexpr auto frm_shift = 5;
+  constexpr auto frm_shift = 5U;
   constexpr auto frm_mask = 0x7U;
   auto const rm = (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
   return rm > softfloat_round_near_maxMag ? softfloat_round_near_even
@@ -219,7 +221,8 @@ inline auto field_registers(reg_t const vtype_value, uint32_t const eew,
     return 0;
   }
   auto const regs = VLSU::field_registers(eew, sew, lmul.num, lmul.denom);
-  if (nf * regs > 8 || vd + (nf * regs) > n_vector_registers) {
+  if (nf * regs > 8 ||
+      vd + static_cast<reg_t>(nf * regs) > n_vector_registers) {
     return 0;
   }
   return regs;
@@ -259,7 +262,8 @@ inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
   VLSU::strided<Dir>(
       memory,
       make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
-      eew_bytes, cpu->read_reg(rs1), unit ? nf * eew_bytes : stride);
+      eew_bytes, cpu->read_reg(rs1),
+      unit ? static_cast<int64_t>(nf) * eew_bytes : stride);
   finish(cpu);
 }
 
@@ -279,7 +283,7 @@ inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
   auto const result = VLSU::strided<VLSU::Direction::Load>(
       memory,
       make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
-      eew_bytes, cpu->read_reg(rs1), nf * eew_bytes);
+      eew_bytes, cpu->read_reg(rs1), static_cast<int64_t>(nf) * eew_bytes);
   // A fault after the first element shrinks vl instead of trapping
   if (!result.ok && result.element > 0) {
     cpu->csrs[vl] = result.element;
@@ -365,7 +369,7 @@ inline auto asm_operand(char const kind, reg_t const value) -> std::string {
   case 'v':
     return std::format("v{}", value);
   case 'x':
-    return std::string(abi_name_table[value]);
+    return {abi_name_table[value]};
   case 'f':
     return std::format("f{}", value);
   case 'm':

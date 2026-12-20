@@ -159,7 +159,7 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   if (op == GCC_JIT_BINARY_OP_LSHIFT || op == GCC_JIT_BINARY_OP_RSHIFT) {
     rs2_rval = gcc_jit_context_new_binary_op(
         context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
-        rs2_rval, imm_rval(XLEN - 1, false));
+        rs2_rval, imm_rval(machine::xlen - 1, false));
   }
   // An arithmetic shift shifts rs1 as a signed value: the operands have to
   // have the type of the operation
@@ -380,7 +380,8 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto args = std::to_array({
       address_rval,
       gcc_jit_lvalue_get_address(loaded, nullptr),
-      gcc_jit_context_new_rvalue_from_long(context, types.u32_type, n_bytes),
+      gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
+                                           static_cast<long>(n_bytes)),
       gcc_jit_context_new_rvalue_from_int(context, types.bool_type,
                                           static_cast<int>(is_signed)),
   });
@@ -459,9 +460,12 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   auto *rs2_ptr_rval = gcc_jit_context_new_cast(
       context, nullptr, gcc_jit_lvalue_get_address(stored, nullptr),
       types.void_ptr_type);
-  auto args = std::to_array(
-      {address_rval, rs2_ptr_rval,
-       gcc_jit_context_new_rvalue_from_long(context, types.u32_type, n_bytes)});
+  auto args = std::to_array({
+      address_rval,
+      rs2_ptr_rval,
+      gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
+                                           static_cast<long>(n_bytes)),
+  });
   gcc_jit_block_add_eval(slow_block, nullptr,
                          gcc_jit_context_new_call_through_ptr(
                              context, nullptr, parent->functions.mmu_write_ptr,
@@ -697,7 +701,7 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
     // case divide by -1 + 2 = 1 instead.
     auto const min_value = word ? static_cast<long>(INT32_MIN)
                                 : static_cast<long>(static_cast<signed_reg_t>(
-                                      reg_t{1} << (XLEN - 1)));
+                                      reg_t{1} << (machine::xlen - 1)));
     auto *min_dividend =
         gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
                                        operand(rs1), constant(min_value));
@@ -801,7 +805,7 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
   // The high XLEN bits
   auto *shifted_result = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, wide_type, wide_result,
-      gcc_jit_context_new_rvalue_from_int(context, wide_type, XLEN));
+      gcc_jit_context_new_rvalue_from_int(context, wide_type, machine::xlen));
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                to_reg_t(shifted_result));
 
