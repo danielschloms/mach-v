@@ -98,8 +98,11 @@ SECTIONS
 
   /* ================ MMIO ================ */
 
-  /* RV64 links define tohost as 0xffffffff80000000 (--defsym): devices are at
-     sign extended 32 bit addresses there */
-  PROVIDE(tohost = 0x80000000);
+  /* An assignment, not PROVIDE: it overrides the tohost that programs such as
+     the riscv-tests define. RV64 links set __tohost_address to
+     0xffffffff80000000 (--defsym): devices are at sign extended 32 bit
+     addresses there */
+  PROVIDE(__tohost_address = 0x80000000);
+  tohost = __tohost_address;
 
 }

@@ -35,7 +35,7 @@ add_link_options(-march=${RISCV_ARCH} -mabi=${RISCV_ABI})
 # The simulator's devices are at 32 bit addresses sign extended to XLEN: on
 # RV64, tohost is at 0xffffffff80000000 (the linker scripts default to RV32)
 if(RISCV_ARCH MATCHES "^rv64")
-    add_link_options(-Wl,--defsym=tohost=0xffffffff80000000)
+    add_link_options(-Wl,--defsym=__tohost_address=0xffffffff80000000)
 endif()
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/utility.cmake)
@@ -68,6 +68,8 @@ set(SIMULATOR_INTERPRETED "${SIMULATOR_BUILD_DIR}/src/mach-v-interpreted")
 function(link_bare_metal TARGET LINKER_SCRIPT)
     target_link_libraries(${TARGET} PRIVATE crt0 c semihost gcc m)
     target_link_options(${TARGET} PRIVATE -nostartfiles -T${LINKER_SCRIPT})
+    # Relink when the linker script changes
+    set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${LINKER_SCRIPT})
 endfunction()
 
 # Write the disassembly of a program to <target>_dump.txt after building it

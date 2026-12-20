@@ -241,6 +241,7 @@ foreach(NAME ${TEST_NAMES})
     add_executable(${TEST} ${STAGE2_SOURCE})
     target_compile_options(${TEST} PRIVATE ${RVVT_OPTIONS} ${RVVT_INCLUDES})
     target_link_options(${TEST} PRIVATE -nostartfiles -nostdlib -T${LDSCRIPT_NO_GP})
+    set_property(TARGET ${TEST} APPEND PROPERTY LINK_DEPENDS ${LDSCRIPT_NO_GP})
     add_simulator_tests(${TEST} ${TEST})
     set_tests_properties(${TEST}_jit ${TEST}_int PROPERTIES
         TIMEOUT ${RVVT_TIMEOUT}
