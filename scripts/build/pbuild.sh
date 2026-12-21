@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+PROJECT_ROOT_DIR="$(dirname "$(dirname "$SCRIPTS_DIR")")"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build"
 GCC_WIDTH="64"
 # ARCH="rv32im_zicsr_zifencei_zve32x_zvl128b"
-ARCH="rv32imafc_zicsr_zifencei"
+ARCH="rv32gc_zicsr_zifencei"
 ABI="ilp32"
 QEMU=0
 # --xlen 64: RV64 programs (RV64_ARCH and lp64d unless --arch is given) in
 # programs/build-rv64, tested on
-# build-rv64 (scripts/tvbuild.sh --xlen 64)
+# build-rv64 (scripts/build/tvbuild.sh --xlen 64)
 XLEN=32
 ARCH_GIVEN=0
 RV64_ARCH="rv64imafdc_zicsr_zifencei"

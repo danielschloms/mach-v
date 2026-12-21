@@ -36,7 +36,7 @@ endif()
 # extension (e.g. riscv-vector-tests) have to be built for the same VLEN.
 set(VLEN 128 CACHE STRING "RISC-V V extension VLEN in bits (power of 2, 64-65536)")
 
-# Profile-Guided Optimization, see scripts/pgo.sh
+# Profile-Guided Optimization, see scripts/build/pgo.sh
 #   OFF      - Don't use
 #   GENERATE - Instrument the simulator to generate a profile
 #   USE      - Use the generated profile for compilation

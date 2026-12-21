@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds the instruction dictionaries scripts/instr_dict_rv32.json and
-# scripts/instr_dict_rv64.json from riscv-opcodes. RV32 and RV64 have different
+# Builds the instruction dictionaries scripts/codegen/instr_dict_rv32.json and
+# scripts/codegen/instr_dict_rv64.json from riscv-opcodes. RV32 and RV64 have different
 # instruction sets: RV64 adds the *w and doubleword instructions, has 6 bit
 # shift amounts, and c.jal, c.flw, c.fsw, c.flwsp, c.fswsp become c.addiw,
 # c.ld, c.sd, c.ldsp, c.sdsp.
 set -euo pipefail
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+PROJECT_ROOT_DIR="$(dirname "$(dirname "$SCRIPTS_DIR")")"
 TOOLS_DIR="$PROJECT_ROOT_DIR/tools"
 OPCODES_DIR="$TOOLS_DIR/riscv-opcodes"
 

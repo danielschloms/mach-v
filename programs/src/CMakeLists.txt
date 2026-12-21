@@ -4,7 +4,7 @@ add_subdirectory(riscv-tests)
 add_subdirectory(periphery)
 add_subdirectory(doom)
 # Slow to generate and build (~3900 tests, needs go and spike), so off by
-# default (scripts/pbuild.sh --vector-tests)
+# default (scripts/build/pbuild.sh --vector-tests)
 option(VECTOR_TESTS "Build the riscv-vector-tests" OFF)
 if(VECTOR_TESTS)
     add_subdirectory(riscv-vector-tests)

@@ -7,7 +7,7 @@ In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/
 
 + `gcc`/`g++` with C++23 support
 + `libgccjit`
-+ `qemu-system-riscv32` (only for the `scripts/bench.sh` QEMU comparison)
++ `qemu-system-riscv32` (only for the `scripts/bench/bench.sh` QEMU comparison)
 + The [RISC-V GNU Compiler Toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) for your desired architecture
 
 ## Features
@@ -24,14 +24,14 @@ In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/
 # Clone the repository.
 git clone git@github.com:danielschloms/risc-v-machine.git
 
-# Build the simulators (scripts/tvbuild.sh -h lists the options).
-scripts/tvbuild.sh
+# Build the simulators (scripts/build/tvbuild.sh -h lists the options).
+scripts/build/tvbuild.sh
 
 # Optional: build with a performance model (cycle estimation) into build-perf/.
-scripts/tvbuild.sh --perf cv32e40p
+scripts/build/tvbuild.sh --perf cv32e40p
 
 # Build the example programs.
-scripts/pbuild.sh
+scripts/build/pbuild.sh
 
 # Run.
 build/mach-v(-interpreted) <path-to-risc-v-elf>
@@ -40,8 +40,8 @@ build/mach-v(-interpreted) <path-to-risc-v-elf>
 ctest --test-dir programs/build -j$(nproc)
 
 # RV64: simulators in build-rv64/, programs in programs/build-rv64/.
-scripts/tvbuild.sh --xlen 64
-scripts/pbuild.sh --xlen 64
+scripts/build/tvbuild.sh --xlen 64
+scripts/build/pbuild.sh --xlen 64
 ctest --test-dir programs/build-rv64 -j$(nproc)
 ```
 
@@ -57,24 +57,24 @@ For now, the embench-iot benchmark suite is used to generate the profile.
 
 ```sh
 # Build the example programs (includes embench-iot).
-scripts/pbuild.sh
+scripts/build/pbuild.sh
 
 # Build with instrumentation (-fprofile-generate), then run the simulator over
 # every embench-iot benchmark to write .gcda profiles.
-scripts/pgo.sh generate
+scripts/build/pgo.sh generate
 
 # Rebuild with the collected profiles (-fprofile-use).
-scripts/pgo.sh use
+scripts/build/pgo.sh use
 
 # Or, after building the programs, call the PGO script once with "all" to both
 # generate and use the profile.
-scripts/pgo.sh all
+scripts/build/pgo.sh all
 ```
 The training set can be restricted with with `--targets crc32 md5sum`, to skip the
 interpreted simulator use `--skip-interpreted`.
 
 The PGO mode is also exposed as a CMake cache variable (`OFF`, `GENERATE`, or
-`USE`) and can set directly with `scripts/tvbuild.sh --pgo <mode>`.
+`USE`) and can set directly with `scripts/build/tvbuild.sh --pgo <mode>`.
 The `USE` phase passes `-fprofile-partial-training`, so code paths outside the
 training set are not treated as never-executed and the simulator stays correct
 for workloads other than the embench-iot benchmarks.
@@ -117,7 +117,7 @@ and compiled into both simulators, which report the same estimate.
 # (cv32e40p, cv32e40x_vicuna2) or the path of a .corePerfDsl file. Each model
 # has its own directory (descriptions, C++ models in external_models/); shared
 # C++ models are in processor-models/common/.
-scripts/tvbuild.sh --perf cv32e40p
+scripts/build/tvbuild.sh --perf cv32e40p
 
 # Run as usual. At exit, the estimate is printed:
 #   [Perf] Estimated cycles: ...
@@ -135,7 +135,7 @@ can write the stage times of every executed instruction to a CSV file. The trace
 written if the environment variable `MACHV_PERF_TRACE` names the file:
 
 ```sh
-scripts/tvbuild.sh --perf cv32e40x_vicuna2 --perf-trace
+scripts/build/tvbuild.sh --perf cv32e40x_vicuna2 --perf-trace
 MACHV_PERF_TRACE=crc32.csv build-perf/src/mach-v programs/build/src/embench-iot/crc32
 ```
 
@@ -150,7 +150,7 @@ MACHV_PERF_TRACE=crc32.csv build-perf/src/mach-v programs/build/src/embench-iot/
   the decoder's perf hook, and compiled blocks call the same function after the model
   code of each instruction.
 - The format is the same as the trace of the ETISS performance estimator.
-  `scripts/perf-compare.py <machv.csv> <reference.csv>` compares two traces and reports
+  `scripts/perf-model/perf-compare.py <machv.csv> <reference.csv>` compares two traces and reports
   the first mismatch. With `--run "<simulator> [options]" --elf-dir <dir> --ref-dir <dir>`
   it runs the simulator on many ELFs and compares each trace with its reference (see the
   docstring at the top of the script).
@@ -160,7 +160,7 @@ MACHV_PERF_TRACE=crc32.csv build-perf/src/mach-v programs/build/src/embench-iot/
 
 ## Benchmarking
 
-`scripts/bench.sh` runs every embench-iot benchmark on `mach-v-interpreted`, on
+`scripts/bench/bench.sh` runs every embench-iot benchmark on `mach-v-interpreted`, on
 `qemu-system-riscv32` (`virt` machine, MIPS = target instructions / wall time), and on `mach-v` in
 several JIT modes, each with every optimization level (`OPT_LEVELS`, default `0 1 2 3`):
 
@@ -175,12 +175,28 @@ the JIT block counts (created, compiled, executed).
 Binaries for QEMU are built separately in programs/build-qemu.
 
 ```sh
-scripts/bench.sh
+scripts/bench/bench.sh
 ```
 
 Run a subset and tune timing with `--targets`, `--runs`, `--runs-machv` and `--out`.
 The target instruction count used for the QEMU MIPS figure is reported by the Mach-V JIT run
 (the same target code, just linked at a different address).
+
+To check the working tree against a commit (default: the last one), run
+`scripts/regression/run.sh [commit]`. It builds the commit in `build-regression/` with the same
+options as `build/` and runs the code diffs and A/B benchmarks below in a row, ending with a
+summary. The scripts also compare any two binaries:
+
+```sh
+scripts/regression/diff-handlers.py /tmp/old/mach-v-interpreted build/src/mach-v-interpreted  # machine code, per function
+scripts/regression/diff-jit.py /tmp/old/mach-v build/src/mach-v                               # code generated by the JIT
+scripts/regression/ab-bench.py /tmp/old/mach-v-interpreted build/src/mach-v-interpreted       # interleaved perf stat runs
+```
+
+Code placement alone moves benchmark results by several percent, so for changes that should not
+affect hot code, identical machine code (and identical generated code) is the stronger check.
+`MACHV_JIT_DUMP=<dir>` makes `mach-v` write every compiled batch (libgccjit's C-like dump and the
+assembly) into `<dir>`.
 
 ## Goals
 

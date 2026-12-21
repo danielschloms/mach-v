@@ -57,7 +57,7 @@ if(QEMU)
 endif()
 
 # Build directory of the simulators the tests run on. Their XLEN has to match
-# RISCV_ARCH: scripts/tvbuild.sh builds RV32 into build/, RV64 into build-rv64/.
+# RISCV_ARCH: scripts/build/tvbuild.sh builds RV32 into build/, RV64 into build-rv64/.
 set(SIMULATOR_BUILD_DIR "${PROJECT_SOURCE_DIR}/../build" CACHE PATH "Build directory of the simulators")
 set(SIMULATOR_JIT "${SIMULATOR_BUILD_DIR}/src/mach-v")
 set(SIMULATOR_INTERPRETED "${SIMULATOR_BUILD_DIR}/src/mach-v-interpreted")

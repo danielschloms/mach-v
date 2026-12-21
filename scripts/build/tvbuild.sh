@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+PROJECT_ROOT_DIR="$(dirname "$(dirname "$SCRIPTS_DIR")")"
 PERF_MODELS_DIR="$PROJECT_ROOT_DIR/processor-models"
 
 # Empty: build/, or build-perf/ with a performance model
@@ -32,7 +32,7 @@ ETISS_LAYOUT=0
 
 usage() {
     cat <<EOF
-Usage: scripts/tvbuild.sh [options]
+Usage: scripts/build/tvbuild.sh [options]
 
 Build options:
   -d                    Debug build

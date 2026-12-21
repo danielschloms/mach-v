@@ -73,7 +73,7 @@ if(EXISTS ${SIMULATOR_BUILD_DIR}/CMakeCache.txt)
     if(SIMULATOR_VLEN AND NOT SIMULATOR_VLEN EQUAL RVVT_VLEN)
         message(WARNING "riscv-vector-tests: the tests are for VLEN=${RVVT_VLEN}, but the simulator "
                         "(${SIMULATOR_BUILD_DIR}) has VLEN=${SIMULATOR_VLEN}. Build it with "
-                        "scripts/tvbuild.sh --vlen ${RVVT_VLEN}.")
+                        "scripts/build/tvbuild.sh --vlen ${RVVT_VLEN}.")
         message(STATUS "riscv-vector-tests: skipping (VLEN mismatch)")
         return()
     endif()

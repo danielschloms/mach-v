@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+PROJECT_ROOT_DIR="$(dirname "$(dirname "$SCRIPTS_DIR")")"
 EXE="$PROJECT_ROOT_DIR/build/src/mach-v"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 PROGRAMS_BIN_DIR="$PROGRAMS_DIR/build/src/embench-iot"

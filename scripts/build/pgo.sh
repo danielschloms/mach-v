@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+PROJECT_ROOT_DIR="$(dirname "$(dirname "$SCRIPTS_DIR")")"
 BUILD_DIR="$PROJECT_ROOT_DIR/build"
 EMBENCH_DIR="$PROJECT_ROOT_DIR/programs/build/src/embench-iot"
 BENCH_SRC_DIR="$PROJECT_ROOT_DIR/programs/src/embench-iot/embench-iot/src"
@@ -16,7 +16,7 @@ SKIP_JIT=""
 
 usage() {
     cat <<EOF
-Usage: scripts/pgo.sh <generate|use|all> [options]
+Usage: scripts/build/pgo.sh <generate|use|all> [options]
 
 Profile-Guided Optimization (PGO) for the host emulator binary.
 
@@ -36,7 +36,7 @@ Options:
   --skip-interpreted     Do not run mach-v-interpreted while generating.
   --max-time <seconds>   Per-benchmark timeout (default: ${TIMEOUT}s).
 
-The embench-iot programs must already be built (see scripts/pbuild.sh).
+The embench-iot programs must already be built (see scripts/build/pbuild.sh).
 EOF
 }
 
@@ -80,7 +80,7 @@ generate() {
 
     [[ -d "$EMBENCH_DIR" ]] || {
         >&2 echo "Error: benchmark binaries not found in $EMBENCH_DIR."
-        >&2 echo "       Build them first with: scripts/pbuild.sh"
+        >&2 echo "       Build them first with: scripts/build/pbuild.sh"
         exit 1
     }
 
@@ -107,7 +107,7 @@ generate() {
     done
 
     echo ">> Done. Profiles written next to the object files in $BUILD_DIR."
-    echo "   Rebuild with the profiles: scripts/pgo.sh use"
+    echo "   Rebuild with the profiles: scripts/build/pgo.sh use"
 }
 
 use() {

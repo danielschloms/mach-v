@@ -4,7 +4,7 @@
 set -uo pipefail
 
 SCRIPTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-PROJECT_ROOT_DIR="$(dirname "$SCRIPTS_DIR")"
+PROJECT_ROOT_DIR="$(dirname "$(dirname "$SCRIPTS_DIR")")"
 PROGRAMS_DIR="$PROJECT_ROOT_DIR/programs"
 
 EXE_JIT="$PROJECT_ROOT_DIR/build/src/mach-v"
@@ -31,7 +31,7 @@ OPT_LEVELS="${OPT_LEVELS:-0 1 2 3}"
 
 usage() {
     cat <<EOF
-Usage: scripts/bench.sh [options]
+Usage: scripts/bench/bench.sh [options]
 
 Runs every embench-iot benchmark on mach-v and qemu-system-riscv32, and writes
 Markdown tables to the result file (also printed to stdout). Timings are
@@ -58,8 +58,8 @@ Environment: QEMU (binary), RUNS_QEMU, RUNS_MACHV, THRESHOLDS, OPT_LEVELS,
 BENCH_TIMEOUT (seconds per run, default 300; a run that times out counts as
 failed).
 
-The simulator and the benchmarks are built on demand with scripts/tvbuild.sh
-and scripts/pbuild.sh (QEMU layout: scripts/pbuild.sh --qemu).
+The simulator and the benchmarks are built on demand with scripts/build/tvbuild.sh
+and scripts/build/pbuild.sh (QEMU layout: scripts/build/pbuild.sh --qemu).
 EOF
 }
 
@@ -114,10 +114,10 @@ qemu_cpu() {
 ensure_built() {
     if [[ ! -x "$EXE_JIT" || ! -x "$EXE_INT" ]]; then
         echo ">> Building mach-v" >&2
-        bash "$SCRIPTS_DIR/tvbuild.sh" >&2
+        bash "$PROJECT_ROOT_DIR/scripts/build/tvbuild.sh" >&2
     fi
-    [[ -d "$EMBENCH_DIR" ]] || bash "$SCRIPTS_DIR/pbuild.sh" >&2
-    [[ -d "$EMBENCH_QEMU_DIR" ]] || bash "$SCRIPTS_DIR/pbuild.sh" --qemu >&2
+    [[ -d "$EMBENCH_DIR" ]] || bash "$PROJECT_ROOT_DIR/scripts/build/pbuild.sh" >&2
+    [[ -d "$EMBENCH_QEMU_DIR" ]] || bash "$PROJECT_ROOT_DIR/scripts/build/pbuild.sh" --qemu >&2
 }
 
 # --- Measurements ------------------------------------------------------------
