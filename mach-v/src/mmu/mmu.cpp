@@ -292,6 +292,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   // executable region.
   if (cached_code_valid && pc >= cached_code_base &&
       pc <= cached_code_end - 4) {
+    // cppcheck-suppress bufferAccessOutOfBounds
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     std::memcpy(&out, main_memory.data() + pc, sizeof(out));
     return true;
@@ -306,6 +307,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   cached_code_end = seg.base_address + seg.size;
   cached_code_valid = true;
 #endif
+  // cppcheck-suppress bufferAccessOutOfBounds
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   std::memcpy(&out, main_memory.data() + pc, sizeof(out));
   return true;

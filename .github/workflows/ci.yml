@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the running workflow
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Build with GCC and Clang, RV32 and RV64
+          - { name: GCC RV32, cc: gcc, cxx: g++, xlen: 32 }
+          - { name: GCC RV64, cc: gcc, cxx: g++, xlen: 64 }
+          - { name: Clang RV32, cc: clang-22, cxx: clang++-22, xlen: 32 }
+          - { name: Clang RV64, cc: clang-22, cxx: clang++-22, xlen: 64 }
+          # clang-tidy and cppcheck, warnings as errors. Code under
+          # PRINT_ASM, PRINT_RW and NO_MMU is only checked when they are on.
+          - name: clang-tidy + cppcheck RV32
+            cc: clang-22
+            cxx: clang++-22
+            xlen: 32
+            options: -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
+          - name: clang-tidy + cppcheck RV64
+            cc: clang-22
+            cxx: clang++-22
+            xlen: 64
+            options: -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
+          - name: clang-tidy + cppcheck RV32 (PRINT_ASM, PRINT_RW, NO_MMU)
+            cc: clang-22
+            cxx: clang++-22
+            xlen: 32
+            options: >-
+              -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
+              -DPRINT_ASM=ON -DPRINT_RW=ON -DNO_MMU=ON
+          - name: clang-tidy + cppcheck RV64 (PRINT_ASM, PRINT_RW, NO_MMU)
+            cc: clang-22
+            cxx: clang++-22
+            xlen: 64
+            options: >-
+              -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
+              -DPRINT_ASM=ON -DPRINT_RW=ON -DNO_MMU=ON
+
+    steps:
+      - name: Install packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git cmake ninja-build \
+            gcc g++ libgccjit-15-dev \
+            clang-22 clang-tidy-22 lld-22 cppcheck
+
+      - uses: actions/checkout@v4
+
+      # Only the submodules the simulator is built from (raylib only with
+      # VIDEO, which is off). Their URLs in .gitmodules are SSH URLs, which
+      # need a key: fetch over HTTPS instead.
+      - name: Check out submodules
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init --depth 1 \
+            mach-v/thirdparty/ELFIO \
+            mach-v/thirdparty/softfloat/berkeley-softfloat-3 \
+            mach-v/thirdparty/softvector
+
+      - name: Configure
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DXLEN=${{ matrix.xlen }}
+          -DCLANG_TIDY_EXE=/usr/bin/clang-tidy-22
+          ${{ matrix.options }}
+
+      - name: Build
+        run: cmake --build build

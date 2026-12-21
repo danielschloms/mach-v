@@ -102,15 +102,20 @@ inline constexpr xlen_uint tohost_address = device_address(0x80000000);
 inline constexpr auto clint =
     Device{.enabled = false, .base_address = device_address(0x90000000)};
 
-// Frame buffer shown in a raylib window
+// Frame buffer shown in a raylib window (CMake option VIDEO)
+#ifdef MACHV_VIDEO
+inline constexpr bool video_build = true;
+#else
+inline constexpr bool video_build = false;
+#endif
 inline constexpr auto video =
-    Device{.enabled = false, .base_address = device_address(0x80001000)};
+    Device{.enabled = video_build, .base_address = device_address(0x80001000)};
 inline constexpr int video_width = 640;
 inline constexpr int video_height = 400;
 
 // Key input from the video window (needs video)
 inline constexpr auto keyboard =
-    Device{.enabled = false, .base_address = device_address(0x80002000)};
+    Device{.enabled = video_build, .base_address = device_address(0x80002000)};
 static_assert(!keyboard.enabled || video.enabled,
               "The keyboard reads from the video window");
 

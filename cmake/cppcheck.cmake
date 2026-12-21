@@ -7,7 +7,6 @@ find_program(CPPCHECK_EXECUTABLE cppcheck REQUIRED)
 set(CMAKE_CXX_CPPCHECK
     ${CPPCHECK_EXECUTABLE}
     --enable=all
-    # Analyze all branches (only about 15% slower than the default level)
     --check-level=exhaustive
     --error-exitcode=1
     --inline-suppr
@@ -18,4 +17,7 @@ set(CMAKE_CXX_CPPCHECK
     --suppress=*:*mach-v/thirdparty/*
     --suppress=missingIncludeSystem
     --suppress=unusedFunction
+    # Suppressions that match nothing: the options above in files without such
+    # findings, and inline ones for findings of other cppcheck versions
+    --suppress=unmatchedSuppression
 )

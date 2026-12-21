@@ -21,15 +21,17 @@
 #include <optional>
 #include <perf/perf.hpp>
 #include <periphery/clint/clint.hpp>
-#include <periphery/serial/keyboard.hpp>
 #include <periphery/serial/tohost.hpp>
-#include <periphery/video/simplevideo.hpp>
 #include <print>
 #include <runner/options.hpp>
 #include <span>
 #include <string_view>
 #include <system_error>
 #include <utility/utility.hpp>
+#ifdef MACHV_VIDEO
+#include <periphery/serial/keyboard.hpp>
+#include <periphery/video/simplevideo.hpp>
+#endif
 #ifdef INTERPRETED
 #include <runner/interpreter.hpp>
 using Runner = Interpreter;
@@ -54,6 +56,9 @@ struct Options {
 
 // Prints the usage and returns std::nullopt if the arguments are invalid.
 auto parse_args(int argc, char **argv) -> std::optional<Options>;
+
+// Prints the usage, returns std::nullopt
+auto usage() -> std::optional<Options>;
 
 // --- main ---
 
@@ -90,6 +95,7 @@ auto main(int argc, char **argv) -> int {
     MMU::register_device(
         &clint.emplace(machine::clint.base_address, "clint", cpus));
   }
+#ifdef MACHV_VIDEO
   auto video =
       std::optional<SimpleVideo<machine::video_width, machine::video_height>>{};
   if constexpr (machine::video.enabled) {
@@ -100,6 +106,7 @@ auto main(int argc, char **argv) -> int {
     MMU::register_device(
         &keyboard.emplace(machine::keyboard.base_address, "keyboard"));
   }
+#endif
 
   auto runner = Runner(cpu, options.jit);
   auto const stop_setup = std::chrono::steady_clock::now();
@@ -152,12 +159,13 @@ auto main(int argc, char **argv) -> int {
 
 // --- Private function definitions ---
 
+auto usage() -> std::optional<Options> {
+  std::println("Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
+               "[-s] <elf_file>");
+  return std::nullopt;
+}
+
 auto parse_args(int argc, char **argv) -> std::optional<Options> {
-  auto const usage = [] -> std::optional<Options> {
-    std::println("Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
-                 "[-s] <elf_file>");
-    return std::nullopt;
-  };
   auto options = Options{};
   auto args = std::span(argv, static_cast<size_t>(argc)).subspan(1);
   // All arguments but the last are options

@@ -15,6 +15,7 @@ CXX="clang++"
 PRINT_ASM="OFF"
 PRINT_RW="OFF"
 NO_MMU="OFF"
+VIDEO="OFF"
 # XLEN of the simulated hart: 32 (build/) or 64 (build-rv64/)
 XLEN="32"
 # When set (via --vlen), pass -DVLEN=<bits> to CMake, else keep the cached value
@@ -44,6 +45,7 @@ Build options:
   --vlen <bits>         VLEN of the V extension
   --pgo <mode>          Profile-guided optimization: OFF, GENERATE or USE
   --no_mmu              No virtual addressing, simple access checking
+  --video               Video and keyboard devices in a raylib window
 
 Performance estimation:
   --perf <model>        Build with a performance model: a name from
@@ -129,6 +131,10 @@ while [[ $# -gt 0 ]]; do
             NO_MMU="ON"
             shift
             ;;
+        --video)
+            VIDEO="ON"
+            shift
+            ;;
         --perf)
             PERF_MODEL=$(resolve_perf_model "$2")
             shift 2
@@ -189,6 +195,7 @@ CMAKE_ARGS=(
     -DPRINT_ASM="$PRINT_ASM"
     -DPRINT_RW="$PRINT_RW"
     -DNO_MMU="$NO_MMU"
+    -DVIDEO="$VIDEO"
     -DXLEN="$XLEN"
     # Always passed, so a build directory never keeps a model from the cache
     -DPERF_MODEL="$PERF_MODEL"

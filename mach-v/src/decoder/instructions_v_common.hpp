@@ -91,8 +91,9 @@ struct State {
   constexpr auto frm_shift = 5U;
   constexpr auto frm_mask = 0x7U;
   auto const rm = (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
-  return rm > softfloat_round_near_maxMag ? softfloat_round_near_even
-                                          : static_cast<uint8_t>(rm);
+  return rm > softfloat_round_near_maxMag
+             ? static_cast<uint8_t>(softfloat_round_near_even)
+             : static_cast<uint8_t>(rm);
 }
 
 /// Fixed-point rounding mode (vxrm)

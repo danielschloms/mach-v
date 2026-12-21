@@ -2,7 +2,9 @@
 add_compile_options(-w)
 
 add_subdirectory(ELFIO)
-add_subdirectory(raylib)
+if(VIDEO)
+  add_subdirectory(raylib)
+endif()
 add_subdirectory(softfloat)
 
 # --- softvector ---
@@ -37,6 +39,10 @@ add_subdirectory(${SOFTVECTOR_DIR} softvector)
 # every link of mach-v take about 30 s. Their functions do enough work per call
 # that inlining them does not matter. softfloat stays in LTO, so that F
 # instruction handlers inline its entry points.
-foreach(target IN ITEMS softvector raylib)
+set(NO_LTO_TARGETS softvector)
+if(VIDEO)
+  list(APPEND NO_LTO_TARGETS raylib)
+endif()
+foreach(target IN LISTS NO_LTO_TARGETS)
   target_compile_options(${target} PRIVATE -fno-lto)
 endforeach()

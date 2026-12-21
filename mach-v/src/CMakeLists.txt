@@ -10,7 +10,6 @@ target_link_libraries(mach-v PRIVATE
     decoder
     elfloader
     mmu
-    raylib_static
 )
 
 # Interpreting simulator
@@ -20,8 +19,13 @@ target_link_libraries(mach-v-interpreted PRIVATE
     decoder-interpreted
     elfloader
     mmu
-    raylib_static
 )
+
+# Video and keyboard devices
+if(VIDEO)
+    target_link_libraries(mach-v PRIVATE raylib_static)
+    target_link_libraries(mach-v-interpreted PRIVATE raylib_static)
+endif()
 
 # Optional performance estimation (see cmake/perf.cmake). The generated source
 # is part of the executables, as translated code calls its functions by name.

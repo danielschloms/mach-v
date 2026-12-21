@@ -22,6 +22,9 @@ endif()
 if(NO_MMU)
     add_compile_definitions(NO_MMU)
 endif()
+if(VIDEO)
+    add_compile_definitions(MACHV_VIDEO)
+endif()
 add_compile_definitions(MACHV_ROM_BASE=${MEMORY_ROM_BASE} MACHV_RAM_BASE=${MEMORY_RAM_BASE})
 
 # Headers used by (almost) all parts of the simulator: its own headers and the
