@@ -1,0 +1,60 @@
+# Directed tests for bugs that riscv-tests, embench and the vector tests do
+# not catch: each one is a small assembly program (test.h) that exits through
+# tohost with 0, or with the number of the failed check. Add one for every
+# bug found that way, with the bug in its header comment.
+#
+# add_regression_test(<name> [RV64] [WILL_FAIL] [KNOWN_BUG <task>]
+#                     [LINK_OPTIONS <option>...])
+#   RV64          only built for RV64
+#   WILL_FAIL     the simulator must end with an error (a fault, an illegal
+#                 instruction); without it, the test passes only on the tohost
+#                 exit with code 0 (so a silent stop fails too)
+#   KNOWN_BUG     an open bug (the TASKS.md item): the test fails until it is
+#                 fixed. Labeled known_bug: ctest -LE known_bug leaves them out.
+#                 Remove the option with the fix.
+
+string(REGEX MATCH "^rv(32|64)" XLEN_MATCH "${RISCV_ARCH}")
+set(XLEN ${CMAKE_MATCH_1})
+
+function(add_regression_test NAME)
+    cmake_parse_arguments(ARG "RV64;WILL_FAIL" "KNOWN_BUG" "LINK_OPTIONS" ${ARGN})
+    if(ARG_RV64 AND NOT XLEN EQUAL 64)
+        return()
+    endif()
+
+    set(TARGET ${NAME}_regression)
+    add_executable(${TARGET} ${NAME}.S)
+    target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_options(${TARGET} PRIVATE -nostartfiles -nostdlib -T${LDSCRIPT_NO_GP} ${ARG_LINK_OPTIONS})
+    set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${LDSCRIPT_NO_GP})
+    add_disassembly(${TARGET})
+    add_simulator_tests(${TARGET} ${TARGET})
+
+    foreach(TEST ${TARGET}_jit ${TARGET}_int)
+        # A hang (an illegal instruction today) fails instead of blocking
+        set_tests_properties(${TEST} PROPERTIES TIMEOUT 10)
+        if(ARG_WILL_FAIL)
+            set_tests_properties(${TEST} PROPERTIES WILL_FAIL TRUE)
+        else()
+            set_tests_properties(${TEST} PROPERTIES PASS_REGULAR_EXPRESSION "Writing to host, code 0\n")
+        endif()
+        if(ARG_KNOWN_BUG)
+            set_tests_properties(${TEST} PROPERTIES LABELS known_bug)
+        endif()
+    endforeach()
+endfunction()
+
+# Fixed bugs
+add_regression_test(jalr)
+add_regression_test(shifts)
+add_regression_test(rv64 RV64)
+add_regression_test(nanbox)
+
+# Open bugs
+add_regression_test(csr_rd_rs1 KNOWN_BUG T2.2)
+add_regression_test(mret KNOWN_BUG T2.3)
+add_regression_test(csr_readonly KNOWN_BUG T2.5)
+add_regression_test(fetch_region_end KNOWN_BUG T2.5 LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
+add_regression_test(semihosting_bounds KNOWN_BUG T2.4)
+add_regression_test(fetch_fault WILL_FAIL KNOWN_BUG T2.1)
+add_regression_test(illegal WILL_FAIL KNOWN_BUG T2.1)
