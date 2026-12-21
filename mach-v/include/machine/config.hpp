@@ -88,9 +88,15 @@ inline constexpr xlen_uint mmio_low_address = device_address(0x80000000);
 static_assert(memory_size <= 0x80000000U,
               "Memory must end below the memory mapped devices");
 
+/// A memory mapped device: where it is, and whether the machine has it. A
+/// constructor rather than designated initializers, which Sphinx (docs/)
+/// cannot parse in the documented declarations.
 struct Device {
-  bool enabled = false;
-  xlen_uint base_address = 0;
+  constexpr Device(xlen_uint const address, bool const present)
+      : base_address(address), enabled(present) {}
+
+  xlen_uint base_address;
+  bool enabled;
 };
 
 // Exits the simulation when the guest writes (exit_code << 1) | 1, always
@@ -99,8 +105,7 @@ inline constexpr xlen_uint tohost_address = device_address(0x80000000);
 
 // Core local interruptor (mtime, mtimecmp). Timer interrupts are not delivered
 // yet: no run loop calls Clint::update() or handles mip.MTI.
-inline constexpr auto clint =
-    Device{.enabled = false, .base_address = device_address(0x90000000)};
+inline constexpr auto clint = Device(device_address(0x90000000), false);
 
 // Frame buffer shown in a raylib window (CMake option VIDEO)
 #ifdef MACHV_VIDEO
@@ -108,14 +113,13 @@ inline constexpr bool video_build = true;
 #else
 inline constexpr bool video_build = false;
 #endif
-inline constexpr auto video =
-    Device{.enabled = video_build, .base_address = device_address(0x80001000)};
+inline constexpr auto video = Device(device_address(0x80001000), video_build);
 inline constexpr int video_width = 640;
 inline constexpr int video_height = 400;
 
 // Key input from the video window (needs video)
 inline constexpr auto keyboard =
-    Device{.enabled = video_build, .base_address = device_address(0x80002000)};
+    Device(device_address(0x80002000), video_build);
 static_assert(!keyboard.enabled || video.enabled,
               "The keyboard reads from the video window");
 
