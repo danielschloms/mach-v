@@ -32,6 +32,9 @@ exhale_args = {
     "rootFileTitle": "API",
     "doxygenStripFromPath": "..",
     "createTreeView": True,
+    # Furo shows the contents of a page in its sidebar, and marks a contents
+    # directive in the page as an error
+    "contentsDirectives": False,
     "exhaleExecutesDoxygen": True,
     "exhaleUseDoxyfile": True,
 }
