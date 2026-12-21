@@ -28,7 +28,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates git doxygen python3 python3-venv
+            ca-certificates git doxygen graphviz python3 python3-venv
 
       # No submodules: the documentation covers mach-v/ only
       - uses: actions/checkout@v4

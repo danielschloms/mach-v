@@ -1,7 +1,7 @@
 """Sphinx configuration of the Mach-V documentation.
 
-Build: sphinx-build -b html docs docs/_build/html (needs doxygen and
-docs/requirements.txt). Exhale runs Doxygen (docs/Doxyfile) and generates the
+Build: sphinx-build -b html docs docs/_build/html (needs doxygen, graphviz
+and docs/requirements.txt). Exhale runs Doxygen (docs/Doxyfile) and generates the
 API pages into docs/api/.
 """
 
@@ -13,7 +13,11 @@ extensions = [
     "breathe",
     "exhale",
     "myst_parser",
+    "sphinx.ext.graphviz",
 ]
+
+# Diagrams ({graphviz} blocks) as SVG, which scales and keeps text selectable
+graphviz_output_format = "svg"
 
 # Markdown pages, and Markdown documents included from the repository
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}

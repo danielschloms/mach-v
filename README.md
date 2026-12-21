@@ -82,27 +82,32 @@ for workloads other than the embench-iot benchmarks.
 ### JIT Tuning
 
 Compiling a translation block with `libgccjit` is expensive (about 10-50 ms per block,
-mostly spent in GCC's optimizer, plus a fixed cost of a few milliseconds per compilation
-for the assembler and linker), so `mach-v` uses tiered execution:
+mostly spent in GCC's optimizer, plus a fixed cost of about 12 ms per compilation, mostly
+for setting up GCC inside `libgccjit`), so `mach-v` uses tiered execution:
 blocks are interpreted until they have proven to be hot, and are then compiled on a
 background thread while interpretation continues.
 Known blocks are interpreted with threaded dispatch through the decode cache, at about
-75-90% of the speed of `mach-v-interpreted`.
+60% of the speed of `mach-v-interpreted` (geometric mean on embench-iot), as the run loop
+checks every block boundary for compiled code.
 Blocks are recorded in batches (one `libgccjit` context): when a block becomes hot, all
 hot blocks of the batch are compiled together, so they share the fixed cost and call
 each other directly. The other blocks of the batch are dropped and recorded again once
 they are hot.
 
 Compiling only pays off for blocks that execute several million instructions, hence the
-high default threshold. Short programs (such as the embench-iot benchmarks, 20-400 M
-instructions) mostly finish before compilation does.
+high default threshold. Short programs (such as the embench-iot benchmarks, 2-41 M
+instructions at their default size) mostly finish before compilation does, while on long
+programs the JIT pays off: on embench-iot scaled to run 1000 times as long, `mach-v` is
+9.6 times faster than `mach-v-interpreted` in total. See the
+[design document](https://github.com/danielschloms/mach-v/blob/main/docs/design.md#results)
+for the measurements.
 The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [-s] <elf>`).
 `mach-v-interpreted` accepts and ignores them.
 
 | Setting              | Default | Description |
 |----------------------|---------|-------------|
 | `-t <n>`             | `300000` | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered (used by the `_jit` tests, with `-s`). |
-| `-O0` ... `-O3`      | `-O2`   | Optimization level of libgccjit. `-O2` generates code as fast as `-O3` and compiles about 25% faster; `-O1` compiles about twice as fast as `-O3`, but its code is about 30% slower. |
+| `-O0` ... `-O3`      | `-O2`   | Optimization level of libgccjit. `-O2` generates code as fast as `-O3` and compiles about 25% faster; `-O1` compiles about twice as fast as `-O3`, but its code is about 15% slower than that of `-O2`. |
 | `-s`                 | off     | Compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
 
 ## Performance Estimation
