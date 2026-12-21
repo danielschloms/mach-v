@@ -5,9 +5,9 @@
  * (generated) instructions_v.cpp.
  *
  * Instructions are executed by softvector. Every instruction has an inner
- * function (CPU *, operands...), which the interpreter calls directly, and
- * which translated code calls through a function pointer (see
- * GCCJIT::translate_call()).
+ * function with the CPU and the operands as parameters, which the interpreter
+ * calls directly, and which translated code calls through a function pointer
+ * (see GCCJIT::translate_call()).
  *
  * Implemented subset: Zve64f (integer SEW 8-64, FP SEW 32), with VLEN from
  * cpu.hpp. Illegal instructions (e.g. vill set, illegal EMUL) are ignored, as

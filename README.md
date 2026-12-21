@@ -195,14 +195,14 @@ The target instruction count used for the QEMU MIPS figure is reported by the Ma
 
 ## Supported Architectures/Extensions
 
-#### Base
+### Base
 
 + [x] RV32I
 + [ ] RV32E
 + [x] RV64I
 + [ ] RV64E
 
-#### Extensions
+### Extensions
 
 + M
 + A (Zalrsc, Zaamo; single hart)

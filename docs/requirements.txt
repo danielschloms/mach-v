@@ -1,0 +1,7 @@
+# Python packages of the documentation build (see docs/conf.py). Pinned:
+# Breathe and Exhale have broken with new Doxygen and Sphinx versions before.
+sphinx==9.2.0
+breathe==5.1.0
+exhale==0.3.7
+myst-parser==5.2.1
+furo==2025.12.19

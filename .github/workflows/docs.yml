@@ -1,0 +1,56 @@
+name: Docs
+
+# Builds the documentation (docs/: Sphinx, Doxygen through Breathe and Exhale)
+# and publishes it on GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a running one is not cancelled
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - name: Install packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git doxygen python3 python3-venv
+
+      # No submodules: the documentation covers mach-v/ only
+      - uses: actions/checkout@v4
+
+      - name: Install Python packages
+        run: |
+          python3 -m venv /opt/venv
+          /opt/venv/bin/pip install -r docs/requirements.txt
+
+      - name: Build
+        run: /opt/venv/bin/sphinx-build -b html docs docs/_build/html
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs/_build/html
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

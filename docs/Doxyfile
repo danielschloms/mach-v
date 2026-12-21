@@ -1,0 +1,36 @@
+# Doxygen configuration of the API documentation, run by Exhale (conf.py) from
+# docs/. Only XML is generated, Sphinx (Breathe, Exhale) renders it.
+
+PROJECT_NAME           = Mach-V
+OUTPUT_DIRECTORY       = _doxygen
+GENERATE_XML           = YES
+XML_OUTPUT             = xml
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+
+INPUT                  = ../mach-v/include ../mach-v/src
+RECURSIVE              = YES
+# Headers: the .cpp files would repeat their declarations
+FILE_PATTERNS          = *.hpp *.h
+# Generated: the declarations of all instruction functions
+EXCLUDE                = ../mach-v/include/decoder/instructions.hpp
+STRIP_FROM_PATH        = ..
+# Exhale (0.3.7) has no pages for concepts, its links to them would be broken
+EXCLUDE_SYMBOLS        = TranslatorBackend
+
+# Code under #if is documented for one configuration: RV32, JIT, no options
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+PREDEFINED             = MACHV_XLEN=32 \
+                         MACHV_VLEN=128 \
+                         MACHV_ROM_BASE=0x0 \
+                         MACHV_RAM_BASE=0x100000
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = NO
+JAVADOC_AUTOBRIEF      = YES
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+HAVE_DOT               = NO

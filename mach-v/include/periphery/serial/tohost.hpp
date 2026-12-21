@@ -16,7 +16,6 @@
 #include <print>
 
 /**
- * @class
  * @brief This class implements part of a common host-target interface,
  * specifically the command to exit with a code.
  */
