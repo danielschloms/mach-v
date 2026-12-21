@@ -4,14 +4,10 @@
  * @brief Common functionality of the RISC-V V extension, used by the
  * (generated) instructions_v.cpp.
  *
- * Instructions are executed by softvector. Every instruction has an inner
- * function with the CPU and the operands as parameters, which the interpreter
- * calls directly, and which translated code calls through a function pointer
- * (see GCCJIT::translate_call()).
- *
- * Implemented subset: Zve64f (integer SEW 8-64, FP SEW 32), with VLEN from
- * cpu.hpp. Illegal instructions (e.g. vill set, illegal EMUL) are ignored, as
- * in the rest of the simulator.
+ * softvector executes the instructions. Each has an inner function of the CPU
+ * and the operands, called directly by the interpreter and through a function
+ * pointer by translated code (GCCJIT::translate_call()). Illegal instructions
+ * (e.g. vill set, illegal EMUL) are ignored, as elsewhere in the simulator.
  */
 
 #pragma once
@@ -35,20 +31,21 @@ extern "C" {
 
 namespace vext {
 
-inline constexpr auto pc_increment = 4;
+inline constexpr auto pc_increment = 4; ///< All V instructions are 32 bits
+/// vtype.vill
 inline constexpr reg_t vill_bit = reg_t{1} << (machine::xlen - 1);
-inline constexpr unsigned elen = 64;
-inline constexpr unsigned flen = machine::flen;
-inline constexpr unsigned vlen_bytes = vlen / 8;
+inline constexpr unsigned elen = 64;             ///< ELEN in bits
+inline constexpr unsigned flen = machine::flen;  ///< FLEN in bits
+inline constexpr unsigned vlen_bytes = vlen / 8; ///< VLEN in bytes
 
-// --- State ---
-
+/// The vector CSRs softvector reads
 struct State {
-  uint16_t vtype;
-  uint16_t vstart;
-  uint32_t vl;
+  uint16_t vtype;  ///< vtype
+  uint16_t vstart; ///< vstart
+  uint32_t vl;     ///< vl
 };
 
+/// The current State
 [[gnu::always_inline]] inline auto state(CPU const *cpu) -> State {
   return State{
       .vtype = static_cast<uint16_t>(cpu->csrs[vtype]),
@@ -62,14 +59,17 @@ struct State {
   return (cpu->csrs[vtype] & vill_bit) == 0;
 }
 
+/// The vector registers, for softvector
 [[gnu::always_inline]] inline auto field(CPU *cpu) -> void * {
   return cpu->v_registers.data();
 }
 
+/// The integer registers, for softvector
 [[gnu::always_inline]] inline auto xregs(CPU *cpu) -> void * {
   return cpu->registers.data();
 }
 
+/// The floating-point registers, for softvector
 [[gnu::always_inline]] inline auto fregs(CPU *cpu) -> void * {
   return cpu->f_registers.data();
 }
@@ -83,8 +83,6 @@ struct State {
 [[gnu::always_inline]] inline auto restore_x0(CPU *cpu) -> void {
   cpu->registers[zero] = 0;
 }
-
-// --- Rounding modes & flags ---
 
 /// Dynamic FP rounding mode (frm). Reserved modes are treated as RNE.
 [[gnu::always_inline]] inline auto frm_of(CPU const *cpu) -> uint8_t {
@@ -101,6 +99,7 @@ struct State {
   return static_cast<uint8_t>(cpu->csrs[vxrm] & 0x3U);
 }
 
+/// Clear the softfloat exception flags before a FP instruction
 [[gnu::always_inline]] inline auto begin_fp() -> void {
   softfloat_exceptionFlags = 0;
 }
@@ -120,11 +119,10 @@ struct State {
   }
 }
 
-// --- vtype ---
-
+/// LMUL as a fraction
 struct Lmul {
-  uint32_t num;
-  uint32_t denom;
+  uint32_t num;   ///< Numerator
+  uint32_t denom; ///< Denominator
 };
 
 /// LMUL of vtype.vlmul, {0, 0} if reserved
@@ -149,6 +147,7 @@ constexpr auto decode_lmul(reg_t const vlmul) -> Lmul {
   }
 }
 
+/// SEW of vtype in bits
 [[gnu::always_inline]] inline auto sew_of(reg_t const vtype_value) -> uint32_t {
   return 8U << ((vtype_value >> 3) & 0x7U);
 }
@@ -191,18 +190,18 @@ inline auto set_vl(CPU *cpu, reg_t const rd, reg_t const new_vtype,
   finish(cpu);
 }
 
-// --- Loads & stores ---
-
 /// Memory as seen by the hart, through the MMU
 struct Memory {
   // NOLINTBEGIN(readability-convert-member-functions-to-static)
   // cppcheck-suppress-begin functionStatic
+  /// Read @a n_bytes at @a address. False: access fault.
   auto read(uint64_t const address, uint8_t *const dest,
             size_t const n_bytes) const -> bool {
     return MMU::mmu_read(static_cast<reg_t>(address), dest,
                          static_cast<uint32_t>(n_bytes));
   }
 
+  /// Write @a n_bytes at @a address. False: access fault.
   auto write(uint64_t const address, uint8_t const *const src,
              size_t const n_bytes) const -> bool {
     return MMU::mmu_write(static_cast<reg_t>(address), src,
@@ -231,6 +230,7 @@ inline auto field_registers(reg_t const vtype_value, uint32_t const eew,
   return regs;
 }
 
+/// The softvector access description of the operands
 inline auto make_access(CPU *cpu, uint32_t const evl, reg_t const vm,
                         reg_t const vd, uint32_t const nf,
                         uint8_t const field_regs) -> VLSU::Access {
@@ -350,11 +350,7 @@ inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
   finish(cpu);
 }
 
-// --- Execution & translation ---
-
-/**
- * @brief Execute F, then translate a call to it and advance the PC.
- */
+/// Execute F, translate a call to it (if recording) and advance the PC
 template <auto F, typename... Args>
 [[gnu::always_inline]] inline auto exec_v(CPU &cpu, Translator &jit,
                                           [[maybe_unused]] char const *name,

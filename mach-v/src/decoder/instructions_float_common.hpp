@@ -23,23 +23,27 @@ extern "C" {
 
 namespace fpu {
 
-inline constexpr reg_t pc_increment = 4;
-inline constexpr reg_t c_pc_increment = 2;
+inline constexpr reg_t pc_increment = 4;   ///< Of 32-bit instructions
+inline constexpr reg_t c_pc_increment = 2; ///< Of compressed instructions
 
-// fcsr layout: fflags in bits 0-4, frm in bits 5-7. fflags and frm are only
-// views of fcsr, so only csrs[fcsr] holds state.
+/// @name fcsr layout
+/// fflags in bits 0-4, frm in bits 5-7. fflags and frm are views of fcsr, so
+/// only csrs[fcsr] holds state.
+///@{
 inline constexpr reg_t fflags_mask = 0x1fU;
 inline constexpr reg_t frm_shift = 5;
 inline constexpr reg_t frm_mask = 0x7U;
+///@}
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+/// The dynamic rounding mode (frm)
 inline auto read_frm(CPU const *cpu) -> reg_t {
   return (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
 }
 
+/// The softfloat rounding mode of instruction field @a rm (dyn: frm). The
+/// RISC-V encodings of RNE-RMM are the softfloat ones.
 inline auto to_softfloat_rm(CPU const *cpu, reg_t const rm) -> uint_fast8_t {
-  // The RISC-V rounding modes RNE, RTZ, RDN, RUP, RMM have the same encoding
-  // as the softfloat ones
   auto const resolved = rm == rm_dyn ? read_frm(cpu) : rm;
   if (resolved > rm_rmm) [[unlikely]] {
     // Reserved, should raise an illegal instruction exception
@@ -49,21 +53,19 @@ inline auto to_softfloat_rm(CPU const *cpu, reg_t const rm) -> uint_fast8_t {
   return static_cast<uint_fast8_t>(resolved);
 }
 
+/// Set the softfloat rounding mode for instruction field @a rm
 inline auto set_rounding_mode(CPU const *cpu, reg_t const rm) -> void {
   softfloat_roundingMode = to_softfloat_rm(cpu, rm);
 }
 
-// Accrue the exception flags of the last softfloat operation(s) into fflags.
-// The softfloat flags have the same layout as fflags.
+/// Accrue the softfloat exception flags (same layout) into fflags
 inline auto accrue_flags(CPU *cpu) -> void {
   cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
   softfloat_exceptionFlags = 0;
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
-/**
- * @brief Execute F, then translate a call to it and advance the PC.
- */
+/// Execute F, translate a call to it (if recording) and advance the PC
 template <auto F, reg_t Increment = pc_increment, typename... Args>
 [[gnu::always_inline]] inline auto exec_f(CPU &cpu, Translator &jit,
                                           [[maybe_unused]] char const *name,

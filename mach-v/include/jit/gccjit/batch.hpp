@@ -1,10 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Compilation of a batch: one libgccjit context with the functions of
- * many translation blocks, compiled (assembled and linked) at once, so that
- * the fixed cost of a compilation is paid once per batch instead of once per
- * block.
+ * @brief Compilation of a batch: one libgccjit context with many translation
+ * blocks, compiled at once to pay the fixed cost of a compilation once.
  */
 
 #pragma once
@@ -19,23 +17,20 @@
 
 namespace gccjit {
 
-/**
- * @brief A finalized batch: its context and the blocks it exports.
- */
+/// A finalized batch: its context and the blocks it exports
 struct CompileJob {
-  gcc_jit_context *context = nullptr;
+  gcc_jit_context *context = nullptr; ///< The batch context
+  /// An exported block
   struct Block {
-    size_t id = 0;
-    std::string name;
+    size_t id = 0;    ///< Block id (InstructionBlock::id)
+    std::string name; ///< Exported name (GCCJIT::name)
   };
-  std::vector<Block> blocks;
+  std::vector<Block> blocks; ///< The exported blocks
 };
 
-/**
- * @brief Compile the context of @a job and release it. Only touches the
- * context of the job, so it may run on a different thread than the execution
- * thread. The compilation time is shared equally by the compiled blocks.
- */
+/// Compile the context of @a job and release it. Touches only that context,
+/// so it may run on another thread. The compile time is split equally among
+/// the blocks.
 auto compile_job(CompileJob const &job) -> std::vector<InstructionBlock>;
 
 } // namespace gccjit

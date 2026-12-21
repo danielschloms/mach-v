@@ -16,7 +16,7 @@ FILE_PATTERNS          = *.hpp *.h
 EXCLUDE                = ../mach-v/include/decoder/instructions.hpp
 STRIP_FROM_PATH        = ..
 # Exhale (0.3.7) has no pages for concepts, its links to them would be broken
-EXCLUDE_SYMBOLS        = TranslatorBackend
+EXCLUDE_SYMBOLS        = TranslatorBackend RET_STR
 
 # Code under #if is documented for one configuration: RV32, JIT, no options
 ENABLE_PREPROCESSING   = YES

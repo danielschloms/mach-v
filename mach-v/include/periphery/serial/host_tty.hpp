@@ -1,9 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides a simple abstraction for using a serial
- * device on the host (i.e. "/dev/ttyXXX"), including baudrate
- * configuration as well as raw read/write operations.
+ * @brief HostTTY, a serial device of the host (e.g. /dev/ttyUSB0) in raw
+ * 8N1 mode.
  */
 
 #pragma once
@@ -17,6 +16,7 @@
 #include <unistd.h>
 #include <utility>
 
+/// termios baud rates
 enum class Baudrate : speed_t {
   baud_0 = B0,
   baud_50 = B50,
@@ -51,8 +51,8 @@ enum class Baudrate : speed_t {
   baud_4000000 = B4000000,
 };
 
+/// A host serial device, opened non-blocking in raw 8N1 mode
 class HostTTY {
-
 private:
   char const *const name_ = nullptr;
   int fd_ = -1;
@@ -60,12 +60,16 @@ private:
   bool is_open_ = false;
 
 public:
+  /// @name Not copyable or movable
+  ///@{
   HostTTY() = delete;
   HostTTY(HostTTY const &) = delete;
   auto operator=(HostTTY const &) -> HostTTY & = delete;
   HostTTY(HostTTY &&) = delete;
   auto operator=(HostTTY &&) -> HostTTY & = delete;
+  ///@}
 
+  /// Open @a name (a warning if that fails)
   HostTTY(char const *name, Baudrate const baudrate)
       : name_(name), baudrate_(std::to_underlying(baudrate)) {
     if (!open()) {
@@ -76,6 +80,7 @@ public:
 
   ~HostTTY() { close(); }
 
+  /// Open and configure the device. False: failed.
   auto open() -> bool {
     if (is_open_ || name_ == nullptr) {
       return is_open_;
@@ -121,6 +126,7 @@ public:
     return true;
   }
 
+  /// Set the baud rate (applied now if open). False: failed.
   auto set_baudrate(Baudrate const baudrate) -> bool {
     baudrate_ = std::to_underlying(baudrate);
     if (!is_open_) {
@@ -147,6 +153,7 @@ public:
     return true;
   }
 
+  /// Close the device, if open
   auto close() -> void {
     if (is_open_) {
       ::close(fd_);
@@ -155,10 +162,13 @@ public:
     }
   }
 
+  /// The device is open
   [[nodiscard]] auto is_open() const -> bool { return is_open_; }
 
+  /// Device path
   [[nodiscard]] auto get_name() const -> char const * { return name_; }
 
+  /// read(2), -1 if not open
   auto read(void *dest, size_t const n_bytes) const -> ssize_t {
     if (!is_open_) {
       return -1;
@@ -166,6 +176,7 @@ public:
     return ::read(fd_, dest, n_bytes);
   }
 
+  /// write(2), -1 if not open
   auto write(void const *src, size_t const n_bytes) const -> ssize_t {
     if (!is_open_) {
       return -1;

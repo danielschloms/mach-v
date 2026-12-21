@@ -2,8 +2,6 @@
  * @file
  * @author Daniel Schloms
  * @brief Run loop of the interpreting simulator (mach-v-interpreted).
- *
- * Has the same interface as Dbt (dbt.hpp), so main() uses either one.
  */
 
 #pragma once
@@ -16,8 +14,11 @@
 // NOLINTBEGIN(readability-convert-member-functions-to-static)
 // cppcheck-suppress-begin functionStatic
 
+/// Run loop of the interpreter: threaded dispatch through the decode cache.
+/// Same interface as Dbt, so main() uses either one.
 class Interpreter {
 public:
+  /// @a options are ignored
   Interpreter(CPU &cpu, [[maybe_unused]] JitOptions const &options)
       : cpu_(cpu) {}
   Interpreter(Interpreter const &) = delete;

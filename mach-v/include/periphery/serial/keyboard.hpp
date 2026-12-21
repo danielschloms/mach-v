@@ -12,6 +12,7 @@
 #include <raylib.h>
 #include <stdint.h>
 
+/// Key presses and releases in the video window, for the guest
 class Keyboard : public MemoryMappedDevice {
 private:
   struct Key {
@@ -32,6 +33,7 @@ private:
   std::array<bool, keys.size()> down_{};
 
 public:
+  /// A keyboard at @a base_address
   Keyboard(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {}
 

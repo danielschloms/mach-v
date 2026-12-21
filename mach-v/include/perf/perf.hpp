@@ -62,6 +62,8 @@ inline auto trace_end() -> void {
 
 } // namespace perf
 #else
+/// Runs the performance model before instruction @a name (no-op without
+/// MACHV_PERF)
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage): see above
 #define MACHV_PERF_HOOK(name) ((void)0)
 #endif

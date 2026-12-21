@@ -14,8 +14,17 @@
 #include <periphery/memory_mapped_device.hpp>
 #include <raylib.h>
 
-using RGBA8Pixel = uint32_t;
+using RGBA8Pixel = uint32_t; ///< One framebuffer pixel
 
+/**
+ * @brief A @a width x @a height RGBA8 framebuffer, shown scaled by 2 in a
+ * raylib window.
+ *
+ * Writes to its register offsets: 0 write pixels at the buffer position,
+ * 1 show the frame (and reset the position), 2 reset the position, 3 set the
+ * position, 4 clear, 5 set the DMA source address, 6 set the DMA byte count,
+ * 7 DMA copy from guest memory. Reads return nothing.
+ */
 template <int width, int height> class SimpleVideo : public MemoryMappedDevice {
 private:
   size_t buffer_position_ = 0;
@@ -28,6 +37,7 @@ private:
       framebuffer_{};
 
 public:
+  /// Open the window, titled @a name
   SimpleVideo(reg_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {
     SetTraceLogLevel(LOG_WARNING);

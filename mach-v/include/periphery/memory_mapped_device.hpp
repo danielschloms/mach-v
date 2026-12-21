@@ -1,8 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides the base class for emulating memory-mapped
- * devices.
+ * @brief MemoryMappedDevice, the base class of emulated devices.
  */
 
 #pragma once
@@ -11,6 +10,12 @@
 #include <cstddef>
 #include <unistd.h>
 
+/**
+ * @brief A device whose registers are mapped into guest memory.
+ *
+ * The MMU routes accesses to its pages to read() and write(), with the offset
+ * from the base address.
+ */
 class MemoryMappedDevice {
 private:
   reg_t base_address_;
@@ -18,22 +23,31 @@ private:
   char const *name_;
 
 public:
+  /// @name Not copyable or movable
+  ///@{
   MemoryMappedDevice(MemoryMappedDevice const &) = delete;
   MemoryMappedDevice(MemoryMappedDevice &&) = delete;
   auto operator=(MemoryMappedDevice const &) -> MemoryMappedDevice & = delete;
   auto operator=(MemoryMappedDevice &&) -> MemoryMappedDevice & = delete;
+  ///@}
   virtual ~MemoryMappedDevice() = default;
+  /// Guest address of the first register
   [[nodiscard]] auto get_base_address() const -> reg_t { return base_address_; }
+  /// Host pages the device covers
   [[nodiscard]] auto get_n_pages() const -> size_t { return n_pages_; }
+  /// Name, for messages
   [[nodiscard]] auto get_name() const -> char const * { return name_; }
 
   MemoryMappedDevice() = delete;
+  /// A device of @a device_size bytes at @a base_address
   MemoryMappedDevice(reg_t const base_address, size_t const device_size,
                      char const *name)
       : base_address_(base_address),
         n_pages_((device_size + getpagesize() - 1) / getpagesize()),
         name_(name) {}
 
+  /// Read @a n_bytes at @a offset into @a dest. False: invalid access.
   virtual auto read(reg_t offset, void *dest, size_t n_bytes) -> bool = 0;
+  /// Write @a n_bytes from @a src at @a offset. False: invalid access.
   virtual auto write(reg_t offset, void const *src, size_t n_bytes) -> bool = 0;
 };

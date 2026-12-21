@@ -1,32 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Keeps values of simulator state in locals of a block function.
- *
- * Translated code that reads and writes the same memory locations in every
- * instruction (e.g. the timing variables of a performance model) would pay a
- * store-to-load round trip per instruction: a block function can be entered at
- * any instruction, so GCC cannot keep memory values in registers across
- * instruction boundaries on its own. StateCache gives every cached address a
- * local of the function instead:
- *   - the function's entry block loads all cached values (load_all());
- *   - every exit writes them back (store_block() in front of the exit);
- *   - around a call of a function that may access cached memory, the
- *     affected values are written back before it and reloaded after it
- *     (store_block() and load_block()).
- *
- * A store block only writes back the values that may have changed on a path
- * from an entry of the function to it: each value records the instructions
- * that write it (begin_instruction() names the instruction being translated),
- * and finalize() propagates them along the control flow between the
- * instructions. Values that are never written back are never used after
- * their load either, so GCC removes the load too. The guest registers
- * (GCCJIT::reg_rval(), reg_lval()) and the state of the performance model
- * are cached.
- *
- * The set of cached addresses is only known after the last instruction of the
- * function was translated. The store and load blocks are therefore created
- * empty, and finalize() adds their statements and terminates them.
+ * @brief gccjit::StateCache, which keeps simulator state in locals of a block
+ * function.
  */
 
 #pragma once
@@ -42,42 +18,60 @@
 
 namespace gccjit {
 
+/**
+ * @brief Keeps values of simulator state (guest registers, performance model
+ * state) in locals of a block function.
+ *
+ * A block function can be entered at any instruction, so GCC cannot keep
+ * memory values in registers across instructions. StateCache gives each cached
+ * address a local instead:
+ *   - the entry block loads all of them (load_all());
+ *   - every exit writes them back (store_block());
+ *   - a call that may access cached memory is surrounded by store_block() and
+ *     load_block() for that memory.
+ *
+ * A store block writes back only values that may have changed on a path from
+ * an entry to it: each value records the instructions that write it, and
+ * finalize() propagates this along the control flow. Values that are never
+ * written back are not used after their load either, so GCC drops the load.
+ *
+ * The cached addresses are known only after the last instruction, so the
+ * store and load blocks are created empty and filled by finalize().
+ */
 class StateCache {
 public:
-  // Set up for a new block function
+  /// Set up for a new block function
   auto init(gcc_jit_context *context, gcc_jit_function *function,
             gcc_jit_type *u64_type, gcc_jit_type *u64_ptr_type) -> void;
 
-  // The following locals and blocks belong to instruction index of the
-  // function (its index in GCCJIT::block_vector)
+  /// The following locals and blocks belong to instruction @a index
+  /// (in GCCJIT::block_vector)
   auto begin_instruction(size_t index) -> void;
 
-  // Local that holds the value of type at address (created on first use).
-  // written: the current instruction may change it.
+  /// Local that holds the @a type value at @a address (created on first use).
+  /// @a written: the current instruction may change it.
   auto local(void *address, gcc_jit_type *type, gcc_jit_type *ptr_type,
              bool written) -> gcc_jit_lvalue *;
 
-  // Local that holds the uint64_t at address, written back
+  /// local() of the uint64_t at @a address, written
   auto value(uint64_t *address) -> gcc_jit_lvalue * {
     return local(address, u64_type_, u64_ptr_type_, true);
   }
 
-  // New block that writes back the cached values in [begin, end) that may
-  // have changed up to the end of the current instruction, then jumps to
-  // next. Default: all of them, in front of an exit.
+  /// New block that writes back the cached values in [begin, end) that may
+  /// have changed so far, then jumps to @a next. Default: all, for an exit.
   auto store_block(gcc_jit_block *next, uintptr_t begin = 0,
                    uintptr_t end = UINTPTR_MAX) -> gcc_jit_block *;
-  // New block that reloads the cached values in [begin, end), then jumps to
-  // next (after a call that may have changed them)
+  /// New block that reloads the cached values in [begin, end), then jumps to
+  /// @a next (after a call that may have changed them)
   auto load_block(gcc_jit_block *next, uintptr_t begin, uintptr_t end)
       -> gcc_jit_block *;
 
-  // Adds the loads of all cached values to block (function entry)
+  /// Add the loads of all cached values to @a block (function entry)
   auto load_all(gcc_jit_block *block) const -> void;
 
-  // Fills and terminates the store and load blocks. Called once all
-  // instructions of the function are translated. successors[i]: the
-  // instructions that can follow instruction i in the function.
+  /// Fill and terminate the store and load blocks, after the last
+  /// instruction. @a successors[i]: the instructions that can follow i.
   auto finalize(std::span<std::vector<size_t> const> successors) -> void;
 
 private:

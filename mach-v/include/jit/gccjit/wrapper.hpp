@@ -17,7 +17,9 @@
 
 namespace gccjit {
 
+/// The libgccjit type of T (pointers: void *)
 template <typename T> struct JITType {
+  /// The type, in context @a ctx
   static auto get(gcc_jit_context *ctx) -> gcc_jit_type * {
     using U = std::remove_cv_t<T>;
     if constexpr (std::is_same_v<U, bool>) {
@@ -62,6 +64,7 @@ template <auto F, typename Signature = decltype(F)> struct PointerCall;
  */
 template <auto F, typename R, typename... Args>
 struct PointerCall<F, R (*)(CPU *, Args...)> {
+  /// Record the call into @a jit (if enabled), with the PC increment
   template <typename JIT, typename... CallArgs>
   static auto jit_add(JIT &jit, CPU &cpu, char const *name,
                       unsigned const pc_increment, CallArgs const... args)

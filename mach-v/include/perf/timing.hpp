@@ -17,8 +17,9 @@ namespace perf {
  * the last N instructions that used it, the most recent one in v[0].
  */
 template <size_t N> struct TimingBuffer {
-  std::array<uint64_t, N> v{};
+  std::array<uint64_t, N> v{}; ///< Completion times, most recent first
 
+  /// Add the completion time of an instruction, dropping the oldest
   auto push(uint64_t const time) -> void {
     for (size_t i = N - 1; i > 0; --i) {
       v[i] = v[i - 1];

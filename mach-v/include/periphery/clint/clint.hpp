@@ -17,6 +17,10 @@
 #include <cstring>
 #include <periphery/memory_mapped_device.hpp>
 
+/**
+ * @brief mtime (offset 0, nanoseconds since start) and the mtimecmp of each of
+ * @a nHarts harts (offset 8 * (hart + 1)).
+ */
 template <unsigned long nHarts> class Clint : public MemoryMappedDevice {
 private:
   std::chrono::steady_clock::time_point start_time_ =
@@ -26,6 +30,7 @@ private:
   std::array<reg_t *, nHarts> mip_ptr_;
 
 public:
+  /// A CLINT for @a cpus
   Clint(reg_t const base_address, char const *name,
         std::array<CPU *, nHarts> &cpus)
       : MemoryMappedDevice(base_address, sizeof(uint64_t) * (nHarts + 1),
@@ -36,8 +41,8 @@ public:
     }
   }
 
+  /// Set mip.MTI of the harts whose mtimecmp has passed (if mie.MTIE)
   auto update() {
-    // Go through all mtimecmp values and set mtip bits where applicable
     auto const mtime = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - start_time_)

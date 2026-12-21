@@ -1,0 +1,20 @@
+# Translation (JIT)
+
+The instruction semantics describe themselves to a `Translator`: a
+{cpp:class}`gccjit::GCCJIT` in the DBT build, a {cpp:class}`NullTranslator`
+in the interpreter. GCCJIT records a translation block into a libgccjit
+function of a batch context, a child of the {cpp:class}`gccjit::JITParent`.
+{cpp:class}`gccjit::StateCache` keeps guest state in locals of the function.
+Finalized batches are compiled by the {cpp:class}`gccjit::BackgroundCompiler`
+and entered through the {cpp:struct}`gccjit::EntryTable`.
+
+## Headers
+
+- {doc}`jit/translator.hpp <../api/file_mach-v_include_jit_translator.hpp>`: the translator interface and `Translator`
+- {doc}`jit/gccjit/gccjit.hpp <../api/file_mach-v_include_jit_gccjit_gccjit.hpp>`: {cpp:class}`gccjit::GCCJIT`, the libgccjit translator
+- {doc}`jit/gccjit/parent.hpp <../api/file_mach-v_include_jit_gccjit_parent.hpp>`: the parent context
+- {doc}`jit/gccjit/state_cache.hpp <../api/file_mach-v_include_jit_gccjit_state_cache.hpp>`: guest state in locals of a block function
+- {doc}`jit/gccjit/names.hpp <../api/file_mach-v_include_jit_gccjit_names.hpp>`: block functions, the entry table, libgccjit types
+- {doc}`jit/gccjit/wrapper.hpp <../api/file_mach-v_include_jit_gccjit_wrapper.hpp>`: calls of simulator functions from translated code
+- {doc}`jit/gccjit/batch.hpp <../api/file_mach-v_include_jit_gccjit_batch.hpp>`: compilation of a batch
+- {doc}`jit/gccjit/background_compiler.hpp <../api/file_mach-v_include_jit_gccjit_background_compiler.hpp>`: the compiler thread

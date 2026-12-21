@@ -15,13 +15,11 @@
 #include <periphery/memory_mapped_device.hpp>
 #include <print>
 
-/**
- * @brief This class implements part of a common host-target interface,
- * specifically the command to exit with a code.
- */
+/// The exit command of the tohost interface (riscv-tests): writing
+/// (code << 1) | 1 exits with code
 class ToHostExit : public MemoryMappedDevice {
-private:
 public:
+  /// A tohost device at @a base_address
   ToHostExit(reg_t const base_address, const char *name)
       : MemoryMappedDevice(base_address, 8, name) {}
 

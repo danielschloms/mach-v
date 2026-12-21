@@ -1,8 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides the API for the registration and usage memory
- * mapped devices.
+ * @brief Guest memory: the memory array, memory regions with access rights,
+ * memory mapped devices and access-checked reads and writes.
  */
 
 #pragma once
@@ -19,63 +19,70 @@ namespace MMU {
 
 using machine::mmio_low_address;
 
+/// Register the ROM and RAM regions (machine/config.hpp)
 auto init() -> void;
 
+/// The host memory array, guest address 0 at index 0
 auto get_memory_pointer() -> uint8_t *;
 
+/// Size of the memory array in bytes
 auto get_memory_size() -> size_t;
 
 /**
- * @brief Describes the address ranges that may be accessed directly through
- * the memory pointer, without any further access checks.
+ * @brief Address ranges that may be accessed through the memory pointer
+ * without access checks.
  *
- * Reads of n bytes at address a are allowed if a + n <= read_end, writes if
- * write_begin <= a and a + n <= write_end. Additionally describes the range
- * of immutable code.
+ * Reads of n bytes at a are allowed if a + n <= read_end, writes if
+ * write_begin <= a and a + n <= write_end.
  */
 struct DirectAccessRanges {
-  reg_t read_end = 0;
-  reg_t write_begin = 0;
-  reg_t write_end = 0;
-  // Executable, but not writable: instructions in [exec_begin, exec_end)
-  // cannot change after loading, so decoded instructions may be cached.
+  reg_t read_end = 0;    ///< End of readable memory
+  reg_t write_begin = 0; ///< Start of writable memory
+  reg_t write_end = 0;   ///< End of writable memory
+  /// @name Immutable code
+  /// Executable, not writable: decoded instructions in [exec_begin, exec_end)
+  /// may be cached.
+  ///@{
   reg_t exec_begin = 0;
   reg_t exec_end = 0;
+  ///@}
 };
 
-/**
- * @brief Get the directly accessible memory ranges. Only valid until the next
- * call to register_memory_region().
- */
+/// The directly accessible ranges, valid until the next
+/// register_memory_region()
 auto get_direct_access_ranges() -> DirectAccessRanges;
 
-/**
- * @brief Register a memory mapped device at an address range.
- * @param device A pointer to the memory mapped device object
- * @returns True if successful, false otherwise
- */
+/// Map @a device at its base address. False: not page aligned, below the
+/// MMIO range or overlapping another device.
 auto register_device(MemoryMappedDevice *device) -> bool;
 
+/// Add a memory region with @a access_flags; @a base_address and @a size
+/// must be page aligned and the region must not overlap another (else exit)
 auto register_memory_region(reg_t base_address, unsigned size,
                             AccessFlags access_flags) -> bool;
 
+/// Copy @a src into memory at @a address, e.g. an ELF segment, without the
+/// write check. Exits if the region lacks @a access_flags.
 auto load(reg_t address, void const *src, size_t n_bytes,
           AccessFlags access_flags) -> bool;
 
-/**
- * @brief Fetch a 32-bit instruction from the given PC.
- * @returns True on success, in which case @a out is filled with the decoded
- *          instruction. Returns false (and @a out is untouched) on an access
- *          fault.
- */
+/// Fetch the 32-bit word at @a pc into @a out. False (out untouched): access
+/// fault.
 auto fetch(reg_t pc, Instruction &out) -> bool;
 
+/// Guest read of @a n_bytes at @a address into @a dest, through the access
+/// checks or from a memory mapped device. False: access fault.
 auto mmu_read(reg_t address, void *dest, uint32_t n_bytes) -> bool;
 
+/// mmu_read() into a register, sign extended if @a is_signed, else zero
+/// extended
 auto mmu_read_to_reg(reg_t address, reg_t *dest, uint32_t n_bytes,
                      bool is_signed) -> bool;
 
+/// mmu_read() into a floating-point register, zero extended
 auto mmu_read_to_freg(reg_t address, freg_t *dest, uint32_t n_bytes) -> bool;
+
+/// Guest write of @a n_bytes from @a src at @a address. False: access fault.
 
 auto mmu_write(reg_t address, void const *src, uint32_t n_bytes) -> bool;
 

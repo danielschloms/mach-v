@@ -1,8 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides relevant structs for JIT compilation and
- * execution of translated instructions.
+ * @brief gccjit::GCCJIT, the translator that records guest instructions into
+ * a libgccjit block function.
  */
 
 #pragma once
@@ -31,19 +31,28 @@
 
 namespace gccjit {
 
+/// Initial capacity of GCCJIT::block_vector
 static constexpr auto block_vector_reserve = 20;
 
 #ifndef INTERPRETED
-// Entries of the blocks of the batch being finalized that will be compiled:
-// PC -> block function. Exits to them become direct (tail) calls.
+/// Entry PC -> block function, of the blocks compiled in the batch being
+/// finalized. Exits to them become direct tail calls.
 using BatchTargets = std::unordered_map<reg_t, gcc_jit_function *>;
 #endif
 
 #ifdef INTERPRETED
-// The generated performance model hook (perf::on) names the translator
-// gccjit::GCCJIT in the interpreter build too
+/// The interpreter build has no translator. The name stays for the generated
+/// performance model hook (perf::on).
 using GCCJIT = NullTranslator;
 #else
+/**
+ * @brief Records one translation block: the guest instructions executed from
+ * its first PC become one libgccjit function of a batch context.
+ *
+ * The instruction handlers call translate_*() (the TranslatorBackend interface,
+ * jit/translator.hpp) while they execute. finalize() then links the
+ * instructions and the exits, and make_wrapper() exports the function.
+ */
 class GCCJIT {
 private:
   gcc_jit_block *return_block_ = nullptr;
@@ -56,9 +65,8 @@ private:
   // Create the block function, on the first translated instruction
   auto init() -> void;
 
-  // The ends of an exit, after the cached state was written back
-  // (StateCache::store_block()):
-  // Add the instruction count, then tail call call
+  // The ends of an exit, after the cached state was written back:
+  // add the instruction count, then tail call call
   auto make_call_block(gcc_jit_rvalue *call) -> gcc_jit_block *;
   // Add the instruction count, then return (shared by the function)
   auto get_return_block() -> gcc_jit_block *;
@@ -71,9 +79,8 @@ private:
   auto exit_target(reg_t pc) -> gcc_jit_block *;
 
   // Exit to pc (cpu.pc and the cached state stored): call the function in its
-  // entry table slot if
-  // there is one, else return. All such exits of the function share one
-  // lookup (chain_block_), only the PC (chain_pc_) differs.
+  // entry table slot if there is one, else return. All such exits share one
+  // lookup (chain_block_) and differ only in chain_pc_.
   auto get_table_exit(gcc_jit_rvalue *pc) -> gcc_jit_block *;
   gcc_jit_block *chain_block_ = nullptr;
   gcc_jit_lvalue *chain_pc_ = nullptr;
@@ -92,56 +99,52 @@ public:
   /// Tag type to construct a JIT that records no translations.
   struct DisabledTag {};
 
-  // If false, translate_* must not be called. Used to interpret known (but
-  // not yet compiled) blocks without recording them again.
+  /// If false, translate_*() must not be called. A disabled JIT interprets a
+  /// known (not yet compiled) block without recording it again.
   bool enabled = true;
-  // Number of following instructions a handler may still execute directly
-  // (threaded dispatch, see decoder.cpp) instead of returning to the main
-  // loop, as long as they belong to block dispatch_block. Only nonzero while
-  // a disabled JIT interprets a known block.
+  /// While a disabled JIT interprets a known block: how many following
+  /// instructions of block dispatch_block a handler may still execute directly
+  /// (threaded dispatch, see decoder.cpp) instead of returning to the run loop
   size_t dispatch_budget = 0;
-  size_t dispatch_block = 0;
-  bool initialized = false;
-  bool done = false;
+  size_t dispatch_block = 0; ///< See dispatch_budget
+  bool initialized = false;  ///< The block function exists (first prelude())
+  bool done = false;         ///< end_block() was called
+  /// The last instruction continues at a known PC (last_rel_next_pc)
   bool last_rel = false;
-  reg_t last_rel_next_pc = 0;
+  reg_t last_rel_next_pc = 0; ///< See last_rel
 
-  JITParent const *parent;
-  // Exported entry of a compiled block (see make_wrapper())
-  std::string name;
-  // The block function itself, internal to its batch context
+  JITParent const *parent; ///< Shared types, functions and globals
+  std::string name; ///< Exported entry of the compiled block (make_wrapper())
+  /// The block function itself, internal to its batch context
   std::string internal_name;
-  size_t index;
+  size_t index; ///< Index of this block, the value in CPU::pc_target_map
 
+  /// The recorded instructions, in order
   std::vector<BlockInfo> block_vector;
 
-  gcc_jit_param *pc_param = nullptr;
-  gcc_jit_context *context = nullptr;
-  gcc_jit_function *function = nullptr;
+  gcc_jit_param *pc_param = nullptr;    ///< The PC to enter the block at
+  gcc_jit_context *context = nullptr;   ///< The batch context
+  gcc_jit_function *function = nullptr; ///< The block function
+  /// Entry block: loads the cached state, then switches on pc_param
   gcc_jit_block *jump_block = nullptr;
-  gcc_jit_lvalue *icount = nullptr;
-  // __builtin_expect, in the batch context
-  gcc_jit_function *builtin_expect = nullptr;
-  // Simulator state kept in locals of the block function (loaded on entry,
-  // written back on every exit), see state_cache.hpp
+  gcc_jit_lvalue *icount = nullptr; ///< Executed instructions (a local)
+  gcc_jit_function *builtin_expect = nullptr; ///< In the batch context
+  /// Guest state kept in locals (loaded on entry, written back on exits)
   StateCache state_cache;
 
   /**
-   * @brief Instrumentation of translated code: emits code at the start of an
-   * instruction's block, before its semantics, so it sees the state before the
-   * instruction executes (used by the performance model, perf::arm_jit()).
-   * context is passed through unchanged. The code may create blocks of its
-   * own: the hook returns the block the instruction continues in (block if it
-   * created none). block stays the instruction's entry (jump target).
+   * @brief Instrumentation (used by the performance model, perf::arm_jit()):
+   * emits code at the start of an instruction, before its semantics.
+   *
+   * It may create blocks and returns the one the instruction continues in
+   * (block if it created none). block stays the instruction's jump target.
    */
   using InstructionHook = auto (*)(void *context, GCCJIT &jit, CPU &cpu,
                                    gcc_jit_block *block, Instruction insn,
                                    reg_t pc) -> gcc_jit_block *;
 
-  /**
-   * @brief Runs hook in prelude() of the next translated instruction. Called
-   * while that instruction is executed (before its translate_*() call).
-   */
+  /// Run hook in prelude() of the next translated instruction. Call it while
+  /// executing that instruction, before its translate_*() call.
   auto arm_instruction_hook(InstructionHook const hook,
                             void *const hook_context, Instruction const insn,
                             reg_t const pc) -> void {
@@ -151,47 +154,44 @@ public:
     hook_pc_ = pc;
   }
 
+  /// @name Movable, not copyable
+  ///@{
   GCCJIT() = delete;
   GCCJIT(GCCJIT const &) = delete;
   auto operator=(GCCJIT const &) -> GCCJIT & = delete;
   GCCJIT(GCCJIT &&) = default;
   auto operator=(GCCJIT &&) -> GCCJIT & = default;
   ~GCCJIT() = default;
+  ///@}
 
-  /**
-   * @brief A block that is recorded into @a batch_context, a child context of
-   * the parent that holds many blocks and is compiled at once.
-   */
+  /// A block recorded into @a batch_context, a child context of the parent
+  /// that holds many blocks and is compiled at once.
   GCCJIT(size_t index, JITParent const *parent, CPU *cpu,
          gcc_jit_context *batch_context);
 
+  /// A disabled JIT, for interpreting without recording
   explicit GCCJIT([[maybe_unused]] DisabledTag tag)
       : cpu_(nullptr), enabled(false), parent(nullptr), index(0) {}
 
   /**
-   * @brief Terminate all blocks of the function, including chaining to other
-   * (compiled) translation blocks and to @a targets of the same batch. Reads
-   * the PC target map and the translation block vector, so it has to run on
-   * the execution thread. The function can only be entered at @a entries
-   * (PCs of its instructions); at any other PC it returns at once.
+   * @brief Terminate all blocks of the function, chaining exits to compiled
+   * blocks and to @a targets of the same batch.
+   *
+   * The function can be entered at @a entries only (PCs of its instructions);
+   * at any other PC it returns at once. Reads the PC target map, so it runs on
+   * the execution thread.
    */
   auto finalize(BatchTargets const &targets, std::span<reg_t const> entries)
       -> void;
 
-  /**
-   * @brief Export the (finalized) block as name, a wrapper of the internal
-   * block function. Blocks without a wrapper are not referenced, so GCC drops
-   * them without compiling them.
-   */
+  /// Export the finalized block as name, a wrapper of the internal function.
+  /// Blocks without a wrapper are unreferenced and GCC does not compile them.
   auto make_wrapper() const -> void;
 
-  /**
-   * @brief Move a JIT that has not recorded anything yet to another batch.
-   */
+  /// Move a JIT that has not recorded anything yet to another batch
   auto rebind(gcc_jit_context *batch_context) -> void;
 
-  // Guest registers live in locals of the block function (state_cache).
-  // Writes to x0 go to a discarded local.
+  /// Guest register @a reg (a cached local). Writes to x0 are discarded.
   [[nodiscard]] auto reg_lval(unsigned const reg) -> gcc_jit_lvalue * {
     if (reg == zero) {
       return gcc_jit_function_new_temp(function, nullptr,
@@ -201,7 +201,7 @@ public:
                              parent->types.reg_ptr_type, true);
   }
 
-  // x0 is the constant 0
+  /// Value of guest register @a reg; x0 is the constant 0
   [[nodiscard]] auto reg_rval(unsigned const reg) -> gcc_jit_rvalue * {
     if (reg == zero) {
       return imm_rval(0, false);
@@ -211,14 +211,15 @@ public:
                           parent->types.reg_ptr_type, false));
   }
 
-  /**
-   * @brief Calls call (a function that may read or write the guest registers
-   * in memory) at the end of block: the cached registers are written back
-   * before and reloaded after it. Returns the block that follows the call.
-   */
+  /// Call @a call, which may access the guest registers in memory, at the end
+  /// of @a block: the cached registers are written back before and reloaded
+  /// after it. Returns the block after the call.
   auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call)
       -> gcc_jit_block *;
 
+  /// @name Expression helpers
+  /// CSR access, casts between the register types and constants.
+  ///@{
   [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
       -> gcc_jit_lvalue * {
     auto *index_rval = gcc_jit_context_new_rvalue_from_long(
@@ -302,12 +303,13 @@ public:
         context, parent->types.reg_type, static_cast<long>(imm));
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
   }
+  ///@}
 
-  // --- Instruction translation (TranslatorBackend, jit/translator.hpp) ---
-
-  // Each translate_* function records one instruction. Call them only if
-  // enabled is true (the shape helpers in instructions_common.hpp check it).
-  auto end_block() -> void { done = true; }
+  /// @name Instruction translation
+  /// The TranslatorBackend interface (jit/translator.hpp): each translate_*()
+  /// records one instruction. Call them only if enabled is true.
+  ///@{
+  auto end_block() -> void { done = true; } ///< End the block after this one
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
                     reg_t pc_increment) -> void;
@@ -336,37 +338,46 @@ public:
   auto translate_csr_jump(CPU &cpu, uint32_t csr) -> void;
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
       -> void;
-  // A call of F(&cpu, args...) through a constant function pointer (defined
-  // in wrapper.hpp)
+  /// A call of F(&cpu, args...) through a constant function pointer
+  /// (wrapper.hpp)
   template <auto F, typename... Args>
   auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
                       Args const... args) -> void;
+  ///@}
 
-  // Helpers
-
+  /// Start an instruction: a new block (after the armed hook's code, if any)
   auto prelude(char const *block_name) -> gcc_jit_block *;
 
+  /// @name Ending an instruction
+  /// rel: continues at pc + @a pc_increment; abs: continues at cpu.pc (with
+  /// @a indirect_target, see BlockInfo); branch: at @a pc_taken if @a taken,
+  /// else at @a pc_not_taken.
+  ///@{
   auto postlude_rel(CPU &cpu, gcc_jit_block *block, reg_t pc_increment,
                     gcc_jit_block *exit_block = nullptr) -> void;
 
-  [[nodiscard]] auto mem_type(size_t n_bytes, bool is_signed) const
-      -> gcc_jit_type *;
-
-  [[nodiscard]] auto mem_ptr_type(size_t n_bytes, bool is_signed) const
-      -> gcc_jit_type *;
-
-  [[nodiscard]] auto direct_mem_lval(gcc_jit_rvalue *address, size_t n_bytes,
-                                     bool is_signed) const -> gcc_jit_lvalue *;
-
-  // indirect_target: see BlockInfo
   auto postlude_abs(CPU &cpu, gcc_jit_block *block,
                     gcc_jit_rvalue *indirect_target = nullptr) -> void;
 
   auto postlude_branch(CPU &cpu, gcc_jit_block *block, gcc_jit_rvalue *taken,
                        reg_t pc_taken, reg_t pc_not_taken) -> void;
+  ///@}
+
+  /// Integer type of an @a n_bytes memory access
+  [[nodiscard]] auto mem_type(size_t n_bytes, bool is_signed) const
+      -> gcc_jit_type *;
+
+  /// Pointer to mem_type()
+  [[nodiscard]] auto mem_ptr_type(size_t n_bytes, bool is_signed) const
+      -> gcc_jit_type *;
+
+  /// Guest memory at @a address, without the MMU
+  [[nodiscard]] auto direct_mem_lval(gcc_jit_rvalue *address, size_t n_bytes,
+                                     bool is_signed) const -> gcc_jit_lvalue *;
 
 #ifdef PRINT_RW
-  // Register and memory access trace (print_rw.cpp)
+  /// @name Register and memory access trace (print_rw.cpp)
+  ///@{
   auto print_write(gcc_jit_block *block, unsigned rd) -> void;
 
   auto print_read_two(gcc_jit_block *block, unsigned rs1, unsigned rs2) -> void;
@@ -380,6 +391,7 @@ public:
                        gcc_jit_rvalue *mem_addr) const -> void;
 
   auto print_dash(gcc_jit_block *block) const -> void;
+  ///@}
 #endif
 
 private:

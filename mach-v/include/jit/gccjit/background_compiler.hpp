@@ -1,9 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides a background thread that compiles finalized
- * batches of translation blocks, so that compilation is taken off the
- * execution thread.
+ * @brief gccjit::BackgroundCompiler, which compiles batches off the execution
+ * thread.
  */
 
 #pragma once
@@ -27,14 +26,10 @@ namespace gccjit {
 /**
  * @brief Compiles batches of translation blocks on a worker thread.
  *
- * The execution thread finalizes a batch (see GCCJIT::finalize()) and submits
- * it. The worker only calls compile_job(), which touches nothing but the
- * batch's own child context. Compiled blocks are handed back to the execution
- * thread, which installs them, so the translation block vector is only ever
- * modified by the execution thread.
- *
- * Note that libgccjit serializes compilations internally, so more than one
- * worker would not help.
+ * The execution thread submits finalized batches (GCCJIT::finalize()). The
+ * worker only calls compile_job(), which touches only the batch's context, and
+ * hands the compiled blocks back for the execution thread to install. One
+ * worker, as libgccjit serializes compilations anyway.
  */
 class BackgroundCompiler {
 public:

@@ -4,24 +4,22 @@
  * @brief Compact binary timing trace (MVTR), written instead of the CSV when
  * MACHV_PERF_TRACE does not end in ".csv".
  *
- * Self-describing, so that it works for any model (any number and names of
- * stages):
+ * Self-describing, so it works for any model (any number and names of stages):
  *
- *   file   := "MVTR" | u8 version | u8 kind | u8 n_cols
- *             | n_cols x (u8 len, name) | record*
- *   kind   := 0 (RTL retire trace: PC, cycle)
- *           | 1 (model timing trace: PC, stages)
- *   record := zz(pc - prev_pc) | uvar(mask)
- *             | for each set bit i: zz(v_i - prev_i)
+ * @verbatim
+ * file   := "MVTR" | u8 version | u8 kind | u8 n_cols
+ *           | n_cols x (u8 len, name) | record*
+ * kind   := 0 (RTL retire trace: PC, cycle)
+ *         | 1 (model timing trace: PC, stages)
+ * record := zz(pc - prev_pc) | uvar(mask)
+ *           | for each set bit i: zz(v_i - prev_i)
+ * @endverbatim
  *
- * Both kinds use the same records, one per retired/executed instruction.
- *
- * uvar is LEB128 (7 bits per byte, low bits first, top bit = more bytes), zz is
- * ZigZag (signed -> unsigned). Column 0 is always "PC"; bit i of mask means
- * value column i + 1 changed since the previous record. The mask has as
- * many bits as there are value columns, so it is not limited to 64. Spec and
- * reader: doc/trace-format.md and scripts/compare/tracefmt.py in the
- * mach-v-perf workspace; the Vicuna2 testbench writes kind 0.
+ * One record per retired instruction. uvar is LEB128, zz is ZigZag. Column 0
+ * is "PC"; bit i of mask: value column i + 1 changed since the previous
+ * record (the mask has one bit per value column). Spec and reader:
+ * doc/trace-format.md and scripts/compare/tracefmt.py in the mach-v-perf
+ * workspace; the Vicuna2 testbench writes kind 0.
  */
 
 #pragma once
@@ -37,16 +35,17 @@
 
 namespace perf::trace {
 
-inline constexpr std::array<char, 4> magic{'M', 'V', 'T', 'R'};
-inline constexpr uint8_t version = 1;
-inline constexpr uint8_t kind_timing = 1;
+inline constexpr std::array<char, 4> magic{'M', 'V', 'T', 'R'}; ///< File magic
+inline constexpr uint8_t version = 1;     ///< Format version
+inline constexpr uint8_t kind_timing = 1; ///< Kind of a model timing trace
 
+/// ZigZag encoding: small magnitudes become small unsigned values
 [[nodiscard]] constexpr auto zigzag(int64_t const value) -> uint64_t {
   return (static_cast<uint64_t>(value) << 1U) ^
          static_cast<uint64_t>(value >> 63); // NOLINT(hicpp-signed-bitwise)
 }
 
-// Appends the LEB128 encoding of value, returns the new end
+/// Append the LEB128 encoding of @a value, return the new end
 constexpr auto put_uvar(uint8_t *out, uint64_t value) -> uint8_t * {
   while (value >= 0x80U) {
     *out++ = static_cast<uint8_t>(value | 0x80U);
@@ -56,9 +55,10 @@ constexpr auto put_uvar(uint8_t *out, uint64_t value) -> uint8_t * {
   return out;
 }
 
-// Writer of one timing trace with N value columns (the stages)
+/// Writer of one timing trace with N value columns (the stages)
 template <size_t N> class Writer {
 public:
+  /// Write the file header, with the stage @a names
   auto header(std::FILE *const file, std::array<char const *, N> const &names)
       -> void {
     std::fwrite(magic.data(), 1, magic.size(), file);
@@ -71,6 +71,7 @@ public:
     }
   }
 
+  /// Write the record of an instruction at @a pc with stage times @a values
   auto record(std::FILE *const file, uint64_t const pc,
               std::array<uint64_t, N> const &values) -> void {
     // PC delta + mask + all deltas, 10 bytes each at most

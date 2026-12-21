@@ -1,7 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides the decoder API.
+ * @brief The decoder: instruction handlers, the decode cache and jit_of().
  */
 
 #pragma once
@@ -13,28 +13,21 @@
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 
-/**
- * @brief Decodes and executes (and, in DBT mode, translates) one instruction.
- */
+/// Decode and execute one instruction (and translate it, if recording)
 auto decode(CPU &cpu, Instruction insn) -> void;
-/**
- * @brief Executes one decoded instruction. The handler extracts the operand
- * fields from @a insn and executes (and, in DBT mode, translates) it.
- */
+/// Handler of a decoded instruction: extracts the operands from @a insn and
+/// executes (and translates) it
 using DecodeHandler = auto (*)(CPU &cpu, Instruction insn) -> void;
 
 #ifdef INTERPRETED
-// Passed to the instruction semantics, records nothing (stateless)
+/// The translator of the interpreter (records nothing)
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 inline NullTranslator no_jit;
 #endif
 
-/**
- * @brief The translator of the instruction handlers: the DBT's current one
- * (CPU::jit), or a NullTranslator in the interpreter. Handlers do not take
- * it as a parameter, so the interpreter's threaded dispatch passes one
- * argument less.
- */
+/// The translator of the instruction handlers: CPU::jit in the DBT, a
+/// NullTranslator in the interpreter. Not a handler parameter, so the threaded
+/// dispatch passes one argument less.
 [[gnu::always_inline]] inline auto jit_of([[maybe_unused]] CPU &cpu)
     -> Translator & {
 #ifdef INTERPRETED
@@ -44,50 +37,43 @@ inline NullTranslator no_jit;
 #endif
 }
 
-/**
- * @brief Decode an instruction into its handler, without executing it.
- *
- * The result only depends on @a insn, so it can be cached per PC as long as
- * the instruction memory does not change.
- */
+/// The handler of @a insn, without executing it. Depends only on @a insn, so
+/// it can be cached per PC while the code does not change.
 auto decode_lookup(Instruction insn) -> DecodeHandler;
 
 /**
- * @brief Caches decoded instructions, indexed by PC / 2. The entries cover the
- * whole memory, so the threaded dispatch only compares the PC with a constant,
- * but only instructions of immutable code (MMU::DirectAccessRanges) are filled
- * in (cached_entry()). Used by the interpreter, and by the DBT simulator while
- * it interprets.
+ * @brief Decoded instructions, indexed by PC / 2.
+ *
+ * Covers the whole memory, but only instructions of immutable code
+ * (MMU::DirectAccessRanges) are filled in, by cached_entry(). Used by the
+ * interpreter, and by the DBT while it interprets.
  */
 struct DecodeCache {
+  /// A decoded instruction
   struct Entry {
-    DecodeHandler handler = nullptr;
-    Instruction insn = 0;
+    DecodeHandler handler = nullptr; ///< nullptr: not decoded yet
+    Instruction insn = 0;            ///< The instruction word
   };
 
-  // PCs below limit have an entry
+  /// PCs below limit have an entry
   static constexpr reg_t limit = machine::memory_size;
-  // Immutable code
-  reg_t exec_begin = 0;
-  reg_t exec_end = 0;
-  // Zero initialized, so only pages of executed code get backed
+  reg_t exec_begin = 0; ///< Start of immutable code
+  reg_t exec_end = 0;   ///< End of immutable code
+  /// Zero initialized, so only pages of executed code get backed
   std::array<Entry, limit / 2> entries{};
 };
 
+/// The decode cache
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 extern DecodeCache decode_cache;
 
-/**
- * @brief Set up the decode cache for the immutable code range. Call after the
- * memory regions have been registered.
- */
+/// Set up the decode cache for the immutable code, after the memory regions
+/// are registered
 auto decode_cache_init() -> void;
 
-/**
- * @brief The decode cache entry of the instruction at pc, decoded on first
- * use. nullptr if pc is not in immutable code (or not aligned, or cannot be
- * fetched): then fetch and decode it without the cache.
- */
+/// The decode cache entry of the instruction at @a pc, decoded on first use.
+/// nullptr if @a pc is not in immutable code, misaligned or not fetchable:
+/// then decode without the cache.
 [[gnu::always_inline]] inline auto cached_entry(reg_t const pc)
     -> DecodeCache::Entry * {
   if (pc - decode_cache.exec_begin >=

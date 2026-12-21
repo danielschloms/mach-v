@@ -6,5 +6,5 @@
 :maxdepth: 2
 
 design
-api/library_root
+reference/index
 ```

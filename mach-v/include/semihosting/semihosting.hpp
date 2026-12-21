@@ -1,19 +1,22 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides an API for RISC-V semihosting functionality.
+ * @brief RISC-V semihosting: host I/O and exit for guest programs.
  */
 
 #pragma once
 
-#include <cpu/cpu.hpp>
 #include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
 
-// Semihosting call instruction sequence
-// slli x0, x0, 0x1f - 0x01f01013 - Entry NOP
-// ebreak            - 0x00100073 - Break to debugger
-// srai x0, x0, 7    - 0x40705013 - Exit NOP
+/// @name Semihosting call sequence
+/// An ebreak between these NOPs is a semihosting call:
+/// `slli x0, x0, 0x1f; ebreak; srai x0, x0, 7`.
+///@{
 inline constexpr Instruction semihosting_entry_nop = 0x01f01013;
 inline constexpr Instruction semihosting_exit_nop = 0x40705013;
+///@}
 
+/// Execute the semihosting call: operation in a0, argument block in a1, result
+/// to a0
 auto semihosting_call(CPU &cpu) -> void;

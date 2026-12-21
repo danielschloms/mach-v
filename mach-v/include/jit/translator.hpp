@@ -2,18 +2,17 @@
  * @file
  * @author Daniel Schloms
  * @brief The interface between the instruction semantics and a translator
- * (JIT backend).
+ * (JIT backend): the TranslatorBackend concept and Translator.
  *
  * Every instruction executes its semantics and then, if the translator is
- * enabled, describes itself to the translator (operations as Op and Cmp,
- * registers and immediates as values known at translation time). The
- * instruction files only use Translator and this interface, never a backend
- * directly.
+ * enabled, describes itself to it: operations as Op and Cmp, registers and
+ * immediates as values known at translation time. Each translate_*() records
+ * one instruction; lengths (len, not_taken_offset) are the PC increment, 4 or
+ * 2. translate_call<F>(cpu, name, len, args...) records a call of
+ * F(&cpu, args...) (F, D and V instructions, exec_f() and exec_v()).
  *
  * Translator is gccjit::GCCJIT in the DBT build and NullTranslator in the
- * interpreter build (INTERPRETED), whose translations are no-ops and whose
- * enabled is a constant false, so the interpreter contains no translation
- * code. Another backend has to satisfy TranslatorBackend.
+ * interpreter build. The instruction files use only Translator.
  */
 
 #pragma once
@@ -29,16 +28,9 @@
 #include <jit/gccjit/wrapper.hpp>
 #endif
 
-/**
- * @brief What the instruction semantics need of a translator. Each translate_*
- * records one instruction, and is only called if enabled is true. Lengths
- * (len, not_taken_offset) are the PC increment of the instruction, 4 or 2.
- *
- * Besides these, a translator has a member template
- * translate_call<F>(cpu, name, len, args...): record a call of F(&cpu, args...)
- * (F and V instructions, see exec_f() and exec_v()). It cannot be checked
- * here, as F is arbitrary.
- */
+// What the instruction semantics need of a translator (see the file comment).
+// translate_call<F>() is not checked, as F is arbitrary. Not in the docs, as
+// Exhale has no concept pages.
 template <typename T>
 concept TranslatorBackend =
     requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
@@ -76,18 +68,18 @@ concept TranslatorBackend =
       jit.translate_csr(cpu, reg, reg, reg, reg);
     };
 
-/**
- * @brief Translator of the interpreter build: records nothing. enabled is a
- * compile time false, so the instruction semantics contain no translation
- * code.
- */
+/// Translator of the interpreter build: enabled is a compile-time false, so
+/// the instruction semantics contain no translation code.
 // The members are called like those of a backend object (jit.translate_*())
 // NOLINTBEGIN(readability-convert-member-functions-to-static)
 // cppcheck-suppress-begin functionStatic
 class NullTranslator {
 public:
-  [[no_unique_address]] std::false_type enabled;
+  [[no_unique_address]] std::false_type enabled; ///< Never records
 
+  /// @name TranslatorBackend
+  /// No-ops.
+  ///@{
   auto end_block() -> void {}
   auto translate_nop(CPU & /*cpu*/, reg_t /*len*/) -> void {}
   auto translate_op(CPU & /*cpu*/, Op /*op*/, reg_t /*rs1*/, reg_t /*rs2*/,
@@ -122,12 +114,14 @@ public:
   template <auto F, typename... Args>
   auto translate_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
                       Args... /*args*/) -> void {}
+  ///@}
 };
 // cppcheck-suppress-end functionStatic
 // NOLINTEND(readability-convert-member-functions-to-static)
 
 static_assert(TranslatorBackend<NullTranslator>);
 
+/// The translator the instruction semantics record into
 #ifdef INTERPRETED
 using Translator = NullTranslator;
 #else

@@ -1,8 +1,9 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This header provides the API for an emulated 16550 UART.
- * A datasheet can be found at https://caro.su/msx/ocm_de1/16550.pdf.
+ * @brief An emulated 16550 UART, connected to a host terminal.
+ *
+ * Datasheet: https://caro.su/msx/ocm_de1/16550.pdf
  */
 
 #pragma once
@@ -15,17 +16,23 @@
 #include <periphery/memory_mapped_device.hpp>
 #include <periphery/serial/host_tty.hpp>
 
-inline constexpr auto offset_rbr = 0x0; // R
-inline constexpr auto offset_thr = 0x0; // W
-inline constexpr auto offset_ier = 0x1; // R/W
-inline constexpr auto offset_isr = 0x2; // R
-inline constexpr auto offset_fcr = 0x2; // W
-inline constexpr auto offset_lcr = 0x3; // R/W
-inline constexpr auto offset_mcr = 0x4; // R/W
-inline constexpr auto offset_lsr = 0x5; // R
-inline constexpr auto offset_msr = 0x6; // R
-inline constexpr auto offset_spr = 0x7; // R/W
+/// @name 16550 register offsets
+/// Read-only (R), write-only (W) or read/write (R/W).
+///@{
+inline constexpr auto offset_rbr = 0x0; ///< R
+inline constexpr auto offset_thr = 0x0; ///< W
+inline constexpr auto offset_ier = 0x1; ///< R/W
+inline constexpr auto offset_isr = 0x2; ///< R
+inline constexpr auto offset_fcr = 0x2; ///< W
+inline constexpr auto offset_lcr = 0x3; ///< R/W
+inline constexpr auto offset_mcr = 0x4; ///< R/W
+inline constexpr auto offset_lsr = 0x5; ///< R
+inline constexpr auto offset_msr = 0x6; ///< R
+inline constexpr auto offset_spr = 0x7; ///< R/W
+///@}
 
+/// @name 16550 register reset values
+///@{
 inline constexpr uint8_t rbr_reset_value = 0x0;
 inline constexpr uint8_t thr_reset_value = 0x0;
 inline constexpr uint8_t ier_reset_value = 0x0;
@@ -36,11 +43,14 @@ inline constexpr uint8_t mcr_reset_value = 0x0;
 inline constexpr uint8_t lsr_reset_value = 0x60;
 inline constexpr uint8_t msr_reset_value = 0x0;
 inline constexpr uint8_t spr_reset_value = 0x0;
+///@}
 
+/// Size of the register window in bytes
 inline constexpr auto device_size = 8;
 
+/// A 16550 UART that reads from and writes to a host terminal. Accesses are
+/// bytewise, interrupts and FIFOs are not emulated.
 class Uart_16550 : public MemoryMappedDevice {
-
 private:
   uint8_t rbr_ = rbr_reset_value; // R
   uint8_t thr_ = thr_reset_value; // W
@@ -56,6 +66,7 @@ private:
   HostTTY host_tty_;
 
 public:
+  /// A UART at @a base_address, connected to the terminal @a tty_path
   Uart_16550(reg_t const base_address, char const *name, const char *tty_path)
       : MemoryMappedDevice(base_address, device_size, name),
         host_tty_(tty_path, Baudrate::baud_115200) {}
@@ -141,16 +152,17 @@ public:
     return true;
   }
 
+  /// Reset all registers
   auto reset() -> void {
-    rbr_ = rbr_reset_value; // R
-    thr_ = thr_reset_value; // W
-    ier_ = ier_reset_value; // R/W
-    isr_ = isr_reset_value; // R
-    fcr_ = fcr_reset_value; // W
-    lcr_ = lcr_reset_value; // R/W
-    mcr_ = mcr_reset_value; // R/W
-    lsr_ = lsr_reset_value; // R
-    msr_ = msr_reset_value; // R
-    spr_ = spr_reset_value; // R/W
+    rbr_ = rbr_reset_value;
+    thr_ = thr_reset_value;
+    ier_ = ier_reset_value;
+    isr_ = isr_reset_value;
+    fcr_ = fcr_reset_value;
+    lcr_ = lcr_reset_value;
+    mcr_ = mcr_reset_value;
+    lsr_ = lsr_reset_value;
+    msr_ = msr_reset_value;
+    spr_ = spr_reset_value;
   }
 };

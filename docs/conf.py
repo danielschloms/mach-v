@@ -32,6 +32,13 @@ exhale_args = {
     "rootFileTitle": "API",
     "doxygenStripFromPath": "..",
     "createTreeView": True,
+    # All generated pages are orphans: the sidebar shows the hand-written
+    # module pages (reference/), library_root only the class and file trees
+    "unabridgedOrphanKinds": [
+        "class", "define", "dir", "enum", "enumvalue", "file",
+        "function", "group", "namespace", "page", "struct", "typedef", "union",
+        "variable",
+    ],
     # Furo shows the contents of a page in its sidebar, and marks a contents
     # directive in the page as an error
     "contentsDirectives": False,

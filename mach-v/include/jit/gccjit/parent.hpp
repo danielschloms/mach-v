@@ -22,35 +22,36 @@ public:
                      [[maybe_unused]] int opt_level = 2) {}
 };
 #else
+/**
+ * @brief The parent libgccjit context. Batch contexts are its children and use
+ * its types, functions and constants.
+ */
 class JITParent {
 public:
-  // Optimization level (0-3) of the parent context and all block contexts
-  int opt_level = 2;
+  int opt_level = 2; ///< Optimization level (0-3) of all contexts
 
-  // Parent context & result
-  gcc_jit_context *context = nullptr;
-  gcc_jit_result *result = nullptr;
+  gcc_jit_context *context = nullptr; ///< The parent context
+  gcc_jit_result *result = nullptr;   ///< Its compiled result
 
-  // CPU lvals & rvals
+  /// @name Simulator state, as constant addresses
+  ///@{
   gcc_jit_lvalue *pc_lval = nullptr;
   gcc_jit_lvalue *icount_lval = nullptr;
   gcc_jit_rvalue *mem_base_ptr_rval = nullptr;
   gcc_jit_rvalue *mem_base_reg_t_rval = nullptr;
   gcc_jit_rvalue *csrs_ptr_rval = nullptr;
+  ///@}
 
-  // Memory ranges that JIT code may access directly
+  /// Memory that translated code may access directly
   MMU::DirectAccessRanges direct_ranges;
 
-  // Common constants
-  gcc_jit_rvalue *const_1_rval = nullptr;
+  gcc_jit_rvalue *const_1_rval = nullptr; ///< The uint64_t constant 1
 
-  // Used types
-  JITTypes types;
-
-  // Imported functions
-  JITImportedFunctions functions;
+  JITTypes types;                 ///< Types
+  JITImportedFunctions functions; ///< Imported functions
 
   JITParent() = delete;
+  /// Create and compile the parent context for @a cpu
   explicit JITParent(CPU &cpu, int opt_level = 2);
 };
 #endif

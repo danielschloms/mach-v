@@ -16,20 +16,22 @@
 
 namespace gccjit {
 
+/// A compiled block, entered at the given PC
 using BlockFunction = void (*)(reg_t const);
 
 /**
- * @brief The compiled block function to enter at a PC, by PC / 2 (nullptr:
- * none). Filled with the entries of compiled blocks when the DBT installs
- * them. Translated code
- * chains through it to targets that were not compiled yet when it was
- * finalized, and to the computed targets of jalr.
+ * @brief The compiled block function to enter at a PC, indexed by PC / 2
+ * (nullptr: none).
+ *
+ * The DBT fills it when it installs compiled blocks. Translated code chains
+ * through it to jalr targets and to blocks compiled after it was finalized.
  */
 struct EntryTable {
-  // PCs below limit have an entry
+  /// PCs below limit have an entry
   static constexpr reg_t limit = machine::memory_size;
-  std::array<BlockFunction, limit / 2> functions{};
+  std::array<BlockFunction, limit / 2> functions{}; ///< By PC / 2
 
+  /// Set the entry of @a pc (ignored above limit)
   auto set(reg_t const pc, BlockFunction const function) -> void {
     if (pc < limit) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
@@ -38,42 +40,47 @@ struct EntryTable {
   }
 };
 
+/// The entry table of all compiled blocks
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 extern EntryTable entry_table;
 
+/// A translation block known to the DBT, compiled or not
 struct alignas(64) InstructionBlock {
-  // Whether the block has been compiled yet. Blocks are compiled lazily, when
-  // they are first re-entered, so that cold blocks are never compiled.
-  bool is_compiled = false;
-  size_t id = 0;
-  double comptime = 0.0;
-  BlockFunction f{};
-  gcc_jit_result *jit_result{};
+  bool is_compiled = false; ///< Only hot (re-entered) blocks are compiled
+  size_t id = 0;            ///< Index, as in CPU::pc_target_map
+  double comptime = 0.0;    ///< Its share of the batch compile time, seconds
+  BlockFunction f{};        ///< The exported wrapper
+  gcc_jit_result *jit_result{}; ///< Shared by the batch, never released
 };
 
+/// One translated instruction of a GCCJIT block
 struct BlockInfo {
-  reg_t target_pc = 0;
-  // Entry block of the instruction (jump/switch target)
+  reg_t target_pc = 0; ///< PC of the instruction
+  /// Entry block of the instruction (jump/switch target)
   gcc_jit_block *block = nullptr;
-  // Block in which the instruction ends. Only differs from block if the
-  // translation contains control flow. nullptr means the same as block.
+  /// Block the instruction ends in, if its translation has control flow
+  /// (nullptr: block)
   gcc_jit_block *exit_block = nullptr;
-  bool branch_block = false;
-  // Branch condition (a local), evaluated at the end of the exit block
+  bool branch_block = false; ///< A conditional branch
+  /// Branch condition (a local), evaluated at the end of the exit block
   gcc_jit_rvalue *taken = nullptr;
-  reg_t taken_target = 0;
-  reg_t not_taken_target = 0;
-  // jalr: the computed target (a local), chained through the entry table
+  reg_t taken_target = 0;     ///< Branch target
+  reg_t not_taken_target = 0; ///< Fall through PC of a branch
+  /// jalr: the computed target (a local), chained through the entry table
   gcc_jit_rvalue *indirect_target = nullptr;
 };
 
+/// The block @a info ends in
 [[nodiscard]] inline auto exit_block_of(BlockInfo const &info)
     -> gcc_jit_block * {
   return info.exit_block != nullptr ? info.exit_block : info.block;
 }
 
+/// libgccjit types, created in the parent context
 struct JITTypes {
-  // Numeric types
+  /// @name Numeric types
+  /// wide_* are twice as wide as a register (high half of products).
+  ///@{
   gcc_jit_type *void_type = nullptr;
   gcc_jit_type *bool_type = nullptr;
   gcc_jit_type *u8_type = nullptr;
@@ -87,11 +94,12 @@ struct JITTypes {
   gcc_jit_type *uintptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
   gcc_jit_type *signed_reg_type = nullptr;
-  // Twice the width of a register (high bits of products)
   gcc_jit_type *wide_reg_type = nullptr;
   gcc_jit_type *wide_signed_reg_type = nullptr;
+  ///@}
 
-  // Pointer types
+  /// @name Pointer types
+  ///@{
   gcc_jit_type *reg_ptr_type = nullptr;
   gcc_jit_type *void_ptr_type = nullptr;
   gcc_jit_type *u8_ptr_type = nullptr;
@@ -103,15 +111,19 @@ struct JITTypes {
   gcc_jit_type *i32_ptr_type = nullptr;
   gcc_jit_type *i64_ptr_type = nullptr;
   gcc_jit_type *const_char_ptr_type = nullptr;
+  ///@}
 };
 
+/// Functions that translated code calls
 struct JITImportedFunctions {
-  // Imported by name from the C library
-  gcc_jit_function *jit_printf = nullptr;
-  // Constant function pointers into the simulator, called with
-  // gcc_jit_context_new_call_through_ptr, so they need not be exported
+  gcc_jit_function *jit_printf = nullptr; ///< printf of the C library
+  /// @name Simulator functions
+  /// Constant function pointers, called through the pointer so the simulator
+  /// need not export them.
+  ///@{
   gcc_jit_rvalue *mmu_read_to_reg_ptr = nullptr;
   gcc_jit_rvalue *mmu_write_ptr = nullptr;
+  ///@}
 };
 
 } // namespace gccjit

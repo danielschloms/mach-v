@@ -1,21 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Run loop of the DBT simulator (mach-v): tiered execution of
- * translation blocks.
- *
- * Unknown code is interpreted and recorded into translation blocks at the same
- * time. Known blocks are interpreted (without recording them again) until they
- * are hot, then compiled, and from then on executed natively.
- *
- * Blocks are recorded into the current batch, one libgccjit context for many
- * blocks. Once blocks are hot (see JitOptions::compile_threshold), the batch
- * is compiled at once (when the background compiler is idle), so the fixed
- * cost of a compilation is shared. Blocks of the batch that are not hot are
- * dropped without being compiled, and recorded again once they are hot.
- *
- * Has the same interface as Interpreter (interpreter.hpp), so main() uses
- * either one.
+ * @brief Run loop of the DBT simulator (mach-v).
  */
 
 #pragma once
@@ -34,6 +20,20 @@
 #include <runner/options.hpp>
 #include <vector>
 
+/**
+ * @brief Run loop of the DBT simulator: tiered execution of translation
+ * blocks.
+ *
+ * New code is interpreted and recorded into translation blocks. Known blocks
+ * are interpreted without recording until they are hot
+ * (JitOptions::compile_threshold), then compiled and run natively.
+ *
+ * Blocks are recorded into a batch (one libgccjit context), compiled at once
+ * when the background compiler is idle. Blocks of the batch that are not hot
+ * are dropped and recorded again once they are.
+ *
+ * Same interface as Interpreter, so main() uses either one.
+ */
 class Dbt {
 public:
   /// Call after all memory regions and devices are registered

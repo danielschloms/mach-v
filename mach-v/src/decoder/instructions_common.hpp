@@ -52,9 +52,8 @@ inline auto as_signed(reg_t const value) -> signed_reg_t {
 }
 #endif
 
-// Destination of loads into x0. A global instead of a local, as a local whose
-// address escapes makes the compiler add a stack protector to the (hot) load
-// functions.
+/// Destination of loads into x0. A global, as a local whose address escapes
+/// gets the hot load handlers a stack protector.
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 inline reg_t discard_register = 0;
 
