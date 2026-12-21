@@ -24,3 +24,8 @@ bench-results.md
 
 # Python scripts
 __pycache__
+
+# Documentation build (docs/)
+docs/_build
+docs/_doxygen
+docs/api
