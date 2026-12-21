@@ -6,6 +6,7 @@
  */
 
 #include "instructions_common.hpp"
+#include <architecture/csr.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>

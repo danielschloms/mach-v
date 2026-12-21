@@ -7,6 +7,7 @@
 #pragma once
 
 #include "softfloat_types.h"
+#include <architecture/csr.hpp>
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
