@@ -3,12 +3,15 @@
 # tohost with 0, or with the number of the failed check. Add one for every
 # bug found that way, with the bug in its header comment.
 #
-# add_regression_test(<name> [RV64] [WILL_FAIL] [OUTPUT <regex>]
+# add_regression_test(<name> [RV64] [WILL_FAIL] [EXIT_STATUS] [OUTPUT <regex>]
 #                     [INSTRUCTIONS <n>] [KNOWN_BUG <task>] [LINK_OPTIONS <option>...])
 #   RV64          only built for RV64
 #   WILL_FAIL     the simulator must end with an error (a fault, an illegal
 #                 instruction); without it, the test passes only on the tohost
 #                 exit with code 0 (so a silent stop fails too)
+#   EXIT_STATUS   the simulator must exit with code 0, instead of the tohost
+#                 exit (for programs that end through semihosting; OUTPUT and
+#                 INSTRUCTIONS are not checked)
 #   OUTPUT        what the program must print before it exits with code 0
 #   INSTRUCTIONS  the instruction count (a regex) the statistics must report
 #   KNOWN_BUG     an open bug (the TASKS.md item): the test fails until it is
@@ -19,7 +22,7 @@ string(REGEX MATCH "^rv(32|64)" XLEN_MATCH "${RISCV_ARCH}")
 set(XLEN ${CMAKE_MATCH_1})
 
 function(add_regression_test NAME)
-    cmake_parse_arguments(ARG "RV64;WILL_FAIL" "OUTPUT;INSTRUCTIONS;KNOWN_BUG" "LINK_OPTIONS" ${ARGN})
+    cmake_parse_arguments(ARG "RV64;WILL_FAIL;EXIT_STATUS" "OUTPUT;INSTRUCTIONS;KNOWN_BUG" "LINK_OPTIONS" ${ARGN})
     if(ARG_RV64 AND NOT XLEN EQUAL 64)
         return()
     endif()
@@ -37,7 +40,7 @@ function(add_regression_test NAME)
         set_tests_properties(${TEST} PROPERTIES TIMEOUT 10)
         if(ARG_WILL_FAIL)
             set_tests_properties(${TEST} PROPERTIES WILL_FAIL TRUE)
-        else()
+        elseif(NOT ARG_EXIT_STATUS)
             set(EXPECTED "${ARG_OUTPUT}.*Writing to host, code 0\n")
             if(ARG_INSTRUCTIONS)
                 string(APPEND EXPECTED ".*Executed ${ARG_INSTRUCTIONS} instructions")
@@ -58,6 +61,8 @@ add_regression_test(nanbox)
 add_regression_test(exit_count INSTRUCTIONS 312)
 add_regression_test(exit_compiled INSTRUCTIONS "[0-9]+")
 add_regression_test(tohost_fsd)
+add_regression_test(semihosting_exit WILL_FAIL)
+add_regression_test(semihosting_exit_ok EXIT_STATUS)
 
 # Open bugs
 add_regression_test(csr_rd_rs1 KNOWN_BUG T2.2)
@@ -69,7 +74,6 @@ add_regression_test(fetch_fault WILL_FAIL KNOWN_BUG T2.1)
 add_regression_test(illegal WILL_FAIL KNOWN_BUG T2.1)
 add_regression_test(illegal_zero WILL_FAIL KNOWN_BUG T2.1)
 add_regression_test(illegal_c_jr WILL_FAIL KNOWN_BUG T2.1)
-add_regression_test(semihosting_exit WILL_FAIL KNOWN_BUG T2.1)
 add_regression_test(mtvec_mode KNOWN_BUG T2.3)
 add_regression_test(semihosting_print OUTPUT "\\[semihosting_print\\]" KNOWN_BUG T2.4)
 add_regression_test(semihosting_close_features KNOWN_BUG T2.4)

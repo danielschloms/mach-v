@@ -1,6 +1,6 @@
 // SYS_EXIT with a reason other than ADP_Stopped_ApplicationExit is an error
-// and must end the run with a nonzero code, whatever the subcode is. Open bug
-// (TASKS T2.1): the simulator exits with 0, so a crashed guest passes.
+// and must end the run with a nonzero code, whatever the subcode is. The
+// simulator returned the subcode, or 0 on RV32, so a crashed guest passed.
 // Registered with WILL_FAIL.
 
 #include "semihosting.h"

@@ -372,13 +372,18 @@ auto handle_SYS_EXIT(reg_t const param) -> void {
   auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
-  std::println("[Semihosting- SYS_EXIT] {}, exit code {}\n",
+  std::println("[Semihosting- SYS_EXIT] {}, subcode {}\n",
                exit_reason_string(reason), subcode);
-  machine::request_exit(subcode);
+  // Exit with subcode for ADP_Stopped_ApplicationExit, otherwise 1
+  auto const exit_code = reason == ADP_Stopped_ApplicationExit ? subcode : 1;
+  machine::request_exit(exit_code);
 #else // RV32
   // param: exit reason
   std::println("[Semihosting- SYS_EXIT] {}", exit_reason_string(param));
-  machine::request_exit(0);
+  // Exit with 0 for ADP_Stopped_ApplicationExit, otherwise 1
+  auto const exit_code =
+      static_cast<int64_t>(param != ADP_Stopped_ApplicationExit);
+  machine::request_exit(exit_code);
 #endif
 }
 
@@ -389,9 +394,11 @@ auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
   auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
-  std::println("[Semihosting - SYS_EXIT_EXTENDED] {}, exit code {}",
+  std::println("[Semihosting - SYS_EXIT_EXTENDED] {}, subcode {}",
                exit_reason_string(reason), subcode);
-  machine::request_exit(subcode);
+  // Exit with subcode for ADP_Stopped_ApplicationExit, otherwise 1
+  auto const exit_code = reason == ADP_Stopped_ApplicationExit ? subcode : 1;
+  machine::request_exit(exit_code);
 }
 
 auto handle_SYS_FLEN(reg_t const param) -> reg_t {

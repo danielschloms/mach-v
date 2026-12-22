@@ -15,6 +15,7 @@
 #define SYS_WRITE 0x05
 #define SYS_ISTTY 0x09
 #define SYS_EXIT 0x18
+#define SYS_EXIT_EXTENDED 0x20
 
 // A field of a parameter block (XLEN bits)
 #if XLEN == 64
