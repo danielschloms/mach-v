@@ -5,6 +5,6 @@
 :hidden:
 :maxdepth: 2
 
-design
+design/index
 reference/index
 ```

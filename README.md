@@ -99,7 +99,7 @@ high default threshold. Short programs (such as the embench-iot benchmarks, 2-41
 instructions at their default size) mostly finish before compilation does, while on long
 programs the JIT pays off: on embench-iot scaled to run 1000 times as long, `mach-v` is
 9.6 times faster than `mach-v-interpreted` in total. See the
-[design document](https://github.com/danielschloms/mach-v/blob/main/docs/design.md#results)
+[design document](https://github.com/danielschloms/mach-v/blob/main/docs/design/results.md)
 for the measurements.
 The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [-s] <elf>`).
 `mach-v-interpreted` accepts and ignores them.

@@ -1,0 +1,40 @@
+# Instruction Semantics: One Definition, Two Uses
+
+Every instruction is implemented exactly once, in a function `insn_<name>` in `src/decoder/instructions_<ext>.cpp`.
+This function executes the instruction on the CPU state and, in `mach-v`, additionally translates it for the JIT if a block is currently being recorded.
+Keeping both in one place means that the interpreted and the compiled behavior are written next to each other, which makes it easier to keep them consistent.
+
+Most instructions of the I, M, C, and Zicsr extensions follow one of a few patterns, e.g. a register-register operation, a load, a store, or a branch.
+These patterns are implemented once as *shape helpers* in `src/decoder/instructions_common.hpp`, so most instructions are a single line.
+
+```c++
+auto insn_add(CPU &cpu, Translator &jit, reg_t rd, reg_t rs1, reg_t rs2) -> void {
+  shape::op_rr<Op::add>(cpu, jit, "add", rd, rs1, rs2);
+}
+```
+
+The shape helper does the following for every instruction of its shape.
+
+```c++
+// Execute
+cpu.write_reg(rd, eval(O, cpu.read_reg(rs1), cpu.read_reg(rs2)));
+// Translate, if a block is recorded
+if (jit.enabled) {
+  jit.translate_op(cpu, O, rs1, rs2, rd, Len);
+}
+// Next instruction
+cpu.write_pc_rel(Len);
+```
+
+The operation itself (`Op::add`) is a constant, so `eval()` turns into a single host instruction after inlining, and the translator maps the same constant to the corresponding `libgccjit` operation.
+The handlers only see the `TranslatorBackend` interface (`include/jit/translator.hpp`).
+In `mach-v`, the translator is the `libgccjit` backend, while `mach-v-interpreted` uses a `NullTranslator`, whose `enabled` is a compile time constant `false`.
+The host compiler then removes the translation completely, so the interpreter pays nothing for sharing the handlers with the DBT.
+
+Instructions with more complex semantics, i.e. the F, D, A, and V extensions, are not translated into `libgccjit` operations.
+Instead, compiled code calls the same C++ function that the interpreter executes (`translate_call`).
+This keeps a single implementation of e.g. the IEEE 754 rounding and exception flags ([Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3)) or of the vector instructions ([softvector](https://github.com/danielschloms/softvector)).
+
+Some parts are generated instead of written by hand.
+The decoder (`src/decoder/decoder_rv{32,64}.cpp`) is generated from the instruction encodings of [riscv-opcodes](https://github.com/riscv/riscv-opcodes) by `scripts/codegen/gen-decoder.py`, and consists of a decision tree over the opcode bits as well as one small handler per instruction, which extracts the operands and calls `insn_<name>`.
+The V extension has several hundred instructions, whose handlers are generated on top of softvector by `scripts/codegen/gen-instructions-v.py`.
