@@ -80,11 +80,12 @@ The figure above shows the main components and how they interact.
 
 Firstly, `main()` parses the command line options, sets up the memory, and loads the ELF file, whose entry point becomes the initial PC.
 It then creates the CPU, registers the devices with the MMU, and creates the run loop.
-The run loop executes the program until it ends, either through a write to `tohost`, the semihosting calls `SYS_EXIT` and `SYS_EXIT_EXTENDED`, or, for now, when an instruction cannot be fetched, e.g. after a jump to an address without memory.
-In the first 2 cases, the device or the semihosting code calls `machine::request_exit()`, which runs an exit hook installed by `main()` and ends the process, from interpreted as well as from compiled code.
+The run loop executes the program until it ends, either through a write to `tohost`, the semihosting calls `SYS_EXIT` and `SYS_EXIT_EXTENDED`, or, for now, when it reaches an instruction that cannot be fetched, e.g. after a jump to an address without memory, or that is illegal.
+To end the program, the device, the semihosting code, or the handler for illegal instructions calls `machine::request_exit()`, which runs an exit hook installed by `main()` and ends the process, from interpreted as well as from compiled code.
 The hook prints the number of executed instructions and the execution speed in *Million Instructions Per Second (MIPS)*.
 For `mach-v`, it additionally prints *SIM MIPS*, which leaves out the time spent compiling on the execution thread, as well as statistics on the blocks and their compilation.
-In the last case, which will become a trap once these are implemented, the simulator prints the failing PC and ends with exit code 3, so a program that crashes does not count as successful.
+Both faults will become traps once these are implemented.
+Until then, the simulator prints the failing PC and ends with exit code 3 (fetch) or 4 (illegal instruction), so a program that crashes does not count as successful.
 Otherwise, the simulator exits with the exit code of the program (see [Ending the Simulation](semihosting.md#ending-the-simulation) for semihosting).
 Compiled code keeps its instruction count in a local variable and only adds it to the total when it leaves the block.
 If a program ends inside a compiled block, the instructions since that block was entered are therefore missing, and the simulator prints a warning.

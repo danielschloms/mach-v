@@ -37,4 +37,6 @@ This keeps a single implementation of e.g. the IEEE 754 rounding and exception f
 
 Some parts are generated instead of written by hand.
 The decoder (`src/decoder/decoder_rv{32,64}.cpp`) is generated from the instruction encodings of [riscv-opcodes](https://github.com/riscv/riscv-opcodes) by `scripts/codegen/gen-decoder.py`, and consists of a decision tree over the opcode bits as well as one small handler per instruction, which extracts the operands and calls `insn_<name>`.
+riscv-opcodes only lists the fixed bits of an instruction, but some encodings of the C extension are reserved because an operand is 0, e.g. `c.jr` with `x0`.
+The generator has a table of these, and the decoder treats them, like all encodings that match no instruction, as illegal.
 The V extension has several hundred instructions, whose handlers are generated on top of softvector by `scripts/codegen/gen-instructions-v.py`.

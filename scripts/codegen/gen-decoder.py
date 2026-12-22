@@ -41,6 +41,19 @@ ILLEGAL_HANDLER = "handler_illegal"
 # instruction: they jump to a PC from a CSR, which may be odd, which
 # dispatch_next() does not check, or are rare (ebreak: semihosting).
 NO_CHAIN = {"ebreak", "c_ebreak", "ecall", "mret"}
+# Reserved encodings, which riscv-opcodes does not describe (it only has a mask
+# and a match): the instruction is illegal if this operand (as in
+# operand_fields()) is 0. The other zero operands of the C extension are HINTs
+# (e.g. c.li with rd = x0, c.slli with shamt = 0) and stay legal.
+RESERVED_IF_ZERO = {
+    "c_addi4spn": "c_nzuimm10",  # Includes 0x0000, which is defined illegal
+    "c_addi16sp": "c_nzimm10hilo",
+    "c_lui": "c_nzimm18hilo",
+    "c_addiw": "rd_rs1_n0",
+    "c_lwsp": "rd_n0",
+    "c_ldsp": "rd_n0",
+    "c_jr": "rs1_n0",
+}
 
 
 def ctz(val: int) -> int:
@@ -153,6 +166,8 @@ class Node:
         self.unique_groups_ = {}
         self.skip_ = False
         self.parent_ = parent
+        # Bits decided by the parents
+        self.known_bits_ = ONES & ~relevant_bits
         self._calc_decider()
 
     def _calc_decider(self):
@@ -209,6 +224,27 @@ class DecoderWriter:
             self.handlers_.append(insn)
         return handler_name(insn)
 
+    def _write_return(self, insn: str, checked_bits: int, indent: str):
+        """Return the handler of insn, or the illegal handler if one of its
+        fixed bits that the tree has not checked is wrong, or its encoding is
+        reserved."""
+        info = self.instr_dict_[insn]
+        illegal = []
+        unchecked = info["mask_int"] & ~checked_bits
+        if unchecked:
+            illegal.append(
+                f"(insn & 0x{unchecked:x}) != 0x{info['match_int'] & unchecked:x}"
+            )
+        if insn in RESERVED_IF_ZERO:
+            field = RESERVED_IF_ZERO[insn]
+            assert field in operand_fields(info["variable_fields"]), f"{insn}: {field}"
+            illegal.append(f"extract_{field}(insn) == 0")
+        if illegal:
+            self.out_.write(f"{indent}if ({' || '.join(illegal)}) {{\n")
+            self.out_.write(f"{indent}  return &{ILLEGAL_HANDLER};\n")
+            self.out_.write(f"{indent}}}\n")
+        self.out_.write(f"{indent}return &{self._use_handler(insn)};\n")
+
     def _write_zero_insns(self, node: Node, depth: int):
         indent = " " * (2 * depth + 2)
         indent_p = " " * (2 * depth + 4)
@@ -228,7 +264,7 @@ class DecoderWriter:
                 self.out_.write(
                     f"{indent}if ((insn & 0x{mask:x}) == 0x{zi_match:x}) {{\n"
                 )
-                self.out_.write(f"{indent_p}return &{self._use_handler(insn)};\n")
+                self._write_return(insn, mask, indent_p)
                 self.out_.write(f"{indent}}}\n")
 
     def _write_decided_insns(self, node: Node, depth: int):
@@ -240,7 +276,9 @@ class DecoderWriter:
                 insn_match = self.instr_dict_[insn]["match_int"]
                 subdec = compress_bits(insn_match & node.decider_, node.decider_)
                 self.out_.write(f"{indent}case 0x{subdec:x}:\n")
-                self.out_.write(f"{indent_p}return &{self._use_handler(insn)};\n")
+                self._write_return(
+                    insn, node.known_bits_ | node.decider_, indent_p
+                )
 
     def _write_children(self, node: Node, depth: int):
         indent = " " * (2 * depth + 2)
@@ -300,12 +338,15 @@ DECODER_PREAMBLE = f"""\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
+#include <print>
+#include <runner/exit.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
 #include <format>
@@ -380,9 +421,22 @@ dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
 #define MACHV_DISPATCH_NEXT() (void)0
 #endif
 
-// Executes an illegal instruction, which is currently ignored
-auto {ILLEGAL_HANDLER}([[maybe_unused]] CPU &cpu,
-                     [[maybe_unused]] Instruction const insn) -> void {{}}
+// Illegal instructions and reserved encodings end the simulation.
+// TODO: should trap
+[[noreturn]] auto {ILLEGAL_HANDLER}(CPU &cpu, Instruction const insn) -> void {{
+  // Counted before it was dispatched, but not executed
+  cpu.instruction_count--;
+  if ((insn & 3U) != 3U) {{
+    std::println(stderr,
+                 "[Decoder] Error, illegal instruction 0x{{:04x}} at pc=0x{{:x}}",
+                 insn & 0xffffU, cpu.pc);
+  }} else {{
+    std::println(stderr,
+                 "[Decoder] Error, illegal instruction 0x{{:08x}} at pc=0x{{:x}}",
+                 insn, cpu.pc);
+  }}
+  machine::request_exit(machine::exit_code_illegal_instruction);
+}}
 
 """
 

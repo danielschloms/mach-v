@@ -1,6 +1,6 @@
-// c.jr with rs1 = x0 (0x8002) is reserved. Open bug (TASKS T2.1): the decoder
-// accepts it, and the program jumps to address 0, its own start. Registered
-// with WILL_FAIL. (Also accepted: c.lwsp/c.ldsp with rd = x0, c.lui and
+// c.jr with rs1 = x0 (0x8002) is reserved. The decoder accepted it, and the
+// program jumped to address 0, its own start. Registered with WILL_FAIL. (Same
+// table in gen-decoder.py: c.lwsp/c.ldsp/c.addiw with rd = x0, c.lui and
 // c.addi16sp with an immediate of 0.)
 
 #include "test.h"

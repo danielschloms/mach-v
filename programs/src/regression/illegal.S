@@ -1,6 +1,6 @@
 // An illegal instruction must end the run with an error (until traps exist,
-// T5.1). Open bug (TASKS T2.1): handler_illegal does nothing, so the PC never
-// advances and the simulator hangs. Registered with WILL_FAIL and a timeout.
+// TASKS T5.1). It was ignored without advancing the PC, so the simulator hung.
+// Registered with WILL_FAIL.
 
 #include "test.h"
 
