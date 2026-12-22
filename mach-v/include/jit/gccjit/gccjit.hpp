@@ -412,7 +412,7 @@ private:
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
 
-  // Parts of translate_op() and translate_csr()
+  // Parts of translate_op()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                         Op op, reg_t pc_increment) -> void;
   // word: on the low 32 bits, sign extended result (RV64 *w)
@@ -423,12 +423,6 @@ private:
                       bool use_imm, uint32_t rd, reg_t pc_increment) -> void;
   auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                       bool signed_rs1, bool signed_rs2) -> void;
-  auto translate_csrrw(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrs(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrc(CPU &cpu, uint32_t rs1, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrwi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrsi(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
-  auto translate_csrrci(CPU &cpu, reg_t imm, reg_t csr, uint32_t rd) -> void;
 };
 #endif
 } // namespace gccjit

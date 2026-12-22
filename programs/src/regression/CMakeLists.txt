@@ -67,11 +67,11 @@ add_regression_test(illegal_zero WILL_FAIL)
 add_regression_test(illegal_c_jr WILL_FAIL)
 add_regression_test(illegal_slli WILL_FAIL)
 add_regression_test(c_hints)
+add_regression_test(csr_rd_rs1)
 add_regression_test(semihosting_exit WILL_FAIL)
 add_regression_test(semihosting_exit_ok EXIT_STATUS)
 
 # Open bugs
-add_regression_test(csr_rd_rs1 KNOWN_BUG T2.2)
 add_regression_test(mret KNOWN_BUG T2.3)
 add_regression_test(csr_readonly KNOWN_BUG T2.5)
 add_regression_test(fetch_region_end KNOWN_BUG T2.5 LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)

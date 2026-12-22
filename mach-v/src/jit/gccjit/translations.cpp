@@ -109,25 +109,54 @@ auto GCCJIT::translate_op(CPU &cpu, Op const op, uint32_t const rs1,
 
 auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
                            reg_t const csr, uint32_t const rd) -> void {
-  switch (op_bits) {
-  case csr_op_rw:
-    translate_csrrw(cpu, src, csr, rd);
-    break;
-  case csr_op_rs:
-    translate_csrrs(cpu, src, csr, rd);
-    break;
-  case csr_op_rc:
-    translate_csrrc(cpu, src, csr, rd);
-    break;
-  case csr_op_rw | csr_op_imm:
-    translate_csrrwi(cpu, src, csr, rd);
-    break;
-  case csr_op_rs | csr_op_imm:
-    translate_csrrsi(cpu, src, csr, rd);
-    break;
-  default:
-    translate_csrrci(cpu, src, csr, rd);
+  auto const &types = parent->types;
+  auto const is_imm = (op_bits & csr_op_imm) != 0;
+  auto const kind = op_bits & ~csr_op_imm;
+
+  // Create a new block
+  auto *jit_block = prelude("csr");
+
+  // An rvalue is evaluated by the statement that uses it, and rd may be the
+  // same register as src: save the old CSR value, write the CSR (which reads
+  // src), and assign rd last.
+  auto *old_value =
+      gcc_jit_function_new_local(function, nullptr, types.reg_type, "csr_old");
+  gcc_jit_block_add_assignment(jit_block, nullptr, old_value, csr_rval(csr));
+  auto *old_rval = gcc_jit_lvalue_as_rvalue(old_value);
+
+#ifdef PRINT_RW
+  if (!is_imm) {
+    print_read_one(jit_block, src);
   }
+#endif
+
+  // Set and clear do not write the CSR if src is x0 or 0 (as shape::zicsr())
+  if (kind == csr_op_rw || src != 0) {
+    auto *new_rval = is_imm ? imm_rval(src, false) : reg_rval(src);
+    if (kind == csr_op_rs) {
+      new_rval = gcc_jit_context_new_binary_op(
+          context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, types.reg_type,
+          old_rval, new_rval);
+    } else if (kind == csr_op_rc) {
+      new_rval = gcc_jit_context_new_binary_op(
+          context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, types.reg_type,
+          old_rval,
+          gcc_jit_context_new_unary_op(context, nullptr,
+                                       GCC_JIT_UNARY_OP_BITWISE_NEGATE,
+                                       types.reg_type, new_rval));
+    }
+    gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr), new_rval);
+  }
+
+  if (rd != zero) {
+    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), old_rval);
+  }
+
+  postlude_rel(cpu, jit_block, 4);
+
+#ifdef PRINT_RW
+  print_write(jit_block, rd);
+#endif
 }
 
 auto GCCJIT::translate_nop(CPU &cpu, reg_t const pc_increment) -> void {
@@ -858,176 +887,4 @@ auto GCCJIT::translate_csr_jump(CPU &cpu, uint32_t const csr) -> void {
 #endif
 }
 
-auto GCCJIT::translate_csrrw(CPU &cpu, uint32_t const rs1, reg_t const csr,
-                             uint32_t const rd) -> void {
-
-  // Create a new block
-  auto *jit_block = prelude("csrrw");
-
-  // Save CSR value
-  auto *tmp = gcc_jit_function_new_local(function, nullptr,
-                                         parent->types.reg_type, "tmp_csrrw");
-  gcc_jit_block_add_assignment(jit_block, nullptr, tmp, csr_rval(csr));
-
-  // Move rs1 value into CSR
-  gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr),
-                               reg_rval(rs1));
-
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
-
-  // Move saved temporary into rd
-  if (rd != zero) {
-    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
-                                 gcc_jit_lvalue_as_rvalue(tmp));
-  }
-
-  postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
-}
-
-auto GCCJIT::translate_csrrs(CPU &cpu, uint32_t const rs1, reg_t const csr,
-                             uint32_t const rd) -> void {
-
-  // Create a new block
-  auto *jit_block = prelude("csrrs");
-
-  // Compute masking result
-  auto *result_rval = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
-      csr_rval(csr), reg_rval(rs1));
-
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
-
-  // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
-
-  // Move masking result into CSR
-  if (rs1 != zero) {
-    gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr),
-                                 result_rval);
-  }
-
-  postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
-}
-
-auto GCCJIT::translate_csrrc(CPU &cpu, uint32_t const rs1, reg_t const csr,
-                             uint32_t const rd) -> void {
-
-  // Create a new block
-  auto *jit_block = prelude("csrrc");
-
-  // Compute masking result
-  // Note: high bits in rs1 are to be cleared in the CSR, i.e. C[csr] &= ~X[rs1]
-  auto *result_rval = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
-      csr_rval(csr),
-      gcc_jit_context_new_unary_op(context, nullptr,
-                                   GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-                                   parent->types.reg_type, reg_rval(rs1)));
-
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
-
-  // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
-
-  // Move masking result into CSR
-  if (rs1 != zero) {
-    gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr),
-                                 result_rval);
-  }
-
-  postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
-}
-
-auto GCCJIT::translate_csrrwi(CPU &cpu, reg_t const imm, reg_t const csr,
-                              uint32_t const rd) -> void {
-
-  // Create a new block
-  auto *jit_block = prelude("csrrwi");
-
-  // Move CSR value into rd
-  if (rd != zero) {
-    gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
-                                 csr_rval(csr));
-  }
-
-  // Move imm into CSR
-  gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr),
-                               imm_rval(imm, false));
-
-  postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
-}
-
-auto GCCJIT::translate_csrrsi(CPU &cpu, reg_t const imm, reg_t const csr,
-                              uint32_t const rd) -> void {
-
-  // Create a new block
-  auto *jit_block = prelude("csrrsi");
-
-  // Compute masking result
-  auto *result_rval = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
-      csr_rval(csr), imm_rval(imm, false));
-
-  // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
-
-  // Move move masking result into CSR
-  gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr), result_rval);
-
-  postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
-}
-
-auto GCCJIT::translate_csrrci(CPU &cpu, reg_t const imm, reg_t const csr,
-                              uint32_t const rd) -> void {
-
-  // Create a new block
-  auto *jit_block = prelude("csrrc");
-
-  // Compute masking result
-  // Note: high bits in rs1 are to be cleared in the CSR, i.e. C[csr] &= ~X[rs1]
-  auto *result_rval = gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
-      csr_rval(csr),
-      gcc_jit_context_new_unary_op(
-          context, nullptr, GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-          parent->types.reg_type, imm_rval(imm, false)));
-
-  // Move old CSR value into rd
-  gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), csr_rval(csr));
-
-  // Move move masking result into CSR
-  gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(csr), result_rval);
-
-  postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
-}
 } // namespace gccjit
