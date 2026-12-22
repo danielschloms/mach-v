@@ -53,6 +53,11 @@ endif()
 
 # Suites of the extensions supported by the simulator
 add_isa_suite(rv${XLEN}ui i ${UI_EXCLUDED})
+if(NOT "fence_i" IN_LIST UI_EXCLUDED)
+    # Open bug (TASKS T5.5): runs code from RAM, which is not executable
+    set_tests_properties(fence_i_rv${XLEN}ui_jit fence_i_rv${XLEN}ui_int
+        PROPERTIES LABELS known_bug)
+endif()
 add_isa_suite(rv${XLEN}um m)
 add_isa_suite(rv${XLEN}ua a)
 add_isa_suite(rv${XLEN}uc c)

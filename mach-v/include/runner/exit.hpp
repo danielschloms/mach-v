@@ -12,6 +12,10 @@
 
 namespace machine {
 
+/// Exit code of the simulator if an instruction cannot be fetched. A guest may
+/// also use it as its own exit code, the message on stderr tells them apart.
+inline constexpr int64_t exit_code_fetch_fault = 3;
+
 /// Set what request_exit() does before it ends the process: main() prints the
 /// statistics of the run. The hook must not return to the guest.
 auto set_exit_hook(std::function<void()> hook) -> void;

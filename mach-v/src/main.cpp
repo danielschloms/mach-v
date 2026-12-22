@@ -13,6 +13,7 @@
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <decoder/decoder.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
@@ -138,9 +139,10 @@ auto main(int argc, char **argv) -> int {
   });
   runner.run();
   // The guest ends through a device or semihosting (request_exit()), run()
-  // returns after a fetch fault.
-  // TODO: should be an error
-  machine::request_exit(0);
+  // only returns after a fetch fault, with the PC that cannot be fetched.
+  // TODO: should trap
+  std::println(stderr, "[Main] Error, fetch fault at pc=0x{:x}", cpu.pc);
+  machine::request_exit(machine::exit_code_fetch_fault);
 }
 
 // --- Private function definitions ---

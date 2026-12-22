@@ -44,8 +44,9 @@ public:
   auto operator=(Dbt &&) -> Dbt & = delete;
   ~Dbt() = default;
 
-  /// Executes instructions until an instruction fetch fails. The guest exits
-  /// through machine::request_exit(), which does not return.
+  /// Executes instructions until an instruction fetch fails, and returns with
+  /// the PC at the failing address. The guest exits through
+  /// machine::request_exit(), which does not return.
   auto run() -> void;
 
   /// Time spent compiling on the execution thread (synchronous compilation)
