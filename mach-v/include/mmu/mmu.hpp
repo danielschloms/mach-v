@@ -13,7 +13,9 @@
 #include <cstdint>
 #include <elfloader/elfloader.hpp>
 #include <machine/config.hpp>
+#include <optional>
 #include <periphery/memory_mapped_device.hpp>
+#include <span>
 
 namespace MMU {
 
@@ -65,6 +67,12 @@ auto register_memory_region(reg_t base_address, unsigned size,
 /// write check. Exits if the region lacks @a access_flags.
 auto load(reg_t address, void const *src, size_t n_bytes,
           AccessFlags access_flags) -> bool;
+
+/// The @a n_bytes of guest memory at @a address for an access by the host on
+/// behalf of the guest (e.g. semihosting). nullopt if they are not inside one
+/// memory region that has @a access_flags (devices are not memory).
+auto guest_span(reg_t address, reg_t n_bytes, AccessFlags access_flags)
+    -> std::optional<std::span<uint8_t>>;
 
 /// Fetch the 32-bit word at @a pc into @a out. False (out untouched): access
 /// fault.

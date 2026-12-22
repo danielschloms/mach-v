@@ -14,9 +14,13 @@
 #include <cstdio>
 #include <cstring>
 #include <mmu/mmu.hpp>
+#include <optional>
 #include <print>
 #include <runner/exit.hpp>
 #include <semihosting/semihosting.hpp>
+#include <span>
+#include <string>
+#include <utility>
 
 // --- Private structs & constants ---
 
@@ -191,6 +195,8 @@ struct HostFile {
   bool is_tty = false;
   bool is_features = false;
   bool dont_close_host_stream = false;
+  /// Position in :semihosting-features, at most feature_bytes.size()
+  size_t features_pos = 0;
 };
 
 constexpr auto opening_mode_map = std::to_array(
@@ -201,7 +207,6 @@ constexpr auto opening_mode_map = std::to_array(
 namespace {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 int sh_errno = 0;
-reg_t features_seek_pos = 0;
 // TODO: allow more (with map or growing vector?)
 constexpr auto max_files = 4096;
 auto file_map = std::array<HostFile, max_files>{HostFile{}};
@@ -216,8 +221,19 @@ auto file_map = std::array<HostFile, max_files>{HostFile{}};
  */
 auto find_lowest_available_fd() -> int;
 
+/**
+ * @brief The @a n_bytes of guest memory at @a address, for the operation @a
+ * name. nullopt (and errno EFAULT, with a warning): not accessible.
+ */
+auto guest_buffer(char const *name, reg_t address, reg_t n_bytes,
+                  AccessFlags access_flags)
+    -> std::optional<std::span<uint8_t>>;
+
+/// The parameter block at @a param of the operation @a name. nullopt: see
+/// guest_buffer().
 template <size_t n_fields>
-auto deserialize_fields(void const *base_addr) -> std::array<reg_t, n_fields>;
+auto read_fields(char const *name, reg_t param)
+    -> std::optional<std::array<reg_t, n_fields>>;
 
 // NOLINTBEGIN(readability-identifier-naming)
 auto handle_SYS_CLOSE(reg_t param) -> reg_t;
@@ -320,10 +336,28 @@ auto find_lowest_available_fd() -> int {
              : static_cast<int>(std::distance(file_map.cbegin(), file));
 }
 
+auto guest_buffer(char const *const name, reg_t const address,
+                  reg_t const n_bytes, AccessFlags const access_flags)
+    -> std::optional<std::span<uint8_t>> {
+  auto const buffer = MMU::guest_span(address, n_bytes, access_flags);
+  if (!buffer) {
+    std::println("[Semihosting - {}] Warning, cannot access {} bytes of guest "
+                 "memory at 0x{:x}",
+                 name, n_bytes, address);
+    sh_errno = EFAULT;
+  }
+  return buffer;
+}
+
 template <size_t n_fields>
-auto deserialize_fields(void const *base_addr) -> std::array<reg_t, n_fields> {
+auto read_fields(char const *const name, reg_t const param)
+    -> std::optional<std::array<reg_t, n_fields>> {
   auto fields = std::array<reg_t, n_fields>{0};
-  std::memcpy(fields.data(), base_addr, n_fields * sizeof(reg_t));
+  auto const block = guest_buffer(name, param, sizeof(fields), r_access_flag);
+  if (!block) {
+    return std::nullopt;
+  }
+  std::memcpy(fields.data(), block->data(), sizeof(fields));
   return fields;
 }
 
@@ -332,7 +366,11 @@ auto deserialize_fields(void const *base_addr) -> std::array<reg_t, n_fields> {
 auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<1>("SYS_CLOSE", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const fd = fields[0];
 
   if (fd >= file_map.size()) {
@@ -348,14 +386,14 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
     return -1_reg;
   }
 
-  file_map[fd].is_open = false;
-  if (file_map[fd].dont_close_host_stream) {
+  // The descriptor is free again, without the properties of this file
+  auto const file = std::exchange(file_map[fd], HostFile{});
+  if (file.is_features || file.dont_close_host_stream) {
     return 0;
   }
 
-  auto *host_stream = file_map[fd].host_stream;
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): file_map owns the stream
-  if (std::fclose(host_stream) != 0) {
+  if (std::fclose(file.host_stream) != 0) {
     std::println("[Semihosting - SYS_CLOSE] Warning, fclose() failed");
     sh_errno = errno;
     return -1_reg;
@@ -369,7 +407,11 @@ auto handle_SYS_EXIT(reg_t const param) -> void {
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code
-  auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<2>("SYS_EXIT", param);
+  if (!block) {
+    machine::request_exit(1);
+  }
+  auto const &fields = *block;
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   std::println("[Semihosting- SYS_EXIT] {}, subcode {}\n",
@@ -391,7 +433,11 @@ auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code
-  auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<2>("SYS_EXIT_EXTENDED", param);
+  if (!block) {
+    machine::request_exit(1);
+  }
+  auto const &fields = *block;
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
   std::println("[Semihosting - SYS_EXIT_EXTENDED] {}, subcode {}",
@@ -404,7 +450,11 @@ auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
 auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<1>("SYS_FLEN", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const fd = fields[0];
 
   if (fd >= file_map.size()) {
@@ -435,7 +485,11 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
 auto handle_SYS_ISTTY(reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<1>("SYS_ISTTY", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const fd = fields[0];
 
   if (fd >= file_map.size()) {
@@ -459,10 +513,14 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   // Field 1: File/device name string pointer
   // Field 2: Opening mode
   // Field 3: File/device name string length
-  auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<3>("SYS_OPEN", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const file_name_addr = fields[0];
   auto const opening_mode = fields[1];
-  [[maybe_unused]] auto const file_name_len = fields[2];
+  auto const file_name_len = fields[2];
 
   if (opening_mode >= opening_mode_map.size()) {
     std::println(
@@ -479,13 +537,16 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
     return -1_reg;
   }
 
-  // TODO: Field 1 should point to null-terminated string, but this is not
-  // checked against length here
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): guest string
-  auto const *file_name = reinterpret_cast<char const *>(
-      MMU::get_memory_pointer() + file_name_addr);
+  auto const name_buffer =
+      guest_buffer("SYS_OPEN", file_name_addr, file_name_len, r_access_flag);
+  if (!name_buffer) {
+    return -1_reg;
+  }
+  // A copy, as fopen() needs a null terminator, which the guest may have left
+  // out: the length does not include it
+  auto const file_name = std::string(name_buffer->begin(), name_buffer->end());
 
-  if (std::strcmp(file_name, sh_feature_bits_path) == 0) {
+  if (file_name == sh_feature_bits_path) {
     // Open feature bits file handle
     if (opening_mode > 1) {
       // Per spec: feature bits path can only be opened with modes 0 (r) and 1
@@ -501,7 +562,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
     return fd;
   }
 
-  if (std::strcmp(file_name, sh_tty_path) == 0) {
+  if (file_name == sh_tty_path) {
     // Open stdin/stdout/stderr
     if (opening_mode < 4) {
       // Opening modes 0-3 are read -> stdin
@@ -523,7 +584,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   // Open regular file
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): file_map owns the stream
   file_map[fd].host_stream =
-      std::fopen(file_name, opening_mode_map[opening_mode]);
+      std::fopen(file_name.c_str(), opening_mode_map[opening_mode]);
   if (file_map[fd].host_stream == nullptr) {
     std::println("[Semihosting - SYS_OPEN] Warning, fopen() failed");
     sh_errno = errno;
@@ -535,7 +596,11 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
 }
 
 auto handle_SYS_READ(reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<3>("SYS_READ", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const fd = fields[0];
   auto const dest_addr = fields[1];
   auto const n_bytes = fields[2];
@@ -553,25 +618,35 @@ auto handle_SYS_READ(reg_t const param) -> reg_t {
     return n_bytes;
   }
 
+  // Not writable for the guest (e.g. the ROM): nothing is read
+  auto const dest = guest_buffer("SYS_READ", dest_addr, n_bytes, w_access_flag);
+  if (!dest) {
+    return n_bytes;
+  }
+
   if (file_map[fd].is_features) {
-    auto const n_to_read = std::min(static_cast<size_t>(n_bytes),
-                                    feature_bytes.size() - features_seek_pos);
-    // If we make sure that SYS_SEEK can only seek to feature_bytes.size(), then
-    // n_to_read cannot underflow from feature_bytes.size() - features_seek_pos
-    features_seek_pos += n_to_read;
-    std::memcpy(MMU::get_memory_pointer() + dest_addr, feature_bytes.data(),
-                n_to_read);
+    auto &pos = file_map[fd].features_pos;
+    // SYS_SEEK does not go beyond the end, so this cannot underflow
+    auto const n_to_read =
+        std::min(static_cast<size_t>(n_bytes), feature_bytes.size() - pos);
+    std::ranges::copy(std::span{feature_bytes}.subspan(pos, n_to_read),
+                      dest->begin());
+    pos += n_to_read;
     return n_bytes - n_to_read;
   }
-  auto const n_read = std::fread(MMU::get_memory_pointer() + dest_addr, 1,
-                                 n_bytes, file_map[fd].host_stream);
+  auto const n_read =
+      std::fread(dest->data(), 1, dest->size(), file_map[fd].host_stream);
   return n_bytes - n_read;
 }
 
 auto handle_SYS_SEEK(reg_t const param) -> reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
-  auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<2>("SYS_SEEK", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const fd = fields[0];
   auto const seek_pos = fields[1];
 
@@ -589,7 +664,7 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
   }
 
   if (file_map[fd].is_features) {
-    features_seek_pos =
+    file_map[fd].features_pos =
         std::min(sizeof(feature_bytes), static_cast<size_t>(seek_pos));
     return 0_reg;
   }
@@ -604,7 +679,11 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
 }
 
 auto handle_SYS_WRITE(reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<3>(MMU::get_memory_pointer() + param);
+  auto const block = read_fields<3>("SYS_WRITE", param);
+  if (!block) {
+    return -1_reg;
+  }
+  auto const &fields = *block;
   auto const fd = fields[0];
   auto const src_addr = fields[1];
   auto const n_bytes = fields[2];
@@ -629,23 +708,40 @@ auto handle_SYS_WRITE(reg_t const param) -> reg_t {
     return n_bytes;
   }
 
-  auto const n_written = std::fwrite(MMU::get_memory_pointer() + src_addr, 1,
-                                     n_bytes, file_map[fd].host_stream);
+  auto const src = guest_buffer("SYS_WRITE", src_addr, n_bytes, r_access_flag);
+  if (!src) {
+    return n_bytes;
+  }
+  auto const n_written =
+      std::fwrite(src->data(), 1, src->size(), file_map[fd].host_stream);
   return n_bytes - n_written;
 }
 
 auto handle_SYS_WRITEC(reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
-  auto const char_addr = fields[0];
-  std::putchar(*(MMU::get_memory_pointer() + char_addr));
+  // param: pointer to the character
+  auto const character = guest_buffer("SYS_WRITEC", param, 1, r_access_flag);
+  if (!character) {
+    return -1_reg;
+  }
+  std::putchar(character->front());
   return 0;
 }
 
 auto handle_SYS_WRITE0(reg_t const param) -> reg_t {
-  auto const fields = deserialize_fields<1>(MMU::get_memory_pointer() + param);
-  auto const str_addr = fields[0];
-  auto const *const guest_str = MMU::get_memory_pointer() + str_addr;
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): guest string
-  std::fputs(reinterpret_cast<char const *>(guest_str), stdout);
+  // param: pointer to the null-terminated string. Its length is not known, so
+  // every character is checked.
+  auto text = std::string{};
+  for (auto address = param;; ++address) {
+    auto const character =
+        guest_buffer("SYS_WRITE0", address, 1, r_access_flag);
+    if (!character) {
+      return -1_reg;
+    }
+    if (character->front() == 0) {
+      break;
+    }
+    text.push_back(static_cast<char>(character->front()));
+  }
+  std::fputs(text.c_str(), stdout);
   return 0;
 }

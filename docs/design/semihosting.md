@@ -20,6 +20,7 @@ srai x0, x0, 7    // Exit NOP
 
 When the `ebreak` handler finds the 2 NOPs around its own PC, it calls `semihosting_call()` (`src/semihosting/semihosting.cpp`), which performs the operation, writes the return value to `a0`, and continues after the `ebreak`.
 For most operations, `a1` holds the address of a *parameter block* in guest memory, whose fields are XLEN bits wide each.
+`SYS_WRITEC` and `SYS_WRITE0` have no parameter block, there `a1` is the address of the character or string itself.
 
 An `ebreak` always ends a translation block and is interpreted, also in `mach-v`.
 The state of the CPU, including the number of executed instructions, is therefore exact during a call, and both binaries behave the same.
@@ -73,8 +74,8 @@ The following operations are implemented.
 |---|---|---|---|
 | `SYS_OPEN` | 0x01 | Open a file | Handle, or -1 |
 | `SYS_CLOSE` | 0x02 | Close a file | 0, or -1 |
-| `SYS_WRITEC` | 0x03 | Write one character to the console | 0 |
-| `SYS_WRITE0` | 0x04 | Write a null-terminated string to the console | 0 |
+| `SYS_WRITEC` | 0x03 | Write one character to the console | 0, or -1 |
+| `SYS_WRITE0` | 0x04 | Write a null-terminated string to the console | 0, or -1 |
 | `SYS_WRITE` | 0x05 | Write to a file | Number of bytes *not* written |
 | `SYS_READ` | 0x06 | Read from a file | Number of bytes *not* read |
 | `SYS_READC` | 0x07 | Read one character from the console | The character |
@@ -89,12 +90,12 @@ The following operations are implemented.
 If an operation fails, the simulator prints a warning in most cases, and the program can get the cause with `SYS_ERRNO`.
 All other operations, e.g. `SYS_CLOCK`, `SYS_GET_CMDLINE`, or `SYS_HEAPINFO`, print a warning and return -1, and the program continues.
 
-## Current Limitations
+## Addresses from the Guest
 
-The addresses a program passes are not checked against the guest memory yet, so a wrong pointer can crash the simulator.
-Additionally, some operations still differ from the specification.
+The parameter blocks, names and buffers of a call are addresses that the program chose, and a wrong one must not let the host access memory outside of the guest memory.
+Every handler therefore requests its memory from `MMU::guest_span()`, which only returns it if the whole range lies in one memory region with the required permission.
+As a result, `SYS_READ` can not write to the ROM either, whose instructions may already be decoded or compiled.
 
-+ `SYS_WRITEC` and `SYS_WRITE0` expect the address of a field that holds the address of the character or string, while the specification passes the address of the character or string directly.
-+ `SYS_OPEN` ignores the length of the file name and relies on its null terminator.
-+ `:semihosting-features` can not be read in several parts, as every read starts at the first byte, and closing its handle crashes the simulator.
-+ A handle that is reused after closing the console still counts as the console.
+If the check fails, the simulator prints a warning, sets the error to `EFAULT`, and the program continues with the return value for a failed operation.
+For the buffers of `SYS_READ` and `SYS_WRITE`, this is the full number of bytes, as none were transferred, and -1 otherwise.
+The exception is a call that ends the simulation: without a readable parameter block the reason is unknown, so the exit code is 1.

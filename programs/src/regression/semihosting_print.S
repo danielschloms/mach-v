@@ -1,6 +1,6 @@
 // SYS_WRITEC and SYS_WRITE0 take the address of the character or string in a1
-// itself, not of a parameter block. Open bug (TASKS T2.4): the handlers read
-// a pointer from that address and print from there (the simulator crashes).
+// itself, not of a parameter block. The handlers read a pointer from that
+// address and printed from there (the simulator crashed).
 // Registered with OUTPUT, the expected text.
 
 #include "semihosting.h"

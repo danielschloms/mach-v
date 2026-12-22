@@ -17,7 +17,9 @@
 #include <elfloader/elfloader.hpp>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
+#include <optional>
 #include <periphery/memory_mapped_device.hpp>
+#include <span>
 #include <unistd.h>
 #include <unordered_map>
 #include <utility/utility.hpp>
@@ -275,6 +277,22 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   std::memcpy(main_memory.data() + address, src, n_bytes);
   return true;
+}
+
+auto guest_span(reg_t const address, reg_t const n_bytes,
+                AccessFlags const access_flags)
+    -> std::optional<std::span<uint8_t>> {
+  auto const contains_range = [=](auto const &seg) -> bool {
+    // Without address + n_bytes, which may overflow
+    return address >= seg.base_address &&
+           address - seg.base_address <= seg.size &&
+           n_bytes <= seg.size - (address - seg.base_address) &&
+           (seg.flags & access_flags) == access_flags;
+  };
+  if (!std::ranges::any_of(memory_regions, contains_range)) {
+    return std::nullopt;
+  }
+  return std::span{main_memory}.subspan(address, n_bytes);
 }
 
 auto fetch(reg_t const pc, Instruction &out) -> bool {

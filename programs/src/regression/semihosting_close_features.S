@@ -1,6 +1,6 @@
 // :semihosting-features can be opened and closed, and closing it twice is an
-// error. Open bug (TASKS T2.4): SYS_CLOSE calls fclose() on the file, which
-// has no host stream (the simulator crashes).
+// error. SYS_CLOSE called fclose() on the file, which has no host stream (the
+// simulator crashed).
 
 #include "semihosting.h"
 

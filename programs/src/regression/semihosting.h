@@ -13,7 +13,10 @@
 #define SYS_WRITEC 0x03
 #define SYS_WRITE0 0x04
 #define SYS_WRITE 0x05
+#define SYS_READ 0x06
 #define SYS_ISTTY 0x09
+#define SYS_SEEK 0x0a
+#define SYS_ERRNO 0x13
 #define SYS_EXIT 0x18
 #define SYS_EXIT_EXTENDED 0x20
 

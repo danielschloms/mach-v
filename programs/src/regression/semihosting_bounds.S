@@ -1,7 +1,7 @@
 // Semihosting calls with guest pointers outside of guest memory must fail,
-// not touch host memory. Open bug (TASKS T2.4): the handlers add guest
-// addresses to the host pointer of guest memory without checks, so this
-// reads beyond the memory array (the simulator crashes or prints garbage).
+// not touch host memory. The handlers added guest addresses to the host pointer
+// of guest memory without checks, so this read beyond the memory array (the
+// simulator crashed or printed garbage).
 
 #include "semihosting.h"
 

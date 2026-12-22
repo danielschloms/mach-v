@@ -1,7 +1,7 @@
-// A regular file that gets the descriptor of a closed :tt is no terminal. Open
-// bug (TASKS T2.4): SYS_CLOSE only clears is_open, so the new file inherits
-// the other flags of the old one (is_tty, and dont_close_host_stream, which
-// leaks its host stream).
+// A regular file that gets the descriptor of a closed :tt is no terminal.
+// SYS_CLOSE only cleared is_open, so the new file inherited the other flags of
+// the old one (is_tty, and dont_close_host_stream, which leaked its host
+// stream).
 
 #include "semihosting.h"
 
