@@ -15,6 +15,7 @@
 #include <cstring>
 #include <mmu/mmu.hpp>
 #include <print>
+#include <runner/exit.hpp>
 #include <semihosting/semihosting.hpp>
 
 // --- Private structs & constants ---
@@ -220,8 +221,8 @@ auto deserialize_fields(void const *base_addr) -> std::array<reg_t, n_fields>;
 
 // NOLINTBEGIN(readability-identifier-naming)
 auto handle_SYS_CLOSE(reg_t param) -> reg_t;
-auto handle_SYS_EXIT(CPU &cpu, reg_t param) -> reg_t;
-auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t param) -> reg_t;
+[[noreturn]] auto handle_SYS_EXIT(reg_t param) -> void;
+[[noreturn]] auto handle_SYS_EXIT_EXTENDED(reg_t param) -> void;
 auto handle_SYS_FLEN(reg_t param) -> reg_t;
 auto handle_SYS_ISTTY(reg_t param) -> reg_t;
 auto handle_SYS_OPEN(reg_t param) -> reg_t;
@@ -248,11 +249,9 @@ auto semihosting_call(CPU &cpu) -> void {
     retval = static_cast<reg_t>(sh_errno);
     break;
   case sys_exit:
-    retval = handle_SYS_EXIT(cpu, param);
-    break;
+    handle_SYS_EXIT(param);
   case sys_exit_extended:
-    retval = handle_SYS_EXIT_EXTENDED(cpu, param);
-    break;
+    handle_SYS_EXIT_EXTENDED(param);
   case sys_flen:
     retval = handle_SYS_FLEN(param);
     break;
@@ -365,8 +364,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   return 0;
 }
 
-auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t {
-  cpu.exit = true;
+auto handle_SYS_EXIT(reg_t const param) -> void {
 #if MACHV_XLEN == 64
   // param: pointer to 2 fields
   // Field 1: exit reason
@@ -374,29 +372,26 @@ auto handle_SYS_EXIT(CPU &cpu, reg_t const param) -> reg_t {
   auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
-  cpu.exit_code = subcode;
   std::println("[Semihosting- SYS_EXIT] {}, exit code {}\n",
                exit_reason_string(reason), subcode);
+  machine::request_exit(subcode);
 #else // RV32
   // param: exit reason
   std::println("[Semihosting- SYS_EXIT] {}", exit_reason_string(param));
+  machine::request_exit(0);
 #endif
-  return cpu.registers[a0];
 }
 
-auto handle_SYS_EXIT_EXTENDED(CPU &cpu, reg_t const param) -> reg_t {
+auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code
-  cpu.exit = true;
   auto const fields = deserialize_fields<2>(MMU::get_memory_pointer() + param);
   auto const reason = fields[0];
   auto const subcode = static_cast<signed_reg_t>(fields[1]);
-  cpu.exit_code = subcode;
   std::println("[Semihosting - SYS_EXIT_EXTENDED] {}, exit code {}",
                exit_reason_string(reason), subcode);
-
-  return cpu.registers[a0];
+  machine::request_exit(subcode);
 }
 
 auto handle_SYS_FLEN(reg_t const param) -> reg_t {

@@ -59,8 +59,8 @@ namespace {
 [[gnu::always_inline]] inline auto
 dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
   // Fall back to the main loop on uncached or out of range PCs. Handlers that
-  // may set cpu.exit or jump to a PC from a CSR (possibly odd) do not chain
-  // (NO_CHAIN in gen-decoder.py), so cpu.exit is false and the PC even here.
+  // jump to a PC from a CSR (possibly odd) do not chain (NO_CHAIN in
+  // gen-decoder.py), so the PC is even here.
 #ifndef INTERPRETED
   auto &jit = jit_of(cpu);
   if (jit.dispatch_budget == 0 ||

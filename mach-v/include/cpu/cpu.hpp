@@ -94,7 +94,7 @@ private:
   std::unordered_map<reg_t, size_t> overflow_;
 };
 
-/// The state of the guest hart: registers, CSRs, PC and run status
+/// The state of the guest hart: registers, CSRs and PC
 class alignas(64) CPU {
 private:
   static auto initial_csrs() -> CSRFile {
@@ -106,8 +106,6 @@ private:
   }
 
 public:
-  bool exit = false;                     ///< The program has exited
-  signed_reg_t exit_code = 0;            ///< Its exit code
   reg_t pc = 0;                          ///< Program counter
   uint64_t instruction_count = 0;        ///< Retired instructions
   RegisterFile registers{};              ///< x0-x31

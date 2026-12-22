@@ -10,6 +10,7 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <decoder/decoder.hpp>
@@ -23,6 +24,7 @@
 #include <periphery/clint/clint.hpp>
 #include <periphery/serial/tohost.hpp>
 #include <print>
+#include <runner/exit.hpp>
 #include <runner/options.hpp>
 #include <span>
 #include <string_view>
@@ -60,6 +62,10 @@ auto parse_args(int argc, char **argv) -> std::optional<Options>;
 // Prints the usage, returns std::nullopt
 auto usage() -> std::optional<Options>;
 
+// Prints the statistics of the run (and the performance model), which took
+// elapsed seconds
+auto print_results(CPU const &cpu, Runner &runner, double elapsed) -> void;
+
 // --- main ---
 
 auto main(int argc, char **argv) -> int {
@@ -89,7 +95,8 @@ auto main(int argc, char **argv) -> int {
   // Devices (machine/config.hpp), alive until the end of main
   auto tohost = ToHostExit(machine::tohost_address, "tohost");
   MMU::register_device(&tohost);
-  auto clint = std::optional<Clint<1>>{};
+  // Unused if the machine has no CLINT
+  [[maybe_unused]] auto clint = std::optional<Clint<1>>{};
   if constexpr (machine::clint.enabled) {
     auto cpus = std::to_array({&cpu});
     MMU::register_device(
@@ -120,41 +127,20 @@ auto main(int argc, char **argv) -> int {
 #ifdef MACHV_PERF
   perf::trace_begin();
 #endif
+  machine::set_exit_hook([&cpu, &runner, start_exec] -> void {
+#ifdef MACHV_PERF
+    perf::trace_end();
+#endif
+    auto const stop_exec = std::chrono::steady_clock::now();
+    print_results(
+        cpu, runner,
+        std::chrono::duration<double>{stop_exec - start_exec}.count());
+  });
   runner.run();
-#ifdef MACHV_PERF
-  perf::trace_end();
-#endif
-  auto const stop_exec = std::chrono::steady_clock::now();
-
-  auto const elapsed_exec =
-      std::chrono::duration<double>{stop_exec - start_exec}.count();
-
-  std::println("----------------------------------------");
-  std::println("[Main] Done");
-  std::println("[Main] Executed {} instructions in {:.4f} s ({:.4f} Million)",
-               cpu.instruction_count, elapsed_exec,
-               static_cast<double>(cpu.instruction_count) / 1'000'000);
-  runner.print_stats(elapsed_exec);
-
-  auto const million_instructions =
-      static_cast<double>(cpu.instruction_count) / 1'000'000.0;
-  std::println("[Main] {:.4f} MIPS", million_instructions / elapsed_exec);
-  std::println("[Main] {:.4f} SIM MIPS",
-               million_instructions / (elapsed_exec - runner.compile_time()));
-
-#ifdef MACHV_PERF
-  auto const cycles = perf::state.cycles();
-  std::println("[Perf] Model: {}", perf::variant_name);
-  std::println("[Perf] Estimated cycles: {}", cycles);
-  std::println("[Perf] CPI: {:.4f}",
-               cpu.instruction_count == 0
-                   ? 0.0
-                   : static_cast<double>(cycles) /
-                         static_cast<double>(cpu.instruction_count));
-#endif
-
-  runner.finish();
-  return static_cast<int>(cpu.exit_code);
+  // The guest ends through a device or semihosting (request_exit()), run()
+  // returns after a fetch fault.
+  // TODO: should be an error
+  machine::request_exit(0);
 }
 
 // --- Private function definitions ---
@@ -196,4 +182,31 @@ auto parse_args(int argc, char **argv) -> std::optional<Options> {
   }
   options.elf_path = args.front();
   return options;
+}
+
+auto print_results(CPU const &cpu, Runner &runner, double const elapsed)
+    -> void {
+  std::println("----------------------------------------");
+  std::println("[Main] Done");
+  std::println("[Main] Executed {} instructions in {:.4f} s ({:.4f} Million)",
+               cpu.instruction_count, elapsed,
+               static_cast<double>(cpu.instruction_count) / 1'000'000);
+  runner.print_stats(elapsed);
+
+  auto const million_instructions =
+      static_cast<double>(cpu.instruction_count) / 1'000'000.0;
+  std::println("[Main] {:.4f} MIPS", million_instructions / elapsed);
+  std::println("[Main] {:.4f} SIM MIPS",
+               million_instructions / (elapsed - runner.compile_time()));
+
+#ifdef MACHV_PERF
+  auto const cycles = perf::state.cycles();
+  std::println("[Perf] Model: {}", perf::variant_name);
+  std::println("[Perf] Estimated cycles: {}", cycles);
+  std::println("[Perf] CPI: {:.4f}",
+               cpu.instruction_count == 0
+                   ? 0.0
+                   : static_cast<double>(cycles) /
+                         static_cast<double>(cpu.instruction_count));
+#endif
 }

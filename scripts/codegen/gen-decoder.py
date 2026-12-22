@@ -38,8 +38,8 @@ UTC_NOW = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:
 JIT_TYPE = "Translator"
 ILLEGAL_HANDLER = "handler_illegal"
 # Handlers that return to the main loop instead of dispatching the next
-# instruction: they may set cpu.exit (semihosting) or jump to a PC from a CSR,
-# which may be odd. dispatch_next() relies on neither happening.
+# instruction: they jump to a PC from a CSR, which may be odd, which
+# dispatch_next() does not check, or are rare (ebreak: semihosting).
 NO_CHAIN = {"ebreak", "c_ebreak", "ecall", "mret"}
 
 
@@ -347,8 +347,8 @@ namespace {{
 [[gnu::always_inline]] inline auto
 dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
   // Fall back to the main loop on uncached or out of range PCs. Handlers that
-  // may set cpu.exit or jump to a PC from a CSR (possibly odd) do not chain
-  // (NO_CHAIN in gen-decoder.py), so cpu.exit is false and the PC even here.
+  // jump to a PC from a CSR (possibly odd) do not chain (NO_CHAIN in
+  // gen-decoder.py), so the PC is even here.
 #ifndef INTERPRETED
   auto &jit = jit_of(cpu);
   if (jit.dispatch_budget == 0 ||

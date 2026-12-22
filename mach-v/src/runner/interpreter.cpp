@@ -13,7 +13,7 @@
 
 auto Interpreter::run() -> void {
   auto &cpu = cpu_;
-  while (!cpu.exit) {
+  while (true) {
 #ifndef PRINT_ASM
     // Fast path: instructions from immutable code are decoded only once. The
     // handlers chain to the following instructions themselves (threaded

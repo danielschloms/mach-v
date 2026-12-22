@@ -27,7 +27,8 @@ public:
   auto operator=(Interpreter &&) -> Interpreter & = delete;
   ~Interpreter() = default;
 
-  /// Executes instructions until the CPU exits or an instruction fetch fails
+  /// Executes instructions until an instruction fetch fails. The guest exits
+  /// through machine::request_exit(), which does not return.
   auto run() -> void;
 
   /// Time spent compiling on the execution thread: none
@@ -35,9 +36,6 @@ public:
 
   /// Prints the statistics of the run loop: none
   auto print_stats([[maybe_unused]] double elapsed) const -> void {}
-
-  /// Call before leaving main()
-  auto finish() const -> void {}
 
 private:
   CPU &cpu_;

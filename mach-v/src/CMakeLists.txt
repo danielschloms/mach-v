@@ -5,7 +5,7 @@ add_subdirectory(mmu)
 add_subdirectory(semihosting)
 
 # Simulator with dynamic binary translation (JIT)
-add_executable(mach-v main.cpp runner/dbt.cpp)
+add_executable(mach-v main.cpp runner/dbt.cpp runner/exit.cpp)
 target_link_libraries(mach-v PRIVATE
     decoder
     elfloader
@@ -13,7 +13,7 @@ target_link_libraries(mach-v PRIVATE
 )
 
 # Interpreting simulator
-add_executable(mach-v-interpreted main.cpp runner/interpreter.cpp)
+add_executable(mach-v-interpreted main.cpp runner/interpreter.cpp runner/exit.cpp)
 target_compile_definitions(mach-v-interpreted PRIVATE INTERPRETED)
 target_link_libraries(mach-v-interpreted PRIVATE
     decoder-interpreted

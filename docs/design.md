@@ -144,10 +144,13 @@ The figure above shows the main components and how they interact.
 Firstly, `main()` parses the command line options, sets up the memory, and loads the ELF file, whose entry point becomes the initial PC.
 It then creates the CPU, registers the devices with the MMU, and creates the run loop.
 The run loop executes the program until it ends, either through a write to `tohost`, the semihosting call `SYS_EXIT`, or, for now, when an instruction cannot be fetched.
-Afterwards, `main()` prints the number of executed instructions and the execution speed in *Million Instructions Per Second (MIPS)*.
+In the first two cases, the device or the semihosting code calls `machine::request_exit()`, which runs an exit hook installed by `main()` and ends the process, from interpreted as well as from compiled code.
+The hook prints the number of executed instructions and the execution speed in *Million Instructions Per Second (MIPS)*.
 For `mach-v`, it additionally prints *SIM MIPS*, which leaves out the time spent compiling on the execution thread, as well as statistics on the blocks and their compilation.
 Finally, the simulator exits with the exit code of the program.
-Programs that end through `tohost` currently exit directly from the device, without the statistics (see the roadmap).
+Compiled code keeps its instruction count in a local variable and only adds it to the total when it leaves the block.
+If a program ends inside a compiled block, the instructions since that block was entered are therefore missing, and the simulator prints a warning.
+This is rare: the store that ends a program is usually executed only once, so it is interpreted and the count is exact.
 
 ## Instruction Semantics: One Definition, Two Uses
 
@@ -379,7 +382,7 @@ Every batch is a child context of it, which saves recreating them for every batc
 Since the batch is compiled on another thread, its translations must not add anything to the parent context afterwards, which is why e.g. all pointer types are created in the parent up front.
 
 When the program ends while a batch is still compiling, the result is of no use anymore.
-Waiting for it can take longer than the whole simulation, so `Dbt::finish()` exits right away instead of waiting for the compiler thread.
+Waiting for it can take longer than the whole simulation, so the simulator (`machine::request_exit()`) exits right away instead of waiting for the compiler thread.
 
 ### Guest State in Compiled Code
 

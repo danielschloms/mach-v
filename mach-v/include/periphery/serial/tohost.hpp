@@ -7,16 +7,17 @@
 
 #pragma once
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <periphery/memory_mapped_device.hpp>
 #include <print>
+#include <runner/exit.hpp>
 
 /// The exit command of the tohost interface (riscv-tests): writing
-/// (code << 1) | 1 exits with code
+/// (code << 1) | 1 exits with code (machine::request_exit())
 class ToHostExit : public MemoryMappedDevice {
 public:
   /// A tohost device at @a base_address
@@ -41,7 +42,7 @@ public:
     }
     (void)offset;
     signed_reg_t value = 0;
-    std::memcpy(&value, src, n_bytes);
+    std::memcpy(&value, src, std::min(n_bytes, sizeof(value)));
     auto const lsb = static_cast<reg_t>(value) & 1U;
     // NOLINTNEXTLINE(bugprone-signed-bitwise): the code is signed
     auto const code = value >> 1;
@@ -51,6 +52,6 @@ public:
     }
     std::println("[ToHostExit] Writing to host, code {}",
                  static_cast<int64_t>(code));
-    std::exit(static_cast<int>(code));
+    machine::request_exit(code);
   }
 };

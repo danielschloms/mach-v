@@ -4,12 +4,13 @@
 # bug found that way, with the bug in its header comment.
 #
 # add_regression_test(<name> [RV64] [WILL_FAIL] [OUTPUT <regex>]
-#                     [KNOWN_BUG <task>] [LINK_OPTIONS <option>...])
+#                     [INSTRUCTIONS <n>] [KNOWN_BUG <task>] [LINK_OPTIONS <option>...])
 #   RV64          only built for RV64
 #   WILL_FAIL     the simulator must end with an error (a fault, an illegal
 #                 instruction); without it, the test passes only on the tohost
 #                 exit with code 0 (so a silent stop fails too)
 #   OUTPUT        what the program must print before it exits with code 0
+#   INSTRUCTIONS  the instruction count (a regex) the statistics must report
 #   KNOWN_BUG     an open bug (the TASKS.md item): the test fails until it is
 #                 fixed. Labeled known_bug: ctest -LE known_bug leaves them out.
 #                 Remove the option with the fix.
@@ -18,7 +19,7 @@ string(REGEX MATCH "^rv(32|64)" XLEN_MATCH "${RISCV_ARCH}")
 set(XLEN ${CMAKE_MATCH_1})
 
 function(add_regression_test NAME)
-    cmake_parse_arguments(ARG "RV64;WILL_FAIL" "OUTPUT;KNOWN_BUG" "LINK_OPTIONS" ${ARGN})
+    cmake_parse_arguments(ARG "RV64;WILL_FAIL" "OUTPUT;INSTRUCTIONS;KNOWN_BUG" "LINK_OPTIONS" ${ARGN})
     if(ARG_RV64 AND NOT XLEN EQUAL 64)
         return()
     endif()
@@ -37,7 +38,11 @@ function(add_regression_test NAME)
         if(ARG_WILL_FAIL)
             set_tests_properties(${TEST} PROPERTIES WILL_FAIL TRUE)
         else()
-            set_tests_properties(${TEST} PROPERTIES PASS_REGULAR_EXPRESSION "${ARG_OUTPUT}.*Writing to host, code 0\n")
+            set(EXPECTED "${ARG_OUTPUT}.*Writing to host, code 0\n")
+            if(ARG_INSTRUCTIONS)
+                string(APPEND EXPECTED ".*Executed ${ARG_INSTRUCTIONS} instructions")
+            endif()
+            set_tests_properties(${TEST} PROPERTIES PASS_REGULAR_EXPRESSION "${EXPECTED}")
         endif()
         if(ARG_KNOWN_BUG)
             set_tests_properties(${TEST} PROPERTIES LABELS known_bug)
@@ -50,6 +55,9 @@ add_regression_test(jalr)
 add_regression_test(shifts)
 add_regression_test(rv64 RV64)
 add_regression_test(nanbox)
+add_regression_test(exit_count INSTRUCTIONS 312)
+add_regression_test(exit_compiled INSTRUCTIONS "[0-9]+")
+add_regression_test(tohost_fsd)
 
 # Open bugs
 add_regression_test(csr_rd_rs1 KNOWN_BUG T2.2)

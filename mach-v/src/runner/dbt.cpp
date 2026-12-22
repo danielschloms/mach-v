@@ -9,8 +9,6 @@
 #include <architecture/riscv.hpp>
 #include <chrono>
 #include <cpu/cpu.hpp>
-#include <cstdio>
-#include <cstdlib>
 #include <decoder/decoder.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/batch.hpp>
@@ -41,12 +39,9 @@ auto Dbt::run() -> void {
       gccjit::GCCJIT(blocks_.size(), &parent_, &cpu, batch_.context);
   auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
 
-  while (!cpu.exit) {
+  while (true) {
     if (!run_known_blocks(current_jit, disabled_jit)) {
       return;
-    }
-    if (cpu.exit) {
-      break;
     }
     // No block found: execute the instruction and record it
     if (!step(current_jit)) {
@@ -62,7 +57,7 @@ auto Dbt::run() -> void {
 auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
                            gccjit::GCCJIT &disabled_jit) -> bool {
   auto &cpu = cpu_;
-  while (!cpu.exit) {
+  while (true) {
     auto const id = cpu.pc_target_map.find(cpu.pc);
     if (id == PcTargetMap::npos) {
       return true;
@@ -100,7 +95,6 @@ auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
       return false;
     }
   }
-  return true;
 }
 
 auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
@@ -108,7 +102,10 @@ auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
   auto &record = records_[id];
   auto const pc = cpu_.pc;
   auto const before = cpu_.instruction_count;
+  // The program may end inside the block (request_exit())
+  in_compiled_code_ = true;
   blocks_[id].f(pc);
+  in_compiled_code_ = false;
   if (cpu_.instruction_count != before) {
     ++record.executions;
     return true;
@@ -131,6 +128,12 @@ auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
 }
 
 auto Dbt::print_stats(double const elapsed) -> void {
+  if (in_compiled_code_) {
+    // Compiled code keeps its instruction count in a local. Passing it to
+    // every store that may reach a device costs 1-2 % (register allocation).
+    std::println("[Main] Warning, the program ended inside a compiled block: "
+                 "what ran since the block was entered is not counted");
+  }
   std::println("[Main] Created {} blocks", blocks_.size());
   std::println("[Main] Compilation time: {:.4f} s", compile_time_);
   auto const background_time =
@@ -181,15 +184,6 @@ auto Dbt::print_stats(double const elapsed) -> void {
   auto const n_compiled = std::ranges::count_if(
       blocks_, [](auto const &block) -> bool { return block.is_compiled; });
   std::println("[Main] Compiled blocks: {} of {}", n_compiled, blocks_.size());
-}
-
-auto Dbt::finish() -> void {
-  if (background_compiler_ && !background_compiler_->idle()) {
-    std::fflush(stdout);
-    std::fflush(stderr);
-    std::_Exit(static_cast<int>(cpu_.exit_code));
-  }
-  background_compiler_.reset();
 }
 
 auto Dbt::step(gccjit::GCCJIT &jit) -> bool {

@@ -44,7 +44,8 @@ public:
   auto operator=(Dbt &&) -> Dbt & = delete;
   ~Dbt() = default;
 
-  /// Executes instructions until the CPU exits or an instruction fetch fails
+  /// Executes instructions until an instruction fetch fails. The guest exits
+  /// through machine::request_exit(), which does not return.
   auto run() -> void;
 
   /// Time spent compiling on the execution thread (synchronous compilation)
@@ -52,15 +53,6 @@ public:
 
   /// Prints the block and compilation statistics. elapsed: execution time
   auto print_stats(double elapsed) -> void;
-
-  /**
-   * @brief Call before leaving main(). A batch that is still compiling is of
-   * no use anymore, and waiting for it can take longer than the whole
-   * simulation. So in that case, this exits right away with the exit code of
-   * the CPU, without joining the compiler thread (which is inside libgccjit)
-   * or running static destructors.
-   */
-  auto finish() -> void;
 
 private:
   enum class BlockState : uint8_t {
@@ -118,6 +110,8 @@ private:
   // Entries of the block it replaces (rerecord_block())
   std::vector<reg_t> next_block_entries_;
   double compile_time_ = 0.0;
+  // A compiled block is running (chained blocks included)
+  bool in_compiled_code_ = false;
 
   /**
    * @brief Fetch, decode and execute (and translate, if @a jit records) the
@@ -128,8 +122,8 @@ private:
 
   /**
    * @brief Execute known blocks, compiled ones natively and the others
-   * interpreted, until the PC is outside of them or the CPU exits. Finishes
-   * the block @a current_jit records first. Returns false on a fetch fault.
+   * interpreted, until the PC is outside of them. Finishes the block
+   * @a current_jit records first. Returns false on a fetch fault.
    */
   auto run_known_blocks(gccjit::GCCJIT &current_jit,
                         gccjit::GCCJIT &disabled_jit) -> bool;
