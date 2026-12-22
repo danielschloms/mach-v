@@ -3,20 +3,9 @@
 // addresses to the host pointer of guest memory without checks, so this
 // reads beyond the memory array (the simulator crashes or prints garbage).
 
-#include "test.h"
+#include "semihosting.h"
 
-#define SYS_WRITE 0x05
 #define OUTSIDE 0x7ff00000
-
-// The semihosting call: a0 = operation, a1 = parameter block; result in a0
-#define SEMIHOSTING_CALL                                                       \
-  .option push;                                                                \
-  .option norvc;                                                               \
-  .balign 16;                                                                  \
-  slli x0, x0, 0x1f;                                                           \
-  ebreak;                                                                      \
-  srai x0, x0, 7;                                                              \
-  .option pop
 
 START
 
@@ -46,8 +35,4 @@ START
   .balign REGBYTES
 // fd (stdout), buffer, length
 write_outside:
-#if XLEN == 64
-  .dword 1, OUTSIDE, 64
-#else
-  .word 1, OUTSIDE, 64
-#endif
+  FIELD 1, OUTSIDE, 64
