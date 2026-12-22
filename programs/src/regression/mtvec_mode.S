@@ -1,7 +1,7 @@
 // Exceptions jump to the base address of mtvec, also in vectored mode (only
 // interrupts are vectored): the mode in the low 2 bits is not part of the
-// address. Open bug (TASKS T2.3): ecall jumps to mtvec as it is, an odd
-// address, where the simulator hangs or silently stops.
+// address. ecall jumped to mtvec as it is, an odd address, where the simulator
+// hung or stopped.
 
 #include "test.h"
 

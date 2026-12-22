@@ -858,13 +858,16 @@ auto GCCJIT::translate_ecall(CPU &cpu, uint32_t const xtvec_csr,
                                imm_rval(code, false));
 
   // Write mepc CSR
-  // TODO: check if this works
   gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(mepc),
                                imm_rval(cpu.pc, false));
 
-  // Jump to exception handler
-  gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval,
-                               csr_rval(xtvec_csr));
+  // Jump to exception handler: the base address, also in vectored mode
+  gcc_jit_block_add_assignment(
+      jit_block, nullptr, parent->pc_lval,
+      gcc_jit_context_new_binary_op(context, nullptr,
+                                    GCC_JIT_BINARY_OP_BITWISE_AND,
+                                    parent->types.reg_type, csr_rval(xtvec_csr),
+                                    imm_rval(~mtvec_mode_mask, false)));
 
   postlude_abs(cpu, jit_block);
 #ifdef PRINT_RW
@@ -872,14 +875,35 @@ auto GCCJIT::translate_ecall(CPU &cpu, uint32_t const xtvec_csr,
 #endif
 }
 
-auto GCCJIT::translate_csr_jump(CPU &cpu, uint32_t const csr) -> void {
+auto GCCJIT::translate_mret(CPU &cpu) -> void {
+  auto *reg_type = parent->types.reg_type;
+  auto const binary = [&](gcc_jit_binary_op const op, gcc_jit_rvalue *lhs,
+                          reg_t const imm) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_binary_op(context, nullptr, op, reg_type, lhs,
+                                         imm_rval(imm, false));
+  };
 
   // Create a new block
-  auto *jit_block = prelude("jump_csr");
+  auto *jit_block = prelude("mret");
 
-  // Assign jump target to PC lvalue
+  // As insn_mret(): MIE = MPIE, MPIE = 1, MPP = M
+  auto *mie_bit = binary(GCC_JIT_BINARY_OP_BITWISE_AND,
+                         binary(GCC_JIT_BINARY_OP_RSHIFT, csr_rval(mstatus),
+                                mstatus_mpie - mstatus_mie),
+                         mstatus_mie_mask);
+  auto *others = binary(GCC_JIT_BINARY_OP_BITWISE_OR,
+                        binary(GCC_JIT_BINARY_OP_BITWISE_AND, csr_rval(mstatus),
+                               ~mstatus_mie_mask),
+                        mstatus_mret_set);
+  gcc_jit_block_add_assignment(
+      jit_block, nullptr, csr_lval(mstatus),
+      gcc_jit_context_new_binary_op(context, nullptr,
+                                    GCC_JIT_BINARY_OP_BITWISE_OR, reg_type,
+                                    others, mie_bit));
+
+  // Jump to mepc
   gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval,
-                               csr_rval(csr));
+                               csr_rval(mepc));
 
   postlude_abs(cpu, jit_block);
 #ifdef PRINT_RW

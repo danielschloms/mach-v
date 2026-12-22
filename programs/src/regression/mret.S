@@ -1,11 +1,13 @@
 // mret sets mstatus: MIE <- MPIE, MPIE <- 1, MPP <- U (M if U-mode is not
-// supported). Open bug (TASKS T2.3): only the interpreter updates mstatus;
-// compiled code just jumps to mepc. Fails with -s -t 1 (_jit).
+// supported, as in Mach-V). Only the interpreter updated mstatus; compiled code
+// just jumped to mepc (_jit). Neither set MPIE and MPP.
 
 #include "test.h"
 
 #define MIE 0x8
 #define MPIE 0x80
+#define MPP 0x1800
+#define FS 0x6000
 
 START
 
@@ -29,5 +31,30 @@ START
   li t0, MIE
   csrc mstatus, t0
   CASE_END(1)
+
+  CASE_BEGIN(4)
+  // MIE = 1, MPIE = 0, MPP = 0
+  li t0, MPIE | MPP
+  csrc mstatus, t0
+  li t0, MIE
+  csrs mstatus, t0
+  la t0, .Lafter_clear
+  csrw mepc, t0
+  mret
+  FAIL(4)
+.Lafter_clear:
+  csrr a0, mstatus
+  andi a1, a0, MIE
+  CHECK(a1, 0, 5)
+  andi a1, a0, MPIE
+  CHECK(a1, MPIE, 6)
+  li t0, MPP
+  and a1, a0, t0
+  CHECK(a1, MPP, 7)
+  // The other bits do not change (FS was set by START)
+  li t0, FS
+  and a1, a0, t0
+  CHECK(a1, 0x2000, 8)
+  CASE_END(4)
 
   PASS

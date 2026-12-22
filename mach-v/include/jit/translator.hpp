@@ -62,8 +62,8 @@ concept TranslatorBackend =
       jit.translate_jalr(cpu, reg, reg, reg, reg);
       // (cpu, xtvec_csr, xcause_csr, code)
       jit.translate_ecall(cpu, reg, reg, reg);
-      // pc = csr: (cpu, csr)
-      jit.translate_csr_jump(cpu, reg);
+      // Return from a trap: updates mstatus, pc = mepc
+      jit.translate_mret(cpu);
       // Zicsr: (cpu, op_bits, src, csr, rd), op_bits as csr_op_*
       jit.translate_csr(cpu, reg, reg, reg, reg);
     };
@@ -108,7 +108,7 @@ public:
                       reg_t /*offset*/, reg_t /*len*/) -> void {}
   auto translate_ecall(CPU & /*cpu*/, reg_t /*xtvec_csr*/, reg_t /*xcause_csr*/,
                        reg_t /*code*/) -> void {}
-  auto translate_csr_jump(CPU & /*cpu*/, reg_t /*csr*/) -> void {}
+  auto translate_mret(CPU & /*cpu*/) -> void {}
   auto translate_csr(CPU & /*cpu*/, reg_t /*op_bits*/, reg_t /*src*/,
                      reg_t /*csr*/, reg_t /*rd*/) -> void {}
   template <auto F, typename... Args>

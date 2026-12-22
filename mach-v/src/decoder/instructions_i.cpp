@@ -311,8 +311,9 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
       MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
       exit_nop == semihosting_exit_nop) {
     semihosting_call(cpu);
-    jit.end_block();
   }
+  // Not translated: ends the block before it, so it is always interpreted
+  jit.end_block();
   cpu.write_pc_rel(pc_increment);
 }
 
@@ -328,21 +329,23 @@ auto insn_ecall(CPU &cpu, Translator &jit) -> void {
   if (jit.enabled) {
     jit.translate_ecall(cpu, mtvec, mcause, m_environment_call_m);
   }
-  cpu.write_pc_abs(cpu.csrs[mtvec]);
+  // Exceptions jump to the base address, also in vectored mode
+  cpu.write_pc_abs(cpu.csrs[mtvec] & ~mtvec_mode_mask);
 }
 
 auto insn_mret(CPU &cpu, Translator &jit) -> void {
-  // Restore mstatus.MIE fro mstatus.MPIE
-  // TODO: also do in JIT
-  cpu.csrs[mstatus] &= ~(1_reg << mstatus_mie);
-  auto const mpie_bit = (cpu.csrs[mstatus] & (1_reg << mstatus_mpie));
-  cpu.csrs[mstatus] |= mpie_bit >> (mstatus_mpie - mstatus_mie);
+  // MIE = MPIE, MPIE = 1, MPP = M (the only privilege level). translate_mret()
+  // does the same.
+  auto const status = cpu.csrs[mstatus];
+  auto const mie_bit =
+      (status >> (mstatus_mpie - mstatus_mie)) & mstatus_mie_mask;
+  cpu.csrs[mstatus] = (status & ~mstatus_mie_mask) | mie_bit | mstatus_mret_set;
 #ifdef PRINT_ASM
   cpu.asm_string += "    mret";
 #endif
   jit.end_block();
   if (jit.enabled) {
-    jit.translate_csr_jump(cpu, mepc);
+    jit.translate_mret(cpu);
   }
   // Jump to mepc
   cpu.write_pc_abs(cpu.csrs[mepc]);

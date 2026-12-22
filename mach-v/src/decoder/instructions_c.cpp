@@ -83,8 +83,9 @@ auto insn_c_ebreak(CPU &cpu, Translator &jit) -> void {
       MMU::fetch(cpu.pc - 4, entry_nop) && entry_nop == semihosting_entry_nop &&
       MMU::fetch(cpu.pc + 2, exit_nop) && exit_nop == semihosting_exit_nop) {
     semihosting_call(cpu);
-    jit.end_block();
   }
+  // Not translated: ends the block before it, so it is always interpreted
+  jit.end_block();
   cpu.write_pc_rel(pc_increment);
 }
 

@@ -46,6 +46,16 @@ inline constexpr unsigned mconfigptr = 0xF15;
 inline constexpr unsigned mstatus = 0x300;  ///< Machine status register
 inline constexpr unsigned mstatus_mie = 3;  ///< Bit MIE of mstatus
 inline constexpr unsigned mstatus_mpie = 7; ///< Bit MPIE of mstatus
+inline constexpr unsigned mstatus_mpp = 11; ///< Lowest bit of MPP of mstatus
+/// MPP of mstatus: machine mode
+inline constexpr reg_t mstatus_mpp_m = reg_t{3} << mstatus_mpp;
+/// Bit MIE of mstatus as a mask
+inline constexpr reg_t mstatus_mie_mask = reg_t{1} << mstatus_mie;
+/// Bits of mstatus that mret sets: MPIE, and MPP to machine mode
+inline constexpr reg_t mstatus_mret_set =
+    (reg_t{1} << mstatus_mpie) | mstatus_mpp_m;
+/// Mode (direct, vectored) in the low bits of mtvec, not part of the address
+inline constexpr reg_t mtvec_mode_mask = 3;
 
 inline constexpr unsigned misa = 0x301; ///< ISA and extensions
 /// Machine exception delegation register

@@ -335,7 +335,7 @@ public:
                       reg_t pc_increment) -> void;
   auto translate_ecall(CPU &cpu, uint32_t xtvec_csr, uint32_t xcause_csr,
                        reg_t code) -> void;
-  auto translate_csr_jump(CPU &cpu, uint32_t csr) -> void;
+  auto translate_mret(CPU &cpu) -> void;
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
       -> void;
   /// A call of F(&cpu, args...) through a constant function pointer
