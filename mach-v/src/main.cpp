@@ -186,6 +186,8 @@ auto parse_args(int argc, char **argv) -> std::optional<Options> {
   return options;
 }
 
+// Not const: Dbt::print_stats() installs finished blocks
+// cppcheck-suppress constParameterReference
 auto print_results(CPU const &cpu, Runner &runner, double const elapsed)
     -> void {
   std::println("----------------------------------------");

@@ -53,5 +53,6 @@ public:
     std::println("[ToHostExit] Writing to host, code {}",
                  static_cast<int64_t>(code));
     machine::request_exit(code);
+    return true;
   }
 };
