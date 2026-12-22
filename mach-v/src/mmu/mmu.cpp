@@ -59,7 +59,10 @@ auto memory_regions = std::vector<SegmentInfo>{};
 // Cache of the last matched memory region index, to speed up the (very hot)
 // access-check fast path. Invalidated whenever a region is registered.
 auto cached_region_index = static_cast<size_t>(-1);
-[[maybe_unused]] auto cached_code_valid = false;
+auto cached_code_valid = false;
+// Base and upper bound of the cached executable region
+auto cached_code_base = 0_reg;
+auto cached_code_end = 0_reg;
 auto main_memory = std::array<uint8_t, memory_size>{0};
 // Ranges that can be accessed without a full access check, recomputed whenever
 // a memory region is registered
@@ -79,6 +82,11 @@ auto check_r_access(reg_t address, reg_t n_bytes) -> bool;
 auto check_w_access(reg_t address, reg_t n_bytes) -> bool;
 
 auto compute_direct_access_ranges() -> DirectAccessRanges;
+
+// fetch() for a PC that is not in the cached executable region, or at its last
+// 2 bytes
+[[gnu::noinline, gnu::cold]] auto fetch_slow(reg_t pc, Instruction &out)
+    -> bool;
 
 // MMIO accesses are rare, so they are kept out of line to keep the (inlined)
 // regular memory access paths small.
@@ -297,25 +305,28 @@ auto guest_span(reg_t const address, reg_t const n_bytes,
 
 auto fetch(reg_t const pc, Instruction &out) -> bool {
 #ifdef NO_MMU
-  if (!check_x_access(pc)) {
-    return false;
+  if (!check_x_access(pc)) [[unlikely]] {
+    return fetch_slow(pc, out);
   }
 #else
-  // Base and upper bound of the cached executable region
-  static auto cached_code_base = 0_reg;
-  static auto cached_code_end = 0_reg;
-
   // The PC range of an executable region is cached, so we can skip access
   // checks. This works out nicely because there is usually just one contiguous
   // executable region.
-  if (cached_code_valid && pc >= cached_code_base &&
-      pc <= cached_code_end - 4) {
-    // cppcheck-suppress bufferAccessOutOfBounds
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    std::memcpy(&out, main_memory.data() + pc, sizeof(out));
-    return true;
+  if (!cached_code_valid || pc < cached_code_base || pc > cached_code_end - 4)
+      [[unlikely]] {
+    return fetch_slow(pc, out);
   }
-  if (!check_memory_access(pc, x_access_flag, 4)) {
+#endif
+  // cppcheck-suppress bufferAccessOutOfBounds
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+  std::memcpy(&out, main_memory.data() + pc, sizeof(out));
+  return true;
+}
+
+auto fetch_slow(reg_t const pc, Instruction &out) -> bool {
+  // In halves, as a compressed instruction may be the last one of a region,
+  // with nothing executable after it
+  if (!check_memory_access(pc, x_access_flag, 2)) {
     CPRINTF("[MMU] Warning, instruction access fault\n");
     return false;
   }
@@ -324,10 +335,21 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   cached_code_base = seg.base_address;
   cached_code_end = seg.base_address + seg.size;
   cached_code_valid = true;
-#endif
-  // cppcheck-suppress bufferAccessOutOfBounds
+
+  uint16_t low = 0;
+  uint16_t high = 0;
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-  std::memcpy(&out, main_memory.data() + pc, sizeof(out));
+  std::memcpy(&low, main_memory.data() + pc, sizeof(low));
+  if ((low & 3U) == 3U) {
+    // 32 bits wide
+    if (!check_memory_access(pc + 2, x_access_flag, 2)) {
+      CPRINTF("[MMU] Warning, instruction access fault\n");
+      return false;
+    }
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+    std::memcpy(&high, main_memory.data() + pc + 2, sizeof(high));
+  }
+  out = low | (static_cast<Instruction>(high) << 16U);
   return true;
 }
 

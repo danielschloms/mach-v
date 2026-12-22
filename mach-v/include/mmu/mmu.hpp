@@ -74,8 +74,8 @@ auto load(reg_t address, void const *src, size_t n_bytes,
 auto guest_span(reg_t address, reg_t n_bytes, AccessFlags access_flags)
     -> std::optional<std::span<uint8_t>>;
 
-/// Fetch the 32-bit word at @a pc into @a out. False (out untouched): access
-/// fault.
+/// Fetch the instruction at @a pc into @a out. The upper 16 bits of a
+/// compressed instruction are undefined. False (out untouched): access fault.
 auto fetch(reg_t pc, Instruction &out) -> bool;
 
 /// Guest read of @a n_bytes at @a address into @a dest, through the access
