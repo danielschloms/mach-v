@@ -458,10 +458,15 @@ The script therefore compares the generated machine code first, and measures aft
 + `diff-jit.py` compares the code that the JIT generates for a fixed set of programs.
 + `ab-bench.py` runs both versions alternately on embench-iot, and compares the cycles counted by `perf`. Alternating the runs means that other load on the host affects both.
 
+embench-iot contains hardly any floating-point operations, so changes to them are measured with the programs in `programs/src/fp-loop/`.
+Each of them repeats one loop, which either adds, subtracts, and multiplies, or divides and takes square roots, or uses the fused multiply-add, with `float` or `double`.
+They also run as tests (`ctest -R '^fp_'`), as each program compares its result with the one that a host computed with its own floating-point unit.
+
 ```sh
 scripts/bench/compare-commit.sh --no-bench          # only the machine code, about a minute
 scripts/bench/compare-commit.sh                     # with the benchmarks
 scripts/bench/compare-commit.sh --jit-scale 1000    # longer programs, for changes in the JIT
+scripts/bench/ab-bench.py --scale 1 --programs $PWD/programs/build/src/fp-loop/fp_arith_double <old> <new>
 ```
 
 The estimated cycles of a modelled processor are a different matter, and are checked by comparing traces with a reference (see [Performance Estimation](performance-estimation.md)).
