@@ -73,6 +73,8 @@ scripts/build/pbuild.sh --arch-tests
 ctest --test-dir programs/build -R _act_ -LE known_bug -j$(nproc)
 ```
 
+`--arch-vector-tests` also builds those of the V extension (about 1.5 GB).
+
 Random programs ([llvm-snippy](https://github.com/syntacore/snippy)) can be compared between
 `mach-v`, `mach-v-interpreted` and [Spike](https://github.com/riscv-software-src/riscv-isa-sim),
 with `spike` and the RISC-V toolchain in the `PATH`:

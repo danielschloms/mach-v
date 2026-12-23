@@ -16,7 +16,7 @@ Each layer answers a different question, and compares the simulator with a diffe
 | [Static analysis](#static-analysis) | Does the C++ code contain suspicious constructs? | Rules of clang-tidy and cppcheck | Yes |
 | [Regression tests](#regression-tests) | Do bugs that were fixed stay fixed? | Written by hand | Yes |
 | [riscv-tests](#riscv-tests) | Does every instruction work in the basic cases? | Part of the tests | Yes |
-| [Architecture tests](#architecture-tests) | Does every instruction follow the specification, with all registers and edge cases? | Computed by Sail | Yes |
+| [Architecture tests](#architecture-tests) | Does every instruction follow the specification, with all registers and edge cases? | Computed by Sail | Yes, without V |
 | [embench-iot](#embench-iot) | Do real, compiled programs work? | Part of the programs | Yes |
 | [riscv-vector-tests](#riscv-vector-tests) | Do the vector instructions work? | Recorded on Spike | No |
 | [Random programs](#random-programs) | Do the JIT, the interpreter, and Spike agree on programs nobody thought of? | Each other | Fixed seeds |
@@ -245,11 +245,59 @@ By default, only the first program therefore runs on the JIT, at the optimizatio
 After changes to the floating-point translations, `ctest -C full` adds all F and D programs at the default level.
 This takes several minutes, and each of these runs needs up to 1.6 GB of memory.
 
+### Vector Instructions
+
+The vector tests are not part of the repository of the architecture tests, only the generator that creates them.
+They are therefore a separate option, which includes the other architecture tests.
+
+```sh
+scripts/build/pbuild.sh --arch-vector-tests
+ctest --test-dir programs/build -R '^(V|Zve).*_act_' -j$(nproc)
+```
+
+`generate.py` generates the sources when CMake configures the build, as the names of the tests are not known before, and only again for another version of the tests.
+Together with the build, this takes about 2 minutes and 1.5 GB of disk space for each XLEN.
+The result is a set of about 1200 programs for RV32 and 1300 for RV64, which cover the complete V extension with a VLEN of 128, which is the default of the simulator.
+They do not work with any other VLEN.
+
+These programs are even larger than those for F and D, and the JIT needs minutes and up to 5 GB of memory to compile one of them.
+However, it translates all vector instructions in the same way, i.e. to a call of the function that the interpreter uses as well.
+What can go wrong in the translation are thus the operands, not the calculation.
+The interpreter runs all programs, and the JIT 12 small ones, which cover the kinds of operands (vector, integer, and floating-point registers, immediates, and memory).
+
+The tests overlap with [riscv-vector-tests](#riscv-vector-tests), but have been written independently of them, and their expected results come from Sail instead of Spike.
+
+### Excluded Tests
+
+Some tests are left out for now, because Mach-V does not support what they need.
+They are neither built nor listed by `ctest`, not even as skipped, so a successful run says nothing about them.
+
+| Tests | XLEN | Reason |
+|---|---|---|
+| Traps, interrupts, and privilege levels | Both | Mach-V has to support these first |
+| `Zicntr` | Both | Mach-V does not have the counters yet |
+| `Zmmul` | Both | The same tests are part of M |
+| `ZicclsmZilx-*` | Both | Misaligned loads of `Zilx`, an extension that Mach-V does not have |
+| `Zve32f-vfmv.f.s-00`, `Zve64d-vfmv.f.s-00` | Both | Need a trap handler |
+| `Zve32x-vred*.vs-01` (`and`, `max`, `maxu`, `min`, `minu`, `or`, `sum`, `xor`) | RV32 | The data does not fit into the RAM |
+
+The suites of other extensions that Mach-V does not implement, e.g. `Zba`, are not used either.
+
+`vfmv.f.s` copies the first element of a vector register to a floating-point register.
+One of the checks in its 2 programs turns the floating-point unit off and on again, for which it changes `mstatus` with an `ecall`.
+Without a trap handler, this `ecall` jumps to address 0, where the program starts again, so it never ends, not even on Sail.
+The other checks, about 170 in each program, do not need a trap handler, but they are left out as well, since `generate.py` only excludes whole programs.
+The related instructions `vfmv.s.f` and `vfmv.v.f` are tested, and `vfmv.f.s` itself is covered by [riscv-vector-tests](#riscv-vector-tests).
+
+The 8 programs of the integer reductions need up to 65 KiB more than the 1 MiB of RAM.
+They run on RV64, where the calculation is the same, and the first program of each reduction (`-00`) runs on both.
+
+The vector programs are listed with their reasons in `VECTOR_EXCLUDED` in `generate.py`, which deletes their sources after generating them.
+The other suites are selected in `tests/arch-test/CMakeLists.txt`.
+
 ### Limits
 
-+ Only instructions that are available in all privilege levels are tested. The tests for traps, interrupts, and privilege levels exist, but Mach-V has to support these first.
-+ `Zicntr` is left out, as Mach-V does not have the counters yet.
-+ `fence.i` fails and is labeled as a known bug, as its test changes its own code, which is in the read-only ROM.
++ `Zifencei-fence.i-00` is built and runs, but fails and is labeled as a known bug, as it changes its own code, which is in the read-only ROM.
 + The CSR tests only use `fflags`, for which the JIT has a separate path. An error in the translation for ordinary CSRs is not found by them, but by the regression test `csr_rd_rs1` and the random programs.
 
 ## embench-iot
@@ -385,7 +433,7 @@ Some behavior is left out of the random programs, as the simulators may differ i
 + `lr` and `sc`: an implementation may lose a reservation at any time, and Spike does.
 + Misaligned accesses, on which Spike traps, while Mach-V performs them.
 + Reserved rounding modes and illegal instructions, which require traps.
-+ Vector instructions, which are so far only covered by riscv-vector-tests.
++ Vector instructions, which are covered by riscv-vector-tests and the architecture tests.
 
 ### Testing the Tester
 
@@ -443,6 +491,7 @@ The name of a test consists of the program, the suite, and the mode, so `-R` wit
 | `ctest -R rv32um` | A suite, both modes |
 | `ctest -R 'embench_int$'` | A suite, only the interpreter |
 | `ctest -R _act_` | The architecture tests (only built with `--arch-tests`) |
+| `ctest -R '^(V\|Zve).*_act_'` | The vector architecture tests (only built with `--arch-vector-tests`) |
 | `ctest -C full -R '^[FD]-.*_act_'` | The architecture tests of F and D, all of them also on the JIT |
 | `ctest -R jitbg` | The tests with background compilation |
 | `ctest -R _regression_` | All regression tests |
@@ -459,7 +508,7 @@ Comparing the output of `_jit` and `_int` then shows where they start to differ.
 | Semantics of an instruction | Also the architecture tests and the random programs |
 | Floating-point translations | Also the architecture tests with `-C full` |
 | The JIT, or hot parts of the interpreter | Also a few hundred new seeds of the random programs, some of them with `--background`, and the benchmarks |
-| Vector instructions | Also riscv-vector-tests |
+| Vector instructions | Also riscv-vector-tests and the vector architecture tests |
 | Only guest programs or tests | The affected tests |
 
 ### Continuous Integration
@@ -469,7 +518,7 @@ On every push to `main` and every pull request, GitHub Actions (`.github/workflo
 + *Formatting*, with a fixed version of clang-format, as the output differs between versions.
 + *Builds* with GCC and Clang, for both XLENs.
 + *Static analysis* in the 4 configurations mentioned above.
-+ *Guest tests*, i.e. the regression tests, riscv-tests, the architecture tests, and embench-iot on both binaries, for both XLENs.
++ *Guest tests*, i.e. the regression tests, riscv-tests, the architecture tests without V, and embench-iot on both binaries, for both XLENs.
 + *Random programs*, in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
 
 The seeds in CI are always the same.
@@ -489,4 +538,4 @@ The following parts are currently tested little or not at all.
 + *Memory errors and data races in the simulator itself.* No regular run uses the sanitizers of the compiler.
 + *The devices* other than `tohost`.
 
-riscv-vector-tests and new seeds of the random programs do not run in CI, so they depend on someone starting them.
+riscv-vector-tests, the vector architecture tests, and new seeds of the random programs do not run in CI, so they depend on someone starting them.

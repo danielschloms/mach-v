@@ -1,5 +1,6 @@
 # What Mach-V implements, for the RISC-V Unified Database (UDB), which the
-# framework selects the tests with. generate.py adds what depends on XLEN.
+# framework selects the tests with. generate.py adds what depends on XLEN and
+# VLEN.
 #
 # Only the unprivileged tests are built. The parameters of Sm are there because
 # UDB rejects a configuration without them, and needs Sm for MXLEN. They have to
@@ -21,6 +22,16 @@ implemented_extensions:
   - { name: C, version: "= 2.0" }
   - { name: Zca, version: "= 1.0.0" }
   - { name: Zcd, version: "= 1.0.0" }
+  # V includes the Zve* extensions, but UDB wants each of them
+  - { name: V, version: "= 1.0.0" }
+  - { name: Zve32x, version: "= 1.0.0" }
+  - { name: Zve32f, version: "= 1.0.0" }
+  - { name: Zve64x, version: "= 1.0.0" }
+  - { name: Zve64f, version: "= 1.0.0" }
+  - { name: Zve64d, version: "= 1.0.0" }
+  - { name: Zvl32b, version: "= 1.0.0" }
+  - { name: Zvl64b, version: "= 1.0.0" }
+  - { name: Zvl128b, version: "= 1.0.0" }
   - { name: Zicsr, version: "= 2.0" }
   - { name: Zifencei, version: "= 2.0.0" }
   - { name: Zicclsm, version: "= 1.0.0" }
@@ -38,6 +49,35 @@ params:
   LRSC_FAIL_ON_VA_SYNONYM: false
   LRSC_MISALIGNED_BEHAVIOR: "always raise access fault"
   LRSC_FAIL_ON_NON_EXACT_LRSC: true
+  # V. Most of these are about traps, vill and vstart != 0, which these tests do
+  # not reach. What they do reach has to be the same in Sail (generate.py).
+  ELEN: 64
+  SEW_MIN: 8
+  SUPPORT_FRACTIONAL_LMUL_BEYOND_REQUIRED: "no_unrequired_supported"
+  RVV_VL_WHEN_AVL_LT_DOUBLE_VLMAX: VLMAX
+  VECTOR_LS_INDEX_MAX_EEW: "XLEN"
+  VECTOR_LS_MISALIGNED_LEGAL: true
+  VECTOR_LS_WHOLEREG_MISALIGNED_LEGAL: true
+  VECTOR_LS_SEG_PARTIAL_ACCESS: false
+  VECTOR_FF_UPDATE_PAST_TRIM: "update_none"
+  VECTOR_FF_NO_EXCEPTION_TRIM: false
+  VECTOR_FF_SEG_EXCEPTION_PARTIAL_LOAD: "no_subsegment_loaded"
+  VECTOR_LOAD_PAST_TRAP: false
+  VECTOR_LOAD_SEG_FF_OVERWRITE_ELEMENTS_AFTER_FAULT: "no_overwrite"
+  VFREDUSUM_NAN: custom
+  VFREDUSUM_NODE_ROUNDING_BEHAVIOR: "SEW_precision"
+  VFREDUSUM_INACTIVE_NODE_ELEMENT_BEHAVIOR: "additive_identity"
+  VFREDUSUM_FINAL_NODE_ELEMENT_BEHAVIOR: "additive_identity"
+  FOLLOW_VTYPE_RESET_RECOMMENDATION: true
+  VILL_SET_ON_RESERVED_VTYPE: true
+  RESERVED_VSET_X0X0_VILL_SET: "always"
+  RESERVED_VSET_X0X0_VLMAX_CHANGE: "always"
+  LEGAL_VSTART: "1_stride"
+  IMPRECISE_VECTOR_TRAP_SETTABLE: false
+  MUTABLE_MISA_V: false
+  HW_MSTATUS_VS_DIRTY_UPDATE: precise
+  MSTATUS_VS_LEGAL_VALUES: [0, 1, 2, 3]
+  VSSTATUS_VS_EXISTS: false
   # Sm
   MISA_CSR_IMPLEMENTED: true
   MUTABLE_MISA_M: false

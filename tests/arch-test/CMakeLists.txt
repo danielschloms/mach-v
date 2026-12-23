@@ -1,6 +1,7 @@
 # RISC-V architecture tests (riscv-arch-test, framework ACT4). generate.py lets
 # Sail compute the expected results and builds self-checking ELFs, which exit
 # through tohost with 0, or print the failed check and exit with 1.
+# The vector tests are a separate option (vector.cmake).
 # Tests: <test>_act_{int,jit,jitO0}, e.g. I-add-00_act_jit.
 
 set(ARCH_TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/riscv-arch-test)
@@ -77,3 +78,10 @@ add_custom_target(arch_tests ALL
             --gcc ${CMAKE_C_COMPILER} --sail ${SAIL} --output ${CMAKE_CURRENT_BINARY_DIR}
     COMMENT "Building the RISC-V architecture tests"
     USES_TERMINAL VERBATIM)
+
+option(ARCH_VECTOR_TESTS "Also build the vector architecture tests" OFF)
+if(ARCH_VECTOR_TESTS)
+    include(vector.cmake)
+else()
+    message(STATUS "riscv-arch-test: skipping the vector tests (ARCH_VECTOR_TESTS=OFF)")
+endif()

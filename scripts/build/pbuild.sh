@@ -18,6 +18,8 @@ ABI=""       # --abi
 VECTOR_TESTS="OFF"
 # riscv-arch-test (needs uv and tests/arch-test/get-sail.sh): --arch-tests
 ARCH_TESTS="OFF"
+# Also its vector tests (large, for VLEN 128): --arch-vector-tests
+ARCH_VECTOR_TESTS="OFF"
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -53,6 +55,11 @@ while [[ $# -gt 0 ]]; do
     ARCH_TESTS="ON"
     shift
     ;;
+  --arch-vector-tests)
+    ARCH_TESTS="ON"
+    ARCH_VECTOR_TESTS="ON"
+    shift
+    ;;
   -* | --*)
     >&2 echo "Unknown option $1"
     exit 1
@@ -85,6 +92,7 @@ CMAKE_OPTS+=" -DRISCV_ABI=${ABI}"
 # Always passed, so a build directory does not keep it from an earlier run
 CMAKE_OPTS+=" -DVECTOR_TESTS=${VECTOR_TESTS}"
 CMAKE_OPTS+=" -DARCH_TESTS=${ARCH_TESTS}"
+CMAKE_OPTS+=" -DARCH_VECTOR_TESTS=${ARCH_VECTOR_TESTS}"
 
 if [[ "${QEMU}" -eq 1 ]]; then
     PROGRAMS_BUILD_DIR="$PROGRAMS_DIR/build-qemu"
