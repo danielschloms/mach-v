@@ -8,13 +8,19 @@ In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/
 + A C++23 compiler, either Clang with `lld` (tested with versions 21 and 22) or GCC (tested with version 15). `scripts/build/tvbuild.sh` uses Clang, for GCC call CMake directly (see below)
 + `libgccjit` (tested with versions 15 and 16), also when building with Clang, as `mach-v` compiles the guest code with it
 + CMake 3.20 or newer, and Ninja
-+ The [RISC-V GNU Compiler Toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) for your desired architecture (`riscv<32/64>-unknown-elf`, with newlib), to build the guest programs. The CI uses its prebuilt releases
++ The [RISC-V GNU Compiler Toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) (`riscv64-unknown-elf`, with newlib), to build the guest programs. For RV32 programs it needs multilib support with `rv32gc`/`ilp32d` libraries, which are not in the standard set of `--enable-multilib` (see below), or a separate `riscv32-unknown-elf` toolchain. The CI uses the prebuilt releases
 + `qemu-system-riscv32` (only for the `scripts/bench/bench.sh` QEMU comparison)
 
 ```sh
 # Build with GCC instead of Clang.
 cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
 cmake --build build
+```
+
+```sh
+# Configure the RISC-V toolchain for RV32 and RV64 programs, with and without V.
+./configure --prefix=<path> --with-arch=rv64gcv --with-abi=lp64d --with-cmodel=medany \
+  --with-multilib-generator="rv64gcv-lp64d--;rv64gc-lp64d--;rv32gcv-ilp32d--;rv32gc-ilp32d--;rv32imac-ilp32--"
 ```
 
 ## Features
@@ -38,10 +44,9 @@ cd mach-v
 # Build the simulators (scripts/build/tvbuild.sh -h lists the options).
 scripts/build/tvbuild.sh
 
-# Build the example programs with riscv32-unknown-elf-gcc for rv32gc/ilp32d
-# (--xlen 64: riscv64-unknown-elf-gcc, rv64gc/lp64d). For a toolchain with other
-# libraries, set --arch <arch> and --abi <abi>, and --gccw 64 to build RV32
-# programs with riscv64-unknown-elf-gcc.
+# Build the example programs with riscv64-unknown-elf-gcc for rv32gc/ilp32d
+# (--xlen 64: rv64gc/lp64d). For a toolchain with other libraries, set
+# --arch <arch> and --abi <abi>, and --gccw 32 to use riscv32-unknown-elf-gcc.
 scripts/build/pbuild.sh
 
 # Run.
