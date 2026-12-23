@@ -61,7 +61,6 @@ endif()
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_options(
         -O3
-        -ffast-math
         -march=native
         -mtune=native
     )
