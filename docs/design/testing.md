@@ -1,0 +1,390 @@
+# Testing and Verification
+
+A bug in a simulator is hard to notice from the outside.
+If an instruction computes a wrong result, the guest program does not necessarily crash, but may simply print a wrong number, and the mistake is easily attributed to the program instead of the simulator.
+In Mach-V, every instruction additionally exists twice, as interpreted code and as a translation for the JIT, and both have to behave the same.
+
+No single kind of test covers all of this, so Mach-V is checked in several layers.
+This chapter explains what each layer can and cannot find, how the tests decide between pass and fail, and how to run and extend them.
+
+## The Layers
+
+Each layer answers a different question, and compares the simulator with a different *reference*, i.e. the source of the expected result.
+
+| Layer | Question | Reference | In CI |
+|---|---|---|---|
+| [Static analysis](#static-analysis) | Does the C++ code contain suspicious constructs? | Rules of clang-tidy and cppcheck | Yes |
+| [Regression tests](#regression-tests) | Do bugs that were fixed stay fixed? | Written by hand | Yes |
+| [riscv-tests](#riscv-tests) | Does every instruction work in the basic cases? | Part of the tests | Yes |
+| [embench-iot](#embench-iot) | Do real, compiled programs work? | Part of the programs | Yes |
+| [riscv-vector-tests](#riscv-vector-tests) | Do the vector instructions work? | Recorded on Spike | No |
+| [Random programs](#random-programs) | Do the JIT, the interpreter, and Spike agree on programs nobody thought of? | Each other | No |
+| [Performance checks](#performance-checks) | Did a change make the simulator slower? | An earlier commit | No |
+
+The reference decides which bugs a layer can find at all.
+Comparing the JIT with the interpreter only shows bugs in one of them.
+A mistake in code that both share, e.g. a floating-point function that compiled code calls as well, gives the same wrong result twice, and only an independent reference such as [Spike](https://github.com/riscv-software-src/riscv-isa-sim) reveals it.
+
+```{graphviz}
+:caption: The simulators, and how the tests judge their results. Blue: random programs.
+
+digraph testing {
+  rankdir=LR;
+  graph [fontname="sans-serif", fontsize=11, nodesep=0.3, ranksep=0.8, bgcolor="#ffffff", pad=0.2];
+  node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#888888", fontname="sans-serif", fontsize=11];
+  edge [color="#666666", fontname="sans-serif", fontsize=9, fontcolor="#444444"];
+
+  checking [label="Self-checking programs\nregression, riscv-tests,\nembench-iot"];
+  vector [label="riscv-vector-tests"];
+  random [label="Random programs\n(llvm-snippy)"];
+
+  jit [label="mach-v -s -t 1"];
+  int [label="mach-v-interpreted"];
+  spike [label="Spike", fillcolor="#ffffff"];
+
+  code [label="Exit code", shape=note, fillcolor="#ffffff"];
+  state [label="Final state and\ninstruction count", shape=note, fillcolor="#ffffff"];
+
+  checking -> jit;
+  checking -> int;
+  spike -> vector [label=" expected results", style=dashed];
+  vector -> jit;
+  vector -> int;
+  random -> jit [color="#3366aa"];
+  random -> int [color="#3366aa"];
+  random -> spike [color="#3366aa"];
+  jit -> code;
+  int -> code;
+  jit -> state [color="#3366aa"];
+  int -> state [color="#3366aa"];
+  spike -> state [color="#3366aa", label=" state only"];
+}
+```
+
+There are no unit tests in C++.
+Guest programs reach nearly all parts of the simulator through its actual interface, the instruction set, so they keep working when the C++ code behind it is restructured, which unit tests would not.
+
+## Common Principles
+
+### Both Binaries, Both XLENs
+
+Every guest test is registered twice, with the suffix `_jit` for `mach-v` and `_int` for `mach-v-interpreted`.
+As XLEN is fixed when the simulator is built, RV32 and RV64 have separate simulators and separate test programs (`build/` and `programs/build/`, `build-rv64/` and `programs/build-rv64/`).
+A change to the semantics of an instruction therefore has 4 results.
+
+### Making Sure the JIT Is Tested
+
+A JIT that never compiles anything passes every test.
+By default, Mach-V only compiles a block after it executed 300 000 instructions (see [Tiered Execution](dbt.md#tiered-execution)), which most tests never reach, so they would only test the interpreter part of `mach-v`.
+
+The `_jit` tests therefore run with `-s -t 1`.
+With the threshold 1, a block is compiled the first time it is entered again, and with `-s`, this happens on the execution thread, so the compiled code is used right away and every run behaves the same.
+
+One restriction remains: code that is executed only once is still only interpreted.
+A test for compiled code has to run it repeatedly, which is why the regression tests and the random programs execute their code 3 times.
+riscv-tests are mostly straight-line code, and their `_jit` variants say little about the translations.
+
+### Pass and Fail
+
+A program reports its result by writing its exit code to `tohost`, or with a semihosting call (see [Ending the Simulation](semihosting.md#ending-the-simulation)), and `ctest` checks the exit code of the simulator.
+
+The most dangerous kind of bug here is a *false pass*, i.e. a test that fails but is counted as passed.
+Several details of the simulator exist to prevent it.
+
++ A fetch from an address without code, or an illegal instruction, ends the simulation with the exit codes 3 and 4, not silently with 0.
++ An exit code whose lowest 8 bits are 0 would look like a success to the host, and becomes 1.
++ A semihosting exit with an error as its reason is a failure, whatever the subcode is.
++ The regression tests do not rely on the exit code alone. They have to print the message of a `tohost` exit with code 0, so a program that stops for another reason fails.
+
+### Known Bugs
+
+A test for a bug that is known but not fixed yet stays in the suite with the label `known_bug`.
+It documents the bug, and shows when it is fixed.
+`ctest -LE known_bug` leaves these tests out, and has to pass completely.
+
+## Static Analysis
+
+[clang-tidy](https://clang.llvm.org/extra/clang-tidy/) and [cppcheck](https://cppcheck.sourceforge.io/) check every source file of the simulator, and any finding fails the build.
+The compiler itself runs with `-Wall -Wextra -Wpedantic -Werror`.
+Both tools are used, as they find different things.
+
+They run as part of a build with the CMake options `ENABLE_CLANG_TIDY` and `ENABLE_CPPCHECK`, which should have a directory of its own.
+
+```sh
+CC=clang CXX=clang++ cmake -S . -B build-analysis -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DXLEN=32 -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
+cmake --build build-analysis -- -k 0
+```
+
+The tools only see code that is compiled, so each configuration has to be analyzed on its own.
+CI checks 4 of them, both XLENs with the default options, and both with `PRINT_ASM`, `PRINT_RW`, and `NO_MMU`.
+
+Since every file is compiled once for each binary, a finding can be right for one and wrong for the other, e.g. that a parameter could be `const`, while it is changed in the other binary.
+Such a finding is suppressed in the code, with a comment that gives the reason.
+
+## Regression Tests
+
+The regression tests (`tests/regression/`) are small assembly programs, each written for one bug that no other suite had found.
+Every bug that is found gets such a test, whose header comment describes the bug, not only the test.
+
+They use no runtime library, only the macros of `test.h`:
+
+| Macro | Purpose |
+|---|---|
+| `START` | Entry point. Turns on the floating-point and vector units, and makes any trap fail the test |
+| `CASE_BEGIN(n)`, `CASE_END(n)` | Run the code between them 3 times: interpreted at first, compiled afterwards |
+| `CHECK(reg, value, n)` | End with exit code `n` unless the register has the value |
+| `CHECK_REG(reg, expected, n)` | The same, compared with another register |
+| `PASS`, `FAIL(n)` | End the test |
+
+The exit code of a failing test is thus the number of the check that failed.
+As an example, the following case tests `csrrs` with the same source and destination register, where compiled code overwrote the source before it was used.
+
+```c
+  // csrrs: mscratch 2 | 5 = 7, t0 = old mscratch
+  CASE_BEGIN(1)
+  li t1, 2
+  csrw mscratch, t1
+  li t0, 5
+  csrrs t0, mscratch, t0
+  CHECK(t0, 2, 1)
+  csrr a0, mscratch
+  CHECK(a0, 7, 2)
+  CASE_END(1)
+```
+
+### Adding a Regression Test
+
+A new test is a file `tests/regression/<name>.S` and a line `add_regression_test(<name>)` in the `CMakeLists.txt` next to it.
+The options cover tests that do not end with a normal `tohost` exit, or that check more than that.
+
+| Option | Meaning |
+|---|---|
+| `RV64` | Only built for RV64 |
+| `WILL_FAIL` | The simulator has to report an error, e.g. for an illegal instruction |
+| `EXIT_STATUS` | Check the exit code of the simulator instead of the `tohost` message, for semihosting exits |
+| `OUTPUT <regex>` | The program has to print this first |
+| `INSTRUCTIONS <n>` | The simulator has to report this instruction count |
+| `KNOWN_BUG <task>` | The bug is still open. Removed together with the bug |
+| `LINK_OPTIONS <option>...` | Additional linker options, e.g. to place a section at the end of the ROM |
+
+A new test should be run once on a simulator that still has the bug, to see that it fails there.
+Otherwise, it is not known whether it tests anything.
+
+## riscv-tests
+
+[riscv-tests](https://github.com/riscv-software-src/riscv-tests) are the common basic tests for RISC-V implementations, with one program per instruction.
+Mach-V uses the user-level suites of I, M, A, F, D, and C for both XLENs (`rv32ui`, `rv64um`, and so on), and builds those whose extension is part of the architecture the programs are compiled for.
+
+They show quickly that an instruction is not fundamentally broken, but contain only a small number of operand values.
+
+Some assumptions of the original tests do not hold for Mach-V.
+The tests for compressed instructions store to the code section, which is read-only here, so a patched copy in `tests/riscv-tests/patches/` keeps this data in the RAM.
+`fence_i` executes code in the RAM, which is not possible yet, and is labeled as a known bug.
+
+## embench-iot
+
+[embench-iot](https://github.com/embench/embench-iot) is a set of small, but real C programs, such as AES, CRC32, or a matrix multiplication, which are also used as the benchmarks in [Results](results.md).
+Each program verifies its own result, and returns it from `main()`.
+
+In contrast to the other suites, these programs come from a compiler, use the C library, and consist of nested loops and calls.
+They exercise what a test for a single instruction does not: large graph-based blocks, chaining, and the caching of guest registers in compiled code.
+When one of them fails, however, the result says little about where the bug is.
+
+## riscv-vector-tests
+
+The V extension has several hundred instructions, each of which behaves differently depending on the element width, the register grouping, the mask, and the tail policy.
+Tests for it can not be written by hand, so [riscv-vector-tests](https://github.com/chipsalliance/riscv-vector-tests) generates them, about 3900 programs for the complete extension.
+
+They are built in 2 stages.
+The first stage only executes the instructions and runs on Spike, which records the results.
+The second stage is the same program with these results as the expected values, and runs on Mach-V.
+The VLEN that the programs are generated for has to match the one of the simulator, as the results depend on it.
+
+Generating and building the tests takes long, and needs Go and an installation of Spike, so they are only built with `--vector-tests`.
+The CMake variable `RVVT_PATTERN` restricts them to some instructions.
+
+The vector instructions are implemented in [softvector](https://github.com/danielschloms/softvector), which both binaries call, so these tests check softvector more than the 2 execution modes.
+
+## Random Programs
+
+All of the suites above consist of cases that somebody thought of.
+Several bugs of Mach-V were not among them, e.g. CSR instructions whose source and destination are the same register, which are perfectly legal, but do not occur in any of the suites.
+Random programs find such cases without anyone having to think of them first.
+
+This technique is called *differential testing*.
+A program is generated at random, runs on several simulators, and all of them have to end in the same state.
+Nobody has to know what the correct state is, it is sufficient that they disagree.
+
+The programs are generated by [llvm-snippy](https://github.com/syntacore/snippy).
+It creates valid programs that always terminate, from a configuration with the relative frequency of the instructions, the accessed memory, and the shape of loops and calls.
+The same configuration and *seed* result in the same program, so a failure can be repeated.
+
+### Running Them
+
+`tests/random/get-snippy.sh` downloads a fixed version of llvm-snippy into `tools/snippy/` once.
+In addition, `spike` and the RISC-V GCC have to be in the `PATH`.
+
+```sh
+tests/random/get-snippy.sh                                # once
+tests/random/difftest.py                                  # seeds 1 to 50, all configurations
+tests/random/difftest.py --seeds 1000-1999 -B build-rv64  # other programs, only RV64
+tests/random/difftest.py --configs mixed --seeds 42       # a single program again
+```
+
+By default, the script uses `build/` and `build-rv64/`, as far as they exist.
+`--no-spike` only compares the 2 binaries of Mach-V.
+A missing Spike without this option is an error, as the run would otherwise silently check less than expected.
+
+Each configuration in `tests/random/configs/` concentrates on one part of the ISA:
+
+| Configuration | Contents |
+|---|---|
+| `integer` | I, M, and C, with special operand values such as the smallest and largest integers |
+| `memory` | Loads, stores, and atomic operations on a small memory region, so that they often access the same addresses |
+| `single` | F, with all rounding modes and changes of `fcsr` |
+| `double` | D, in the same way |
+| `mixed` | Some of everything, together with CSR instructions and function calls |
+
+### What Is Compared
+
+A small startup program (`tests/random/start.S`) fills the data memory with a pattern that depends on the seed, and runs the generated code 3 times, so that code outside of loops is also compiled.
+After each of the 3 passes, it stores the integer and floating-point registers, `fcsr`, and `mscratch` to the memory.
+In the end, it computes a checksum over the data memory and all of these registers, and passes it as the exit code to `tohost`, which works in the same way on all 3 simulators.
+`ra` is left out, as the startup program needs a register for itself.
+
+Additionally, `mach-v` and `mach-v-interpreted` have to report the same number of executed instructions.
+A program that does not end, or that ends in any other way than through `tohost`, is a failure as well, even if all simulators agree.
+
+### Reading a Failure
+
+If the checksums differ, the script runs the program again and lets it print its complete state, to name the registers and addresses that differ.
+The following output comes from a version of Mach-V in which the bug in `csrrs` was put back in on purpose:
+
+```text
+FAILED: RV32 mixed, seed 5 (build/random/mixed-5)
+the final state differs (jit | int = spike)
+  x6 after pass 2: jit 8f93386801700000, int 8f93386837700000, spike 8f93386837700000
+  x7 after pass 2: jit 36f5bc8401700000, int 36f5bc8437700000, spike 36f5bc8437700000
+```
+
+The second line already tells where to look:
+
+| Result | Likely cause |
+|---|---|
+| `jit \| int = spike` | A bug in the translation or in the JIT |
+| `jit = int \| spike` | A bug in code that both binaries share, or a behavior the specification leaves open |
+| `jit = spike \| int` | A bug in the interpreter |
+
+In the example, the first difference is after pass 2.
+In pass 1, most of the code is still interpreted, so this also points to compiled code.
+On RV32, the upper 8 digits of an integer register belong to the pattern in the memory, not to the register.
+
+All files are kept in `<build>/random/<configuration>-<seed>/`, namely the programs, the disassembly (`machv_dump.txt`), the output of each simulator, and the complete list of differences (`summary.txt`).
+Once the cause is known, the bug gets a small regression test, as a random program with thousands of instructions is not suited as a permanent one.
+
+### Limits
+
+Some behavior is left out of the random programs, as the simulators may differ in it without any of them being wrong, or because Mach-V does not support it yet.
+
++ `lr` and `sc`: an implementation may lose a reservation at any time, and Spike does.
++ Misaligned accesses, on which Spike traps, while Mach-V performs them.
++ Reserved rounding modes and illegal instructions, which require traps.
++ Vector instructions, which are so far only covered by riscv-vector-tests.
+
+### Testing the Tester
+
+If all programs agree, the simulator may be correct, or the comparison may be blind.
+The first versions of the configurations were in fact blind in several ways: they agreed on everything, as the results were overwritten before they were stored, or as nearly all floating-point values had become NaN, which hides any wrong result.
+
+Therefore, a new or changed configuration is tested with a *mutation*, i.e. a bug that is put into the simulator on purpose.
+Making `fmin.s` return the larger value, for example, was found by 1 of 80 programs at first, and by 37 of 40 after `single` and `double` were separated.
+Separating them helps, as an F instruction reads a register that holds a double as NaN.
+In a configuration that rarely finds a mutation, the results probably do not reach the final state.
+
+## Performance Checks
+
+The purpose of Mach-V is to be fast, so a change that makes it slower is also considered a regression.
+`scripts/bench/compare-commit.sh` builds an earlier commit (by default the last one) and compares the working tree with it.
+
+Measuring the time alone is not enough.
+A change in one function moves all code behind it, which can make unrelated benchmarks several percent faster or slower.
+The script therefore compares the generated machine code first, and measures afterwards.
+
++ `diff-handlers.py` compares the machine code of the simulator function by function, without the addresses. If the hot functions are identical, the change did not affect them, whatever a benchmark says.
++ `diff-jit.py` compares the code that the JIT generates for a fixed set of programs.
++ `ab-bench.py` runs both versions alternately on embench-iot, and compares the cycles counted by `perf`. Alternating the runs means that other load on the host affects both.
+
+```sh
+scripts/bench/compare-commit.sh --no-bench          # only the machine code, about a minute
+scripts/bench/compare-commit.sh                     # with the benchmarks
+scripts/bench/compare-commit.sh --jit-scale 1000    # longer programs, for changes in the JIT
+```
+
+The estimated cycles of a modelled processor are a different matter, and are checked by comparing traces with a reference (see [Performance Estimation](performance-estimation.md)).
+
+## Running the Tests
+
+The guest programs are built once, and only again after they or the tests change.
+The simulator is not part of that build, so after a change to it, rebuilding the simulator is sufficient.
+
+```sh
+# RV32
+scripts/build/tvbuild.sh
+scripts/build/pbuild.sh
+ctest --test-dir programs/build -LE known_bug -j$(nproc) --output-on-failure
+
+# RV64
+scripts/build/tvbuild.sh --xlen 64
+scripts/build/pbuild.sh --xlen 64
+ctest --test-dir programs/build-rv64 -LE known_bug -j$(nproc) --output-on-failure
+```
+
+The name of a test consists of the program, the suite, and the mode, so `-R` with a regular expression selects any part of them.
+
+| Command | Selected tests |
+|---|---|
+| `ctest -R '^add_rv32ui_jit$'` | A single test |
+| `ctest -R rv32um` | A suite, both modes |
+| `ctest -R 'embench_int$'` | A suite, only the interpreter |
+| `ctest -R _regression_` | All regression tests |
+| `ctest -L known_bug` | The tests of open bugs |
+
+To investigate a failing test, its disassembly is next to the program (`<name>_dump.txt`), and a simulator built with `tvbuild.sh -p` prints every instruction it executes (`-pp` also the registers).
+Comparing the output of `_jit` and `_int` then shows where they start to differ.
+
+### Which Checks for Which Change
+
+| Change | Checks |
+|---|---|
+| Any change to the simulator | Static analysis, the regression tests and the affected suites on both XLENs, `compare-commit.sh --no-bench` |
+| Semantics of an instruction | Also the random programs |
+| The JIT, or hot parts of the interpreter | Also a few hundred new seeds of the random programs, and the benchmarks |
+| Vector instructions | Also riscv-vector-tests |
+| Only guest programs or tests | The affected tests |
+
+### Continuous Integration
+
+On every push to `main` and every pull request, GitHub Actions (`.github/workflows/ci.yml`) runs the following jobs:
+
++ *Formatting*, with a fixed version of clang-format, as the output differs between versions.
++ *Builds* with GCC and Clang, for both XLENs.
++ *Static analysis* in the 4 configurations mentioned above.
++ *Guest tests*, i.e. the regression tests, riscv-tests, and embench-iot on both binaries, for both XLENs. A failure uploads the log.
+
+The documentation is built and published by a separate workflow, in which warnings are errors, so a broken link is noticed as well.
+
+## What Is Not Covered
+
+Passing all of these checks does not mean that the simulator is free of bugs.
+The following parts are currently tested little or not at all.
+
++ *Background compilation.* The tests use `-s`, but by default, `mach-v` interprets while another thread compiles, and switches to the compiled code in the middle of a loop. The other optimization levels are not tested regularly either.
++ *Specified edge cases.* Random programs rarely hit a case that needs one exact operand value. The official [architecture tests](https://github.com/riscv/riscv-arch-test) are made for this, and are planned.
++ *Traps, interrupts, and privilege levels*, which are not implemented yet.
++ *Memory errors and data races in the simulator itself.* No regular run uses the sanitizers of the compiler.
++ *The devices* other than `tohost`.
+
+riscv-vector-tests and the random programs do not run in CI, so they depend on someone starting them.
+For the random programs, a fixed set of seeds is planned there.
+New seeds are not suited for it, as a push would then fail at random, for a bug that it did not cause.
