@@ -115,10 +115,10 @@ template <unsigned index> consteval auto pmpcfg() -> unsigned {
   return 0x3A0 + index;
 }
 
-/// Physical memory protection address register.
+/// Physical memory protection address register, after the 16 pmpcfg.
 template <unsigned index> consteval auto pmpaddr() -> unsigned {
   static_assert(index <= 63, "Index outside pmpaddr0 - pmpaddr63");
-  return 0x3AE + index;
+  return 0x3B0 + index;
 }
 ///@}
 
@@ -160,7 +160,7 @@ inline constexpr unsigned minstret = 0xB02;
 template <unsigned index> consteval auto mhpmcounter() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
-                "Index outside mphcounter3 - mphcounter31");
+                "Index outside mhpmcounter3 - mhpmcounter31");
   return 0xB03 + index - min_index;
 }
 
@@ -170,10 +170,10 @@ inline constexpr unsigned mcycleh = 0xB80;
 inline constexpr unsigned minstreth = 0xB82;
 
 /// Upper 32 bits of respective mhpmcounter, RV32 only.
-template <unsigned index> consteval auto mphmcounterh() -> unsigned {
+template <unsigned index> consteval auto mhpmcounterh() -> unsigned {
   static constexpr auto min_index = 3;
   static_assert(index >= min_index && index <= 31,
-                "Index outside mphcounter3h - mphcounter31h");
+                "Index outside mhpmcounter3h - mhpmcounter31h");
   return 0xB83 + index - min_index;
 }
 ///@}
@@ -236,6 +236,12 @@ inline constexpr unsigned dscratch0 = 0x7B2; ///< Debug scratch register 0
 inline constexpr unsigned dscratch1 = 0x7B3; ///< Debug scratch register 1
 ///@}
 
+/// Whether the number marks the CSR as read-only (bits 10 and 11 are set)
+constexpr auto is_read_only_csr(reg_t const number) -> bool {
+  constexpr reg_t read_only_bits = 0xC00;
+  return (number & read_only_bits) == read_only_bits;
+}
+
 /// Name of a CSR, for the disassembly
 constexpr auto csr_name(reg_t const number) -> std::string {
 
@@ -245,39 +251,32 @@ constexpr auto csr_name(reg_t const number) -> std::string {
     return (std::string("pmpcfg") + std::to_string(number - pmpcfg_base));
   }
 
-  static constexpr auto pmpaddr_base = 0x3AE;
+  static constexpr auto pmpaddr_base = pmpaddr<0>();
   static constexpr auto pmpaddr_csrs = 64;
   if (number >= pmpaddr_base && number < pmpaddr_base + pmpaddr_csrs) {
     return (std::string("pmpaddr") + std::to_string(number - pmpaddr_base));
   }
 
-  static constexpr auto mhpmcounter_base = 0xB03;
-  static constexpr auto mhpmcounter_csrs = 32 - 3;
-  if (number >= mhpmcounter_base &&
-      number < mhpmcounter_base + mhpmcounter_csrs) {
-    return (std::string("mhpmcounter") +
-            std::to_string(number - mhpmcounter_base));
+  // Numbered from 3, e.g. mhpmcounter3 and mhpmcounter3h
+  static constexpr auto mhpm_first = 3;
+  static constexpr auto mhpm_csrs = 32 - mhpm_first;
+  auto const is_mhpm = [number](unsigned const base) -> bool {
+    return number >= base && number < base + mhpm_csrs;
+  };
+  auto const mhpm_index = [number](unsigned const base) -> std::string {
+    return std::to_string(number - base + mhpm_first);
+  };
+  if (constexpr auto base = mhpmcounter<mhpm_first>(); is_mhpm(base)) {
+    return "mhpmcounter" + mhpm_index(base);
   }
-
-  static constexpr auto mhpmcounterh_base = 0xB83;
-  static constexpr auto mhpmcounterh_csrs = 32 - 3;
-  if (number >= mhpmcounterh_base &&
-      number < mhpmcounterh_base + mhpmcounterh_csrs) {
-    return (std::string("mhpmcounterh") +
-            std::to_string(number - mhpmcounterh_base));
+  if (constexpr auto base = mhpmcounterh<mhpm_first>(); is_mhpm(base)) {
+    return "mhpmcounter" + mhpm_index(base) + "h";
   }
-
-  static constexpr auto mhpmevent_base = 0x323;
-  static constexpr auto mhpmevent_csrs = 32 - 3;
-  if (number >= mhpmevent_base && number < mhpmevent_base + mhpmevent_csrs) {
-    return (std::string("mhpmevent") + std::to_string(number - mhpmevent_base));
+  if (constexpr auto base = mhpmevent<mhpm_first>(); is_mhpm(base)) {
+    return "mhpmevent" + mhpm_index(base);
   }
-
-  static constexpr auto mhpmeventh_base = 0x723;
-  static constexpr auto mhpmeventh_csrs = 32 - 3;
-  if (number >= mhpmeventh_base && number < mhpmeventh_base + mhpmeventh_csrs) {
-    return (std::string("mhpmeventh") +
-            std::to_string(number - mhpmeventh_base));
+  if (constexpr auto base = mhpmeventh<mhpm_first>(); is_mhpm(base)) {
+    return "mhpmevent" + mhpm_index(base) + "h";
   }
 
 #define RET_STR(name)                                                          \
