@@ -8,8 +8,10 @@ QEMU=0
 # --xlen 64: RV64 programs in programs/build-rv64, tested on build-rv64
 # (scripts/build/tvbuild.sh --xlen 64)
 XLEN=32
+# --gccw: riscv<GCC_WIDTH>-unknown-elf-gcc. A riscv64 multilib toolchain builds
+# programs for both XLENs
+GCC_WIDTH="64"
 # Defaults that depend on XLEN, see below
-GCC_WIDTH="" # --gccw: riscv<GCC_WIDTH>-unknown-elf-gcc
 ARCH=""      # --arch, e.g. rv32im_zicsr_zifencei_zve32x_zvl128b
 ABI=""       # --abi
 # riscv-vector-tests (slow, needs go and spike): --vector-tests
@@ -69,7 +71,7 @@ elif [[ "${XLEN}" -ne 32 ]]; then
 fi
 ARCH="${ARCH:-rv${XLEN}gc_zicsr_zifencei}"
 ABI="${ABI:-$DEFAULT_ABI}"
-GCC_PREFIX="riscv${GCC_WIDTH:-$XLEN}-unknown-elf-"
+GCC_PREFIX="riscv${GCC_WIDTH}-unknown-elf-"
 CMAKE_OPTS="-DRISCV_GCC_PREFIX=${GCC_PREFIX}"
 CMAKE_OPTS+=" -DSIMULATOR_BUILD_DIR=${SIMULATOR_BUILD_DIR}"
 CMAKE_OPTS+=" -DRISCV_ARCH=${ARCH}"

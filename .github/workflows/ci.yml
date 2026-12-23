@@ -183,7 +183,7 @@ jobs:
           cmake --build ${{ matrix.build }}
 
       - name: Build the guest programs
-        run: scripts/build/pbuild.sh --xlen ${{ matrix.xlen }}
+        run: scripts/build/pbuild.sh --xlen ${{ matrix.xlen }} --gccw ${{ matrix.xlen }}
 
       # known_bug: tests of open bugs, which fail
       - name: Run the tests
