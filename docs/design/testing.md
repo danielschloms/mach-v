@@ -71,6 +71,7 @@ Guest programs reach nearly all parts of the simulator through its actual interf
 Every guest test is registered twice, with the suffix `_jit` for `mach-v` and `_int` for `mach-v-interpreted`.
 As XLEN is fixed when the simulator is built, RV32 and RV64 have separate simulators and separate test programs (`build/` and `programs/build/`, `build-rv64/` and `programs/build-rv64/`).
 A change to the semantics of an instruction therefore has 4 results.
+Some embench-iot programs have further variants for other settings of the JIT (see [Background Compilation and Optimization Levels](#background-compilation-and-optimization-levels)).
 
 ### Making Sure the JIT Is Tested
 
@@ -191,6 +192,19 @@ In contrast to the other suites, these programs come from a compiler, use the C 
 They exercise what a test for a single instruction does not: large graph-based blocks, chaining, and the caching of guest registers in compiled code.
 When one of them fails, however, the result says little about where the bug is.
 
+### Background Compilation and Optimization Levels
+
+With `-s -t 1`, the `_jit` tests leave out what `mach-v` does by default: it interprets while another thread compiles, and switches to the compiled code while the program is running.
+The variants `_jitbg` run the programs in this way, with a threshold of 1000 instructions.
+
+This requires longer programs.
+At their original size, all of them end after about 20 ms, before the first compilation has finished, so they would pass without executing any compiled code.
+The `_jitbg` tests therefore use separate builds of the programs (`<name>_long`), which repeat their work 200 times, and additionally fail if the simulator reports that no compiled block was executed.
+`nsichneu` has no such variant, as its main loop is one huge block that takes longer to compile than the program runs.
+The regression tests have none either, since they only execute a few hundred instructions.
+
+`crc32`, `wikisort`, and `xgboost` also run at the optimization levels `-O0` and `-O3` (`_jitO0`, `_jitO3`), as a translation that contains undefined behavior may only fail at some levels.
+
 ## riscv-vector-tests
 
 The V extension has several hundred instructions, each of which behaves differently depending on the element width, the register grouping, the mask, and the tail policy.
@@ -230,6 +244,8 @@ tests/random/get-snippy.sh                                # once
 tests/random/difftest.py                                  # seeds 1 to 50, all configurations
 tests/random/difftest.py --seeds 1000-1999 -B build-rv64  # other programs, only RV64
 tests/random/difftest.py --configs mixed --seeds 42       # a single program again
+tests/random/difftest.py --background --seeds 1-20        # with background compilation
+tests/random/difftest.py --jit-args "-s -t 1 -O0"         # another optimization level
 ```
 
 By default, the script uses `build/` and `build-rv64/`, as far as they exist.
@@ -255,6 +271,16 @@ In the end, it computes a checksum over the data memory and all of these registe
 
 Additionally, `mach-v` and `mach-v-interpreted` have to report the same number of executed instructions.
 A program that does not end, or that ends in any other way than through `tohost`, is a failure as well, even if all simulators agree.
+
+### Background Compilation
+
+With `--background`, `mach-v` compiles on its background thread.
+For the same reason as above, the programs have to run longer.
+The startup program repeats the generated code before the 3 passes that are compared, often enough to execute about 300 million instructions, and `-O1` shortens the compilation.
+In the end, the script reports how many programs executed compiled code, which are nearly all of them, but not every single one.
+
+The moment of the switch depends on the timing of both threads, and is different in every run.
+A failure may thus need several attempts to appear again, but on the other hand, repeated runs of the same programs also test different moments.
 
 ### Reading a Failure
 
@@ -347,6 +373,7 @@ The name of a test consists of the program, the suite, and the mode, so `-R` wit
 | `ctest -R '^add_rv32ui_jit$'` | A single test |
 | `ctest -R rv32um` | A suite, both modes |
 | `ctest -R 'embench_int$'` | A suite, only the interpreter |
+| `ctest -R jitbg` | The tests with background compilation |
 | `ctest -R _regression_` | All regression tests |
 | `ctest -L known_bug` | The tests of open bugs |
 
@@ -359,7 +386,7 @@ Comparing the output of `_jit` and `_int` then shows where they start to differ.
 |---|---|
 | Any change to the simulator | Static analysis, the regression tests and the affected suites on both XLENs, `compare-commit.sh --no-bench` |
 | Semantics of an instruction | Also the random programs |
-| The JIT, or hot parts of the interpreter | Also a few hundred new seeds of the random programs, and the benchmarks |
+| The JIT, or hot parts of the interpreter | Also a few hundred new seeds of the random programs, some of them with `--background`, and the benchmarks |
 | Vector instructions | Also riscv-vector-tests |
 | Only guest programs or tests | The affected tests |
 
@@ -379,7 +406,6 @@ The documentation is built and published by a separate workflow, in which warnin
 Passing all of these checks does not mean that the simulator is free of bugs.
 The following parts are currently tested little or not at all.
 
-+ *Background compilation.* The tests use `-s`, but by default, `mach-v` interprets while another thread compiles, and switches to the compiled code in the middle of a loop. The other optimization levels are not tested regularly either.
 + *Specified edge cases.* Random programs rarely hit a case that needs one exact operand value. The official [architecture tests](https://github.com/riscv/riscv-arch-test) are made for this, and are planned.
 + *Traps, interrupts, and privilege levels*, which are not implemented yet.
 + *Memory errors and data races in the simulator itself.* No regular run uses the sanitizers of the compiler.

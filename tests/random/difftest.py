@@ -9,11 +9,18 @@ data memory, and the same registers, fcsr and mscratch after each of the 3
 passes. start.S reduces them to a checksum, the exit code. mach-v and
 mach-v-interpreted also have to execute the same number of instructions.
 
+With --background, mach-v compiles on its background thread, as it does by
+default, and switches to compiled code while the program runs. The programs
+repeat the generated code until they run long enough for that (some 100 ms),
+before the 3 passes that are compared. When the switch happens differs from run
+to run, so a failure may need several attempts to show up again.
+
 Usage:
   tests/random/get-snippy.sh                           # once
   tests/random/difftest.py                             # seeds 1-50, build and build-rv64
   tests/random/difftest.py --seeds 1000-1999 -B build-rv64
   tests/random/difftest.py --configs mixed --seeds 42  # one program again
+  tests/random/difftest.py --background --seeds 1-20   # background compilation
 
 For a program that differs, the script reports the registers and memory that
 differ, and keeps the program, its disassembly and all outputs in
@@ -71,8 +78,15 @@ DUMP_WORD = re.compile(r"[0-9a-f]{8}")
 # Differences shown on the terminal (all are in summary.txt)
 MAX_DIFFERENCES = 12
 
+# --background: instructions a program should execute (about a second in the
+# interpreter), and options of mach-v. -O1, as it compiles faster.
+BACKGROUND_INSTRUCTIONS = 300_000_000
+BACKGROUND_JIT_ARGS = "-t 1 -O1"
+SYNC_JIT_ARGS = "-s -t 1"
+
 MACHV_CODE = re.compile(r"Writing to host, code (-?\d+)")
 MACHV_COUNT = re.compile(r"Executed (\d+) instructions")
+MACHV_COMPILED = re.compile(r"Total compiled blocks executed: (\d+)")
 SPIKE_CODE = re.compile(r"tohost = (-?\d+)")
 
 
@@ -118,6 +132,23 @@ class Failure:
     directory: pathlib.Path
 
 
+@dataclasses.dataclass(frozen=True)
+class Program:
+    """A program to generate, and where to put it."""
+
+    target: Target
+    config: str
+    seed: int
+    work: pathlib.Path
+    warmup: int = 0  # passes before those that are compared
+
+
+@dataclasses.dataclass(frozen=True)
+class Result:
+    failure: Failure | None
+    compiled: bool  # mach-v executed compiled code
+
+
 class ToolError(Exception):
     """snippy or the compiler failed."""
 
@@ -135,25 +166,30 @@ def run_tool(command: list[str]) -> None:
         raise ToolError(f"{shlex.join(command)}\n{output}")
 
 
-def generate(target: Target, config: str, seed: int, num_instrs: int, work: pathlib.Path) -> None:
+def generate(program: Program, num_instrs: int) -> None:
+    config, target = program.config, program.target
     march = f"rv{target.xlen}{SNIPPY_EXTENSIONS[config]}" if config in SNIPPY_EXTENSIONS else target.march
     files = [CONFIG_DIR / f"{config}.yaml", CONFIG_DIR / f"{config}.rv{target.xlen}.yaml"]
     run_tool([
         str(SNIPPY), *(str(file) for file in files if file.is_file()),
         f"-mtriple=riscv{target.xlen}", f"-march={march}",
-        *SNIPPY_OPTIONS, f"-seed={seed}", f"-num-instrs={num_instrs}", "-o", str(work / "snippet.elf")
+        *SNIPPY_OPTIONS, f"-seed={program.seed}", f"-num-instrs={num_instrs}",
+        "-o", str(program.work / "snippet.elf")
     ])
 
 
-def link(target: Target, config: str, seed: int, work: pathlib.Path, spike: bool, dump: bool = False) -> pathlib.Path:
+def link(program: Program, spike: bool, dump: bool = False) -> pathlib.Path:
     """Links the generated code with start.S, for Mach-V or for Spike."""
+    target, seed, work = program.target, program.seed, program.work
     simulator = "spike" if spike else "machv"
     # The devices of Mach-V are at sign extended 32 bit addresses
     tohost = "0xffffffff80000000" if target.xlen == 64 and not spike else "0x80000000"
-    defines = [f"-DSEED={seed & 0x7fffffff}", f"-DFRM={seed % 5}", f"-DTOHOST={tohost}"]
+    defines = [
+        f"-DSEED={seed & 0x7fffffff}", f"-DFRM={seed % 5}", f"-DWARMUP={program.warmup}", f"-DTOHOST={tohost}"
+    ]
     if dump:
         defines.append(f"-DDUMP={simulator.upper()}")
-    abi = ("ilp32" if target.xlen == 32 else "lp64") + ("f" if config in SNIPPY_EXTENSIONS else "d")
+    abi = ("ilp32" if target.xlen == 32 else "lp64") + ("f" if program.config in SNIPPY_EXTENSIONS else "d")
     elf = work / f"{simulator}{'-dump' if dump else ''}.elf"
     run_tool([
         target.gcc, f"-march={target.march}", f"-mabi={abi}", "-nostdlib", "-nostartfiles", *defines,
@@ -161,6 +197,14 @@ def link(target: Target, config: str, seed: int, work: pathlib.Path, spike: bool
         f"-T{SCRIPT_DIR / 'link.ld'}", "-Wl,--no-relax", "-o", str(elf)
     ])
     return elf
+
+
+def with_warmup(program: Program, timeout: float) -> Program:
+    """The program with enough passes to execute BACKGROUND_INSTRUCTIONS."""
+    run = execute("int", program.target.interpreter, link(program, spike=False), timeout)
+    if not run.count:
+        return program  # fails in run_all() in the same way
+    return dataclasses.replace(program, warmup=max(1, BACKGROUND_INSTRUCTIONS * PASSES // run.count))
 
 
 def execute(name: str, command: list[str], elf: pathlib.Path, timeout: float) -> Run:
@@ -185,20 +229,18 @@ def execute(name: str, command: list[str], elf: pathlib.Path, timeout: float) ->
     return Run(value & 0x7fffffff, count, result.stdout)
 
 
-def run_all(target: Target, config: str, seed: int, work: pathlib.Path, timeout: float,
-            dump: bool = False) -> dict[str, Run]:
+def run_all(program: Program, timeout: float, dump: bool = False) -> dict[str, Run]:
     """Links the program and runs it on all simulators of the target."""
-    program = link(target, config, seed, work, spike=False, dump=dump)
+    elf = link(program, spike=False, dump=dump)
     runs = {}
-    for name, command in target.simulators.items():
-        elf = link(target, config, seed, work, spike=True, dump=dump) if name == "spike" else program
-        runs[name] = execute(name, command, elf, timeout)
+    for name, command in program.target.simulators.items():
+        runs[name] = execute(name, command, link(program, spike=True, dump=dump) if name == "spike" else elf, timeout)
     return runs
 
 
-def find_differences(target: Target, config: str, seed: int, work: pathlib.Path, timeout: float) -> list[str]:
+def find_differences(program: Program, timeout: float) -> list[str]:
     """Runs the program again, printing its final state, and lists what differs."""
-    runs = run_all(target, config, seed, work, max(timeout, DUMP_TIMEOUT), dump=True)
+    runs = run_all(program, max(timeout, DUMP_TIMEOUT), dump=True)
     states = {}
     for name, run in runs.items():
         words = [line for line in run.output.splitlines() if DUMP_WORD.fullmatch(line)]
@@ -215,21 +257,26 @@ def find_differences(target: Target, config: str, seed: int, work: pathlib.Path,
         else:
             place = STATE[index - DATA_SIZE // 8]
         differences.append(f"{place}: " + ", ".join(f"{name} {value}" for name, value in zip(states, values)))
-    return differences or ["the printed states are equal: the difference depends on the code in start.S"]
+    return differences or ["the states were equal when the program ran again to print them"]
 
 
-def check(target: Target, config: str, seed: int, args: argparse.Namespace) -> Failure | None:
+def check(target: Target, config: str, seed: int, args: argparse.Namespace) -> Result:
     with tempfile.TemporaryDirectory(prefix="difftest-") as directory:
         work = pathlib.Path(directory)
+        program = Program(target, config, seed, work)
         runs: dict[str, Run] = {}
         try:
-            generate(target, config, seed, args.num_instrs, work)
-            runs = run_all(target, config, seed, work, args.timeout)
-            summary = compare(target, config, seed, work, runs, args.timeout)
+            generate(program, args.num_instrs)
+            if args.background:
+                program = with_warmup(program, args.timeout)
+            runs = run_all(program, args.timeout)
+            summary = compare(program, runs, args.timeout)
         except ToolError as error:
             summary = f"cannot build the program\n{error}"
+        entries = MACHV_COMPILED.search(runs["jit"].output) if runs else None
+        compiled = entries is not None and int(entries.group(1)) > 0
         if not summary:
-            return None
+            return Result(None, compiled)
 
         # Keep everything
         for name, run in runs.items():
@@ -241,7 +288,7 @@ def check(target: Target, config: str, seed: int, args: argparse.Namespace) -> F
                                stdout=dump, stderr=subprocess.DEVNULL)
         keep = target.build / "random" / f"{config}-{seed}"
         shutil.copytree(work, keep, dirs_exist_ok=True)
-        return Failure(target, config, seed, summary, keep)
+        return Result(Failure(target, config, seed, summary, keep), compiled)
 
 
 def which_differs(runs: dict[str, Run]) -> str:
@@ -252,7 +299,7 @@ def which_differs(runs: dict[str, Run]) -> str:
     return " | ".join(" = ".join(names) for names in by_code.values())
 
 
-def compare(target: Target, config: str, seed: int, work: pathlib.Path, runs: dict[str, Run], timeout: float) -> str:
+def compare(program: Program, runs: dict[str, Run], timeout: float) -> str:
     """What is wrong, or an empty string."""
     # Also if all simulators agree: every program has to end regularly
     problems = [f"{name}: {run.problem}" for name, run in runs.items() if run.problem]
@@ -261,7 +308,7 @@ def compare(target: Target, config: str, seed: int, work: pathlib.Path, runs: di
     messages = []
     if len({run.code for run in runs.values()}) > 1:
         messages.append(f"the final state differs ({which_differs(runs)})")
-        messages += [f"  {difference}" for difference in find_differences(target, config, seed, work, timeout)]
+        messages += [f"  {difference}" for difference in find_differences(program, timeout)]
     if runs["jit"].count != runs["int"].count:
         messages.append(f"the instruction count differs: jit {runs['jit'].count}, int {runs['int'].count}")
     return "\n".join(messages)
@@ -314,13 +361,17 @@ def main() -> int:
                         help=f"configurations (default: {','.join(configs)})")
     parser.add_argument("--num-instrs", type=int, default=2000, metavar="N",
                         help="random instructions per program (default: 2000)")
-    parser.add_argument("--jit-args", default="-s -t 1", help="options of mach-v (default: '-s -t 1')")
+    parser.add_argument("--background", action="store_true", help="test background compilation (longer programs)")
+    parser.add_argument("--jit-args", help=f"options of mach-v (default: '{SYNC_JIT_ARGS}', "
+                        f"with --background '{BACKGROUND_JIT_ARGS}')")
     parser.add_argument("--spike", help="Spike (default: the one in PATH)")
     parser.add_argument("--no-spike", action="store_true", help="only compare mach-v and mach-v-interpreted")
     parser.add_argument("--gcc", default="riscv64-unknown-elf-gcc", help="RISC-V GCC (default: %(default)s)")
     parser.add_argument("--timeout", type=float, default=20, metavar="S", help="per run (default: 20 s)")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count(), help="programs at the same time")
     args = parser.parse_args()
+    if args.jit_args is None:
+        args.jit_args = BACKGROUND_JIT_ARGS if args.background else SYNC_JIT_ARGS
 
     if not SNIPPY.is_file():
         fail("llvm-snippy is not installed (tests/random/get-snippy.sh)")
@@ -345,20 +396,25 @@ def main() -> int:
         print(f"RV{target.xlen}: {', '.join(selected)}, seeds {args.seeds[0]}-{args.seeds[-1]}, "
               f"{' / '.join(target.simulators)}, {target.build}", flush=True)
     failures: list[Failure] = []
+    n_compiled = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
         jobs = [executor.submit(check, target, config, seed, args)
                 for target in targets for config in selected for seed in args.seeds]
         for job in concurrent.futures.as_completed(jobs):
-            failure = job.result()
+            failure = job.result().failure
+            n_compiled += job.result().compiled
             if failure:
                 failures.append(failure)
                 print(f"\nFAILED: RV{failure.target.xlen} {failure.config}, seed {failure.seed} "
                       f"({failure.directory})\n{shorten(failure.summary)}", flush=True)
 
-    print(f"\n{len(jobs) - len(failures)} of {len(jobs)} programs agree")
+    print(f"\n{len(jobs) - len(failures)} of {len(jobs)} programs agree "
+          f"({n_compiled} of {len(jobs)} executed compiled code)")
     if failures:
         print("Failed: " +
               ", ".join(f"RV{failure.target.xlen} {failure.config} {failure.seed}" for failure in failures))
+    if n_compiled == 0 and not failures:
+        fail("no program executed compiled code, so the JIT was not tested")
     return 1 if failures else 0
 
 

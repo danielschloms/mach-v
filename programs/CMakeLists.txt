@@ -88,6 +88,26 @@ function(add_simulator_tests TARGET NAME)
     add_test(NAME ${NAME}_int COMMAND ${SIMULATOR_INTERPRETED} $<TARGET_FILE:${TARGET}>)
 endfunction()
 
+# Run a program with another optimization level of the JIT (0-3), as test
+# <name>_jitO<level>. Otherwise as <name>_jit.
+function(add_opt_level_test TARGET NAME LEVEL)
+    add_test(NAME ${NAME}_jitO${LEVEL}
+        COMMAND ${SIMULATOR_JIT} -s -t 1 -O${LEVEL} $<TARGET_FILE:${TARGET}>)
+endfunction()
+
+# Run a program with background compilation (the default of mach-v), as test
+# <name>_jitbg: blocks are interpreted while another thread compiles them, and
+# replaced while the program runs. A low threshold makes them hot early, but the
+# program still has to run for some 100 ms, or it ends before anything is
+# compiled. The test therefore also fails if no compiled block was executed.
+# Only for programs that exit through semihosting.
+function(add_background_test TARGET NAME)
+    add_test(NAME ${NAME}_jitbg COMMAND ${SIMULATOR_JIT} -t 1000 $<TARGET_FILE:${TARGET}>)
+    # Replaces the check of the exit code. A hang fails (a few seconds are normal).
+    set_tests_properties(${NAME}_jitbg PROPERTIES TIMEOUT 120 PASS_REGULAR_EXPRESSION
+        "ADP_Stopped_ApplicationExit, subcode 0\n.*Total compiled blocks executed: [1-9]")
+endfunction()
+
 # --- Programs and tests ---
 
 enable_testing()

@@ -12,9 +12,15 @@
  *   SEED        start value of the data memory pattern
  *   FRM         initial rounding mode (0-4)
  *   TOHOST      address of the tohost device
+ *   WARMUP      number of passes before the 3 that are compared (default: 0),
+ *               so that the background compiler finishes while the program runs
  *   DUMP        print the data memory and the registers before the exit:
  *               MACHV (through semihosting) or SPIKE (through tohost)
  */
+
+#ifndef WARMUP
+#define WARMUP 0
+#endif
 
 #define MACHV 1
 #define SPIKE 2
@@ -51,6 +57,21 @@ _start:
   sw a5, 0(a0)
   addi a0, a0, 4
   bne a0, a1, 1b
+
+#if WARMUP > 0
+  // The generated code changes all registers: the counter is in memory
+  li t0, WARMUP
+  la t1, __next_state
+  SREG t0, 0(t1)
+.Lwarmup:
+  la t0, SnippyFunction
+  jalr t0
+  la t1, __next_state
+  LREG t0, 0(t1)
+  addi t0, t0, -1
+  SREG t0, 0(t1)
+  bnez t0, .Lwarmup
+#endif
 
   la t0, __state
   la t1, __next_state
