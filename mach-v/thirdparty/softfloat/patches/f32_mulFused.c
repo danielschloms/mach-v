@@ -57,9 +57,12 @@ float32_t f32_mulSub(float32_t a, float32_t b, float32_t c) {
   uiA = uA.ui;
   uB.f = b;
   uiB = uB.ui;
+  // Negate c. Not with softfloat_mulAdd_subC: if the product is zero or c is
+  // infinite, that returns c itself
+  c.v ^= F32_SIGN_BIT;
   uC.f = c;
   uiC = uC.ui;
-  return softfloat_mulAddF32(uiA, uiB, uiC, softfloat_mulAdd_subC);
+  return softfloat_mulAddF32(uiA, uiB, uiC, 0);
 }
 
 float32_t f32_mulNSub(float32_t a, float32_t b, float32_t c) {
