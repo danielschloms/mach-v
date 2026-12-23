@@ -16,6 +16,7 @@ Each layer answers a different question, and compares the simulator with a diffe
 | [Static analysis](#static-analysis) | Does the C++ code contain suspicious constructs? | Rules of clang-tidy and cppcheck | Yes |
 | [Regression tests](#regression-tests) | Do bugs that were fixed stay fixed? | Written by hand | Yes |
 | [riscv-tests](#riscv-tests) | Does every instruction work in the basic cases? | Part of the tests | Yes |
+| [Architecture tests](#architecture-tests) | Does every instruction follow the specification, with all registers and edge cases? | Computed by Sail | Yes |
 | [embench-iot](#embench-iot) | Do real, compiled programs work? | Part of the programs | Yes |
 | [riscv-vector-tests](#riscv-vector-tests) | Do the vector instructions work? | Recorded on Spike | No |
 | [Random programs](#random-programs) | Do the JIT, the interpreter, and Spike agree on programs nobody thought of? | Each other | Fixed seeds |
@@ -23,7 +24,7 @@ Each layer answers a different question, and compares the simulator with a diffe
 
 The reference decides which bugs a layer can find at all.
 Comparing the JIT with the interpreter only shows bugs in one of them.
-A mistake in code that both share, e.g. a floating-point function that compiled code calls as well, gives the same wrong result twice, and only an independent reference such as [Spike](https://github.com/riscv-software-src/riscv-isa-sim) reveals it.
+A mistake in code that both share, e.g. a floating-point function that compiled code calls as well, gives the same wrong result twice, and only an independent reference such as [Spike](https://github.com/riscv-software-src/riscv-isa-sim) or [Sail](https://github.com/riscv/sail-riscv) reveals it.
 
 ```{graphviz}
 :caption: The simulators, and how the tests judge their results. Blue: random programs.
@@ -35,11 +36,13 @@ digraph testing {
   edge [color="#666666", fontname="sans-serif", fontsize=9, fontcolor="#444444"];
 
   checking [label="Self-checking programs\nregression, riscv-tests,\nembench-iot"];
+  arch [label="Architecture tests"];
   vector [label="riscv-vector-tests"];
   random [label="Random programs\n(llvm-snippy)"];
 
   jit [label="mach-v -s -t 1"];
   int [label="mach-v-interpreted"];
+  sail [label="Sail", fillcolor="#ffffff"];
   spike [label="Spike", fillcolor="#ffffff"];
 
   code [label="Exit code", shape=note, fillcolor="#ffffff"];
@@ -47,6 +50,9 @@ digraph testing {
 
   checking -> jit;
   checking -> int;
+  sail -> arch [label=" expected results", style=dashed];
+  arch -> jit;
+  arch -> int;
   spike -> vector [label=" expected results", style=dashed];
   vector -> jit;
   vector -> int;
@@ -82,7 +88,7 @@ The `_jit` tests therefore run with `-s -t 1`.
 With the threshold 1, a block is compiled the first time it is entered again, and with `-s`, this happens on the execution thread, so the compiled code is used right away and every run behaves the same.
 
 One restriction remains: code that is executed only once is still only interpreted.
-A test for compiled code has to run it repeatedly, which is why the regression tests and the random programs execute their code 3 times.
+A test for compiled code has to run it repeatedly, which is why the regression tests, the architecture tests, and the random programs execute their code 3 times.
 riscv-tests are mostly straight-line code, and their `_jit` variants say little about the translations.
 
 ### Pass and Fail
@@ -182,6 +188,69 @@ They show quickly that an instruction is not fundamentally broken, but contain o
 Some assumptions of the original tests do not hold for Mach-V.
 The tests for compressed instructions store to the code section, which is read-only here, so a patched copy in `tests/riscv-tests/patches/` keeps this data in the RAM.
 `fence_i` executes code in the RAM, which is not possible yet, and is labeled as a known bug.
+
+## Architecture Tests
+
+The [architecture tests](https://github.com/riscv/riscv-arch-test) are the official tests of RISC-V International.
+They are generated from a plan that lists, for every instruction, which registers, register combinations, and operand values have to occur, e.g. each of the 32 registers as the destination, or the largest and smallest integer as an operand.
+Compared to riscv-tests, they thus contain far more cases, and compared to random programs, these cases are chosen on purpose.
+
+The expected results come from *Sail*, a formal model of the specification that can be executed.
+This is a further independent reference, which matters especially for floating-point instructions: Mach-V and Spike both compute them with [Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3), so comparing the two can not reveal an error in this library.
+
+### How They Are Built
+
+The framework of the tests, ACT4, builds every program twice.
+The first version stores its results to the memory and runs on Sail.
+The second version contains these results, and compares its own ones with them while it runs on Mach-V.
+If they differ, it prints the instruction, the register, and both values.
+
+```text
+RVCP: Test Info: "test: 1; cg: Zifencei_fence.i_cg; cp: cp_custom_fencei; bin: fencei"
+RVCP: Instruction: 0x0000100f
+RVCP: Approximate address (failure may be slightly after this): 0x00001040
+RVCP: Register: x17
+RVCP: Bad Value:      0x00000004
+RVCP: Expected Value: 0x00000008
+```
+
+The framework needs a description of the machine, which is in `tests/arch-test/config/`:
+
+| File | Contents |
+|---|---|
+| `udb.yaml` | The supported extensions and the behavior where the specification leaves a choice |
+| `rvmodel_macros.h` | How a program ends, and how it prints a string |
+| `link.ld` | The memory layout |
+
+`generate.py` adds what depends on XLEN and the configuration of Sail, and starts the framework.
+The programs are straight-line code, so `rvmodel_macros.h` lets each of them start again until it was executed 3 times, and the JIT compiles it.
+
+### Running Them
+
+The tests are only built with `--arch-tests`, as they need [uv](https://docs.astral.sh/uv/) for the Python packages of the framework, and Sail, which `get-sail.sh` downloads into `tools/sail/`.
+
+```sh
+git submodule update --init --depth 1 tests/arch-test/riscv-arch-test  # once
+tests/arch-test/get-sail.sh                                            # once
+scripts/build/pbuild.sh --arch-tests
+ctest --test-dir programs/build -R _act_ -LE known_bug -j$(nproc)
+```
+
+The suites I, M, Zaamo, Zalrsc, Zca, Zcf, Zcd, F, D, Zicsr, Zifencei, and Zicclsm (misaligned loads and stores) are used, about 300 programs for RV32 and 350 for RV64.
+
+The F and D programs are large, and GCC needs 10 seconds and more to compile one of them, while the interpreter executes it in milliseconds.
+An instruction such as `fmadd.s` has up to 10 programs.
+The first one (`-00`) contains all registers, rounding modes, and edge cases, and the others only further combinations of operand values, which do not test the translation any further, as both binaries compute the result with the same function.
+By default, only the first program therefore runs on the JIT, at the optimization level `-O0` (`_jitO0`), while the interpreter runs all of them.
+After changes to the floating-point translations, `ctest -C full` adds all F and D programs at the default level.
+This takes several minutes, and each of these runs needs up to 1.6 GB of memory.
+
+### Limits
+
++ Only instructions that are available in all privilege levels are tested. The tests for traps, interrupts, and privilege levels exist, but Mach-V has to support these first.
++ `Zicntr` is left out, as Mach-V does not have the counters yet.
++ `fence.i` fails and is labeled as a known bug, as its test changes its own code, which is in the read-only ROM.
++ The CSR tests only use `fflags`, for which the JIT has a separate path. An error in the translation for ordinary CSRs is not found by them, but by the regression test `csr_rd_rs1` and the random programs.
 
 ## embench-iot
 
@@ -373,6 +442,8 @@ The name of a test consists of the program, the suite, and the mode, so `-R` wit
 | `ctest -R '^add_rv32ui_jit$'` | A single test |
 | `ctest -R rv32um` | A suite, both modes |
 | `ctest -R 'embench_int$'` | A suite, only the interpreter |
+| `ctest -R _act_` | The architecture tests (only built with `--arch-tests`) |
+| `ctest -C full -R '^[FD]-.*_act_'` | The architecture tests of F and D, all of them also on the JIT |
 | `ctest -R jitbg` | The tests with background compilation |
 | `ctest -R _regression_` | All regression tests |
 | `ctest -L known_bug` | The tests of open bugs |
@@ -385,7 +456,8 @@ Comparing the output of `_jit` and `_int` then shows where they start to differ.
 | Change | Checks |
 |---|---|
 | Any change to the simulator | Static analysis, the regression tests and the affected suites on both XLENs, `compare-commit.sh --no-bench` |
-| Semantics of an instruction | Also the random programs |
+| Semantics of an instruction | Also the architecture tests and the random programs |
+| Floating-point translations | Also the architecture tests with `-C full` |
 | The JIT, or hot parts of the interpreter | Also a few hundred new seeds of the random programs, some of them with `--background`, and the benchmarks |
 | Vector instructions | Also riscv-vector-tests |
 | Only guest programs or tests | The affected tests |
@@ -397,7 +469,7 @@ On every push to `main` and every pull request, GitHub Actions (`.github/workflo
 + *Formatting*, with a fixed version of clang-format, as the output differs between versions.
 + *Builds* with GCC and Clang, for both XLENs.
 + *Static analysis* in the 4 configurations mentioned above.
-+ *Guest tests*, i.e. the regression tests, riscv-tests, and embench-iot on both binaries, for both XLENs.
++ *Guest tests*, i.e. the regression tests, riscv-tests, the architecture tests, and embench-iot on both binaries, for both XLENs.
 + *Random programs*, in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
 
 The seeds in CI are always the same.
@@ -413,7 +485,6 @@ The documentation is built and published by a separate workflow, in which warnin
 Passing all of these checks does not mean that the simulator is free of bugs.
 The following parts are currently tested little or not at all.
 
-+ *Specified edge cases.* Random programs rarely hit a case that needs one exact operand value. The official [architecture tests](https://github.com/riscv/riscv-arch-test) are made for this, and are planned.
 + *Traps, interrupts, and privilege levels*, which are not implemented yet.
 + *Memory errors and data races in the simulator itself.* No regular run uses the sanitizers of the compiler.
 + *The devices* other than `tohost`.

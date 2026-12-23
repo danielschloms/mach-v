@@ -63,6 +63,16 @@ scripts/build/pbuild.sh --xlen 64
 ctest --test-dir programs/build-rv64 -LE known_bug -j$(nproc)
 ```
 
+The official [architecture tests](https://github.com/riscv/riscv-arch-test) are built on request.
+They need [uv](https://docs.astral.sh/uv/) and [Sail](https://github.com/riscv/sail-riscv), which
+computes the expected results:
+
+```sh
+tests/arch-test/get-sail.sh  # once
+scripts/build/pbuild.sh --arch-tests
+ctest --test-dir programs/build -R _act_ -LE known_bug -j$(nproc)
+```
+
 Random programs ([llvm-snippy](https://github.com/syntacore/snippy)) can be compared between
 `mach-v`, `mach-v-interpreted` and [Spike](https://github.com/riscv-software-src/riscv-isa-sim),
 with `spike` and the RISC-V toolchain in the `PATH`:

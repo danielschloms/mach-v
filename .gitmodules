@@ -29,3 +29,7 @@
 [submodule "thirdparty/M2-ISA-R-Perf"]
 	path = tools/M2-ISA-R-Perf
 	url = git@github.com:danielschloms/M2-ISA-R-Perf.git
+[submodule "tests/arch-test/riscv-arch-test"]
+	path = tests/arch-test/riscv-arch-test
+	url = https://github.com/riscv/riscv-arch-test.git
+	shallow = true
