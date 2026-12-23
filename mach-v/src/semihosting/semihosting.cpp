@@ -186,6 +186,8 @@ constexpr uint8_t feature_byte_0 =
 constexpr auto feature_bytes = std::to_array(
     {SHFB_MAGIC_0, SHFB_MAGIC_1, SHFB_MAGIC_2, SHFB_MAGIC_3, feature_byte_0});
 
+/// Return value of an operation that failed (-1)
+constexpr auto sh_failed = ~reg_t{0};
 constexpr char const *sh_tty_path = ":tt";
 constexpr char const *sh_feature_bits_path = ":semihosting-features";
 
@@ -368,7 +370,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   // Field 1: file handle
   auto const block = read_fields<1>("SYS_CLOSE", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const fd = fields[0];
@@ -377,13 +379,13 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
     std::println(
         "[Semihosting - SYS_CLOSE] Warning, invalid file descriptor {}", fd);
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
     std::println("[Semihosting - SYS_CLOSE] Warning, host stream not open");
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   // The descriptor is free again, without the properties of this file
@@ -396,7 +398,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   if (std::fclose(file.host_stream) != 0) {
     std::println("[Semihosting - SYS_CLOSE] Warning, fclose() failed");
     sh_errno = errno;
-    return -1_reg;
+    return sh_failed;
   }
 
   return 0;
@@ -452,7 +454,7 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   // Field 1: file handle
   auto const block = read_fields<1>("SYS_FLEN", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const fd = fields[0];
@@ -461,13 +463,13 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
     std::println("[Semihosting - SYS_FLEN] Warning, invalid file descriptor {}",
                  fd);
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
     std::println("[Semihosting - SYS_FLEN] Warning, host stream not open");
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   if (file_map[fd].is_features) {
@@ -487,7 +489,7 @@ auto handle_SYS_ISTTY(reg_t const param) -> reg_t {
   // Field 1: file handle
   auto const block = read_fields<1>("SYS_ISTTY", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const fd = fields[0];
@@ -496,13 +498,13 @@ auto handle_SYS_ISTTY(reg_t const param) -> reg_t {
     std::println(
         "[Semihosting - SYS_ISTTY] Warning, invalid file descriptor {}", fd);
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
     std::println("[Semihosting - SYS_ISTTY] Warning, host stream not open");
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   return static_cast<reg_t>(file_map[fd].is_tty);
@@ -515,7 +517,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   // Field 3: File/device name string length
   auto const block = read_fields<3>("SYS_OPEN", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const file_name_addr = fields[0];
@@ -527,20 +529,20 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
         "[Semihosting - SYS_OPEN] Warning, invalid opening mode number {}",
         static_cast<uint64_t>(opening_mode));
     sh_errno = EINVAL;
-    return -1_reg;
+    return sh_failed;
   }
 
   auto const fd = find_lowest_available_fd();
   if (fd == -1) {
     std::println("[Semihosting - SYS_OPEN] Warning, no available fd found");
     sh_errno = EMFILE;
-    return -1_reg;
+    return sh_failed;
   }
 
   auto const name_buffer =
       guest_buffer("SYS_OPEN", file_name_addr, file_name_len, r_access_flag);
   if (!name_buffer) {
-    return -1_reg;
+    return sh_failed;
   }
   // A copy, as fopen() needs a null terminator, which the guest may have left
   // out: the length does not include it
@@ -555,7 +557,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
                    "number {} for :semihosting-features",
                    static_cast<uint64_t>(opening_mode));
       sh_errno = EINVAL;
-      return -1_reg;
+      return sh_failed;
     }
     file_map[fd].is_features = true;
     file_map[fd].is_open = true;
@@ -588,7 +590,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   if (file_map[fd].host_stream == nullptr) {
     std::println("[Semihosting - SYS_OPEN] Warning, fopen() failed");
     sh_errno = errno;
-    return -1_reg;
+    return sh_failed;
   }
 
   file_map[fd].is_open = true;
@@ -598,7 +600,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
 auto handle_SYS_READ(reg_t const param) -> reg_t {
   auto const block = read_fields<3>("SYS_READ", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const fd = fields[0];
@@ -644,7 +646,7 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
   // Field 1: file handle
   auto const block = read_fields<2>("SYS_SEEK", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const fd = fields[0];
@@ -654,34 +656,34 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
     std::println("[Semihosting - SYS_SEEK] Warning, invalid file descriptor {}",
                  fd);
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
     std::println("[Semihosting - SYS_SEEK] Warning, host stream not open");
     sh_errno = EBADF;
-    return -1_reg;
+    return sh_failed;
   }
 
   if (file_map[fd].is_features) {
     file_map[fd].features_pos =
         std::min(sizeof(feature_bytes), static_cast<size_t>(seek_pos));
-    return 0_reg;
+    return 0;
   }
 
   auto const res = std::fseek(file_map[fd].host_stream,
                               static_cast<long>(seek_pos), SEEK_SET);
   if (res < 0) {
     sh_errno = errno;
-    return -1_reg;
+    return sh_failed;
   }
-  return 0_reg;
+  return 0;
 }
 
 auto handle_SYS_WRITE(reg_t const param) -> reg_t {
   auto const block = read_fields<3>("SYS_WRITE", param);
   if (!block) {
-    return -1_reg;
+    return sh_failed;
   }
   auto const &fields = *block;
   auto const fd = fields[0];
@@ -721,7 +723,7 @@ auto handle_SYS_WRITEC(reg_t const param) -> reg_t {
   // param: pointer to the character
   auto const character = guest_buffer("SYS_WRITEC", param, 1, r_access_flag);
   if (!character) {
-    return -1_reg;
+    return sh_failed;
   }
   std::putchar(character->front());
   return 0;
@@ -735,7 +737,7 @@ auto handle_SYS_WRITE0(reg_t const param) -> reg_t {
     auto const character =
         guest_buffer("SYS_WRITE0", address, 1, r_access_flag);
     if (!character) {
-      return -1_reg;
+      return sh_failed;
     }
     if (character->front() == 0) {
       break;

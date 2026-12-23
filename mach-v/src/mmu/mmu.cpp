@@ -60,8 +60,8 @@ auto memory_regions = std::vector<SegmentInfo>{};
 auto cached_region_index = static_cast<size_t>(-1);
 auto cached_code_valid = false;
 // Base and upper bound of the cached executable region
-auto cached_code_base = 0_reg;
-auto cached_code_end = 0_reg;
+auto cached_code_base = reg_t{0};
+auto cached_code_end = reg_t{0};
 auto main_memory = std::array<uint8_t, memory_size>{0};
 // Ranges that can be accessed without a full access check, recomputed whenever
 // a memory region is registered

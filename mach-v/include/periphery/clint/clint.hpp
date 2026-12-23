@@ -121,7 +121,7 @@ public:
       if (n_bytes > 4UL) {
         mtimecmp_[reg - 1] = 0;
       } else {
-        mtimecmp_[reg - 1] &= 0xFFFFFFFF_u64 << 32;
+        mtimecmp_[reg - 1] &= uint64_t{0xFFFFFFFF} << 32;
       }
       mtimecmp_[reg - 1] |= val;
     } else {

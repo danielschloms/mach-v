@@ -32,7 +32,7 @@ extern "C" auto jit_handle_interrupts()
     // Set previous machine interrupt enable bit if machine interrupts are
     // enabled, i.e. set mstatus.MPIE bit if mstatus.MIE is set
     cpu->csrs[mstatus] &= clear_bit_mask(mstatus_mpie);
-    auto const mie_bit = cpu->csrs[mstatus] & (1_reg << mstatus_mie);
+    auto const mie_bit = cpu->csrs[mstatus] & (reg_t{1} << mstatus_mie);
     cpu->csrs[mstatus] |= mie_bit << (mstatus_mpie - mstatus_mie);
     // Disable global machine interrupt enable, i.e. clear mstatus.MIE
     cpu->csrs[mstatus] &= clear_bit_mask(mstatus_mie);

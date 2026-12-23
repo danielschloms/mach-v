@@ -49,11 +49,6 @@ inline constexpr auto jit_wide_signed_reg_type = GCC_JIT_TYPE_INT64_T;
 /// Privilege levels: user, supervisor, hypervisor, machine
 enum class PrivLevel : uint8_t { u = 0, s = 1, h = 2, m = 3 };
 
-/// A reg_t literal, e.g. 1_reg
-constexpr auto operator""_reg(unsigned long long val) -> reg_t {
-  return static_cast<reg_t>(val);
-}
-
 /// @name Integer register numbers by ABI name
 ///@{
 inline constexpr auto zero = 0;

@@ -34,26 +34,6 @@ constexpr auto is_power_of_2(uint64_t const value) -> bool {
 }
 
 /// All ones except @a bit
-constexpr auto clear_bit_mask(unsigned bit) -> reg_t { return ~(1_reg << bit); }
-
-// Integer literals of fixed width
-
-/// A uint32_t literal
-constexpr auto operator""_u32(unsigned long long const val) -> uint32_t {
-  return static_cast<uint32_t>(val);
-}
-
-/// A uint64_t literal
-constexpr auto operator""_u64(unsigned long long const val) -> uint64_t {
-  return static_cast<uint64_t>(val);
-}
-
-/// A int32_t literal
-constexpr auto operator""_i32(unsigned long long const val) -> int32_t {
-  return static_cast<int32_t>(val);
-}
-
-/// A int64_t literal
-constexpr auto operator""_i64(unsigned long long const val) -> int64_t {
-  return static_cast<int64_t>(val);
+constexpr auto clear_bit_mask(unsigned bit) -> reg_t {
+  return ~(reg_t{1} << bit);
 }
