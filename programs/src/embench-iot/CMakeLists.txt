@@ -2,7 +2,7 @@ set(EMBENCH_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/embench-iot/src)
 set(EMBENCH_SUPPORT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/embench-iot/support)
 
 # Repetitions of each benchmark's work: longer runs for benchmarking the
-# simulator (scripts/regression/ab-bench.py builds them into separate directories)
+# simulator (scripts/bench/ab-bench.py builds them into separate directories)
 set(EMBENCH_SCALE 1 CACHE STRING "embench-iot GLOBAL_SCALE_FACTOR")
 
 # One program per benchmark directory

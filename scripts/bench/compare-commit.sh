@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Performance regression check of the working tree against a commit: builds
-# the commit into build-regression/ and runs all checks in a row (machine code
+# the commit into build-baseline/ and runs all checks in a row (machine code
 # diff of both binaries, JIT code diff, A/B benchmark of both binaries).
 
 set -uo pipefail
@@ -19,29 +19,29 @@ PROGRAMS=""
 
 usage() {
     cat <<EOF
-Usage: scripts/regression/run.sh [options] [commit]
+Usage: scripts/bench/compare-commit.sh [options] [commit]
 
 Builds <commit> (default: HEAD, the last commit) as the baseline and compares
 the working tree with it. The baseline is checked out into a git worktree in
-build-regression/checkout and built into build-regression/ with the CMake
+build-baseline/checkout and built into build-baseline/ with the CMake
 options of the build directory it is compared with (so a commit from before a
 script or option change builds the same way). The working tree's build is
 brought up to date first. Then, in a row:
 
-  1. scripts/regression/diff-handlers.py on mach-v-interpreted
-  2. scripts/regression/diff-handlers.py on mach-v
-  3. scripts/regression/diff-jit.py
-  4. scripts/regression/ab-bench.py on mach-v-interpreted
-  5. scripts/regression/ab-bench.py on mach-v
+  1. scripts/bench/diff-handlers.py on mach-v-interpreted
+  2. scripts/bench/diff-handlers.py on mach-v
+  3. scripts/bench/diff-jit.py
+  4. scripts/bench/ab-bench.py on mach-v-interpreted
+  5. scripts/bench/ab-bench.py on mach-v
 
-The output also goes to build-regression/report.txt. A summary at the end lists
+The output also goes to build-baseline/report.txt. A summary at the end lists
 each step as identical, differs, or failed. Exit status: 0 if every step ran
 (differences are information, not errors), 1 if a step failed.
 
 Options:
   -B, --build <dir>   Build directory of the working tree (default: build;
-                      e.g. build-rv64). The baseline goes to build-regression
-                      (build-regression-rv64 for build-rv64, and so on).
+                      e.g. build-rv64). The baseline goes to build-baseline
+                      (build-baseline-rv64 for build-rv64, and so on).
   --scale <n>         embench scale of the benchmarks (default: 20)
   --jit-scale <n>     embench scale of the mach-v benchmark (default: --scale;
                       1000 for JIT changes, which takes long)
@@ -51,7 +51,7 @@ Options:
   --no-jit-diff       Skip step 3
   -h, --help          This help
 
-Remove the baseline with: git worktree remove --force build-regression/checkout
+Remove the baseline with: git worktree remove --force build-baseline/checkout
 EOF
 }
 
@@ -74,7 +74,7 @@ JIT_SCALE="${JIT_SCALE:-$SCALE}"
 NEW_DIR="$PROJECT_ROOT_DIR/${BUILD%/}"
 SUFFIX="${BUILD%/}"
 SUFFIX="${SUFFIX#build}"
-OLD_DIR="$PROJECT_ROOT_DIR/build-regression$SUFFIX"
+OLD_DIR="$PROJECT_ROOT_DIR/build-baseline$SUFFIX"
 CHECKOUT="$OLD_DIR/checkout"
 CACHE="$NEW_DIR/CMakeCache.txt"
 
@@ -132,7 +132,7 @@ section "Build the working tree ($BUILD)"
 cmake --build "$NEW_DIR" -j"$(nproc)" | tail -n 3
 [[ ${PIPESTATUS[0]} -eq 0 ]] || exit 1
 
-section "Build the baseline (build-regression$SUFFIX)"
+section "Build the baseline (build-baseline$SUFFIX)"
 CMAKE_ARGS=(-G "$(cache_value CMAKE_GENERATOR)")
 for key in CMAKE_BUILD_TYPE CMAKE_C_COMPILER CMAKE_CXX_COMPILER PRINT_ASM PRINT_RW NO_MMU VIDEO \
            XLEN VLEN MEMORY_ROM_BASE MEMORY_RAM_BASE PERF_MODEL PERF_VARIANT PERF_TRACE PERF_DEFINES; do

@@ -24,7 +24,7 @@ namespace {
 // MACHV_JIT_DUMP=<dir>: every batch is written to <dir>/<n>.c (libgccjit's
 // C-like dump) and <dir>/<n>.s (its assembly) before it is compiled. A
 // debugging aid for comparing the generated code of two simulator versions
-// (scripts/regression/diff-jit.py). Kept out of line and out of the run loop,
+// (scripts/bench/diff-jit.py). Kept out of line and out of the run loop,
 // so the simulator is compiled the same with or without it.
 class JitDump {
 public:

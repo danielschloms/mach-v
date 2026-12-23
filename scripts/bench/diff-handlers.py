@@ -8,8 +8,8 @@ disassembly is the proof, not a benchmark (ROADMAP section 0).
 Usage:
   cp build/src/mach-v-interpreted /tmp/old     # before the change
   ... change, cmake --build build ...
-  scripts/regression/diff-handlers.py /tmp/old build/src/mach-v-interpreted
-  scripts/regression/diff-handlers.py --filter handler_ --show /tmp/old build/src/mach-v-interpreted
+  scripts/bench/diff-handlers.py /tmp/old build/src/mach-v-interpreted
+  scripts/bench/diff-handlers.py --filter handler_ --show /tmp/old build/src/mach-v-interpreted
 
 Addresses are normalized: instruction addresses, rip-relative displacements
 and absolute branch targets are dropped, symbol names (with offsets) are kept,

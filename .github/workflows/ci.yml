@@ -171,7 +171,7 @@ jobs:
             programs/src/embench-iot/embench-iot \
             programs/src/doom/doomgeneric
           git submodule update --init --depth 1 --recursive \
-            programs/src/riscv-tests/riscv-tests
+            tests/riscv-tests/riscv-tests
 
       - name: Build the simulator
         env:

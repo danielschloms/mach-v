@@ -88,9 +88,11 @@ function(add_simulator_tests TARGET NAME)
     add_test(NAME ${NAME}_int COMMAND ${SIMULATOR_INTERPRETED} $<TARGET_FILE:${TARGET}>)
 endfunction()
 
-# --- Programs ---
+# --- Programs and tests ---
 
 enable_testing()
 
 add_subdirectory(runtime)
 add_subdirectory(src)
+# Outside of this directory, so it needs a binary directory
+add_subdirectory(${PROJECT_SOURCE_DIR}/../tests ${PROJECT_BINARY_DIR}/tests)

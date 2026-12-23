@@ -11,8 +11,8 @@ dumps are the proof (ROADMAP section 0).
 Usage:
   cp build/src/mach-v /tmp/old         # before the change
   ... change, cmake --build build ...
-  scripts/regression/diff-jit.py /tmp/old build/src/mach-v
-  scripts/regression/diff-jit.py --show --programs crc32,xgboost /tmp/old build/src/mach-v
+  scripts/bench/diff-jit.py /tmp/old build/src/mach-v
+  scripts/bench/diff-jit.py --show --programs crc32,xgboost /tmp/old build/src/mach-v
 
 Host addresses (11 or more hex digits, 13 or more decimal digits) are
 normalized, block function names are numbered in order of appearance, and

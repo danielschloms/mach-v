@@ -6,7 +6,7 @@
 	url = git@github.com:danielschloms/softvector.git
 	branch = softvec2r
 [submodule "programs/src/riscv-tests"]
-	path = programs/src/riscv-tests/riscv-tests
+	path = tests/riscv-tests/riscv-tests
 	url = git@github.com:riscv-software-src/riscv-tests.git
 [submodule "programs/src/embench-iot"]
 	path = programs/src/embench-iot/embench-iot
@@ -24,7 +24,7 @@
 	path = mach-v/thirdparty/softfloat/berkeley-softfloat-3
 	url = git@github.com:ucb-bar/berkeley-softfloat-3.git
 [submodule "programs/src/riscv-vector-tests/riscv-vector-tests"]
-	path = programs/src/riscv-vector-tests/riscv-vector-tests
+	path = tests/riscv-vector-tests/riscv-vector-tests
 	url = git@github.com:chipsalliance/riscv-vector-tests.git
 [submodule "thirdparty/M2-ISA-R-Perf"]
 	path = tools/M2-ISA-R-Perf

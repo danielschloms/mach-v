@@ -10,10 +10,10 @@ the CPU has the event, indirect branch mispredictions (ROADMAP section 0).
 Usage:
   cp build/src/mach-v /tmp/old              # before the change
   ... change, cmake --build build ...
-  scripts/regression/ab-bench.py /tmp/old build/src/mach-v                 # 20x, 5 rounds
-  scripts/regression/ab-bench.py --scale 1000 --rounds 3 /tmp/old build/src/mach-v
-  scripts/regression/ab-bench.py --programs crc32,wikisort --sim-args="-t 10000" A B
-  scripts/regression/ab-bench.py build/src/mach-v build/src/mach-v      # A/A: the noise
+  scripts/bench/ab-bench.py /tmp/old build/src/mach-v                 # 20x, 5 rounds
+  scripts/bench/ab-bench.py --scale 1000 --rounds 3 /tmp/old build/src/mach-v
+  scripts/bench/ab-bench.py --programs crc32,wikisort --sim-args="-t 10000" A B
+  scripts/bench/ab-bench.py build/src/mach-v build/src/mach-v      # A/A: the noise
 
 Scaled embench programs (GLOBAL_SCALE_FACTOR) are built on demand into
 programs/<build>-scale<N>, with the toolchain settings of programs/<build>.

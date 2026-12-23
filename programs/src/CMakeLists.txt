@@ -1,13 +1,3 @@
-add_subdirectory(regression)
 add_subdirectory(embench-iot)
-add_subdirectory(riscv-tests)
 add_subdirectory(periphery)
 add_subdirectory(doom)
-# Slow to generate and build (~3900 tests, needs go and spike), so off by
-# default (scripts/build/pbuild.sh --vector-tests)
-option(VECTOR_TESTS "Build the riscv-vector-tests" OFF)
-if(VECTOR_TESTS)
-    add_subdirectory(riscv-vector-tests)
-else()
-    message(STATUS "riscv-vector-tests: skipping (VECTOR_TESTS=OFF)")
-endif()

@@ -7,8 +7,8 @@ CMake option PERF_TRACE, environment variable MACHV_PERF_TRACE; the ETISS
 performance estimator writes the same format).
 
 Usage:
-  perf-compare.py <machv.csv> <reference.csv> [--asm <reference asm trace>]
-  perf-compare.py --run "<simulator> [options]" --elf-dir <dir> --ref-dir <dir> [targets]
+  compare-traces.py <machv.csv> <reference.csv> [--asm <reference asm trace>]
+  compare-traces.py --run "<simulator> [options]" --elf-dir <dir> --ref-dir <dir> [targets]
 
 The second form runs the simulator (with its options, e.g. "mach-v -t 1") on
 <elf-dir>/<target>_etiss for every
