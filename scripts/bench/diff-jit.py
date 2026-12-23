@@ -14,11 +14,12 @@ Usage:
   scripts/bench/diff-jit.py /tmp/old build/src/mach-v
   scripts/bench/diff-jit.py --show --programs crc32,xgboost /tmp/old build/src/mach-v
 
-Host addresses (11 or more hex digits, 13 or more decimal digits) are
-normalized, block function names are numbered in order of appearance, and
-each batch is named by the guest PC of its first entry. Exit status: 0 if
-all dumps are identical, 1 if any differ, 2 on errors, 3 if OLD is older
-than MACHV_JIT_DUMP (no dumps).
+Host addresses (11 or more hex digits, 13 or more decimal digits) and
+offsets between them (8 or more digits before a register) are normalized,
+block function names are numbered in order of appearance, and each batch is
+named by the guest PC of its first entry. Exit status: 0 if all dumps are
+identical, 1 if any differ, 2 on errors, 3 if OLD is older than
+MACHV_JIT_DUMP (no dumps).
 """
 
 import argparse
@@ -58,6 +59,9 @@ PROGRAMS = {
 
 HEX_ADDR = re.compile(r"\b0x[0-9a-f]{11,}\b")
 DEC_ADDR = re.compile(r"(?<![\w.])-?\d{13,}\b")
+# GCC addresses a host object relative to the address of another one, which
+# differs in every run. Guest memory offsets have 7 digits at most (2 MiB).
+ADDR_OFFSET = re.compile(r"(?<![\w.])-?\d{8,}(?=\(%r)")
 BLOCK_NAME = re.compile(r"\bbfi?_\d+\b")
 FIRST_PC = re.compile(r"case \(__uint\d+_t\)(\d+)")
 
@@ -65,6 +69,7 @@ FIRST_PC = re.compile(r"case \(__uint\d+_t\)(\d+)")
 def normalize(text: str) -> list[str]:
     text = HEX_ADDR.sub("ADDR", text)
     text = DEC_ADDR.sub("ADDR", text)
+    text = ADDR_OFFSET.sub("OFFSET", text)
     names: dict[str, str] = {}
 
     def rename(match: re.Match) -> str:

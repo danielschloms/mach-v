@@ -200,6 +200,9 @@ add_custom_command(
     DEPENDS ${RVVT_DIR}/pspike/pspike.cc
     COMMENT "riscv-vector-tests: building pspike"
 )
+# Every test uses it. Without a target of its own, a parallel make builds it
+# once per test at the same time ("Text file busy").
+add_custom_target(pspike DEPENDS ${PSPIKE})
 
 # Same options as the provided Makefile
 set(RVVT_OPTIONS
@@ -239,6 +242,7 @@ foreach(NAME ${TEST_NAMES})
     # Stage 2, linked for mach-v, as riscv-tests
     set(TEST ${NAME}_rvv)
     add_executable(${TEST} ${STAGE2_SOURCE})
+    add_dependencies(${TEST} pspike)
     target_compile_options(${TEST} PRIVATE ${RVVT_OPTIONS} ${RVVT_INCLUDES})
     target_link_options(${TEST} PRIVATE -nostartfiles -nostdlib -T${LDSCRIPT_NO_GP})
     set_property(TARGET ${TEST} APPEND PROPERTY LINK_DEPENDS ${LDSCRIPT_NO_GP})
