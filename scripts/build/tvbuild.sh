@@ -20,9 +20,6 @@ VIDEO="OFF"
 XLEN="32"
 # When set (via --vlen), pass -DVLEN=<bits> to CMake, else keep the cached value
 VLEN=""
-# When set (via --pgo), pass -DPGO=<mode> to CMake. When empty, leave the
-# cached PGO value untouched so a staged PGO workflow isn't clobbered.
-PGO=""
 # Performance estimation (cmake/perf.cmake): description, variant, trace
 PERF_MODEL=""
 PERF_VARIANT=""
@@ -43,7 +40,6 @@ Build options:
                         --xlen 64, build-perf with --perf)
   --xlen <bits>         XLEN: 32 (default, RV32) or 64 (RV64)
   --vlen <bits>         VLEN of the V extension
-  --pgo <mode>          Profile-guided optimization: OFF, GENERATE or USE
   --no_mmu              No virtual addressing, simple access checking
   --video               Video and keyboard devices in a raylib window
 
@@ -113,10 +109,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         -B | --build-dir)
             BUILD_DIR="$2"
-            shift 2
-            ;;
-        --pgo)
-            PGO="${2^^}"
             shift 2
             ;;
         --xlen)
@@ -212,18 +204,6 @@ if [[ "$ETISS_LAYOUT" -eq 1 ]]; then
     CMAKE_ARGS+=(-DMEMORY_ROM_BASE=0x100000 -DMEMORY_RAM_BASE=0x200000)
 else
     CMAKE_ARGS+=(-DMEMORY_ROM_BASE=0x0 -DMEMORY_RAM_BASE=0x100000)
-fi
-
-if [[ -n "$PGO" ]]; then
-    case "$PGO" in
-        OFF | GENERATE | USE)
-            CMAKE_ARGS+=(-DPGO="$PGO")
-            ;;
-        *)
-            >&2 echo "Invalid --pgo value '$PGO' (expected OFF, GENERATE, or USE)"
-            exit 1
-            ;;
-    esac
 fi
 
 cmake -S "$PROJECT_ROOT_DIR" -B "$BUILD_DIR" "${CMAKE_ARGS[@]}"

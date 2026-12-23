@@ -5,79 +5,63 @@ In contrast to other ISSs such as [Spike](https://github.com/riscv-software-src/
 
 ## Requirements
 
-+ `gcc`/`g++` with C++23 support
-+ `libgccjit`
++ A C++23 compiler, either Clang with `lld` (tested with versions 21 and 22) or GCC (tested with version 15). `scripts/build/tvbuild.sh` uses Clang, for GCC call CMake directly (see below)
++ `libgccjit` (tested with versions 15 and 16), also when building with Clang, as `mach-v` compiles the guest code with it
++ CMake 3.20 or newer, and Ninja
++ The [RISC-V GNU Compiler Toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) for your desired architecture (`riscv<32/64>-unknown-elf`, with newlib), to build the guest programs. The CI uses its prebuilt releases
 + `qemu-system-riscv32` (only for the `scripts/bench/bench.sh` QEMU comparison)
-+ The [RISC-V GNU Compiler Toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) for your desired architecture
+
+```sh
+# Build with GCC instead of Clang.
+cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+cmake --build build
+```
 
 ## Features
 
 + Interpreted execution of RISC-V programs
 + DBT execution of RISC-V programs
-+ CLINT (interpreted only currently)
-+ Arbitrary memory mapped devices through `MemoryMappedDevice`
++ RV32 and RV64, chosen at build time
++ Optional cycle estimation with a performance model of a processor
++ Arbitrary memory mapped devices through `MemoryMappedDevice` (a CLINT exists, but is disabled, as interrupts are not implemented yet)
 + [Semihosting](https://github.com/ARM-software/abi-aa/blob/main/semihosting/semihosting.rst) (RISC-V re-uses ARM specification) - Partial
 
 ## Setup & Running Programs
 
 ```sh
-# Clone the repository.
-git clone git@github.com:danielschloms/risc-v-machine.git
+# Clone the repository with its submodules. Their URLs are SSH URLs, the option
+# fetches them over HTTPS, so no GitHub key is needed.
+git -c url."https://github.com/".insteadOf="git@github.com:" \
+  clone --recurse-submodules https://github.com/danielschloms/mach-v.git
+cd mach-v
 
 # Build the simulators (scripts/build/tvbuild.sh -h lists the options).
 scripts/build/tvbuild.sh
 
-# Optional: build with a performance model (cycle estimation) into build-perf/.
-scripts/build/tvbuild.sh --perf cv32e40p
-
-# Build the example programs.
+# Build the example programs with riscv32-unknown-elf-gcc for rv32gc/ilp32d
+# (--xlen 64: riscv64-unknown-elf-gcc, rv64gc/lp64d). For a toolchain with other
+# libraries, set --arch <arch> and --abi <abi>, and --gccw 64 to build RV32
+# programs with riscv64-unknown-elf-gcc.
 scripts/build/pbuild.sh
 
 # Run.
-build/mach-v(-interpreted) <path-to-risc-v-elf>
+build/src/mach-v <path-to-risc-v-elf>
+build/src/mach-v-interpreted <path-to-risc-v-elf>
 
-# Alternatively, run example programs with ctest.
-ctest --test-dir programs/build -j$(nproc)
+# Alternatively, run example programs with ctest (known_bug: tests of open bugs,
+# which fail).
+ctest --test-dir programs/build -LE known_bug -j$(nproc)
 
 # RV64: simulators in build-rv64/, programs in programs/build-rv64/.
 scripts/build/tvbuild.sh --xlen 64
 scripts/build/pbuild.sh --xlen 64
-ctest --test-dir programs/build-rv64 -j$(nproc)
+ctest --test-dir programs/build-rv64 -LE known_bug -j$(nproc)
 ```
 
 XLEN is fixed at build time, and a simulator only runs programs of its XLEN.
 On RV64, the memory mapped devices are at their 32 bit addresses sign extended
 (e.g. `tohost` at 0xffffffff80000000), which code in the lowest 2 GiB reaches
 with `lui` or `auipc`.
-
-### Profile-Guided Optimization
-
-Profile-Guided Optimization utilizes 2 compiler passes with a profiling run inbetween, so the first compiler pass instruments the code, while the second uses the profile generated during the run to build to optimize the final program.
-For now, the embench-iot benchmark suite is used to generate the profile.
-
-```sh
-# Build the example programs (includes embench-iot).
-scripts/build/pbuild.sh
-
-# Build with instrumentation (-fprofile-generate), then run the simulator over
-# every embench-iot benchmark to write .gcda profiles.
-scripts/build/pgo.sh generate
-
-# Rebuild with the collected profiles (-fprofile-use).
-scripts/build/pgo.sh use
-
-# Or, after building the programs, call the PGO script once with "all" to both
-# generate and use the profile.
-scripts/build/pgo.sh all
-```
-The training set can be restricted with with `--targets crc32 md5sum`, to skip the
-interpreted simulator use `--skip-interpreted`.
-
-The PGO mode is also exposed as a CMake cache variable (`OFF`, `GENERATE`, or
-`USE`) and can set directly with `scripts/build/tvbuild.sh --pgo <mode>`.
-The `USE` phase passes `-fprofile-partial-training`, so code paths outside the
-training set are not treated as never-executed and the simulator stays correct
-for workloads other than the embench-iot benchmarks.
 
 ### JIT Tuning
 
@@ -115,14 +99,25 @@ The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [
 Mach-V can estimate the cycle count of a program for a processor described in
 CorePerfDSL. The model is generated at build time by `tools/M2-ISA-R-Perf` (Python
 requirements in its `requirements.txt`; a `venv` in that directory is used if present)
-and compiled into both simulators, which report the same estimate.
+and compiled into the simulator.
+
+The processor models are not part of this repository. `--perf` takes the path of a
+`.corePerfDsl` file, or the name of a model in the directory `processor-models/` (which can
+be a symbolic link), e.g. `cv32e40p` for `processor-models/cv32e40p/CV32E40P.corePerfDsl`.
+Each model has its own directory (descriptions, C++ models in `external_models/`), shared
+C++ models are in `processor-models/common/`.
+
+At the moment, only `mach-v` compiles with a model, `mach-v-interpreted` does not, so
+`tvbuild.sh --perf` ends with an error and `mach-v` has to be built on its own:
 
 ```sh
-# Build with a model into build-perf/: a name from processor-models/<model>/
-# (cv32e40p, cv32e40x_vicuna2) or the path of a .corePerfDsl file. Each model
-# has its own directory (descriptions, C++ models in external_models/); shared
-# C++ models are in processor-models/common/.
+# Once: generate the instruction dictionaries that the generator reads.
+scripts/codegen/gen-encoding.sh
+
+# Configure build-perf/ with the model (the build stops at mach-v-interpreted),
+# then build mach-v.
 scripts/build/tvbuild.sh --perf cv32e40p
+cmake --build build-perf --target mach-v
 
 # Run as usual. At exit, the estimate is printed:
 #   [Perf] Estimated cycles: ...
@@ -141,6 +136,7 @@ written if the environment variable `MACHV_PERF_TRACE` names the file:
 
 ```sh
 scripts/build/tvbuild.sh --perf cv32e40x_vicuna2 --perf-trace
+cmake --build build-perf --target mach-v
 MACHV_PERF_TRACE=crc32.csv build-perf/src/mach-v programs/build/src/embench-iot/crc32
 ```
 
@@ -207,12 +203,10 @@ assembly) into `<dir>`.
 
 + Full semihosting implementation
 + Alternative JIT backends
-+ Support RV32GCV and RV64GCV
 + Virtual addressing
 + Run RTOS (e.g. Zephyr)
 + Run Linux
 + Multi-core
-+ Performance estimation with CorePerfDSL
 
 ## Supported Architectures/Extensions
 
@@ -230,9 +224,9 @@ assembly) into `<dir>`.
 + F
 + D (FLEN 64, single-precision values NaN-boxed)
 + C
-+ V
++ V (VLEN 128 by default, `scripts/build/tvbuild.sh --vlen <bits>`)
 + Zicsr
-+ Zifencei (currently as NOP)
++ Zifencei (`fence.i` is a NOP, as code in RAM can not be executed)
 
 ## AI Usage Disclosure
 

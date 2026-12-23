@@ -135,7 +135,7 @@ cmake --build "$NEW_DIR" -j"$(nproc)" | tail -n 3
 section "Build the baseline (build-regression$SUFFIX)"
 CMAKE_ARGS=(-G "$(cache_value CMAKE_GENERATOR)")
 for key in CMAKE_BUILD_TYPE CMAKE_C_COMPILER CMAKE_CXX_COMPILER PRINT_ASM PRINT_RW NO_MMU VIDEO \
-           XLEN VLEN PGO MEMORY_ROM_BASE MEMORY_RAM_BASE PERF_MODEL PERF_VARIANT PERF_TRACE PERF_DEFINES; do
+           XLEN VLEN MEMORY_ROM_BASE MEMORY_RAM_BASE PERF_MODEL PERF_VARIANT PERF_TRACE PERF_DEFINES; do
     if grep -q "^$key:" "$CACHE"; then
         CMAKE_ARGS+=("-D$key=$(cache_value "$key")")
     fi

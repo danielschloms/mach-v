@@ -129,12 +129,10 @@ jobs:
           - xlen: 32
             build: build
             programs: programs/build
-            pbuild_options: --gccw 32 --abi ilp32d
             sha256: 32c3e8b385a878c8fe27ccd0bd95ce497fd467f5196aa1cb46ab439c56d5d8af
           - xlen: 64
             build: build-rv64
             programs: programs/build-rv64
-            pbuild_options: --xlen 64
             sha256: cfadc78660e33f91f292d318e0332828cf6a77f4763b268ebd4291f1dbfa8dc3
     env:
       TOOLCHAIN_VERSION: 2026.12.18
@@ -185,7 +183,7 @@ jobs:
           cmake --build ${{ matrix.build }}
 
       - name: Build the guest programs
-        run: scripts/build/pbuild.sh ${{ matrix.pbuild_options }}
+        run: scripts/build/pbuild.sh --xlen ${{ matrix.xlen }}
 
       # known_bug: tests of open bugs, which fail
       - name: Run the tests

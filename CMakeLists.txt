@@ -36,14 +36,6 @@ endif()
 # extension (e.g. riscv-vector-tests) have to be built for the same VLEN.
 set(VLEN 128 CACHE STRING "RISC-V V extension VLEN in bits (power of 2, 64-65536)")
 
-# Profile-Guided Optimization, see scripts/build/pgo.sh
-#   OFF      - Don't use
-#   GENERATE - Instrument the simulator to generate a profile
-#   USE      - Use the generated profile for compilation
-set(PGO "OFF" CACHE STRING "PGO mode: OFF, GENERATE, or USE")
-set_property(CACHE PGO PROPERTY STRINGS OFF GENERATE USE)
-string(TOUPPER "${PGO}" PGO)
-
 # Optional performance estimation (see cmake/perf.cmake), off if empty
 set(PERF_MODEL "" CACHE FILEPATH "CorePerfDSL description of the performance model, empty: none")
 set(PERF_VARIANT "" CACHE STRING "Variant (CorePerfModel) of PERF_MODEL, empty: the only one")
@@ -91,20 +83,6 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     include(cmake/llvm.cmake)
 else()
     message(FATAL_ERROR "Unsupported compiler: ${CMAKE_CXX_COMPILER_ID}")
-endif()
-
-if(PGO STREQUAL "GENERATE")
-    add_compile_options(-fprofile-generate)
-    add_link_options(-fprofile-generate)
-elseif(PGO STREQUAL "USE")
-    # -fprofile-partial-training keeps code outside the training set from being
-    # treated as never-executed, which is appropriate since the emulator must
-    # remain correct for workloads other than the embench-iot training set
-    add_compile_options(
-        -fprofile-use
-        -fprofile-partial-training
-        -Wno-missing-profile
-    )
 endif()
 
 if(PERF_MODEL)
