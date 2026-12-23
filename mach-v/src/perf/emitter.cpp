@@ -125,6 +125,17 @@ auto Emitter::reg(unsigned const reg) const -> Rv {
   return gcc_jit_context_new_cast(context_, nullptr, jit_.reg_rval(reg), u64_);
 }
 
+auto Emitter::sync_registers(CPU &cpu) -> void {
+  auto const &registers = cpu.registers;
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  auto const begin = reinterpret_cast<uintptr_t>(registers.data());
+  auto *const next = gcc_jit_function_new_block(jit_.function, "synced");
+  gcc_jit_block_end_with_jump(
+      block_, nullptr,
+      jit_.state_cache.store_block(next, begin, begin + sizeof(registers)));
+  block_ = next;
+}
+
 auto Emitter::csr(unsigned const csr) const -> Rv {
   return gcc_jit_context_new_cast(context_, nullptr, jit_.csr_rval(csr), u64_);
 }

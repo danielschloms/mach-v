@@ -107,17 +107,12 @@ be a symbolic link), e.g. `cv32e40p` for `processor-models/cv32e40p/CV32E40P.cor
 Each model has its own directory (descriptions, C++ models in `external_models/`), shared
 C++ models are in `processor-models/common/`.
 
-At the moment, only `mach-v` compiles with a model, `mach-v-interpreted` does not, so
-`tvbuild.sh --perf` ends with an error and `mach-v` has to be built on its own:
-
 ```sh
 # Once: generate the instruction dictionaries that the generator reads.
 scripts/codegen/gen-encoding.sh
 
-# Configure build-perf/ with the model (the build stops at mach-v-interpreted),
-# then build mach-v.
+# Build both simulators with the model, into build-perf/.
 scripts/build/tvbuild.sh --perf cv32e40p
-cmake --build build-perf --target mach-v
 
 # Run as usual. At exit, the estimate is printed:
 #   [Perf] Estimated cycles: ...
@@ -136,7 +131,6 @@ written if the environment variable `MACHV_PERF_TRACE` names the file:
 
 ```sh
 scripts/build/tvbuild.sh --perf cv32e40x_vicuna2 --perf-trace
-cmake --build build-perf --target mach-v
 MACHV_PERF_TRACE=crc32.csv build-perf/src/mach-v programs/build/src/embench-iot/crc32
 ```
 

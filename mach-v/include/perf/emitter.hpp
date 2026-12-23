@@ -75,6 +75,9 @@ public:
   auto push(uint64_t *buffer, size_t n, Rv value) const -> void;
   /// Guest integer register, zero extended
   [[nodiscard]] auto reg(unsigned reg) const -> Rv;
+  /// Write the guest registers that translated code keeps in locals back to
+  /// the CPU, before a call of a function that reads them there
+  auto sync_registers(CPU &cpu) -> void;
   /// Guest CSR, zero extended
   [[nodiscard]] auto csr(unsigned csr) const -> Rv;
 
