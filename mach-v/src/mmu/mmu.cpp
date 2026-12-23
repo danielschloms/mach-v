@@ -20,7 +20,6 @@
 #include <optional>
 #include <periphery/memory_mapped_device.hpp>
 #include <span>
-#include <unistd.h>
 #include <unordered_map>
 #include <utility/utility.hpp>
 #include <vector>
@@ -46,9 +45,9 @@ using machine::ram_size;
 using machine::ram_start;
 using machine::rom_size;
 using machine::rom_start;
-auto const page_size = static_cast<unsigned>(getpagesize());
+constexpr auto page_size = static_cast<unsigned>(machine::guest_page_size);
 // reg_t, so that ~page_mask keeps the upper bits of RV64 addresses
-auto const page_mask = reg_t{page_size} - 1;
+constexpr auto page_mask = reg_t{page_size} - 1;
 
 // --- Private globals ---
 
@@ -255,35 +254,13 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
 
 auto load(reg_t const address, void const *src, size_t const n_bytes,
           AccessFlags const access_flags) -> bool {
-  auto const it = std::ranges::find_if(
-      memory_regions.begin(), memory_regions.end(),
-      [address](auto const &seg) -> bool {
-        auto const offset = address - seg.base_address;
-        return (address >= seg.base_address) && offset < seg.size;
-      });
-  if (it == memory_regions.end()) {
-    CPRINTF("[MMU] Error, cannot load at 0x%08x, no segment found\n", address);
-    std::exit(EXIT_FAILURE);
+  auto const dest = guest_span(address, n_bytes, access_flags);
+  if (!dest) {
+    return false;
   }
-  auto const memory_region_access_flags = it->flags;
-  bool const has_access =
-      (memory_region_access_flags & access_flags) == access_flags;
-  if (!has_access) {
-    CPRINTF("[MMU] Error, cannot load %s segment in %s memory region\n",
-            ELFIO::dump::str_segment_flag(access_flags).c_str(),
-            ELFIO::dump::str_segment_flag(memory_region_access_flags).c_str());
-    std::exit(EXIT_FAILURE);
+  if (n_bytes != 0) {
+    std::memcpy(dest->data(), src, n_bytes);
   }
-  auto const offset = address - it->base_address;
-  bool const in_range = n_bytes <= (it->size - offset);
-  if (!in_range) {
-    CPRINTF("[MMU] Error, cannot load segment from 0x%08x - 0x%08lx, memory "
-            "region ends at 0x%08x\n",
-            address, address + n_bytes, address + it->size);
-    std::exit(EXIT_FAILURE);
-  }
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-  std::memcpy(main_memory.data() + address, src, n_bytes);
   return true;
 }
 
@@ -561,7 +538,7 @@ auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
     return false;
   }
   auto *const device = it->second;
-  return device->read(address & page_mask, dest, n_bytes);
+  return device->read(address - device->get_base_address(), dest, n_bytes);
 }
 
 auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
@@ -573,7 +550,7 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
     return false;
   }
   auto *const device = it->second;
-  return device->write(address & page_mask, src, n_bytes);
+  return device->write(address - device->get_base_address(), src, n_bytes);
 }
 
 auto check_x_access(reg_t const address) -> bool {

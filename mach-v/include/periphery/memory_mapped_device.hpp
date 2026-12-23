@@ -8,7 +8,7 @@
 
 #include <architecture/riscv.hpp>
 #include <cstddef>
-#include <unistd.h>
+#include <machine/config.hpp>
 
 /**
  * @brief A device whose registers are mapped into guest memory.
@@ -33,7 +33,7 @@ public:
   virtual ~MemoryMappedDevice() = default;
   /// Guest address of the first register
   [[nodiscard]] auto get_base_address() const -> reg_t { return base_address_; }
-  /// Host pages the device covers
+  /// Pages (machine::guest_page_size) the device covers
   [[nodiscard]] auto get_n_pages() const -> size_t { return n_pages_; }
   /// Name, for messages
   [[nodiscard]] auto get_name() const -> char const * { return name_; }
@@ -43,7 +43,8 @@ public:
   MemoryMappedDevice(reg_t const base_address, size_t const device_size,
                      char const *name)
       : base_address_(base_address),
-        n_pages_((device_size + getpagesize() - 1) / getpagesize()),
+        n_pages_((device_size + machine::guest_page_size - 1) /
+                 machine::guest_page_size),
         name_(name) {}
 
   /// Read @a n_bytes at @a offset into @a dest. False: invalid access.

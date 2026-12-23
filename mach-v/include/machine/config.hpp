@@ -60,10 +60,17 @@ inline constexpr xlen_uint rom_size = 0x00100000;
 inline constexpr xlen_uint ram_start = MACHV_RAM_BASE;
 inline constexpr xlen_uint ram_size = 0x00100000;
 inline constexpr xlen_uint memory_size = ram_start + ram_size;
+/// Memory regions and devices cover whole pages of this size, on every host
+inline constexpr xlen_uint guest_page_size = 0x1000;
 ///@}
 
 static_assert(ram_start >= rom_start + rom_size,
               "RAM must be located after the ROM");
+static_assert(rom_start % guest_page_size == 0 &&
+                  rom_size % guest_page_size == 0 &&
+                  ram_start % guest_page_size == 0 &&
+                  ram_size % guest_page_size == 0,
+              "ROM and RAM must consist of whole pages");
 
 /**
  * @brief A device address, given as 32 bits and sign extended to XLEN.

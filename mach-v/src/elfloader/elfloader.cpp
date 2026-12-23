@@ -13,7 +13,6 @@
 #include <mmu/mmu.hpp>
 #include <optional>
 #include <print>
-#include <unistd.h>
 
 auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
   // Create an elfio reader
@@ -23,6 +22,12 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
   if (!reader.load(elf_path)) {
     std::println("[ELF Loader], Error, can't find or process ELF file {}",
                  elf_path.c_str());
+    return {};
+  }
+  if (reader.get_machine() != ELFIO::EM_RISCV) {
+    std::println(
+        "[ELF Loader] Error, {} is not a RISC-V program (ELF machine {})",
+        elf_path.c_str(), reader.get_machine());
     return {};
   }
   // RV32 programs are ELF32, RV64 programs ELF64
@@ -47,19 +52,12 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
     auto const align = pseg->get_align();
 
     if (segment_type == ELFIO::PT_LOAD) {
-      if ((physical_address + memory_size) > MMU::get_memory_size()) {
-        std::println(
-            "[ELF Loader] Error, memory too small (0x{:08x} - 0x{:08x})",
-            physical_address, physical_address + memory_size);
-        return {};
-      }
-
-      auto const page_size = static_cast<uint64_t>(getpagesize());
-
-      if (align != page_size) {
-        std::println(
-            "[ELF Loader] Error, segment alignment 0x{:x} != page size 0x{:x}",
-            align, page_size);
+      // Without physical_address + memory_size, which may overflow
+      if (physical_address > MMU::get_memory_size() ||
+          memory_size > MMU::get_memory_size() - physical_address) {
+        std::println("[ELF Loader] Error, memory too small for the segment at "
+                     "0x{:08x} (0x{:08x} B)",
+                     physical_address, memory_size);
         return {};
       }
 
@@ -67,11 +65,18 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
                    "(0x{:x} alignment)",
                    ELFIO::dump::str_segment_flag(flags), memory_size,
                    physical_address, align);
+      // The segment is copied, not mapped, so its alignment does not matter.
+      // The rest up to memory_size (.bss) is 0, as all memory is at the start.
       const char *segment_data = pseg->get_data();
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-      std::memcpy(MMU::get_memory_pointer() + physical_address, segment_data,
-                  file_size);
-      MMU::load(physical_address, segment_data, file_size, flags);
+      if (segment_data == nullptr && file_size != 0) {
+        std::println("[ELF Loader] Error, the segment is not in the file");
+        return {};
+      }
+      if (!MMU::load(physical_address, segment_data, file_size, flags)) {
+        std::println("[ELF Loader] Error, the segment is not inside one memory "
+                     "region with its access rights");
+        return {};
+      }
     }
   }
 

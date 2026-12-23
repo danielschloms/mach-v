@@ -64,7 +64,8 @@ auto register_memory_region(reg_t base_address, unsigned size,
                             AccessFlags access_flags) -> bool;
 
 /// Copy @a src into memory at @a address, e.g. an ELF segment, without the
-/// write check. Exits if the region lacks @a access_flags.
+/// write check. False (nothing copied): not inside one memory region that has
+/// @a access_flags.
 auto load(reg_t address, void const *src, size_t n_bytes,
           AccessFlags access_flags) -> bool;
 
