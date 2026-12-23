@@ -1,0 +1,31 @@
+# Added to integer.yaml on RV64: operands of half of the instructions
+
+operands-reinitialization:
+  # Matches nothing: the operands are results of earlier instructions
+  - type: valuegram
+    weight: 1.0
+    opcodes:
+      - "NONE":
+          - type: uniform
+  - type: valuegram
+    weight: 1.0
+    opcodes:
+      - "(ADD|SUB|SLL|SRL|SRA|MUL|DIVU?|REMU?)W?|MULHS?U?|XOR|OR|AND|SLTU?":
+          - type: operands
+            values:
+              - - [0, 1.0]
+                - [1, 1.0]
+                - [-1, 2.0]
+                - [0x7fffffff, 1.0]
+                - [0xffffffff80000000, 2.0]
+                - [0x7fffffffffffffff, 1.0]
+                - [0x8000000000000000, 2.0]
+                - [uniform, 2.0]
+              - - [0, 1.0]
+                - [1, 1.0]
+                - [-1, 2.0]
+                - [0x7fffffff, 1.0]
+                - [0xffffffff80000000, 2.0]
+                - [0x7fffffffffffffff, 1.0]
+                - [0x8000000000000000, 2.0]
+                - [uniform, 2.0]

@@ -1,0 +1,17 @@
+# Loads, stores and AMOs. No lr/sc: Spike drops reservations at times of its
+# own (which is allowed), so the result of sc may differ.
+
+include:
+  - layout.yaml
+
+histogram:
+  # Keeps results: registers are overwritten after a few instructions
+  - ["SW|SD|FSD", 4.0]
+  - ["LBU?|LHU?|LWU?|LD", 10.0]
+  - ["SB|SH|SW|SD", 10.0]
+  - ["FLW|FLD|FSW|FSD", 4.0]
+  - ["C_(LW|LD|SW|SD|FLW|FLD|FSW|FSD)", 6.0]
+  - ["AMO(SWAP|ADD|XOR|AND|OR|MINU?|MAXU?)_[WD]", 5.0]
+  - ["FENCE", 0.5]
+  - ["ADDW?|SUBW?|XOR|ADDI|C_ADD|C_MV", 6.0]
+  - ["B(EQ|NE|LTU?|GEU?)", 5.0]

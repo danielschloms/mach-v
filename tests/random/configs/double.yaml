@@ -1,0 +1,61 @@
+# D with static and dynamic rounding modes, and changes of fcsr (single.yaml: F)
+
+include:
+  - layout.yaml
+
+histogram:
+  # Keeps results: registers are overwritten after a few instructions
+  - ["FSD|SW", 12.0]
+  - ["F(ADD|SUB|MUL|DIV|SQRT)_D", 10.0]
+  - ["FN?M(ADD|SUB)_D", 6.0]
+  - ["FSGNJ[NX]?_D|F(MIN|MAX)_D", 6.0]
+  - ["F(EQ|LT|LE|CLASS)_D", 4.0]
+  - ["FCVT_(WU?|LU?)_D|FCVT_D_(WU?|LU?)", 4.0]
+  # Few: the result of FCVT_S_D is a NaN for all D instructions
+  - ["FCVT_S_D|FCVT_D_S", 0.5]
+  - ["FMV_X_[WD]|FMV_D_X", 2.0]
+  - ["FLD", 4.0]
+  - ["ReadFFLAGS|ReadFRM|ReadFCSR|WriteFFLAGSImm|SwapFFLAGSImm|WriteFRMImm", 2.0]
+  - ["ADDI|XOR", 2.0]
+  - ["B(EQ|NE|LTU?|GEU?)", 4.0]
+
+imm-hist:
+  opcodes:
+    # With the reserved rounding modes 5-7, FP instructions are illegal
+    - "WriteFRMImm":
+        - [0, 1.0]
+        - [1, 1.0]
+        - [2, 1.0]
+        - [3, 1.0]
+        - [4, 1.0]
+    - ".*": uniform
+
+# Otherwise most operands are NaN after a few instructions, and hide wrong
+# results. Ratio 0: overwrite as soon as a register may be NaN
+fpu-config:
+  overwrite:
+    range: {min: -1000000, max: 1000000, weight: 2.0, rounding-mode: rne}
+    ieee-single:
+      valuegram:
+        - {type: bitrange, min: 0x00000000, max: 0x7f800000, weight: 3.0}
+        - {type: bitrange, min: 0x80000000, max: 0xff800000, weight: 3.0}
+        - {type: bitrange, min: 0x3f000000, max: 0x40800000, weight: 3.0}
+        - [0x00000000, 0.5]
+        - [0x80000000, 0.5]
+        - [0x7f800000, 0.5]
+        - [0xff800000, 0.5]
+        - [0x00000001, 0.5]
+        - [0x7f7fffff, 0.5]
+    ieee-double:
+      valuegram:
+        - {type: bitrange, min: 0x0000000000000000, max: 0x7ff0000000000000, weight: 3.0}
+        - {type: bitrange, min: 0x8000000000000000, max: 0xfff0000000000000, weight: 3.0}
+        - {type: bitrange, min: 0x3fe0000000000000, max: 0x4010000000000000, weight: 3.0}
+        - [0x0000000000000000, 0.5]
+        - [0x8000000000000000, 0.5]
+        - [0x7ff0000000000000, 0.5]
+        - [0xfff0000000000000, 0.5]
+        - [0x0000000000000001, 0.5]
+        - [0x7fefffffffffffff, 0.5]
+    mode: if-any-operand
+    nan-rewrite-ratio: 0.0

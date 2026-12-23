@@ -1,0 +1,41 @@
+# Some of everything, Zicsr, and calls of 5 more functions
+
+options:
+  function-number: 6
+  function-layers: 3
+  num-instr-ancil: 60
+
+include:
+  - layout.yaml
+
+histogram:
+  # Keeps results: registers are overwritten after a few instructions
+  - ["SW|SD", 8.0]
+  - ["(ADD|SUB|SLL|SRL|SRA)W?|XOR|OR|AND|SLTU?", 8.0]
+  - ["(ADDI|SLLI|SRLI|SRAI)W?|XORI|ORI|ANDI|SLTIU?|LUI|AUIPC", 8.0]
+  - ["(MUL|DIVU?|REMU?)W?|MULHS?U?", 4.0]
+  - ["C_(ADDI?W?|SUBW?|XOR|OR|ANDI?|MV|LI|LUI|SLLI|SRLI|SRAI|NOP)", 6.0]
+  - ["LBU?|LHU?|LWU?|LD|SB|SH|SW|SD", 8.0]
+  - ["C_(LW|LD|SW|SD|FLW|FLD|FSW|FSD)", 3.0]
+  - ["AMO(SWAP|ADD|XOR|AND|OR|MINU?|MAXU?)_[WD]", 2.0]
+  - ["FLW|FLD|FSW|FSD", 2.0]
+  - ["F(ADD|SUB|MUL|DIV|SGNJ|MIN|MAX|EQ|LT|LE)_[SD]", 4.0]
+  - ["FMADD_[SD]|FCVT_(W|L)_[SD]|FCVT_[SD]_(W|L)|FMV_X_[WD]|FMV_[WD]_X", 3.0]
+  - ["CSRR[WSC]I?", 8.0]
+  - ["JALR?", 2.0]
+  - ["B(EQ|NE|LTU?|GEU?)", 5.0]
+  - ["C_B(EQ|NE)Z", 2.0]
+
+imm-hist:
+  opcodes:
+    # The CSR: mscratch, fflags or fcsr. csrr*i takes its operand from the same
+    # list, the values that fit (1 and 3). No fcsr for csrr[wsc], which would
+    # set reserved rounding modes
+    - "CSRR[WSC]":
+        - [0x340, 5.0]
+        - [0x001, 1.0]
+    - "CSRR[WSC]I":
+        - [0x340, 5.0]
+        - [0x001, 1.0]
+        - [0x003, 1.0]
+    - ".*": uniform

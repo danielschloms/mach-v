@@ -11,6 +11,9 @@ build*
 opencode.json
 instr_dict*.json
 
+# Downloaded by tests/random/get-snippy.sh
+tools/snippy
+
 # Benchmark results
 bench-results.md
 

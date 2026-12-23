@@ -1,0 +1,21 @@
+# I, M and C (memory only for results), with special values as operands
+# (integer.rv32.yaml, integer.rv64.yaml).
+# Opcodes are regular expressions: those of the other XLEN match nothing.
+
+include:
+  - layout.yaml
+
+histogram:
+  # Keeps results: registers are overwritten after a few instructions
+  - ["SW|SD", 8.0]
+  - ["(ADD|SUB|SLL|SRL|SRA)W?", 8.0]
+  - ["XOR|OR|AND|SLTU?", 4.0]
+  - ["(ADDI|SLLI|SRLI|SRAI)W?", 6.0]
+  - ["XORI|ORI|ANDI|SLTIU?", 4.0]
+  - ["LUI|AUIPC", 2.0]
+  - ["(MUL|DIVU?|REMU?)W?", 8.0]
+  - ["MULHS?U?", 3.0]
+  - ["C_(ADDI?W?|SUBW?|XOR|OR|ANDI?|MV|LI|LUI|SLLI|SRLI|SRAI)", 8.0]
+  - ["C_(NOP|LI|LUI|MV|ADD|SLLI)_HINT", 0.5]
+  - ["B(EQ|NE|LTU?|GEU?)", 6.0]
+  - ["C_B(EQ|NE)Z", 2.0]

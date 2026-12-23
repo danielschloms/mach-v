@@ -63,6 +63,15 @@ scripts/build/pbuild.sh --xlen 64
 ctest --test-dir programs/build-rv64 -LE known_bug -j$(nproc)
 ```
 
+Random programs ([llvm-snippy](https://github.com/syntacore/snippy)) can be compared between
+`mach-v`, `mach-v-interpreted` and [Spike](https://github.com/riscv-software-src/riscv-isa-sim),
+with `spike` and the RISC-V toolchain in the `PATH`:
+
+```sh
+tests/random/get-snippy.sh  # once
+tests/random/difftest.py
+```
+
 XLEN is fixed at build time, and a simulator only runs programs of its XLEN.
 On RV64, the memory mapped devices are at their 32 bit addresses sign extended
 (e.g. `tohost` at 0xffffffff80000000), which code in the lowest 2 GiB reaches
