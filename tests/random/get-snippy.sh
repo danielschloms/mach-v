@@ -19,7 +19,7 @@ fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "${TMP:?}"' EXIT
-curl --fail --location --silent --show-error --output "$TMP/$ARCHIVE" "$URL"
+curl --fail --location --retry 3 --silent --show-error --output "$TMP/$ARCHIVE" "$URL"
 echo "$SHA256  $TMP/$ARCHIVE" | sha256sum --check --quiet
 tar -xf "$TMP/$ARCHIVE" -C "$TMP"
 

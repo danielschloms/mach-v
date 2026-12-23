@@ -18,7 +18,7 @@ Each layer answers a different question, and compares the simulator with a diffe
 | [riscv-tests](#riscv-tests) | Does every instruction work in the basic cases? | Part of the tests | Yes |
 | [embench-iot](#embench-iot) | Do real, compiled programs work? | Part of the programs | Yes |
 | [riscv-vector-tests](#riscv-vector-tests) | Do the vector instructions work? | Recorded on Spike | No |
-| [Random programs](#random-programs) | Do the JIT, the interpreter, and Spike agree on programs nobody thought of? | Each other | No |
+| [Random programs](#random-programs) | Do the JIT, the interpreter, and Spike agree on programs nobody thought of? | Each other | Fixed seeds |
 | [Performance checks](#performance-checks) | Did a change make the simulator slower? | An earlier commit | No |
 
 The reference decides which bugs a layer can find at all.
@@ -397,7 +397,14 @@ On every push to `main` and every pull request, GitHub Actions (`.github/workflo
 + *Formatting*, with a fixed version of clang-format, as the output differs between versions.
 + *Builds* with GCC and Clang, for both XLENs.
 + *Static analysis* in the 4 configurations mentioned above.
-+ *Guest tests*, i.e. the regression tests, riscv-tests, and embench-iot on both binaries, for both XLENs. A failure uploads the log.
++ *Guest tests*, i.e. the regression tests, riscv-tests, and embench-iot on both binaries, for both XLENs.
++ *Random programs*, in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
+
+The seeds in CI are always the same.
+With new ones, a push could fail at random, for a bug that it did not cause.
+New seeds are therefore left to local runs, which use other seeds by default.
+
+If a test fails, the job uploads the log and the directories of the failed random programs, which contain everything described in [Reading a Failure](#reading-a-failure).
 
 The documentation is built and published by a separate workflow, in which warnings are errors, so a broken link is noticed as well.
 
@@ -411,6 +418,4 @@ The following parts are currently tested little or not at all.
 + *Memory errors and data races in the simulator itself.* No regular run uses the sanitizers of the compiler.
 + *The devices* other than `tohost`.
 
-riscv-vector-tests and the random programs do not run in CI, so they depend on someone starting them.
-For the random programs, a fixed set of seeds is planned there.
-New seeds are not suited for it, as a push would then fail at random, for a bug that it did not cause.
+riscv-vector-tests and new seeds of the random programs do not run in CI, so they depend on someone starting them.

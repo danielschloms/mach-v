@@ -114,7 +114,8 @@ jobs:
         run: cmake --build build
 
   # Runs the guest programs (regression suite, riscv-tests, embench) on both
-  # simulators. Not the riscv-vector-tests, which need Go and Spike.
+  # simulators, and compares them with Spike on random programs. Not the
+  # riscv-vector-tests, which take too long.
   test:
     name: Guest tests RV${{ matrix.xlen }}
     runs-on: ubuntu-latest
@@ -136,6 +137,8 @@ jobs:
             sha256: cfadc78660e33f91f292d318e0332828cf6a77f4763b268ebd4291f1dbfa8dc3
     env:
       TOOLCHAIN_VERSION: 2026.12.18
+      # riscv-software-src/riscv-isa-sim, which has no current releases
+      SPIKE_COMMIT: 7b0bced84fcb4d562db2ab5f93d563eb174d31dc
 
     steps:
       - name: Install packages
@@ -145,7 +148,8 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates git cmake ninja-build make curl xz-utils \
-            gcc g++ libgccjit-15-dev clang-22 lld-22
+            gcc g++ libgccjit-15-dev clang-22 lld-22 \
+            python3 device-tree-compiler
 
       - name: Install the RISC-V toolchain
         run: |
@@ -191,10 +195,52 @@ jobs:
           ctest --test-dir ${{ matrix.programs }} -LE known_bug
           -j "$(nproc)" --output-on-failure --no-tests=error
 
-      - name: Upload the test log
+      # Only built again for another commit. The key names the image, as the
+      # binary needs its libraries.
+      - name: Restore Spike
+        id: spike
+        uses: actions/cache@v4
+        with:
+          path: /opt/spike
+          key: spike-ubuntu-26.04-${{ env.SPIKE_COMMIT }}
+
+      - name: Build Spike
+        if: steps.spike.outputs.cache-hit != 'true'
+        run: |
+          git init -q /tmp/spike
+          cd /tmp/spike
+          git fetch -q --depth 1 https://github.com/riscv-software-src/riscv-isa-sim.git "$SPIKE_COMMIT"
+          git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1
+          mkdir build
+          cd build
+          ../configure --prefix=/opt/spike
+          make -j "$(nproc)" spike
+          install -D -s spike /opt/spike/bin/spike
+
+      # It needs an ld.lld in the PATH
+      - name: Install llvm-snippy
+        run: |
+          ln -s /usr/bin/ld.lld-22 /usr/local/bin/ld.lld
+          tests/random/get-snippy.sh
+
+      # Fixed seeds: a push must not fail for a bug it did not cause. Another
+      # range than the default of difftest.py, which is what runs locally.
+      - name: Compare random programs with Spike
+        run: |
+          difftest() {
+            tests/random/difftest.py -B ${{ matrix.build }} --spike /opt/spike/bin/spike \
+              --gcc riscv${{ matrix.xlen }}-unknown-elf-gcc --timeout 60 "$@"
+          }
+          difftest --seeds 1001-1020
+          difftest --seeds 1001-1004 --background
+
+      - name: Upload the test log and the failed random programs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-log-rv${{ matrix.xlen }}
-          path: ${{ matrix.programs }}/Testing/Temporary/LastTest.log
+          path: |
+            ${{ matrix.programs }}/Testing/Temporary/LastTest.log
+            ${{ matrix.build }}/random
           if-no-files-found: ignore
