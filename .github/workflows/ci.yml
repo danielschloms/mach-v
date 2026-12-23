@@ -12,6 +12,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - name: Install packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git clang-format-21
+
+      - uses: actions/checkout@v4
+
+      # A fixed version, as the output differs between versions. Fix with -i
+      # instead of --dry-run --Werror.
+      - name: Check formatting
+        run: >-
+          find mach-v/src mach-v/include -name '*.[ch]pp' -print0 |
+          xargs -0 clang-format-21 --dry-run --Werror
+
   build:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
