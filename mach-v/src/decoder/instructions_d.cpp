@@ -47,8 +47,7 @@ auto negate(float64_t const value) -> float64_t {
   return float64_t{.v = value.v ^ f64_sign_mask};
 }
 
-// Loads & stores. The compressed forms have the same functions, but the JIT
-// needs separate ones, as the PC increment differs. uimm is zero extended.
+// Loads & stores
 
 auto load_f64(CPU *cpu, reg_t const rd, reg_t const address) -> void {
   uint64_t value = 0;
@@ -60,25 +59,6 @@ auto load_f64(CPU *cpu, reg_t const rd, reg_t const address) -> void {
 auto store_f64(CPU *cpu, reg_t const rs2, reg_t const address) -> void {
   auto const value = cpu->read_freg_f64(rs2).v;
   MMU::mmu_write(address, &value, double_bytes);
-}
-
-auto fld(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void {
-  load_f64(cpu, rd, cpu->read_reg(rs1) + sign_extend(imm12, 12));
-}
-
-auto fsd(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
-    -> void {
-  store_f64(cpu, rs2, cpu->read_reg(rs1) + sign_extend(imm12, 12));
-}
-
-auto c_fld(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const uimm)
-    -> void {
-  load_f64(cpu, rd, cpu->read_reg(rs1) + uimm);
-}
-
-auto c_fsd(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
-    -> void {
-  store_f64(cpu, rs2, cpu->read_reg(rs1) + uimm);
 }
 
 // Arithmetic
@@ -205,7 +185,7 @@ auto insn_fld(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
   asm_mem(cpu, "fld", rd, static_cast<signed_reg_t>(sign_extend(imm12, 12)),
           abi_name_table[rs1]);
 #endif
-  exec_f<fld>(cpu, jit, "fld", rd, rs1, imm12);
+  load_fp<load_f64, double_bytes>(cpu, jit, rd, rs1, sign_extend(imm12, 12));
 }
 
 auto insn_fsd(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const rs2,
@@ -214,7 +194,7 @@ auto insn_fsd(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const rs2,
   asm_mem(cpu, "fsd", rs2, static_cast<signed_reg_t>(sign_extend(imm12, 12)),
           abi_name_table[rs1]);
 #endif
-  exec_f<fsd>(cpu, jit, "fsd", rs1, rs2, imm12);
+  store_fp<store_f64, double_bytes>(cpu, jit, rs2, rs1, sign_extend(imm12, 12));
 }
 
 // Compressed loads & stores (C + D)
@@ -225,7 +205,8 @@ auto insn_c_fld(CPU &cpu, Translator &jit, reg_t const rd_p, reg_t const rs1_p,
   asm_mem(cpu, "c.fld", rd_p, static_cast<signed_reg_t>(c_uimm8),
           abi_name_table[rs1_p]);
 #endif
-  exec_f<c_fld, c_pc_increment>(cpu, jit, "c_fld", rd_p, rs1_p, c_uimm8);
+  load_fp<load_f64, double_bytes, c_pc_increment>(cpu, jit, rd_p, rs1_p,
+                                                  c_uimm8);
 }
 
 auto insn_c_fsd(CPU &cpu, Translator &jit, reg_t const rs1_p, reg_t const rs2_p,
@@ -234,7 +215,8 @@ auto insn_c_fsd(CPU &cpu, Translator &jit, reg_t const rs1_p, reg_t const rs2_p,
   asm_mem(cpu, "c.fsd", rs2_p, static_cast<signed_reg_t>(c_uimm8),
           abi_name_table[rs1_p]);
 #endif
-  exec_f<c_fsd, c_pc_increment>(cpu, jit, "c_fsd", rs1_p, rs2_p, c_uimm8);
+  store_fp<store_f64, double_bytes, c_pc_increment>(cpu, jit, rs2_p, rs1_p,
+                                                    c_uimm8);
 }
 
 auto insn_c_fldsp(CPU &cpu, Translator &jit, reg_t const rd,
@@ -242,7 +224,7 @@ auto insn_c_fldsp(CPU &cpu, Translator &jit, reg_t const rd,
 #ifdef PRINT_ASM
   asm_mem(cpu, "c.fldsp", rd, static_cast<signed_reg_t>(c_uimm9sp), "sp");
 #endif
-  exec_f<c_fld, c_pc_increment>(cpu, jit, "c_fld", rd, reg_t{sp}, c_uimm9sp);
+  load_fp<load_f64, double_bytes, c_pc_increment>(cpu, jit, rd, sp, c_uimm9sp);
 }
 
 auto insn_c_fsdsp(CPU &cpu, Translator &jit, reg_t const c_rs2,
@@ -250,8 +232,8 @@ auto insn_c_fsdsp(CPU &cpu, Translator &jit, reg_t const c_rs2,
 #ifdef PRINT_ASM
   asm_mem(cpu, "c.fsdsp", c_rs2, static_cast<signed_reg_t>(c_uimm9sp_s), "sp");
 #endif
-  exec_f<c_fsd, c_pc_increment>(cpu, jit, "c_fsd", reg_t{sp}, c_rs2,
-                                c_uimm9sp_s);
+  store_fp<store_f64, double_bytes, c_pc_increment>(cpu, jit, c_rs2, sp,
+                                                    c_uimm9sp_s);
 }
 
 // Opcodes MADD, MSUB, NMSUB, NMADD

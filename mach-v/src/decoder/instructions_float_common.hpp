@@ -77,6 +77,31 @@ template <auto F, reg_t Increment = pc_increment, typename... Args>
   cpu.write_pc_rel(Increment);
 }
 
+/// Load or store Bytes at rs1 + @a offset with Access, and translate it. Access
+/// takes the f register and the address.
+template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
+[[gnu::always_inline]] inline auto load_fp(CPU &cpu, Translator &jit,
+                                           reg_t const rd, reg_t const rs1,
+                                           reg_t const offset) -> void {
+  Access(&cpu, rd, cpu.read_reg(rs1) + offset);
+  if (jit.enabled) {
+    jit.translate_fp_load(cpu, rd, rs1, offset, Bytes, Increment, Access);
+  }
+  cpu.write_pc_rel(Increment);
+}
+
+/// See load_fp()
+template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
+[[gnu::always_inline]] inline auto store_fp(CPU &cpu, Translator &jit,
+                                            reg_t const rs2, reg_t const rs1,
+                                            reg_t const offset) -> void {
+  Access(&cpu, rs2, cpu.read_reg(rs1) + offset);
+  if (jit.enabled) {
+    jit.translate_fp_store(cpu, rs2, rs1, offset, Bytes, Increment, Access);
+  }
+  cpu.write_pc_rel(Increment);
+}
+
 #ifdef PRINT_ASM
 inline constexpr auto rm_names = std::to_array<char const *>(
     {"rne", "rtz", "rdn", "rup", "rmm", "", "", ""});

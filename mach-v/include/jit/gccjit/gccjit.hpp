@@ -326,6 +326,14 @@ public:
       -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
                        size_t n_bytes, reg_t pc_increment) -> void;
+  /// Load or store of a floating-point register. @a slow_path executes it
+  /// through the MMU (memory mapped devices, access faults).
+  auto translate_fp_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
+                         size_t n_bytes, reg_t pc_increment, FpAccess slow_path)
+      -> void;
+  auto translate_fp_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
+                          size_t n_bytes, reg_t pc_increment,
+                          FpAccess slow_path) -> void;
   auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         bool recorded_taken) -> void;
@@ -430,6 +438,12 @@ private:
       -> gcc_jit_block *;
   auto direct_write_block(MemoryAccess const &access, size_t n_bytes) const
       -> gcc_jit_block *;
+
+  // f register reg, in cpu.f_registers (not cached)
+  [[nodiscard]] auto freg_lval(unsigned reg) const -> gcc_jit_lvalue *;
+  // The slow path of an FP load or store: call slow_path, then join
+  auto call_fp_access(MemoryAccess const &access, FpAccess slow_path,
+                      uint32_t freg) -> void;
 
   // Parts of translate_op()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,

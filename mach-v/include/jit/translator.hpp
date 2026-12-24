@@ -34,7 +34,7 @@
 template <typename T>
 concept TranslatorBackend =
     requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
-             bool const flag, size_t const bytes) {
+             bool const flag, size_t const bytes, FpAccess const fp_access) {
       { jit.enabled } -> std::convertible_to<bool>;
       // The instruction leaves the block (jumps to a PC not known at
       // translation time, or changes how later instructions execute)
@@ -54,6 +54,9 @@ concept TranslatorBackend =
       jit.translate_load(cpu, reg, reg, reg, bytes, reg, flag);
       // (cpu, rs2, rs1, offset, n_bytes, len)
       jit.translate_store(cpu, reg, reg, reg, bytes, reg);
+      // The same with an f register: (..., len, slow_path)
+      jit.translate_fp_load(cpu, reg, reg, reg, bytes, reg, fp_access);
+      jit.translate_fp_store(cpu, reg, reg, reg, bytes, reg, fp_access);
       // (cpu, cmp, rs1, rs2, taken_offset, not_taken_offset, recorded_taken)
       jit.translate_branch(cpu, cmp, reg, reg, reg, reg, flag);
       // (cpu, rd, offset, len)
@@ -98,6 +101,12 @@ public:
   auto translate_store(CPU & /*cpu*/, reg_t /*rs2*/, reg_t /*rs1*/,
                        reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/)
       -> void {}
+  auto translate_fp_load(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
+                         reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
+                         FpAccess /*slow_path*/) -> void {}
+  auto translate_fp_store(CPU & /*cpu*/, reg_t /*rs2*/, reg_t /*rs1*/,
+                          reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
+                          FpAccess /*slow_path*/) -> void {}
   auto translate_branch(CPU & /*cpu*/, Cmp /*cmp*/, reg_t /*rs1*/,
                         reg_t /*rs2*/, reg_t /*taken_offset*/,
                         reg_t /*not_taken_offset*/, bool /*recorded_taken*/)

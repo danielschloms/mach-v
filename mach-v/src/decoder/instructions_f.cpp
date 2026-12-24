@@ -54,6 +54,21 @@ auto negate(float32_t const value) -> float32_t {
   return float32_t{value.v ^ f32_sign_mask};
 }
 
+constexpr uint32_t single_bytes = 4;
+
+// Loaded single-precision values are NaN-boxed
+auto load_f32(CPU *cpu, reg_t const rd, reg_t const address) -> void {
+  uint32_t value = 0;
+  if (MMU::mmu_read(address, &value, single_bytes)) {
+    cpu->write_freg_f32(rd, float32_t{value});
+  }
+}
+
+// Stores the low bits, whether they are NaN-boxed or not
+auto store_f32(CPU *cpu, reg_t const rs2, reg_t const address) -> void {
+  MMU::mmu_write(address, cpu->freg_ptr(rs2), single_bytes);
+}
+
 auto f32_is_nan(float32_t const value) -> bool {
   return (~value.v & 0x7f800000U) == 0 && (value.v & 0x007fffffU) != 0;
 }
@@ -108,7 +123,7 @@ auto insn_flw(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
       "    flw {}, {}({})", f_name(rd),
       static_cast<signed_reg_t>(sign_extend(imm12, 12)), abi_name_table[rs1]);
 #endif
-  exec_f<flw>(cpu, jit, "flw", rd, rs1, imm12);
+  load_fp<load_f32, single_bytes>(cpu, jit, rd, rs1, sign_extend(imm12, 12));
 }
 
 // Opcode STORE-FP
@@ -120,7 +135,7 @@ auto insn_fsw(CPU &cpu, Translator &jit, reg_t const rs1, reg_t const rs2,
       "    fsw {}, {}({})", f_name(rs2),
       static_cast<signed_reg_t>(sign_extend(imm12, 12)), abi_name_table[rs1]);
 #endif
-  exec_f<fsw>(cpu, jit, "fsw", rs1, rs2, imm12);
+  store_fp<store_f32, single_bytes>(cpu, jit, rs2, rs1, sign_extend(imm12, 12));
 }
 
 // Compressed loads & stores (C + F, RV32 only: RV64 has c.ld, c.sd, c.ldsp,
@@ -134,7 +149,8 @@ auto insn_c_flw(CPU &cpu, Translator &jit, reg_t const rd_p, reg_t const rs1_p,
   cpu.asm_string += std::format("    c.flw {}, {}({})", f_name(rd_p), c_uimm7,
                                 abi_name_table[rs1_p]);
 #endif
-  exec_f<c_flw, c_pc_increment>(cpu, jit, "c_flw", rd_p, rs1_p, c_uimm7);
+  load_fp<load_f32, single_bytes, c_pc_increment>(cpu, jit, rd_p, rs1_p,
+                                                  c_uimm7);
 }
 
 auto insn_c_fsw(CPU &cpu, Translator &jit, reg_t const rs1_p, reg_t const rs2_p,
@@ -143,7 +159,8 @@ auto insn_c_fsw(CPU &cpu, Translator &jit, reg_t const rs1_p, reg_t const rs2_p,
   cpu.asm_string += std::format("    c.fsw {}, {}({})", f_name(rs2_p), c_uimm7,
                                 abi_name_table[rs1_p]);
 #endif
-  exec_f<c_fsw, c_pc_increment>(cpu, jit, "c_fsw", rs1_p, rs2_p, c_uimm7);
+  store_fp<store_f32, single_bytes, c_pc_increment>(cpu, jit, rs2_p, rs1_p,
+                                                    c_uimm7);
 }
 
 auto insn_c_flwsp(CPU &cpu, Translator &jit, reg_t const rd,
@@ -152,7 +169,7 @@ auto insn_c_flwsp(CPU &cpu, Translator &jit, reg_t const rd,
   cpu.asm_string +=
       std::format("    c.flwsp {}, {}(sp)", f_name(rd), c_uimm8sp);
 #endif
-  exec_f<c_flw, c_pc_increment>(cpu, jit, "c_flw", rd, reg_t{sp}, c_uimm8sp);
+  load_fp<load_f32, single_bytes, c_pc_increment>(cpu, jit, rd, sp, c_uimm8sp);
 }
 
 auto insn_c_fswsp(CPU &cpu, Translator &jit, reg_t const c_rs2,
@@ -161,8 +178,8 @@ auto insn_c_fswsp(CPU &cpu, Translator &jit, reg_t const c_rs2,
   cpu.asm_string +=
       std::format("    c.fswsp {}, {}(sp)", f_name(c_rs2), c_uimm8sp_s);
 #endif
-  exec_f<c_fsw, c_pc_increment>(cpu, jit, "c_fsw", reg_t{sp}, c_rs2,
-                                c_uimm8sp_s);
+  store_fp<store_f32, single_bytes, c_pc_increment>(cpu, jit, c_rs2, sp,
+                                                    c_uimm8sp_s);
 }
 
 #endif
@@ -408,39 +425,6 @@ auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
                       ((new_value & view_mask) << view_shift);
   }
   cpu->write_reg(rd, old_value);
-}
-
-namespace {
-// Loaded single-precision values are NaN-boxed
-auto load_f32(CPU *cpu, reg_t const rd, reg_t const address) -> void {
-  uint32_t value = 0;
-  if (MMU::mmu_read(address, &value, sizeof(value))) {
-    cpu->write_freg_f32(rd, float32_t{value});
-  }
-}
-} // namespace
-
-auto flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void {
-  load_f32(cpu, rd, cpu->read_reg(rs1) + sign_extend(imm12, 12));
-}
-
-auto fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12)
-    -> void {
-  auto const memory_address = cpu->read_reg(rs1) + sign_extend(imm12, 12);
-  constexpr auto n_store_bytes = 4;
-  MMU::mmu_write(memory_address, cpu->freg_ptr(rs2), n_store_bytes);
-}
-
-auto c_flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const uimm)
-    -> void {
-  load_f32(cpu, rd, cpu->read_reg(rs1) + uimm);
-}
-
-auto c_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
-    -> void {
-  auto const memory_address = cpu->read_reg(rs1) + uimm;
-  constexpr auto n_store_bytes = 4;
-  MMU::mmu_write(memory_address, cpu->freg_ptr(rs2), n_store_bytes);
 }
 
 auto fadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,

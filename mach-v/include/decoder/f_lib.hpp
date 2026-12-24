@@ -31,22 +31,6 @@ auto insn_csr_float(CPU &cpu, Translator &jit, reg_t rd, reg_t src, reg_t csr,
 auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
                reg_t const op) -> void;
 
-// --- Loads and stores ---
-
-/// flw
-auto flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const imm12) -> void;
-/// fsw
-auto fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const imm12) -> void;
-
-// --- Compressed loads and stores (C + F) ---
-// Separate from flw/fsw, as the PC increment differs. uimm is zero extended.
-
-/// c.flw
-auto c_flw(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const uimm) -> void;
-/// c.fsw
-auto c_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
-    -> void;
-
 // --- Arithmetic ---
 
 /// fadd.s
