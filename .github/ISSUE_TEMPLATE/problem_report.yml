@@ -1,0 +1,43 @@
+name: Problem report
+description: Something crashes, gives a wrong result, does not build, or is too slow
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What happened, and what should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The commands, and the guest program (ELF or source) if there is one
+    validations:
+      required: true
+  - type: dropdown
+    id: simulator
+    attributes:
+      label: Affected simulator
+      description: If only one is affected, the bug is likely in the code that the other one does not use
+      options:
+        - mach-v (JIT)
+        - mach-v-interpreted
+        - Both
+        - Not tested / does not apply
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit, build options (e.g. --xlen 64, --vlen 256), operating system, compiler and its version
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Error messages or the output of the simulator
+      render: text

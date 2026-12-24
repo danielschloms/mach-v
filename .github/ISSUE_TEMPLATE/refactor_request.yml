@@ -1,0 +1,23 @@
+name: Refactor request
+description: Make the code simpler or easier to extend, without a change in behavior
+labels: [refactor]
+body:
+  - type: textarea
+    id: current
+    attributes:
+      label: Current code
+      description: Which files or functions, and what is the problem with them?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should it look like afterwards, and what gets easier?
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
+      description: E.g. hot paths of the interpreter or generated code that may become slower

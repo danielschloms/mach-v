@@ -1,0 +1,21 @@
+name: Feature request
+description: Something new, e.g. an extension, a device, or an option
+labels: [enhancement]
+body:
+  - type: textarea
+    id: feature
+    attributes:
+      label: Feature
+      description: What should be possible, and what is it needed for?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Ideas for the implementation or the interface, and alternatives
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: E.g. the specification of an extension
