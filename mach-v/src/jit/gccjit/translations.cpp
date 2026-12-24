@@ -15,6 +15,7 @@
 #include <decoder/decoder.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
+#include <string>
 #include <utility>
 
 namespace gccjit {
@@ -352,83 +353,123 @@ auto GCCJIT::translate_assign(CPU &cpu, uint32_t const rd, reg_t const value,
 #endif
 }
 
+auto GCCJIT::begin_memory_access(std::string const &name, uint32_t const rs1,
+                                 reg_t const offset) -> MemoryAccess {
+  auto *const block = prelude(name.c_str());
+  auto *const slow =
+      gcc_jit_function_new_block(function, (name + "_slow").c_str());
+  auto *const join =
+      gcc_jit_function_new_block(function, (name + "_join").c_str());
+
+  // The address is computed up front, as rd may be the same register as rs1
+  auto *const address = gcc_jit_function_new_local(
+      function, nullptr, parent->types.reg_type, (name + "_address").c_str());
+  gcc_jit_block_add_assignment(
+      block, nullptr, address,
+      gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
+                                    parent->types.reg_type, reg_rval(rs1),
+                                    imm_rval(offset, false)));
+
+#ifdef PRINT_RW
+  print_read_one(block, rs1);
+#endif
+
+  return {.block = block,
+          .slow = slow,
+          .join = join,
+          .address = gcc_jit_lvalue_as_rvalue(address)};
+}
+
+auto GCCJIT::direct_read_block(MemoryAccess const &access,
+                               size_t const n_bytes) const -> gcc_jit_block * {
+  auto const read_end = parent->direct_ranges.read_end;
+  if (read_end < n_bytes) {
+    gcc_jit_block_end_with_jump(access.block, nullptr, access.slow);
+    return nullptr;
+  }
+  // address <= read_end - n_bytes (unsigned) is equivalent to
+  // address + n_bytes <= read_end without overflow
+  auto *const fast = gcc_jit_function_new_block(function, "load_fast");
+  auto *const in_range = gcc_jit_context_new_comparison(
+      context, nullptr, GCC_JIT_COMPARISON_LE, access.address,
+      imm_rval(read_end - n_bytes, false));
+  gcc_jit_block_end_with_conditional(access.block, nullptr, in_range, fast,
+                                     access.slow);
+  return fast;
+}
+
+auto GCCJIT::direct_write_block(MemoryAccess const &access,
+                                size_t const n_bytes) const -> gcc_jit_block * {
+  auto const &ranges = parent->direct_ranges;
+  auto const write_size = ranges.write_end - ranges.write_begin;
+  if (write_size < n_bytes) {
+    gcc_jit_block_end_with_jump(access.block, nullptr, access.slow);
+    return nullptr;
+  }
+  // address - write_begin <= write_size - n_bytes (unsigned) covers both
+  // bounds without overflow
+  auto *const fast = gcc_jit_function_new_block(function, "store_fast");
+  auto *const region_offset = gcc_jit_context_new_binary_op(
+      context, nullptr, GCC_JIT_BINARY_OP_MINUS, parent->types.reg_type,
+      access.address, imm_rval(ranges.write_begin, false));
+  auto *const in_range = gcc_jit_context_new_comparison(
+      context, nullptr, GCC_JIT_COMPARISON_LE, region_offset,
+      imm_rval(write_size - n_bytes, false));
+  gcc_jit_block_end_with_conditional(access.block, nullptr, in_range, fast,
+                                     access.slow);
+  return fast;
+}
+
 auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
                             reg_t const offset, size_t const n_bytes,
                             reg_t const pc_increment, bool const is_signed)
     -> void {
 
   auto const &types = parent->types;
-  auto *jit_block = prelude("load");
-  auto *slow_block = gcc_jit_function_new_block(function, "load_slow");
-  auto *join_block = gcc_jit_function_new_block(function, "load_join");
+  auto const access = begin_memory_access("load", rs1, offset);
 
-  // The address is computed up front, as rd may be the same register as rs1
-  auto *address = gcc_jit_function_new_local(function, nullptr, types.reg_type,
-                                             "load_address");
-  gcc_jit_block_add_assignment(
-      jit_block, nullptr, address,
-      gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
-                                    types.reg_type, reg_rval(rs1),
-                                    imm_rval(offset, false)));
-  auto *address_rval = gcc_jit_lvalue_as_rvalue(address);
-
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
-
-  // Fast path: plain memory, read directly. address <= read_end - n_bytes
-  // (unsigned) is equivalent to address + n_bytes <= read_end without
-  // overflow.
-  auto const read_end = parent->direct_ranges.read_end;
-  if (read_end >= n_bytes) {
-    auto *fast_block = gcc_jit_function_new_block(function, "load_fast");
-    auto *in_range = gcc_jit_context_new_comparison(
-        context, nullptr, GCC_JIT_COMPARISON_LE, address_rval,
-        imm_rval(read_end - n_bytes, false));
-    gcc_jit_block_end_with_conditional(jit_block, nullptr, in_range, fast_block,
-                                       slow_block);
-
+  // Fast path: plain memory, read directly
+  if (auto *const fast_block = direct_read_block(access, n_bytes);
+      fast_block != nullptr) {
     // Sign or zero extend to register width
     auto *value = gcc_jit_lvalue_as_rvalue(
-        direct_mem_lval(address_rval, n_bytes, is_signed));
+        direct_mem_lval(access.address, n_bytes, is_signed));
     if (is_signed) {
       value = gcc_jit_context_new_cast(context, nullptr, value,
                                        types.signed_reg_type);
     }
     gcc_jit_block_add_assignment(fast_block, nullptr, reg_lval(rd),
                                  to_reg_t(value));
-    gcc_jit_block_end_with_jump(fast_block, nullptr, join_block);
-  } else {
-    gcc_jit_block_end_with_jump(jit_block, nullptr, slow_block);
+    gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
 
   // Slow path: MMIO or access fault, go through the MMU. It reads into a
   // local, as rd is cached in a local (on a fault, rd keeps its value).
   auto *loaded = gcc_jit_function_new_local(function, nullptr, types.reg_type,
                                             "load_value");
-  gcc_jit_block_add_assignment(slow_block, nullptr, loaded, reg_rval(rd));
+  gcc_jit_block_add_assignment(access.slow, nullptr, loaded, reg_rval(rd));
   auto args = std::to_array({
-      address_rval,
+      access.address,
       gcc_jit_lvalue_get_address(loaded, nullptr),
       gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
                                            static_cast<long>(n_bytes)),
       gcc_jit_context_new_rvalue_from_int(context, types.bool_type,
                                           static_cast<int>(is_signed)),
   });
-  gcc_jit_block_add_eval(slow_block, nullptr,
+  gcc_jit_block_add_eval(access.slow, nullptr,
                          gcc_jit_context_new_call_through_ptr(
                              context, nullptr,
                              parent->functions.mmu_read_to_reg_ptr, args.size(),
                              args.data()));
-  gcc_jit_block_add_assignment(slow_block, nullptr, reg_lval(rd),
+  gcc_jit_block_add_assignment(access.slow, nullptr, reg_lval(rd),
                                gcc_jit_lvalue_as_rvalue(loaded));
-  gcc_jit_block_end_with_jump(slow_block, nullptr, join_block);
+  gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
 
-  postlude_rel(cpu, jit_block, pc_increment, join_block);
+  postlude_rel(cpu, access.block, pc_increment, access.join);
 
 #ifdef PRINT_RW
-  print_write(join_block, rd);
-  print_dash(join_block);
+  print_write(access.join, rd);
+  print_dash(access.join);
 #endif
 }
 
@@ -437,75 +478,48 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
                              reg_t const pc_increment) -> void {
 
   auto const &types = parent->types;
-  auto *jit_block = prelude("store");
-  auto *slow_block = gcc_jit_function_new_block(function, "store_slow");
-  auto *join_block = gcc_jit_function_new_block(function, "store_join");
-
-  auto *address = gcc_jit_function_new_local(function, nullptr, types.reg_type,
-                                             "store_address");
-  gcc_jit_block_add_assignment(
-      jit_block, nullptr, address,
-      gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
-                                    types.reg_type, reg_rval(rs1),
-                                    imm_rval(offset, false)));
-  auto *address_rval = gcc_jit_lvalue_as_rvalue(address);
+  auto const access = begin_memory_access("store", rs1, offset);
 
 #ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  print_read_one(jit_block, rs2);
+  print_read_one(access.block, rs2);
 #endif
 
-  // Fast path: plain writable memory, write directly.
-  // address - write_begin <= write_size - n_bytes (unsigned) covers both
-  // bounds without overflow.
-  auto const &ranges = parent->direct_ranges;
-  auto const write_size = ranges.write_end - ranges.write_begin;
-  if (write_size >= n_bytes) {
-    auto *fast_block = gcc_jit_function_new_block(function, "store_fast");
-    auto *offset_into_region = gcc_jit_context_new_binary_op(
-        context, nullptr, GCC_JIT_BINARY_OP_MINUS, types.reg_type, address_rval,
-        imm_rval(ranges.write_begin, false));
-    auto *in_range = gcc_jit_context_new_comparison(
-        context, nullptr, GCC_JIT_COMPARISON_LE, offset_into_region,
-        imm_rval(write_size - n_bytes, false));
-    gcc_jit_block_end_with_conditional(jit_block, nullptr, in_range, fast_block,
-                                       slow_block);
-
+  // Fast path: plain writable memory, write directly
+  if (auto *const fast_block = direct_write_block(access, n_bytes);
+      fast_block != nullptr) {
     // Truncate the register to the store width
     auto *value = gcc_jit_context_new_cast(context, nullptr, reg_rval(rs2),
                                            mem_type(n_bytes, false));
-    gcc_jit_block_add_assignment(fast_block, nullptr,
-                                 direct_mem_lval(address_rval, n_bytes, false),
-                                 value);
-    gcc_jit_block_end_with_jump(fast_block, nullptr, join_block);
-  } else {
-    gcc_jit_block_end_with_jump(jit_block, nullptr, slow_block);
+    gcc_jit_block_add_assignment(
+        fast_block, nullptr, direct_mem_lval(access.address, n_bytes, false),
+        value);
+    gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
 
   // Slow path: MMIO or access fault, go through the MMU. It writes from a
   // local, as rs2 is cached in a local.
   auto *stored = gcc_jit_function_new_local(function, nullptr, types.reg_type,
                                             "store_value");
-  gcc_jit_block_add_assignment(slow_block, nullptr, stored, reg_rval(rs2));
+  gcc_jit_block_add_assignment(access.slow, nullptr, stored, reg_rval(rs2));
   auto *rs2_ptr_rval = gcc_jit_context_new_cast(
       context, nullptr, gcc_jit_lvalue_get_address(stored, nullptr),
       types.void_ptr_type);
   auto args = std::to_array({
-      address_rval,
+      access.address,
       rs2_ptr_rval,
       gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
                                            static_cast<long>(n_bytes)),
   });
-  gcc_jit_block_add_eval(slow_block, nullptr,
+  gcc_jit_block_add_eval(access.slow, nullptr,
                          gcc_jit_context_new_call_through_ptr(
                              context, nullptr, parent->functions.mmu_write_ptr,
                              args.size(), args.data()));
-  gcc_jit_block_end_with_jump(slow_block, nullptr, join_block);
+  gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
 
-  postlude_rel(cpu, jit_block, pc_increment, join_block);
+  postlude_rel(cpu, access.block, pc_increment, access.join);
 
 #ifdef PRINT_RW
-  print_dash(join_block);
+  print_dash(access.join);
 #endif
 }
 

@@ -412,6 +412,25 @@ private:
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
 
+  // The blocks of a load or store. block continues in the fast path (direct
+  // access to plain memory) or in slow (through the MMU), both end in join.
+  struct MemoryAccess {
+    gcc_jit_block *block;
+    gcc_jit_block *slow;
+    gcc_jit_block *join;
+    gcc_jit_rvalue *address;
+  };
+
+  // Start a load or store at rs1 + offset, up to the choice of the path
+  auto begin_memory_access(std::string const &name, uint32_t rs1, reg_t offset)
+      -> MemoryAccess;
+  // End access.block with that choice. Returns the block of the fast path,
+  // nullptr if there is none (no such memory).
+  auto direct_read_block(MemoryAccess const &access, size_t n_bytes) const
+      -> gcc_jit_block *;
+  auto direct_write_block(MemoryAccess const &access, size_t n_bytes) const
+      -> gcc_jit_block *;
+
   // Parts of translate_op()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                         Op op, reg_t pc_increment) -> void;
