@@ -19,7 +19,7 @@ struct FReg {
 };
 
 /// The x and f registers that a called function reads and writes through the
-/// CPU, as bit masks (bit i: register i). Compiled code keeps x registers in
+/// CPU, as bit masks (bit i: register i). Compiled code keeps registers in
 /// locals: before the call it stores the ones in either mask, and after it, it
 /// reloads the written ones. A register that is missing here has an outdated
 /// value in the function, or in the code after the call.
@@ -41,8 +41,6 @@ constexpr auto reads(XReg const reg) -> GuestRegisters {
 constexpr auto reads(FReg const reg) -> GuestRegisters {
   return {.f_read = uint32_t{1} << reg.n};
 }
-/// An immediate is no register
-constexpr auto reads(reg_t /*value*/) -> GuestRegisters { return {}; }
 
 /// The function writes register @a reg
 constexpr auto writes(XReg const reg) -> GuestRegisters {

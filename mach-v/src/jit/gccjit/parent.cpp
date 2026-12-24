@@ -105,6 +105,8 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT32_T);
   auto *const i64_type =
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_INT64_T);
+  auto *const double_type =
+      gcc_jit_context_get_type(context, GCC_JIT_TYPE_DOUBLE);
   return JITTypes{
       // Numeric types
       .void_type = void_type,
@@ -124,6 +126,7 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .wide_reg_type = gcc_jit_context_get_type(context, jit_wide_reg_type),
       .wide_signed_reg_type =
           gcc_jit_context_get_type(context, jit_wide_signed_reg_type),
+      .double_type = double_type,
       // Pointer types
       .reg_ptr_type = gcc_jit_type_get_pointer(reg_type),
       .void_ptr_type = gcc_jit_type_get_pointer(void_type),
@@ -135,6 +138,7 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .i16_ptr_type = gcc_jit_type_get_pointer(i16_type),
       .i32_ptr_type = gcc_jit_type_get_pointer(i32_type),
       .i64_ptr_type = gcc_jit_type_get_pointer(i64_type),
+      .double_ptr_type = gcc_jit_type_get_pointer(double_type),
       .const_char_ptr_type =
           gcc_jit_context_get_type(context, GCC_JIT_TYPE_CONST_CHAR_PTR),
   };

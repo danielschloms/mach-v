@@ -158,7 +158,9 @@ Since a block function can be entered at several instructions and calls other fu
 Instead, a block function keeps the guest registers it uses in local variables (`gccjit::StateCache`).
 They are loaded from memory once, when the function is entered, and written back at the exits, as well as around calls that access them, e.g. a call to a vector instruction.
 For such a call, the instruction specifies which registers the function reads and writes (`GuestRegisters`), so only these are written back before the call, and only the written ones are loaded again after it.
-GCC is then free to keep them in host registers across a whole loop.
+The functions of the floating-point instructions do not access the registers at all, but take and return values.
+GCC is then free to keep the guest registers in host registers across a whole loop.
+The local variables of the floating-point registers have the type `double`, independent of their contents, because GCC would otherwise move the values back and forth between the integer and the floating-point registers of the host.
 This made compiled code up to 1.35 times faster on embench-iot.
 
 Writing back every register at every exit would still be wasteful, as most exits only follow a few changes.

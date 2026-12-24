@@ -67,6 +67,79 @@ inline auto accrue_flags(CPU *cpu) -> void {
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
+/// Compiled code passes the contents of f registers as double, whatever they
+/// are, so that they stay in the FP registers of the host. Values of x
+/// registers and immediates are passed as they are.
+template <typename T>
+using Passed = std::conditional_t<
+    std::is_same_v<T, float32_t> || std::is_same_v<T, float64_t>, double, T>;
+
+/// Whether an operand is a T: single-precision values are NaN-boxed
+template <typename T> auto is_value(Passed<T> const contents) -> bool {
+  if constexpr (std::is_same_v<T, float32_t>) {
+    return std::bit_cast<freg_t>(contents) >= f32_box;
+  } else {
+    return true;
+  }
+}
+
+/// The value of an operand that is a T (is_value())
+template <typename T> auto unpack(Passed<T> const contents) -> T {
+  if constexpr (std::is_same_v<T, float32_t>) {
+    return float32_t{static_cast<uint32_t>(std::bit_cast<freg_t>(contents))};
+  } else {
+    return std::bit_cast<T>(contents);
+  }
+}
+
+/// The value of any operand: the canonical NaN if it is not NaN-boxed
+template <typename T> auto unpack_any(Passed<T> const contents) -> T {
+  if constexpr (std::is_same_v<T, float32_t>) {
+    if (!is_value<T>(contents)) {
+      return float32_t{f32_canonical_nan};
+    }
+  }
+  return unpack<T>(contents);
+}
+
+/// The contents of the register for a result
+template <typename T> auto pack(T const value) -> Passed<T> {
+  if constexpr (!std::is_same_v<T, float32_t>) {
+    return std::bit_cast<Passed<T>>(value);
+  } else if constexpr (std::endian::native == std::endian::little) {
+    // In a vector, i.e. without leaving the FP registers of the host
+    using Floats [[gnu::vector_size(16)]] = float;
+    using Doubles [[gnu::vector_size(16)]] = double;
+    auto const box =
+        std::bit_cast<float>(static_cast<uint32_t>(f32_box >> 32U));
+    return std::bit_cast<Doubles>(
+        Floats{std::bit_cast<float>(value.v), box, 0, 0})[0];
+  } else {
+    return std::bit_cast<double>(f32_box | value.v);
+  }
+}
+
+/// F, as compiled code calls it
+template <auto F, typename Signature = decltype(F)> struct Compiled;
+template <auto F, typename Result, typename... Values>
+struct Compiled<F, Result (*)(CPU *, Values...)> {
+  static auto call(CPU *cpu, Passed<Values>... operands) -> Passed<Result> {
+    // A branch, so that the result does not depend on the check (in the CPU
+    // pipeline)
+    if ((is_value<Values>(operands) && ...)) [[likely]] {
+      return pack<Result>(F(cpu, unpack<Values>(operands)...));
+    }
+    return call_any(cpu, operands...);
+  }
+
+private:
+  [[gnu::cold, gnu::noinline]] static auto call_any(CPU *cpu,
+                                                    Passed<Values>... operands)
+      -> Passed<Result> {
+    return pack<Result>(F(cpu, unpack_any<Values>(operands)...));
+  }
+};
+
 /// The value of an operand: of f register @a reg
 template <typename T> auto read_operand(CPU &cpu, FReg const reg) -> T {
   if constexpr (std::is_same_v<T, float32_t>) {
@@ -83,7 +156,6 @@ template <typename T> auto read_operand(CPU &cpu, XReg const reg) -> T {
 template <typename T> auto read_operand(CPU & /*cpu*/, reg_t const value) -> T {
   return value;
 }
-
 /// Write a result to its register
 inline auto write_result(CPU &cpu, FReg const reg, float32_t const value)
     -> void {
@@ -99,46 +171,20 @@ inline auto write_result(CPU &cpu, XReg const reg, reg_t const value) -> void {
   cpu.write_reg(reg.n, value);
 }
 
-/// reg_t, for any T
-template <typename T> struct AsNumber {
-  using Type = reg_t;
-};
-
-/// F, which takes and returns values, as a function of the operands of the
-/// instruction. Each is an FReg, an XReg, or an immediate (reg_t).
-template <auto F, typename Signature, typename Rd, typename... Operands>
-struct OnRegisters;
-template <auto F, typename Result, typename... Values, typename Rd,
-          typename... Operands>
-struct OnRegisters<F, Result (*)(CPU *, Values...), Rd, Operands...> {
-  static auto call(CPU *cpu, reg_t const rd,
-                   typename AsNumber<Operands>::Type const... operands)
-      -> void {
-    write_result(*cpu, Rd{rd},
-                 F(cpu, read_operand<Values>(*cpu, Operands{operands})...));
-  }
-};
-
-/// The number of a register, or the value of an immediate
-inline auto number(FReg const reg) -> reg_t { return reg.n; }
-/// The number of a register, or the value of an immediate
-inline auto number(XReg const reg) -> reg_t { return reg.n; }
-/// The number of a register, or the value of an immediate
-inline auto number(reg_t const value) -> reg_t { return value; }
-
 /// rd = F(&cpu, operands...): execute it, translate it to a call (if
 /// recording) and advance the PC. F takes and returns values, and only uses the
-/// CPU for fcsr.
+/// CPU for fcsr. An operand is an FReg, an XReg, or an immediate (reg_t).
 template <auto F, typename Rd, typename... Operands>
 [[gnu::always_inline]] inline auto
 exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
        Rd const rd, Operands const... operands) -> void {
-  constexpr auto call = &OnRegisters<F, decltype(F), Rd, Operands...>::call;
-  call(&cpu, number(rd), number(operands)...);
+  [&]<typename Result, typename... Values>(
+      Result (*)(CPU *, Values...)) -> void {
+    write_result(cpu, rd, F(&cpu, read_operand<Values>(cpu, operands)...));
+  }(F);
   if (jit.enabled) {
-    jit.translate_call<call>(cpu, name, pc_increment,
-                             (writes(rd) | ... | reads(operands)), number(rd),
-                             number(operands)...);
+    jit.translate_value_call<&Compiled<F>::call>(cpu, name, pc_increment, rd,
+                                                 operands...);
   }
   cpu.write_pc_rel(pc_increment);
 }

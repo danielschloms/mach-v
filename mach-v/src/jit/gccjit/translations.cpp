@@ -523,15 +523,33 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 #endif
 }
 
-auto GCCJIT::freg_lval(unsigned const reg) const -> gcc_jit_lvalue * {
-  auto *const address = gcc_jit_context_new_rvalue_from_ptr(
-      context, mem_ptr_type(sizeof(freg_t), false), cpu_->freg_ptr(reg));
-  return gcc_jit_rvalue_dereference(address, nullptr);
+auto GCCJIT::freg_lval(unsigned const reg) -> gcc_jit_lvalue * {
+  return state_cache.local(cpu_->freg_ptr(reg), parent->types.double_type,
+                           parent->types.double_ptr_type, true);
 }
 
-auto GCCJIT::freg_value(unsigned const reg, size_t const n_bytes) const
+auto GCCJIT::freg_rval(unsigned const reg) -> gcc_jit_rvalue * {
+  return gcc_jit_lvalue_as_rvalue(
+      state_cache.local(cpu_->freg_ptr(reg), parent->types.double_type,
+                        parent->types.double_ptr_type, false));
+}
+
+auto GCCJIT::freg_contents(unsigned const reg) -> gcc_jit_rvalue * {
+  return gcc_jit_context_new_bitcast(context, nullptr, freg_rval(reg),
+                                     mem_type(sizeof(freg_t), false));
+}
+
+auto GCCJIT::write_freg(gcc_jit_block *const block, unsigned const reg,
+                        gcc_jit_rvalue *const contents) -> void {
+  gcc_jit_block_add_assignment(
+      block, nullptr, freg_lval(reg),
+      gcc_jit_context_new_bitcast(context, nullptr, contents,
+                                  parent->types.double_type));
+}
+
+auto GCCJIT::freg_value(unsigned const reg, size_t const n_bytes)
     -> gcc_jit_rvalue * {
-  auto *const contents = gcc_jit_lvalue_as_rvalue(freg_lval(reg));
+  auto *const contents = freg_contents(reg);
 #if MACHV_FLEN == 64
   if (n_bytes < sizeof(freg_t)) {
     auto *const type = mem_type(n_bytes, false);
@@ -579,8 +597,8 @@ auto GCCJIT::to_freg(gcc_jit_rvalue *value, size_t const n_bytes) const
 }
 
 auto GCCJIT::call_fp_access(MemoryAccess const &access,
-                            FpAccess const slow_path, uint32_t const freg)
-    -> void {
+                            FpAccess const slow_path, uint32_t const freg,
+                            bool const is_load) -> void {
   auto const &types = parent->types;
   auto params =
       std::to_array({types.void_ptr_type, types.reg_type, types.reg_type});
@@ -592,10 +610,20 @@ auto GCCJIT::call_fp_access(MemoryAccess const &access,
   auto args = std::to_array(
       {gcc_jit_context_new_rvalue_from_ptr(context, types.void_ptr_type, cpu_),
        imm_rval(freg, false), access.address});
+  // The function accesses the register in memory
+  auto *const memory = gcc_jit_rvalue_dereference(
+      gcc_jit_context_new_rvalue_from_ptr(
+          context, types.double_ptr_type, cpu_->freg_ptr(freg)),
+      nullptr);
+  gcc_jit_block_add_assignment(access.slow, nullptr, memory, freg_rval(freg));
   gcc_jit_block_add_eval(
       access.slow, nullptr,
       gcc_jit_context_new_call_through_ptr(context, nullptr, function_ptr,
                                            args.size(), args.data()));
+  if (is_load) {
+    gcc_jit_block_add_assignment(access.slow, nullptr, freg_lval(freg),
+                                 gcc_jit_lvalue_as_rvalue(memory));
+  }
   gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
 }
 
@@ -608,11 +636,10 @@ auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
       fast_block != nullptr) {
     auto *const value = gcc_jit_lvalue_as_rvalue(
         direct_mem_lval(access.address, n_bytes, false));
-    gcc_jit_block_add_assignment(fast_block, nullptr, freg_lval(rd),
-                                 to_freg(value, n_bytes));
+    write_freg(fast_block, rd, to_freg(value, n_bytes));
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
-  call_fp_access(access, slow_path, rd);
+  call_fp_access(access, slow_path, rd, true);
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
 #ifdef PRINT_RW
@@ -628,14 +655,13 @@ auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
   if (auto *const fast_block = direct_write_block(access, n_bytes);
       fast_block != nullptr) {
     auto *const value = gcc_jit_context_new_cast(
-        context, nullptr, gcc_jit_lvalue_as_rvalue(freg_lval(rs2)),
-        mem_type(n_bytes, false));
+        context, nullptr, freg_contents(rs2), mem_type(n_bytes, false));
     gcc_jit_block_add_assignment(
         fast_block, nullptr, direct_mem_lval(access.address, n_bytes, false),
         value);
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
-  call_fp_access(access, slow_path, rs2);
+  call_fp_access(access, slow_path, rs2, false);
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
 #ifdef PRINT_RW
@@ -654,8 +680,7 @@ auto GCCJIT::translate_move_x_to_f(CPU &cpu, uint32_t const rd,
 
   auto *const value = gcc_jit_context_new_cast(context, nullptr, reg_rval(rs1),
                                                mem_type(n_bytes, false));
-  gcc_jit_block_add_assignment(jit_block, nullptr, freg_lval(rd),
-                               to_freg(value, n_bytes));
+  write_freg(jit_block, rd, to_freg(value, n_bytes));
 
   postlude_rel(cpu, jit_block, pc_increment);
 
@@ -669,9 +694,8 @@ auto GCCJIT::translate_move_f_to_x(CPU &cpu, uint32_t const rd,
                                    reg_t const pc_increment) -> void {
   auto *const jit_block = prelude("move_f_to_x");
 
-  auto *const value = gcc_jit_context_new_cast(
-      context, nullptr, gcc_jit_lvalue_as_rvalue(freg_lval(rs1)),
-      mem_type(n_bytes, true));
+  auto *const value = gcc_jit_context_new_cast(context, nullptr, freg_contents(rs1),
+                                               mem_type(n_bytes, true));
   gcc_jit_block_add_assignment(
       jit_block, nullptr, reg_lval(rd),
       to_reg_t(gcc_jit_context_new_cast(context, nullptr, value,
@@ -714,8 +738,7 @@ auto GCCJIT::translate_fp_sign(CPU &cpu, SignOp const op, uint32_t const rd,
   }
   result = binary(GCC_JIT_BINARY_OP_BITWISE_XOR, result,
                   binary(GCC_JIT_BINARY_OP_BITWISE_AND, sign, sign_mask));
-  gcc_jit_block_add_assignment(jit_block, nullptr, freg_lval(rd),
-                               to_freg(result, n_bytes));
+  write_freg(jit_block, rd, to_freg(result, n_bytes));
 
   postlude_rel(cpu, jit_block, pc_increment);
 

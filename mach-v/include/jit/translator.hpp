@@ -31,8 +31,8 @@
 #endif
 
 // What the instruction semantics need of a translator (see the file comment).
-// translate_call<F>() is not checked, as F is arbitrary. Not in the docs, as
-// Exhale has no concept pages.
+// translate_call<F>() and translate_value_call<F>() are not checked, as F is
+// arbitrary. Not in the docs, as Exhale has no concept pages.
 template <typename T>
 concept TranslatorBackend =
     requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
@@ -135,6 +135,9 @@ public:
   auto translate_mret(CPU & /*cpu*/) -> void {}
   auto translate_csr(CPU & /*cpu*/, reg_t /*op_bits*/, reg_t /*src*/,
                      reg_t /*csr*/, reg_t /*rd*/) -> void {}
+  template <auto F, typename Rd, typename... Operands>
+  auto translate_value_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
+                            Rd /*rd*/, Operands... /*operands*/) -> void {}
   template <auto F, typename... Args>
   auto translate_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
                       GuestRegisters /*registers*/, Args... /*args*/) -> void {}

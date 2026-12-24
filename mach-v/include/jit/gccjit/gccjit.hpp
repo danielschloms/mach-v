@@ -212,6 +212,17 @@ public:
                           parent->types.reg_ptr_type, false));
   }
 
+  /// Guest register f@a reg (a cached local). It is a double, whatever the
+  /// register contains, so that it stays in the FP registers of the host.
+  [[nodiscard]] auto freg_lval(unsigned reg) -> gcc_jit_lvalue *;
+  /// Value of guest register f@a reg, as double
+  [[nodiscard]] auto freg_rval(unsigned reg) -> gcc_jit_rvalue *;
+  /// Contents of guest register f@a reg, as integer (freg_t)
+  [[nodiscard]] auto freg_contents(unsigned reg) -> gcc_jit_rvalue *;
+  /// Assign @a contents (freg_t) to guest register f@a reg
+  auto write_freg(gcc_jit_block *block, unsigned reg, gcc_jit_rvalue *contents)
+      -> void;
+
   /// Call @a call, which accesses @a used of the guest registers in memory, at
   /// the end of @a block: they are written back before and reloaded after it.
   auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call,
@@ -359,10 +370,15 @@ public:
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
       -> void;
   /// A call of F(&cpu, args...) through a constant function pointer
-  /// (wrapper.hpp)
+  /// (wrapper.hpp), which uses @a registers
   template <auto F, typename... Args>
   auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
                       GuestRegisters registers, Args const... args) -> void;
+  /// rd = F(&cpu, operands...), where F takes and returns the values of
+  /// registers and does not access the ones in the CPU (wrapper.hpp)
+  template <auto F, typename Rd, typename... Operands>
+  auto translate_value_call(CPU &cpu, char const *name, reg_t pc_increment,
+                            Rd rd, Operands... operands) -> void;
   ///@}
 
   /// Start an instruction: a new block (after the armed hook's code, if any)
@@ -451,18 +467,16 @@ private:
   auto direct_write_block(MemoryAccess const &access, size_t n_bytes) const
       -> gcc_jit_block *;
 
-  // f register reg, in cpu.f_registers (not cached)
-  [[nodiscard]] auto freg_lval(unsigned reg) const -> gcc_jit_lvalue *;
   // The value of n_bytes (unsigned) in f register reg: the canonical NaN if it
   // is not NaN-boxed
-  [[nodiscard]] auto freg_value(unsigned reg, size_t n_bytes) const
+  [[nodiscard]] auto freg_value(unsigned reg, size_t n_bytes)
       -> gcc_jit_rvalue *;
   // A value of n_bytes (unsigned) as f register contents, i.e. NaN-boxed
   [[nodiscard]] auto to_freg(gcc_jit_rvalue *value, size_t n_bytes) const
       -> gcc_jit_rvalue *;
   // The slow path of an FP load or store: call slow_path, then join
   auto call_fp_access(MemoryAccess const &access, FpAccess slow_path,
-                      uint32_t freg) -> void;
+                      uint32_t freg, bool is_load) -> void;
 
   // Parts of translate_op()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
