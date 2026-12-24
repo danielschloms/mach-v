@@ -20,6 +20,7 @@ extern "C" {
 #include "instructions_float_common.hpp"
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
+#include <bit>
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
@@ -107,12 +108,11 @@ auto binary_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
 
 // Comparisons
 
-template <bool (*Op)(float64_t, float64_t)>
+template <bool (*SoftOp)(float64_t, float64_t), typename HostOp>
 auto compare_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
-  cpu->write_reg(rd, static_cast<reg_t>(
-                         Op(cpu->read_freg_f64(rs1), cpu->read_freg_f64(rs2))));
-  accrue_flags(cpu);
+  cpu->write_reg(rd, compare<SoftOp, HostOp>(cpu, cpu->read_freg_f64(rs1),
+                                             cpu->read_freg_f64(rs2)));
 }
 
 auto fclass_d(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
@@ -155,14 +155,15 @@ auto fcvt_wu_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
 // Exact, rm is ignored
 auto fcvt_d_w(CPU *cpu, reg_t const rd, reg_t const rs1,
               [[maybe_unused]] reg_t const rm) -> void {
-  cpu->write_freg_f64(rd, i32_to_f64(static_cast<int32_t>(cpu->read_reg(rs1))));
+  cpu->write_freg_f64(rd, std::bit_cast<float64_t>(static_cast<double>(
+                              static_cast<int32_t>(cpu->read_reg(rs1)))));
 }
 
 // Exact, rm is ignored
 auto fcvt_d_wu(CPU *cpu, reg_t const rd, reg_t const rs1,
                [[maybe_unused]] reg_t const rm) -> void {
-  cpu->write_freg_f64(rd,
-                      ui32_to_f64(static_cast<uint32_t>(cpu->read_reg(rs1))));
+  cpu->write_freg_f64(rd, std::bit_cast<float64_t>(static_cast<double>(
+                              static_cast<uint32_t>(cpu->read_reg(rs1)))));
 }
 
 // Trace of R-type instructions with float operands and destination
@@ -366,7 +367,7 @@ auto insn_feq_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "feq.d", abi_name_table[rd], f_name(rs1), f_name(rs2));
 #endif
-  exec_f<compare_d<f64_eq>>(cpu, jit, "feq_d", rd, rs1, rs2);
+  exec_f<compare_d<f64_eq, std::equal_to<>>>(cpu, jit, "feq_d", rd, rs1, rs2);
 }
 
 auto insn_flt_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -374,7 +375,7 @@ auto insn_flt_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "flt.d", abi_name_table[rd], f_name(rs1), f_name(rs2));
 #endif
-  exec_f<compare_d<f64_lt>>(cpu, jit, "flt_d", rd, rs1, rs2);
+  exec_f<compare_d<f64_lt, std::less<>>>(cpu, jit, "flt_d", rd, rs1, rs2);
 }
 
 auto insn_fle_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -382,7 +383,7 @@ auto insn_fle_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fle.d", abi_name_table[rd], f_name(rs1), f_name(rs2));
 #endif
-  exec_f<compare_d<f64_le>>(cpu, jit, "fle_d", rd, rs1, rs2);
+  exec_f<compare_d<f64_le, std::less_equal<>>>(cpu, jit, "fle_d", rd, rs1, rs2);
 }
 
 auto insn_fclass_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)

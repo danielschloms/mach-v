@@ -89,4 +89,19 @@ auto compute(CPU *cpu, reg_t const rm, Soft const operand,
   return result;
 }
 
+/// Comparison, which is @a SoftOp in softfloat and @a HostOp on the host. Only
+/// NaN operands raise a flag.
+template <auto SoftOp, typename HostOp, typename Soft>
+auto compare(CPU *cpu, Soft const lhs, Soft const rhs) -> reg_t {
+  using Host = std::conditional_t<sizeof(Soft) == 4, float, double>;
+  auto const host_lhs = std::bit_cast<Host>(lhs);
+  auto const host_rhs = std::bit_cast<Host>(rhs);
+  if (host_is_ieee && !std::isunordered(host_lhs, host_rhs)) [[likely]] {
+    return static_cast<reg_t>(HostOp{}(host_lhs, host_rhs));
+  }
+  auto const result = static_cast<reg_t>(SoftOp(lhs, rhs));
+  accrue_flags(cpu);
+  return result;
+}
+
 } // namespace fpu

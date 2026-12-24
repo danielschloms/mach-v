@@ -1,8 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Compares fpu::compute(), which uses the FPU of the host, with
- * softfloat: the results and exception flags have to be the same.
+ * @brief Compares fpu::compute() and fpu::compare(), which use the FPU of the
+ * host, with softfloat: the results and exception flags have to be the same.
  *
  * Usage: host-float-test [random operands per instruction] [seed]
  */
@@ -253,6 +253,44 @@ auto test(char const *name, uint64_t const count, uint64_t const seed) -> bool {
   return test.passed();
 }
 
+/// Test of a comparison: all pairs of special operands, and random operands,
+/// half of them equal or next to each other
+template <typename Soft, auto SoftOp, typename HostOp>
+auto test_comparison(char const *name, uint64_t const count,
+                     uint64_t const seed) -> bool {
+  using Bits = decltype(Soft::v);
+  CPU cpu;
+  uint64_t n_operations = 0;
+  uint64_t n_wrong = 0;
+  auto const check = [&](Bits const lhs, Bits const rhs) -> void {
+    softfloat_exceptionFlags = 0;
+    reg_t const expected = SoftOp(Soft{lhs}, Soft{rhs}) ? 1 : 0;
+    reg_t const expected_flags = softfloat_exceptionFlags;
+    softfloat_exceptionFlags = 0;
+    cpu.csrs[fcsr] = 0;
+    auto const result =
+        fpu::compare<SoftOp, HostOp>(&cpu, Soft{lhs}, Soft{rhs});
+    ++n_operations;
+    if (result != expected || cpu.csrs[fcsr] != expected_flags) {
+      ++n_wrong;
+    }
+  };
+  auto const operands = special_operands<Soft>();
+  for (auto const lhs : operands) {
+    for (auto const rhs : operands) {
+      check(lhs, rhs);
+    }
+  }
+  Random random(seed);
+  for (uint64_t i = 0; i < count / 2; ++i) {
+    auto const lhs = static_cast<Bits>(random());
+    check(lhs, static_cast<Bits>(lhs + (random() % 3) - 1));
+    check(lhs, static_cast<Bits>(random()));
+  }
+  std::println("{}: {} operations, {} wrong", name, n_operations, n_wrong);
+  return n_wrong == 0;
+}
+
 } // namespace
 
 auto main(int argc, char **argv) -> int {
@@ -274,5 +312,17 @@ auto main(int argc, char **argv) -> int {
   passed &= test<float64_t, f64_sqrt, fpu::HostSqrt>("fsqrt.d", count, seed);
   passed &= test<float32_t, f32_mulAdd, fpu::HostFma>("fmadd.s", count, seed);
   passed &= test<float64_t, f64_mulAdd, fpu::HostFma>("fmadd.d", count, seed);
+  passed &=
+      test_comparison<float32_t, f32_eq, std::equal_to<>>("feq.s", count, seed);
+  passed &=
+      test_comparison<float32_t, f32_lt, std::less<>>("flt.s", count, seed);
+  passed &= test_comparison<float32_t, f32_le, std::less_equal<>>("fle.s",
+                                                                  count, seed);
+  passed &=
+      test_comparison<float64_t, f64_eq, std::equal_to<>>("feq.d", count, seed);
+  passed &=
+      test_comparison<float64_t, f64_lt, std::less<>>("flt.d", count, seed);
+  passed &= test_comparison<float64_t, f64_le, std::less_equal<>>("fle.d",
+                                                                  count, seed);
   return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

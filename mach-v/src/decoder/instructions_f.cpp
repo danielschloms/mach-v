@@ -578,21 +578,20 @@ auto fsgnjx_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
 }
 
 auto feq_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  cpu->write_reg(rd, static_cast<reg_t>(f32_eq(cpu->read_freg_f32(rs1),
-                                               cpu->read_freg_f32(rs2))));
-  accrue_flags(cpu);
+  cpu->write_reg(rd,
+                 compare<f32_eq, std::equal_to<>>(cpu, cpu->read_freg_f32(rs1),
+                                                  cpu->read_freg_f32(rs2)));
 }
 
 auto flt_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  cpu->write_reg(rd, static_cast<reg_t>(f32_lt(cpu->read_freg_f32(rs1),
-                                               cpu->read_freg_f32(rs2))));
-  accrue_flags(cpu);
+  cpu->write_reg(rd, compare<f32_lt, std::less<>>(cpu, cpu->read_freg_f32(rs1),
+                                                  cpu->read_freg_f32(rs2)));
 }
 
 auto fle_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
-  cpu->write_reg(rd, static_cast<reg_t>(f32_le(cpu->read_freg_f32(rs1),
-                                               cpu->read_freg_f32(rs2))));
-  accrue_flags(cpu);
+  cpu->write_reg(
+      rd, compare<f32_le, std::less_equal<>>(cpu, cpu->read_freg_f32(rs1),
+                                             cpu->read_freg_f32(rs2)));
 }
 
 auto fclass_s(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {

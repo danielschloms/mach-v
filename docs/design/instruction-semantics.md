@@ -46,6 +46,8 @@ If it is already set, and the result is a finite number above the smallest norma
 
 For additions, subtractions, multiplications, divisions, square roots, and the fused multiply-add, `compute()` (`src/decoder/host_float.hpp`) therefore uses the FPU of the host if *inexact* is set and the rounding mode is the default one.
 If the result turns out to be outside of this range, it is discarded, and SoftFloat computes the operation again.
+Comparisons only set a flag if an operand is NaN, so `compare()` uses the host for all other operands.
+The conversion of a 32-bit integer to double precision is always exact, and is done on the host as well.
 [QEMU](https://www.qemu.org/) uses the same idea.
 
 Some parts are generated instead of written by hand.

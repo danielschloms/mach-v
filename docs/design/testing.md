@@ -74,7 +74,7 @@ The exception is `tests/host-float/`, a small program that runs on the host.
 Mach-V computes some floating-point operations on the FPU of the host (see [Instruction Semantics](instruction-semantics.md)), and has to recognize the rare cases in which this would give another result or other exception flags than SoftFloat.
 These cases are more likely to be found by comparing millions of operations directly than by guest programs.
 The program therefore calls both implementations with special values in all combinations, and with random operands whose results are close to the smallest and the largest number.
-It is built together with the simulators, and takes less than a second as the test `host_float`.
+It is built together with the simulators, and takes about 2 seconds as the test `host_float`.
 
 ## Common Principles
 
