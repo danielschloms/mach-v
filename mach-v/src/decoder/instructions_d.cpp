@@ -83,26 +83,17 @@ auto c_fsd(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
 
 // Arithmetic
 
-template <float64_t (*Op)(float64_t, float64_t)>
+template <float64_t (*Op)(float64_t, float64_t), typename HostOp>
 auto arith_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
              reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f64(rd, Op(cpu->read_freg_f64(rs1), cpu->read_freg_f64(rs2)));
-  accrue_flags(cpu);
-}
-
-template <float64_t (*Op)(float64_t, float64_t), typename HostOp>
-auto host_arith_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
-                  reg_t const rm) -> void {
   cpu->write_freg_f64(rd, compute<Op, HostOp>(cpu, rm, cpu->read_freg_f64(rs1),
                                               cpu->read_freg_f64(rs2)));
 }
 
 auto fsqrt_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
     -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f64(rd, f64_sqrt(cpu->read_freg_f64(rs1)));
-  accrue_flags(cpu);
+  cpu->write_freg_f64(
+      rd, compute<f64_sqrt, HostSqrt>(cpu, rm, cpu->read_freg_f64(rs1)));
 }
 
 // rs1 * rs2 + rs3, with the product and/or the addend negated. Negating an
@@ -308,8 +299,7 @@ auto insn_fadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fadd.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<host_arith_d<f64_add, std::plus<>>>(cpu, jit, "fadd_d", rd, rs1, rs2,
-                                             rm);
+  exec_f<arith_d<f64_add, std::plus<>>>(cpu, jit, "fadd_d", rd, rs1, rs2, rm);
 }
 
 auto insn_fsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -317,8 +307,7 @@ auto insn_fsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsub.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<host_arith_d<f64_sub, std::minus<>>>(cpu, jit, "fsub_d", rd, rs1, rs2,
-                                              rm);
+  exec_f<arith_d<f64_sub, std::minus<>>>(cpu, jit, "fsub_d", rd, rs1, rs2, rm);
 }
 
 auto insn_fmul_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -326,8 +315,8 @@ auto insn_fmul_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmul.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<host_arith_d<f64_mul, std::multiplies<>>>(cpu, jit, "fmul_d", rd, rs1,
-                                                   rs2, rm);
+  exec_f<arith_d<f64_mul, std::multiplies<>>>(cpu, jit, "fmul_d", rd, rs1, rs2,
+                                              rm);
 }
 
 auto insn_fdiv_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -335,7 +324,8 @@ auto insn_fdiv_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fdiv.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_div>>(cpu, jit, "fdiv_d", rd, rs1, rs2, rm);
+  exec_f<arith_d<f64_div, std::divides<>>>(cpu, jit, "fdiv_d", rd, rs1, rs2,
+                                           rm);
 }
 
 auto insn_fsqrt_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,

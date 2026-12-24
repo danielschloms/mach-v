@@ -17,6 +17,7 @@ extern "C" {
 #include <functional>
 #include <print>
 #include <span>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -86,7 +87,7 @@ auto special_operands() -> std::vector<typename Format<Soft>::Bits> {
   return operands;
 }
 
-/// Test of one instruction
+/// Test of one instruction. fsqrt only uses the first operand.
 template <typename Soft, auto SoftOp, typename HostOp> class Test {
   using Fmt = Format<Soft>;
   using Bits = Fmt::Bits;
@@ -117,7 +118,7 @@ public:
       auto lhs = static_cast<Bits>(random());
       auto rhs = static_cast<Bits>(random());
       Bits const distance = static_cast<Bits>(random() % 9) - 4;
-      switch (i % 5) {
+      switch (i % 7) {
       case 0: // Similar magnitudes: subtraction cancels most bits
         rhs = Fmt::with_exponent(rhs, Fmt::exponent(lhs) + distance);
         break;
@@ -132,6 +133,14 @@ public:
       case 3: // Sum near the smallest normal number
         lhs = Fmt::with_exponent(lhs, random() % 4);
         rhs = Fmt::with_exponent(rhs, random() % 4);
+        break;
+      case 4: // Quotient near the smallest normal number
+        rhs = Fmt::with_exponent(rhs,
+                                 Fmt::exponent(lhs) + Fmt::bias - 1 + distance);
+        break;
+      case 5: // Quotient near the largest number
+        rhs =
+            Fmt::with_exponent(rhs, Fmt::exponent(lhs) - Fmt::bias + distance);
         break;
       default: // Any operands
         break;
@@ -155,12 +164,30 @@ public:
   }
 
 private:
+  static constexpr auto is_unary = std::is_invocable_v<decltype(SoftOp), Soft>;
+
+  static auto soft_op(Bits const lhs, Bits const rhs) -> Soft {
+    if constexpr (is_unary) {
+      return SoftOp(Soft{lhs});
+    } else {
+      return SoftOp(Soft{lhs}, Soft{rhs});
+    }
+  }
+
+  auto host_op(reg_t const rm, Bits const lhs, Bits const rhs) -> Soft {
+    if constexpr (is_unary) {
+      return fpu::compute<SoftOp, HostOp>(&cpu_, rm, Soft{lhs});
+    } else {
+      return fpu::compute<SoftOp, HostOp>(&cpu_, rm, Soft{lhs}, Soft{rhs});
+    }
+  }
+
   /// @a rm: the field of the instruction, @a mode: the rounding mode it means
   auto compare(Bits const lhs, Bits const rhs, reg_t const rm, reg_t const mode,
                reg_t const old_flags) -> void {
     softfloat_roundingMode = static_cast<uint_fast8_t>(mode);
     softfloat_exceptionFlags = 0;
-    auto const expected = SoftOp(Soft{lhs}, Soft{rhs}).v;
+    auto const expected = soft_op(lhs, rhs).v;
     auto const expected_flags = old_flags | softfloat_exceptionFlags;
 
     // compute() sets the rounding mode if it calls softfloat
@@ -169,8 +196,7 @@ private:
     // With a static mode, frm is another one, which must not be used
     auto const frm_value = rm == rm_dyn ? mode : (mode + 1) % 5;
     cpu_.csrs[fcsr] = (frm_value << fpu::frm_shift) | old_flags;
-    auto const result =
-        fpu::compute<SoftOp, HostOp>(&cpu_, rm, Soft{lhs}, Soft{rhs}).v;
+    auto const result = host_op(rm, lhs, rhs).v;
     auto const flags = cpu_.csrs[fcsr] & fpu::fflags_mask;
 
     ++n_operations_;
@@ -219,5 +245,9 @@ auto main(int argc, char **argv) -> int {
   passed &= test<float64_t, f64_add, std::plus<>>("fadd.d", count, seed);
   passed &= test<float64_t, f64_sub, std::minus<>>("fsub.d", count, seed);
   passed &= test<float64_t, f64_mul, std::multiplies<>>("fmul.d", count, seed);
+  passed &= test<float32_t, f32_div, std::divides<>>("fdiv.s", count, seed);
+  passed &= test<float32_t, f32_sqrt, fpu::HostSqrt>("fsqrt.s", count, seed);
+  passed &= test<float64_t, f64_div, std::divides<>>("fdiv.d", count, seed);
+  passed &= test<float64_t, f64_sqrt, fpu::HostSqrt>("fsqrt.d", count, seed);
   return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

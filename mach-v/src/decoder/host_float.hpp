@@ -11,6 +11,7 @@
 #include <bit>
 #include <cfloat>
 #include <cmath>
+#include <concepts>
 #include <limits>
 #include <type_traits>
 
@@ -40,20 +41,28 @@ template <typename Host> auto only_inexact(Host const result) -> bool {
          magnitude <= std::numeric_limits<Host>::max();
 }
 
+/// Square root on the host, as a HostOp of compute()
+struct HostSqrt {
+  template <typename Host> auto operator()(Host const value) const -> Host {
+    return std::sqrt(value);
+  }
+};
+
 /// Result of an operation, which is @a SoftOp in softfloat and @a HostOp on the
 /// host. Accrues the exception flags.
 template <auto SoftOp, typename HostOp, typename Soft>
-auto compute(CPU *cpu, reg_t const rm, Soft const lhs, Soft const rhs) -> Soft {
+auto compute(CPU *cpu, reg_t const rm, Soft const operand,
+             std::same_as<Soft> auto const... others) -> Soft {
   if (can_use_host(cpu, rm)) [[likely]] {
     using Host = std::conditional_t<sizeof(Soft) == 4, float, double>;
     Host const result =
-        HostOp{}(std::bit_cast<Host>(lhs), std::bit_cast<Host>(rhs));
+        HostOp{}(std::bit_cast<Host>(operand), std::bit_cast<Host>(others)...);
     if (only_inexact(result)) [[likely]] {
       return std::bit_cast<Soft>(result);
     }
   }
   set_rounding_mode(cpu, rm);
-  auto const result = SoftOp(lhs, rhs);
+  auto const result = SoftOp(operand, others...);
   accrue_flags(cpu);
   return result;
 }

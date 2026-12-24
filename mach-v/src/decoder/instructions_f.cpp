@@ -462,17 +462,15 @@ auto fmul_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
 
 auto fdiv_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
             reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
   cpu->write_freg_f32(
-      rd, f32_div(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
-  accrue_flags(cpu);
+      rd, compute<f32_div, std::divides<>>(cpu, rm, cpu->read_freg_f32(rs1),
+                                           cpu->read_freg_f32(rs2)));
 }
 
 auto fsqrt_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
     -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f32(rd, f32_sqrt(cpu->read_freg_f32(rs1)));
-  accrue_flags(cpu);
+  cpu->write_freg_f32(
+      rd, compute<f32_sqrt, HostSqrt>(cpu, rm, cpu->read_freg_f32(rs1)));
 }
 
 auto fmin_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
