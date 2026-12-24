@@ -14,7 +14,9 @@ extern "C" {
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
+#include <jit/guest_registers.hpp>
 #include <jit/translator.hpp>
+#include <type_traits>
 #ifdef PRINT_ASM
 #include <array>
 #include <format>
@@ -65,16 +67,79 @@ inline auto accrue_flags(CPU *cpu) -> void {
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
-/// Execute F, translate a call to it (if recording) and advance the PC
-template <auto F, reg_t Increment = pc_increment, typename... Args>
-[[gnu::always_inline]] inline auto exec_f(CPU &cpu, Translator &jit,
-                                          [[maybe_unused]] char const *name,
-                                          Args const... args) -> void {
-  F(&cpu, args...);
-  if (jit.enabled) {
-    jit.translate_call<F>(cpu, name, Increment, args...);
+/// The value of an operand: of f register @a reg
+template <typename T> auto read_operand(CPU &cpu, FReg const reg) -> T {
+  if constexpr (std::is_same_v<T, float32_t>) {
+    return cpu.read_freg_f32(reg.n);
+  } else {
+    return cpu.read_freg_f64(reg.n);
   }
-  cpu.write_pc_rel(Increment);
+}
+/// Of x register @a reg
+template <typename T> auto read_operand(CPU &cpu, XReg const reg) -> T {
+  return cpu.read_reg(reg.n);
+}
+/// An immediate
+template <typename T> auto read_operand(CPU & /*cpu*/, reg_t const value) -> T {
+  return value;
+}
+
+/// Write a result to its register
+inline auto write_result(CPU &cpu, FReg const reg, float32_t const value)
+    -> void {
+  cpu.write_freg_f32(reg.n, value);
+}
+/// Write a result to its register
+inline auto write_result(CPU &cpu, FReg const reg, float64_t const value)
+    -> void {
+  cpu.write_freg_f64(reg.n, value);
+}
+/// Write a result to its register
+inline auto write_result(CPU &cpu, XReg const reg, reg_t const value) -> void {
+  cpu.write_reg(reg.n, value);
+}
+
+/// reg_t, for any T
+template <typename T> struct AsNumber {
+  using Type = reg_t;
+};
+
+/// F, which takes and returns values, as a function of the operands of the
+/// instruction. Each is an FReg, an XReg, or an immediate (reg_t).
+template <auto F, typename Signature, typename Rd, typename... Operands>
+struct OnRegisters;
+template <auto F, typename Result, typename... Values, typename Rd,
+          typename... Operands>
+struct OnRegisters<F, Result (*)(CPU *, Values...), Rd, Operands...> {
+  static auto call(CPU *cpu, reg_t const rd,
+                   typename AsNumber<Operands>::Type const... operands)
+      -> void {
+    write_result(*cpu, Rd{rd},
+                 F(cpu, read_operand<Values>(*cpu, Operands{operands})...));
+  }
+};
+
+/// The number of a register, or the value of an immediate
+inline auto number(FReg const reg) -> reg_t { return reg.n; }
+/// The number of a register, or the value of an immediate
+inline auto number(XReg const reg) -> reg_t { return reg.n; }
+/// The number of a register, or the value of an immediate
+inline auto number(reg_t const value) -> reg_t { return value; }
+
+/// rd = F(&cpu, operands...): execute it, translate it to a call (if
+/// recording) and advance the PC. F takes and returns values, and only uses the
+/// CPU for fcsr.
+template <auto F, typename Rd, typename... Operands>
+[[gnu::always_inline]] inline auto
+exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
+       Rd const rd, Operands const... operands) -> void {
+  constexpr auto call = &OnRegisters<F, decltype(F), Rd, Operands...>::call;
+  call(&cpu, number(rd), number(operands)...);
+  if (jit.enabled) {
+    jit.translate_call<call>(cpu, name, pc_increment, number(rd),
+                             number(operands)...);
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 /// Load or store Bytes at rs1 + @a offset with Access, and translate it. Access
@@ -108,7 +173,10 @@ template <auto F, SignOp Operation, unsigned Bytes>
 [[gnu::always_inline]] inline auto sign_fp(CPU &cpu, Translator &jit,
                                            reg_t const rd, reg_t const rs1,
                                            reg_t const rs2) -> void {
-  F(&cpu, rd, rs1, rs2);
+  using Value = decltype(F({}, {}));
+  write_result(cpu, FReg{rd},
+               F(read_operand<Value>(cpu, FReg{rs1}),
+                 read_operand<Value>(cpu, FReg{rs2})));
   if (jit.enabled) {
     jit.translate_fp_sign(cpu, Operation, rd, rs1, rs2, Bytes, pc_increment);
   }

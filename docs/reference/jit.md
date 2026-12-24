@@ -11,6 +11,7 @@ and entered through the {cpp:struct}`gccjit::EntryTable`.
 ## Headers
 
 - {doc}`jit/translator.hpp <../api/file_mach-v_include_jit_translator.hpp>`: the translator interface and `Translator`
+- {doc}`jit/guest_registers.hpp <../api/file_mach-v_include_jit_guest_registers.hpp>`: types for the numbers of guest registers
 - {doc}`jit/gccjit/gccjit.hpp <../api/file_mach-v_include_jit_gccjit_gccjit.hpp>`: {cpp:class}`gccjit::GCCJIT`, the libgccjit translator
 - {doc}`jit/gccjit/parent.hpp <../api/file_mach-v_include_jit_gccjit_parent.hpp>`: the parent context
 - {doc}`jit/gccjit/state_cache.hpp <../api/file_mach-v_include_jit_gccjit_state_cache.hpp>`: guest state in locals of a block function
