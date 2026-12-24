@@ -48,6 +48,28 @@ struct HostSqrt {
   }
 };
 
+/// The host has an instruction for the fused multiply-add. Without one,
+/// std::fma computes it in software.
+#if defined(__FMA__) || defined(__FP_FAST_FMA) || defined(__riscv_d)
+inline constexpr bool host_has_fma = true;
+#else
+inline constexpr bool host_has_fma = false;
+#endif
+
+/// Fused multiply-add on the host, as a HostOp of compute(). Without an
+/// instruction for it, the result is NaN, so that softfloat is used.
+struct HostFma {
+  template <typename Host>
+  auto operator()(Host const lhs, Host const rhs, Host const addend) const
+      -> Host {
+    if constexpr (host_has_fma) {
+      return std::fma(lhs, rhs, addend);
+    } else {
+      return std::numeric_limits<Host>::quiet_NaN();
+    }
+  }
+};
+
 /// Result of an operation, which is @a SoftOp in softfloat and @a HostOp on the
 /// host. Accrues the exception flags.
 template <auto SoftOp, typename HostOp, typename Soft>

@@ -40,7 +40,7 @@ What prevents its use is not the result, but the exception flags of RISC-V (`ffl
 However, these instructions only set flags and never clear them, which a program has to do explicitly, and the most frequent flag, *inexact*, is usually set after the first few operations.
 If it is already set, and the result is a finite number above the smallest normal one, the operation can not have changed any flag.
 
-For additions, subtractions, multiplications, divisions, and square roots, `compute()` (`src/decoder/host_float.hpp`) therefore uses the FPU of the host if *inexact* is set and the rounding mode is the default one.
+For additions, subtractions, multiplications, divisions, square roots, and the fused multiply-add, `compute()` (`src/decoder/host_float.hpp`) therefore uses the FPU of the host if *inexact* is set and the rounding mode is the default one.
 If the result turns out to be outside of this range, it is discarded, and SoftFloat computes the operation again.
 [QEMU](https://www.qemu.org/) uses the same idea.
 

@@ -102,7 +102,6 @@ auto fsqrt_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
 template <bool NegateProduct, bool NegateAddend>
 auto fma_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
            reg_t const rs3, reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
   auto factor = cpu->read_freg_f64(rs1);
   auto addend = cpu->read_freg_f64(rs3);
   if constexpr (NegateProduct) {
@@ -111,8 +110,9 @@ auto fma_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
   if constexpr (NegateAddend) {
     addend = negate(addend);
   }
-  cpu->write_freg_f64(rd, f64_mulAdd(factor, cpu->read_freg_f64(rs2), addend));
-  accrue_flags(cpu);
+  cpu->write_freg_f64(rd, compute<f64_mulAdd, HostFma>(cpu, rm, factor,
+                                                       cpu->read_freg_f64(rs2),
+                                                       addend));
 }
 
 // Sign injection, min/max (spike's f64_min/f64_max: IEEE 754-2019

@@ -17,7 +17,6 @@ extern "C" {
 #include <functional>
 #include <print>
 #include <span>
-#include <type_traits>
 #include <vector>
 
 namespace {
@@ -87,25 +86,34 @@ auto special_operands() -> std::vector<typename Format<Soft>::Bits> {
   return operands;
 }
 
-/// Test of one instruction. fsqrt only uses the first operand.
+/// Test of one instruction with 1 to 3 operands
 template <typename Soft, auto SoftOp, typename HostOp> class Test {
   using Fmt = Format<Soft>;
   using Bits = Fmt::Bits;
 
+  struct Operands {
+    Bits lhs;
+    Bits rhs;    ///< Not of fsqrt
+    Bits addend; ///< Only of the fused multiply-add
+  };
+
 public:
   explicit Test(char const *name) : name_(name) {}
 
-  /// All pairs of special operands, in all rounding modes (static and dynamic),
-  /// with inexact clear and set
+  /// All pairs of special operands (the addends take turns), in all rounding
+  /// modes (static and dynamic), with inexact clear and set
   auto run_special() -> void {
     auto const operands = special_operands<Soft>();
+    size_t index = 0;
     for (auto const lhs : operands) {
       for (auto const rhs : operands) {
         for (reg_t mode = rm_rne; mode <= rm_rmm; ++mode) {
-          compare(lhs, rhs, mode, mode, 0);
-          compare(lhs, rhs, mode, mode, softfloat_flag_inexact);
-          compare(lhs, rhs, rm_dyn, mode, 0);
-          compare(lhs, rhs, rm_dyn, mode, softfloat_flag_inexact);
+          for (reg_t flags = 0; flags <= softfloat_flag_inexact; ++flags) {
+            index = (index + 97) % operands.size();
+            Operands const values{lhs, rhs, operands[index]};
+            compare(values, mode, mode, flags);
+            compare(values, rm_dyn, mode, flags);
+          }
         }
       }
     }
@@ -151,7 +159,13 @@ public:
         lhs &= ~low_bits;
         rhs &= ~low_bits;
       }
-      compare(lhs, rhs, rm_rne, rm_rne, softfloat_flag_inexact);
+      auto addend = static_cast<Bits>(random());
+      if (random() % 2 == 0) { // As large as the product, which may cancel it
+        addend =
+            Fmt::with_exponent(addend, Fmt::exponent(lhs) + Fmt::exponent(rhs) -
+                                           Fmt::bias + (random() % 3));
+      }
+      compare({lhs, rhs, addend}, rm_rne, rm_rne, softfloat_flag_inexact);
     }
   }
 
@@ -160,34 +174,36 @@ public:
   [[nodiscard]] auto passed() const -> bool {
     std::println("{}: {} operations, {} on the host, {} wrong", name_,
                  n_operations_, n_host_, n_wrong_);
-    return n_wrong_ == 0 && (n_host_ > 0 || !fpu::host_is_ieee);
+    auto const uses_host =
+        fpu::host_is_ieee && (n_operands < 3 || fpu::host_has_fma);
+    return n_wrong_ == 0 && (n_host_ > 0) == uses_host;
   }
 
 private:
-  static constexpr auto is_unary = std::is_invocable_v<decltype(SoftOp), Soft>;
-
-  static auto soft_op(Bits const lhs, Bits const rhs) -> Soft {
-    if constexpr (is_unary) {
-      return SoftOp(Soft{lhs});
-    } else {
-      return SoftOp(Soft{lhs}, Soft{rhs});
-    }
+  template <typename... Args>
+  static constexpr auto count(Soft (* /*function*/)(Args...)) -> size_t {
+    return sizeof...(Args);
   }
+  static constexpr auto n_operands = count(SoftOp);
 
-  auto host_op(reg_t const rm, Bits const lhs, Bits const rhs) -> Soft {
-    if constexpr (is_unary) {
-      return fpu::compute<SoftOp, HostOp>(&cpu_, rm, Soft{lhs});
+  /// Call @a function with the operands of the instruction
+  static auto call(auto const function, Operands const &operands) -> Soft {
+    if constexpr (n_operands == 1) {
+      return function(Soft{operands.lhs});
+    } else if constexpr (n_operands == 2) {
+      return function(Soft{operands.lhs}, Soft{operands.rhs});
     } else {
-      return fpu::compute<SoftOp, HostOp>(&cpu_, rm, Soft{lhs}, Soft{rhs});
+      return function(Soft{operands.lhs}, Soft{operands.rhs},
+                      Soft{operands.addend});
     }
   }
 
   /// @a rm: the field of the instruction, @a mode: the rounding mode it means
-  auto compare(Bits const lhs, Bits const rhs, reg_t const rm, reg_t const mode,
+  auto compare(Operands const &operands, reg_t const rm, reg_t const mode,
                reg_t const old_flags) -> void {
     softfloat_roundingMode = static_cast<uint_fast8_t>(mode);
     softfloat_exceptionFlags = 0;
-    auto const expected = soft_op(lhs, rhs).v;
+    auto const expected = call(SoftOp, operands).v;
     auto const expected_flags = old_flags | softfloat_exceptionFlags;
 
     // compute() sets the rounding mode if it calls softfloat
@@ -196,7 +212,13 @@ private:
     // With a static mode, frm is another one, which must not be used
     auto const frm_value = rm == rm_dyn ? mode : (mode + 1) % 5;
     cpu_.csrs[fcsr] = (frm_value << fpu::frm_shift) | old_flags;
-    auto const result = host_op(rm, lhs, rhs).v;
+    auto const result =
+        call(
+            [&](auto const... values) -> Soft {
+              return fpu::compute<SoftOp, HostOp>(&cpu_, rm, values...);
+            },
+            operands)
+            .v;
     auto const flags = cpu_.csrs[fcsr] & fpu::fflags_mask;
 
     ++n_operations_;
@@ -207,10 +229,11 @@ private:
       return;
     }
     if (++n_wrong_ <= 5) {
-      std::println("{} {:#x}, {:#x}, rounding mode {}: {:#x}, flags {:#x}, "
-                   "expected {:#x}, flags {:#x}",
-                   name_, lhs, rhs, mode, result, flags, expected,
-                   expected_flags);
+      std::println(
+          "{} {:#x}, {:#x}, {:#x}, rounding mode {}: {:#x}, flags {:#x}, "
+          "expected {:#x}, flags {:#x}",
+          name_, operands.lhs, operands.rhs, operands.addend, mode, result,
+          flags, expected, expected_flags);
     }
   }
 
@@ -249,5 +272,7 @@ auto main(int argc, char **argv) -> int {
   passed &= test<float32_t, f32_sqrt, fpu::HostSqrt>("fsqrt.s", count, seed);
   passed &= test<float64_t, f64_div, std::divides<>>("fdiv.d", count, seed);
   passed &= test<float64_t, f64_sqrt, fpu::HostSqrt>("fsqrt.d", count, seed);
+  passed &= test<float32_t, f32_mulAdd, fpu::HostFma>("fmadd.s", count, seed);
+  passed &= test<float64_t, f64_mulAdd, fpu::HostFma>("fmadd.d", count, seed);
   return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

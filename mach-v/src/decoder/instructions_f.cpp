@@ -50,6 +50,10 @@ constexpr reg_t fcsr_mask = 0xffU;
 
 // --- Private function definitions ---
 
+auto negate(float32_t const value) -> float32_t {
+  return float32_t{value.v ^ f32_sign_mask};
+}
+
 auto f32_is_nan(float32_t const value) -> bool {
   return (~value.v & 0x7f800000U) == 0 && (value.v & 0x007fffffU) != 0;
 }
@@ -487,44 +491,44 @@ auto fmax_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
   accrue_flags(cpu);
 }
 
+// Negating an operand is exact, and the result is computed with a single
+// rounding, so (-a) * b + (-c) is -(a * b) - c exactly. NaN results are
+// canonical anyway.
+
 // rs1 * rs2 + rs3
 auto fmadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
              reg_t const rs3, reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f32(rd, f32_mulAdd(cpu->read_freg_f32(rs1),
-                                     cpu->read_freg_f32(rs2),
-                                     cpu->read_freg_f32(rs3)));
-  accrue_flags(cpu);
+  cpu->write_freg_f32(
+      rd, compute<f32_mulAdd, HostFma>(cpu, rm, cpu->read_freg_f32(rs1),
+                                       cpu->read_freg_f32(rs2),
+                                       cpu->read_freg_f32(rs3)));
 }
 
 // rs1 * rs2 - rs3
 auto fmsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
              reg_t const rs3, reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f32(rd, f32_mulSub(cpu->read_freg_f32(rs1),
-                                     cpu->read_freg_f32(rs2),
-                                     cpu->read_freg_f32(rs3)));
-  accrue_flags(cpu);
+  cpu->write_freg_f32(
+      rd, compute<f32_mulAdd, HostFma>(cpu, rm, cpu->read_freg_f32(rs1),
+                                       cpu->read_freg_f32(rs2),
+                                       negate(cpu->read_freg_f32(rs3))));
 }
 
 // -(rs1 * rs2) - rs3
 auto fnmadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
               reg_t const rs3, reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f32(rd, f32_mulNAdd(cpu->read_freg_f32(rs1),
-                                      cpu->read_freg_f32(rs2),
-                                      cpu->read_freg_f32(rs3)));
-  accrue_flags(cpu);
+  cpu->write_freg_f32(
+      rd, compute<f32_mulAdd, HostFma>(cpu, rm, negate(cpu->read_freg_f32(rs1)),
+                                       cpu->read_freg_f32(rs2),
+                                       negate(cpu->read_freg_f32(rs3))));
 }
 
 // -(rs1 * rs2) + rs3
 auto fnmsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
               reg_t const rs3, reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
-  cpu->write_freg_f32(rd, f32_mulNSub(cpu->read_freg_f32(rs1),
-                                      cpu->read_freg_f32(rs2),
-                                      cpu->read_freg_f32(rs3)));
-  accrue_flags(cpu);
+  cpu->write_freg_f32(
+      rd, compute<f32_mulAdd, HostFma>(cpu, rm, negate(cpu->read_freg_f32(rs1)),
+                                       cpu->read_freg_f32(rs2),
+                                       cpu->read_freg_f32(rs3)));
 }
 
 // int -> f
