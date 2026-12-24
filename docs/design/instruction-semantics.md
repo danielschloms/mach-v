@@ -35,8 +35,8 @@ Most instructions with more complex semantics, i.e. those of the F, D, A, and V 
 Instead, compiled code calls the same C++ function that the interpreter executes (`translate_call`).
 This keeps a single implementation of e.g. the IEEE 754 rounding and exception flags ([Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3)) or of the vector instructions ([softvector](https://github.com/danielschloms/softvector)).
 
-Loads and stores of floating-point registers are an exception, as they only copy bits.
-They are translated like those of the integer registers, i.e. compiled code accesses the memory directly after a check of the address, and only calls a C++ function for addresses outside of the ROM and RAM.
+Loads and stores of floating-point registers, as well as the moves between them and the integer registers (`fmv`), are an exception, as they only copy bits.
+The loads and stores are translated like those of the integer registers, i.e. compiled code accesses the memory directly after a check of the address, and only calls a C++ function for addresses outside of the ROM and RAM.
 The guest registers can then stay in host registers, while they have to be written back to memory around the call of a floating-point operation (see [DBT Using `libgccjit`](dbt.md)).
 
 Computing every floating-point operation in software is accurate, but slow, although the *Floating-Point Unit (FPU)* of the host follows the same standard.

@@ -475,14 +475,6 @@ auto fcvt_d_lu(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
   accrue_flags(cpu);
 }
 
-auto fmv_x_d(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
-  cpu->write_reg(rd, cpu->read_freg_f64(rs1).v);
-}
-
-auto fmv_d_x(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
-  cpu->write_freg_f64(rd, float64_t{.v = cpu->read_reg(rs1)});
-}
-
 } // namespace
 
 auto insn_fcvt_l_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -522,7 +514,11 @@ auto insn_fmv_x_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.x.d", abi_name_table[rd], f_name(rs1));
 #endif
-  exec_f<fmv_x_d>(cpu, jit, "fmv_x_d", rd, rs1);
+  cpu.write_reg(rd, cpu.read_freg_f64(rs1).v);
+  if (jit.enabled) {
+    jit.translate_move_f_to_x(cpu, rd, rs1, double_bytes, pc_increment);
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_fmv_d_x(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
@@ -530,7 +526,11 @@ auto insn_fmv_d_x(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.d.x", f_name(rd), abi_name_table[rs1]);
 #endif
-  exec_f<fmv_d_x>(cpu, jit, "fmv_d_x", rd, rs1);
+  cpu.write_freg_f64(rd, float64_t{.v = cpu.read_reg(rs1)});
+  if (jit.enabled) {
+    jit.translate_move_x_to_f(cpu, rd, rs1, double_bytes, pc_increment);
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 #endif

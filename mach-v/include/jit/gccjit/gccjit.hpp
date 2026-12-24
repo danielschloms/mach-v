@@ -334,6 +334,14 @@ public:
   auto translate_fp_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
                           size_t n_bytes, reg_t pc_increment,
                           FpAccess slow_path) -> void;
+  /// Copy the low @a n_bytes of x register @a rs1 to f register @a rd,
+  /// NaN-boxed
+  auto translate_move_x_to_f(CPU &cpu, uint32_t rd, uint32_t rs1,
+                             size_t n_bytes, reg_t pc_increment) -> void;
+  /// Copy the low @a n_bytes of f register @a rs1 to x register @a rd, sign
+  /// extended
+  auto translate_move_f_to_x(CPU &cpu, uint32_t rd, uint32_t rs1,
+                             size_t n_bytes, reg_t pc_increment) -> void;
   auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         bool recorded_taken) -> void;
@@ -441,6 +449,9 @@ private:
 
   // f register reg, in cpu.f_registers (not cached)
   [[nodiscard]] auto freg_lval(unsigned reg) const -> gcc_jit_lvalue *;
+  // A value of n_bytes (unsigned) as f register contents, i.e. NaN-boxed
+  [[nodiscard]] auto to_freg(gcc_jit_rvalue *value, size_t n_bytes) const
+      -> gcc_jit_rvalue *;
   // The slow path of an FP load or store: call slow_path, then join
   auto call_fp_access(MemoryAccess const &access, FpAccess slow_path,
                       uint32_t freg) -> void;

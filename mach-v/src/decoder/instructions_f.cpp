@@ -337,7 +337,11 @@ auto insn_fmv_w_x(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.w.x", f_name(rd), abi_name_table[rs1]);
 #endif
-  exec_f<fmv_w_x>(cpu, jit, "fmv_w_x", rd, rs1);
+  cpu.write_freg_f32(rd, float32_t{static_cast<uint32_t>(cpu.read_reg(rs1))});
+  if (jit.enabled) {
+    jit.translate_move_x_to_f(cpu, rd, rs1, single_bytes, pc_increment);
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_fmv_x_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
@@ -345,7 +349,13 @@ auto insn_fmv_x_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.x.w", abi_name_table[rd], f_name(rs1));
 #endif
-  exec_f<fmv_x_w>(cpu, jit, "fmv_x_w", rd, rs1);
+  // The low 32 bits, whether NaN-boxed or not
+  cpu.write_sreg_i32(
+      rd, static_cast<int32_t>(static_cast<uint32_t>(*cpu.freg_ptr(rs1))));
+  if (jit.enabled) {
+    jit.translate_move_f_to_x(cpu, rd, rs1, single_bytes, pc_increment);
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_feq_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -565,18 +575,6 @@ auto fsgnjx_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void {
   cpu->write_freg_f32(
       rd, f32_sgnjx(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
-}
-
-// reg -> freg
-auto fmv_w_x(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
-  cpu->write_freg_f32(
-      rd, float32_t{.v = static_cast<uint32_t>(cpu->read_reg(rs1))});
-}
-
-// freg -> reg: the low 32 bits, whether NaN-boxed or not
-auto fmv_x_w(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
-  cpu->write_sreg_i32(rd, static_cast<int32_t>(
-                              static_cast<uint32_t>(cpu->f_registers.at(rs1))));
 }
 
 auto feq_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {

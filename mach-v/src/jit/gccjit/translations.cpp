@@ -529,6 +529,21 @@ auto GCCJIT::freg_lval(unsigned const reg) const -> gcc_jit_lvalue * {
   return gcc_jit_rvalue_dereference(address, nullptr);
 }
 
+auto GCCJIT::to_freg(gcc_jit_rvalue *value, size_t const n_bytes) const
+    -> gcc_jit_rvalue * {
+  auto *const freg_type = mem_type(sizeof(freg_t), false);
+  value = gcc_jit_context_new_cast(context, nullptr, value, freg_type);
+#if MACHV_FLEN == 64
+  if (n_bytes < sizeof(freg_t)) {
+    value = gcc_jit_context_new_binary_op(
+        context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, freg_type, value,
+        gcc_jit_context_new_rvalue_from_long(context, freg_type,
+                                             static_cast<long>(f32_box)));
+  }
+#endif
+  return value;
+}
+
 auto GCCJIT::call_fp_access(MemoryAccess const &access,
                             FpAccess const slow_path, uint32_t const freg)
     -> void {
@@ -557,21 +572,10 @@ auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   auto const access = begin_memory_access("fp_load", rs1, offset);
   if (auto *const fast_block = direct_read_block(access, n_bytes);
       fast_block != nullptr) {
-    auto *const freg_type = mem_type(sizeof(freg_t), false);
-    auto *value =
-        gcc_jit_context_new_cast(context, nullptr,
-                                 gcc_jit_lvalue_as_rvalue(direct_mem_lval(
-                                     access.address, n_bytes, false)),
-                                 freg_type);
-#if MACHV_FLEN == 64
-    if (n_bytes < sizeof(freg_t)) {
-      value = gcc_jit_context_new_binary_op(
-          context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, freg_type, value,
-          gcc_jit_context_new_rvalue_from_long(context, freg_type,
-                                               static_cast<long>(f32_box)));
-    }
-#endif
-    gcc_jit_block_add_assignment(fast_block, nullptr, freg_lval(rd), value);
+    auto *const value = gcc_jit_lvalue_as_rvalue(
+        direct_mem_lval(access.address, n_bytes, false));
+    gcc_jit_block_add_assignment(fast_block, nullptr, freg_lval(rd),
+                                 to_freg(value, n_bytes));
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
   call_fp_access(access, slow_path, rd);
@@ -602,6 +606,48 @@ auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
 
 #ifdef PRINT_RW
   print_dash(access.join);
+#endif
+}
+
+auto GCCJIT::translate_move_x_to_f(CPU &cpu, uint32_t const rd,
+                                   uint32_t const rs1, size_t const n_bytes,
+                                   reg_t const pc_increment) -> void {
+  auto *const jit_block = prelude("move_x_to_f");
+
+#ifdef PRINT_RW
+  print_read_one(jit_block, rs1);
+#endif
+
+  auto *const value = gcc_jit_context_new_cast(context, nullptr, reg_rval(rs1),
+                                               mem_type(n_bytes, false));
+  gcc_jit_block_add_assignment(jit_block, nullptr, freg_lval(rd),
+                               to_freg(value, n_bytes));
+
+  postlude_rel(cpu, jit_block, pc_increment);
+
+#ifdef PRINT_RW
+  print_dash(jit_block);
+#endif
+}
+
+auto GCCJIT::translate_move_f_to_x(CPU &cpu, uint32_t const rd,
+                                   uint32_t const rs1, size_t const n_bytes,
+                                   reg_t const pc_increment) -> void {
+  auto *const jit_block = prelude("move_f_to_x");
+
+  auto *const value = gcc_jit_context_new_cast(
+      context, nullptr, gcc_jit_lvalue_as_rvalue(freg_lval(rs1)),
+      mem_type(n_bytes, true));
+  gcc_jit_block_add_assignment(
+      jit_block, nullptr, reg_lval(rd),
+      to_reg_t(gcc_jit_context_new_cast(context, nullptr, value,
+                                        parent->types.signed_reg_type)));
+
+  postlude_rel(cpu, jit_block, pc_increment);
+
+#ifdef PRINT_RW
+  print_write(jit_block, rd);
+  print_dash(jit_block);
 #endif
 }
 

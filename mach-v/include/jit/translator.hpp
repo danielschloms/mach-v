@@ -57,6 +57,9 @@ concept TranslatorBackend =
       // The same with an f register: (..., len, slow_path)
       jit.translate_fp_load(cpu, reg, reg, reg, bytes, reg, fp_access);
       jit.translate_fp_store(cpu, reg, reg, reg, bytes, reg, fp_access);
+      // Copies the low n_bytes: (cpu, rd, rs1, n_bytes, len)
+      jit.translate_move_x_to_f(cpu, reg, reg, bytes, reg);
+      jit.translate_move_f_to_x(cpu, reg, reg, bytes, reg);
       // (cpu, cmp, rs1, rs2, taken_offset, not_taken_offset, recorded_taken)
       jit.translate_branch(cpu, cmp, reg, reg, reg, reg, flag);
       // (cpu, rd, offset, len)
@@ -107,6 +110,10 @@ public:
   auto translate_fp_store(CPU & /*cpu*/, reg_t /*rs2*/, reg_t /*rs1*/,
                           reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
                           FpAccess /*slow_path*/) -> void {}
+  auto translate_move_x_to_f(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
+                             size_t /*n_bytes*/, reg_t /*len*/) -> void {}
+  auto translate_move_f_to_x(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
+                             size_t /*n_bytes*/, reg_t /*len*/) -> void {}
   auto translate_branch(CPU & /*cpu*/, Cmp /*cmp*/, reg_t /*rs1*/,
                         reg_t /*rs2*/, reg_t /*taken_offset*/,
                         reg_t /*not_taken_offset*/, bool /*recorded_taken*/)

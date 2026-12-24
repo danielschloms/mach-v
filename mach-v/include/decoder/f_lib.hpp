@@ -97,13 +97,6 @@ auto fsgnjn_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
 auto fsgnjx_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2)
     -> void;
 
-// --- Moves between x and f registers ---
-
-/// fmv.w.x
-auto fmv_w_x(CPU *cpu, reg_t const rd, reg_t const rs1) -> void;
-/// fmv.x.w
-auto fmv_x_w(CPU *cpu, reg_t const rd, reg_t const rs1) -> void;
-
 // --- Comparison and classification ---
 
 /// feq.s
