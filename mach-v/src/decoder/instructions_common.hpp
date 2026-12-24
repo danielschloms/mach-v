@@ -171,12 +171,7 @@ load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
   trace(cpu, "{} {}, {}({})", name, abi(rd), as_signed(offset), abi(rs1));
 #endif
   if (jit.enabled) {
-    if (rd != zero) {
-      jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed);
-    } else {
-      // TODO: Reading can still cause side effects in memory mapped devices
-      jit.translate_nop(cpu, Len);
-    }
+    jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed);
   }
   cpu.write_pc_rel(Len);
 }

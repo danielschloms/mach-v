@@ -428,23 +428,26 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
   auto const &types = parent->types;
   auto const access = begin_memory_access("load", rs1, offset);
 
-  // Fast path: plain memory, read directly
+  // Fast path: plain memory, read directly (into x0: nothing to do)
   if (auto *const fast_block = direct_read_block(access, n_bytes);
       fast_block != nullptr) {
-    // Sign or zero extend to register width
-    auto *value = gcc_jit_lvalue_as_rvalue(
-        direct_mem_lval(access.address, n_bytes, is_signed));
-    if (is_signed) {
-      value = gcc_jit_context_new_cast(context, nullptr, value,
-                                       types.signed_reg_type);
+    if (rd != zero) {
+      // Sign or zero extend to register width
+      auto *value = gcc_jit_lvalue_as_rvalue(
+          direct_mem_lval(access.address, n_bytes, is_signed));
+      if (is_signed) {
+        value = gcc_jit_context_new_cast(context, nullptr, value,
+                                         types.signed_reg_type);
+      }
+      gcc_jit_block_add_assignment(fast_block, nullptr, reg_lval(rd),
+                                   to_reg_t(value));
     }
-    gcc_jit_block_add_assignment(fast_block, nullptr, reg_lval(rd),
-                                 to_reg_t(value));
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
 
   // Slow path: MMIO or access fault, go through the MMU. It reads into a
-  // local, as rd is cached in a local (on a fault, rd keeps its value).
+  // local, as rd is cached in a local (on a fault, rd keeps its value). Also
+  // for x0, as reading a device can have side effects.
   auto *loaded = gcc_jit_function_new_local(function, nullptr, types.reg_type,
                                             "load_value");
   gcc_jit_block_add_assignment(access.slow, nullptr, loaded, reg_rval(rd));
@@ -461,8 +464,10 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
                              context, nullptr,
                              parent->functions.mmu_read_to_reg_ptr, args.size(),
                              args.data()));
-  gcc_jit_block_add_assignment(access.slow, nullptr, reg_lval(rd),
-                               gcc_jit_lvalue_as_rvalue(loaded));
+  if (rd != zero) {
+    gcc_jit_block_add_assignment(access.slow, nullptr, reg_lval(rd),
+                                 gcc_jit_lvalue_as_rvalue(loaded));
+  }
   gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
 
   postlude_rel(cpu, access.block, pc_increment, access.join);
@@ -612,8 +617,8 @@ auto GCCJIT::call_fp_access(MemoryAccess const &access,
        imm_rval(freg, false), access.address});
   // The function accesses the register in memory
   auto *const memory = gcc_jit_rvalue_dereference(
-      gcc_jit_context_new_rvalue_from_ptr(
-          context, types.double_ptr_type, cpu_->freg_ptr(freg)),
+      gcc_jit_context_new_rvalue_from_ptr(context, types.double_ptr_type,
+                                          cpu_->freg_ptr(freg)),
       nullptr);
   gcc_jit_block_add_assignment(access.slow, nullptr, memory, freg_rval(freg));
   gcc_jit_block_add_eval(
@@ -694,8 +699,8 @@ auto GCCJIT::translate_move_f_to_x(CPU &cpu, uint32_t const rd,
                                    reg_t const pc_increment) -> void {
   auto *const jit_block = prelude("move_f_to_x");
 
-  auto *const value = gcc_jit_context_new_cast(context, nullptr, freg_contents(rs1),
-                                               mem_type(n_bytes, true));
+  auto *const value = gcc_jit_context_new_cast(
+      context, nullptr, freg_contents(rs1), mem_type(n_bytes, true));
   gcc_jit_block_add_assignment(
       jit_block, nullptr, reg_lval(rd),
       to_reg_t(gcc_jit_context_new_cast(context, nullptr, value,
