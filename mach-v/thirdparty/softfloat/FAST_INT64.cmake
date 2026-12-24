@@ -316,7 +316,6 @@ set(OTHERS_SOURCES
 
 set(PATCHES_SOURCES
   f32_classify.c
-  f32_mulFused.c
   f32_sgnj.c
   f64_sgnj.c
   # From spike's softfloat, needed by softvector
