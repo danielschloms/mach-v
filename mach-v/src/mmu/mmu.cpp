@@ -109,6 +109,20 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
          (address - direct_ranges.write_begin) <= size - n_bytes;
 }
 
+// memcpy(), but inline for a whole vector register at VLEN, a usual size
+// of a vector load or store. With a size only known at run time, the compiler
+// calls the library function. Not a switch over more sizes: its jump table
+// costs more than it saves.
+[[gnu::always_inline]] inline auto copy(void *const dest, void const *const src,
+                                        uint32_t const n_bytes) -> void {
+  constexpr uint32_t register_bytes = machine::vlen >> 3;
+  if (n_bytes == register_bytes) {
+    std::memcpy(dest, src, register_bytes);
+  } else {
+    std::memcpy(dest, src, n_bytes);
+  }
+}
+
 // --- Public function definitions ---
 
 auto init() -> void {
@@ -347,7 +361,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
             static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    std::memcpy(dest, main_memory.data() + address, n_bytes);
+    copy(dest, main_memory.data() + address, n_bytes);
     return true;
   }
   return mmio_read(address, dest, n_bytes);
@@ -519,7 +533,7 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
       std::memcpy(dst, src, 8);
       break;
     default:
-      std::memcpy(dst, src, n_bytes);
+      copy(dst, src, n_bytes);
       break;
     }
     return true;
