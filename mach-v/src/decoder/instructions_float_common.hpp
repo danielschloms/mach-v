@@ -136,7 +136,8 @@ exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
   constexpr auto call = &OnRegisters<F, decltype(F), Rd, Operands...>::call;
   call(&cpu, number(rd), number(operands)...);
   if (jit.enabled) {
-    jit.translate_call<call>(cpu, name, pc_increment, number(rd),
+    jit.translate_call<call>(cpu, name, pc_increment,
+                             (writes(rd) | ... | reads(operands)), number(rd),
                              number(operands)...);
   }
   cpu.write_pc_rel(pc_increment);

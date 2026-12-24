@@ -254,6 +254,16 @@ def asm_kind(field: str, name: str) -> str:
     return "i"
 
 
+def used_registers(gen: Generated) -> str:
+    """The x and f registers an instruction accesses, as GuestRegisters"""
+    used = []
+    for field in ("rs1", "rs2", "rd"):
+        if field in gen.fields:
+            reg = "FReg" if asm_kind(field, gen.name) == "f" else "XReg"
+            used.append(f"{'writes' if field == 'rd' else 'reads'}({reg}{{{field}}})")
+    return " | ".join(used) or "no_registers"
+
+
 def gen_insn(gen: Generated) -> str:
     params = "".join(f", [[maybe_unused]] reg_t const {f}" for f in gen.fields)
     inner = f"auto v_{gen.name}(CPU *cpu{params}) -> void {{\n"
@@ -270,7 +280,7 @@ def gen_insn(gen: Generated) -> str:
     insn += "#ifdef PRINT_ASM\n"
     insn += f'  cpu.asm_string += std::format("    {mnemonic} {asm_fmt}"{asm_args});\n'
     insn += "#endif\n"
-    insn += f'  vext::exec_v<&v_{gen.name}>(cpu, jit, "{gen.name}"{args});\n'
+    insn += f'  vext::exec_v<&v_{gen.name}>(cpu, jit, "{gen.name}", {used_registers(gen)}{args});\n'
     insn += "}\n\n"
     return inner, insn
 

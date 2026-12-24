@@ -37,7 +37,7 @@ This keeps a single implementation of e.g. the IEEE 754 rounding and exception f
 
 Loads and stores of floating-point registers, the moves between them and the integer registers (`fmv`), and the sign operations (`fsgnj`) are an exception, as they only copy or change bits.
 The loads and stores are translated like those of the integer registers, i.e. compiled code accesses the memory directly after a check of the address, and only calls a C++ function for addresses outside of the ROM and RAM.
-The guest registers can then stay in host registers, while they have to be written back to memory around the call of a floating-point operation (see [DBT Using `libgccjit`](dbt.md)).
+The guest registers can then stay in host registers, while the ones that an operation uses have to be written back to memory around its call (see [DBT Using `libgccjit`](dbt.md)).
 
 Computing every floating-point operation in software is accurate, but slow, although the *Floating-Point Unit (FPU)* of the host follows the same standard.
 What prevents its use is not the result, but the exception flags of RISC-V (`fflags`), as reading those of the host after each operation would be slower than SoftFloat.

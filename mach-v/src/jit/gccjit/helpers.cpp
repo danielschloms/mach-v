@@ -7,6 +7,7 @@
 
 #include <architecture/riscv.hpp>
 #include <array>
+#include <bit>
 #include <cpu/cpu.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
@@ -141,19 +142,31 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
 // --- Public function definitions ---
 
 auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
-                                     gcc_jit_rvalue *const call)
-    -> gcc_jit_block * {
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  auto const begin = reinterpret_cast<uintptr_t>(cpu_->registers.data());
-  auto const end = begin + sizeof(cpu_->registers);
-  auto *const call_block = gcc_jit_function_new_block(function, "call_regs");
-  auto *const next = gcc_jit_function_new_block(function, "after_call_regs");
-  gcc_jit_block_end_with_jump(block, nullptr,
-                              state_cache.store_block(call_block, begin, end));
-  gcc_jit_block_add_eval(call_block, nullptr, call);
-  gcc_jit_block_end_with_jump(call_block, nullptr,
-                              state_cache.load_block(next, begin, end));
-  return next;
+                                     gcc_jit_rvalue *const call,
+                                     GuestRegisters const used) -> void {
+  auto const for_each = [](uint32_t registers, auto const &action) -> void {
+    for (registers &= ~(uint32_t{1} << zero); registers != 0;
+         registers &= registers - 1) {
+      action(static_cast<unsigned>(std::countr_zero(registers)));
+    }
+  };
+  auto const memory = [&](unsigned const reg) -> gcc_jit_lvalue * {
+    return gcc_jit_rvalue_dereference(
+        gcc_jit_context_new_rvalue_from_ptr(
+            context, parent->types.reg_ptr_type, cpu_->reg_ptr(reg)),
+        nullptr);
+  };
+
+  // The written ones are stored as well, in case the function leaves them
+  // unchanged. The f registers are always in memory.
+  for_each(used.x_read | used.x_written, [&](unsigned const reg) -> void {
+    gcc_jit_block_add_assignment(block, nullptr, memory(reg), reg_rval(reg));
+  });
+  gcc_jit_block_add_eval(block, nullptr, call);
+  for_each(used.x_written, [&](unsigned const reg) -> void {
+    gcc_jit_block_add_assignment(block, nullptr, reg_lval(reg),
+                                 gcc_jit_lvalue_as_rvalue(memory(reg)));
+  });
 }
 
 auto GCCJIT::mem_type(size_t const n_bytes, bool const is_signed) const

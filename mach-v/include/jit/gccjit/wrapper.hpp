@@ -67,7 +67,8 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
   /// Record the call into @a jit (if enabled), with the PC increment
   template <typename JIT, typename... CallArgs>
   static auto jit_add(JIT &jit, CPU &cpu, char const *name,
-                      unsigned const pc_increment, CallArgs const... args)
+                      unsigned const pc_increment,
+                      GuestRegisters const registers, CallArgs const... args)
       -> void {
     static_assert(sizeof...(Args) == sizeof...(CallArgs),
                   "Invalid number of arguments");
@@ -101,21 +102,23 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
             static_cast<long>(
                 static_cast<std::remove_cvref_t<Args>>(args)))...};
 
-    // F may access the guest registers through the CPU
-    auto *const exit_block = jit.add_call_with_registers(
+    // F accesses the guest registers through the CPU
+    jit.add_call_with_registers(
         jit_block,
         gcc_jit_context_new_call_through_ptr(context, nullptr, fun_ptr,
-                                             jit_args.size(), jit_args.data()));
+                                             jit_args.size(), jit_args.data()),
+        registers);
 
-    jit.postlude_rel(cpu, jit_block, pc_increment, exit_block);
+    jit.postlude_rel(cpu, jit_block, pc_increment);
   }
 };
 
 template <auto F, typename... Args>
 auto GCCJIT::translate_call(CPU &cpu, char const *const name,
-                            reg_t const pc_increment, Args const... args)
+                            reg_t const pc_increment,
+                            GuestRegisters const registers, Args const... args)
     -> void {
-  PointerCall<F>::jit_add(*this, cpu, name, pc_increment, args...);
+  PointerCall<F>::jit_add(*this, cpu, name, pc_increment, registers, args...);
 }
 
 } // namespace gccjit

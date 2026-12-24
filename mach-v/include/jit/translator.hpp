@@ -8,8 +8,9 @@
  * enabled, describes itself to it: operations as Op and Cmp, registers and
  * immediates as values known at translation time. Each translate_*() records
  * one instruction; lengths (len, not_taken_offset) are the PC increment, 4 or
- * 2. translate_call<F>(cpu, name, len, args...) records a call of
- * F(&cpu, args...) (F, D and V instructions, exec_f() and exec_v()).
+ * 2. translate_call<F>(cpu, name, len, registers, args...) records a call of
+ * F(&cpu, args...), which uses registers (F, D, A and V instructions,
+ * exec_f(), exec_a() and exec_v()).
  *
  * Translator is gccjit::GCCJIT in the DBT build and NullTranslator in the
  * interpreter build. The instruction files use only Translator.
@@ -22,6 +23,7 @@
 #include <concepts>
 #include <cpu/cpu.hpp>
 #include <cstddef>
+#include <jit/guest_registers.hpp>
 #include <type_traits>
 #ifndef INTERPRETED
 #include <jit/gccjit/gccjit.hpp>
@@ -135,7 +137,7 @@ public:
                      reg_t /*csr*/, reg_t /*rd*/) -> void {}
   template <auto F, typename... Args>
   auto translate_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
-                      Args... /*args*/) -> void {}
+                      GuestRegisters /*registers*/, Args... /*args*/) -> void {}
   ///@}
 };
 // cppcheck-suppress-end functionStatic

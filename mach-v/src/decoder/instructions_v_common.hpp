@@ -350,14 +350,15 @@ inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
   finish(cpu);
 }
 
-/// Execute F, translate a call to it (if recording) and advance the PC
+/// Execute F, translate a call to it (if recording) and advance the PC. F uses
+/// @a registers.
 template <auto F, typename... Args>
-[[gnu::always_inline]] inline auto exec_v(CPU &cpu, Translator &jit,
-                                          [[maybe_unused]] char const *name,
-                                          Args const... args) -> void {
+[[gnu::always_inline]] inline auto
+exec_v(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
+       GuestRegisters const registers, Args const... args) -> void {
   F(&cpu, args...);
   if (jit.enabled) {
-    jit.translate_call<F>(cpu, name, pc_increment, args...);
+    jit.translate_call<F>(cpu, name, pc_increment, registers, args...);
   }
   cpu.write_pc_rel(pc_increment);
 }

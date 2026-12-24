@@ -193,8 +193,11 @@ auto insn_csr_float(CPU &cpu, Translator &jit, reg_t const rd, reg_t const src,
 #endif
   csr_float(&cpu, rd, src, csr, op);
   if (jit.enabled) {
-    jit.translate_call<csr_float>(cpu, "csr_float", pc_increment, rd, src, csr,
-                                  op);
+    auto const registers = (op & csr_op_imm) != 0
+                               ? writes(XReg{rd})
+                               : reads(XReg{src}) | writes(XReg{rd});
+    jit.translate_call<csr_float>(cpu, "csr_float", pc_increment, registers, rd,
+                                  src, csr, op);
   }
   cpu.write_pc_rel(pc_increment);
 }

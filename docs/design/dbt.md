@@ -156,7 +156,8 @@ The guest registers are fields of the `CPU` structure in memory, and translated 
 Since a block function can be entered at several instructions and calls other functions, GCC would have to assume that any of them may read or write these fields, so it would load and store every register at every instruction.
 
 Instead, a block function keeps the guest registers it uses in local variables (`gccjit::StateCache`).
-They are loaded from memory once, when the function is entered, and written back at the exits, as well as around calls that may access them, e.g. a call to a floating-point function.
+They are loaded from memory once, when the function is entered, and written back at the exits, as well as around calls that access them, e.g. a call to a vector instruction.
+For such a call, the instruction specifies which registers the function reads and writes (`GuestRegisters`), so only these are written back before the call, and only the written ones are loaded again after it.
 GCC is then free to keep them in host registers across a whole loop.
 This made compiled code up to 1.35 times faster on embench-iot.
 

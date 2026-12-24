@@ -89,5 +89,9 @@ auto insn_csr_vector(CPU &cpu, Translator &jit, reg_t const rd, reg_t const src,
   cpu.asm_string += std::format("    {} {}, {}, {}", mnemonics.at(op),
                                 abi_name_table[rd], csr_name(csr), src_str);
 #endif
-  vext::exec_v<&csr_vector>(cpu, jit, "csr_vector", rd, src, csr, op);
+  auto const registers = (op & csr_op_imm) != 0
+                             ? writes(XReg{rd})
+                             : reads(XReg{src}) | writes(XReg{rd});
+  vext::exec_v<&csr_vector>(cpu, jit, "csr_vector", registers, rd, src, csr,
+                            op);
 }

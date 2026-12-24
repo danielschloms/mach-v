@@ -18,6 +18,7 @@
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 #include <jit/gccjit/state_cache.hpp>
+#include <jit/guest_registers.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <print>
@@ -211,11 +212,10 @@ public:
                           parent->types.reg_ptr_type, false));
   }
 
-  /// Call @a call, which may access the guest registers in memory, at the end
-  /// of @a block: the cached registers are written back before and reloaded
-  /// after it. Returns the block after the call.
-  auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call)
-      -> gcc_jit_block *;
+  /// Call @a call, which accesses @a used of the guest registers in memory, at
+  /// the end of @a block: they are written back before and reloaded after it.
+  auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call,
+                               GuestRegisters used) -> void;
 
   /// @name Expression helpers
   /// CSR access, casts between the register types and constants.
@@ -362,7 +362,7 @@ public:
   /// (wrapper.hpp)
   template <auto F, typename... Args>
   auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
-                      Args const... args) -> void;
+                      GuestRegisters registers, Args const... args) -> void;
   ///@}
 
   /// Start an instruction: a new block (after the armed hook's code, if any)

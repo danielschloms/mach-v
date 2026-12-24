@@ -15,6 +15,7 @@
  */
 
 #include <architecture/riscv.hpp>
+#include <concepts>
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
@@ -118,13 +119,15 @@ auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
  * @brief Execute F, then translate a call to it and advance the PC. name:
  * name of the translated block.
  */
-template <auto F, typename... Args>
-[[gnu::always_inline]] inline auto exec_a(CPU &cpu, Translator &jit,
-                                          char const *name, Args const... args)
-    -> void {
-  F(&cpu, args...);
+template <auto F>
+[[gnu::always_inline]] inline auto
+exec_a(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
+       std::same_as<reg_t> auto const... sources) -> void {
+  F(&cpu, rd, sources...);
   if (jit.enabled) {
-    jit.translate_call<F>(cpu, name, pc_increment, args...);
+    jit.translate_call<F>(cpu, name, pc_increment,
+                          (writes(XReg{rd}) | ... | reads(XReg{sources})), rd,
+                          sources...);
   }
   cpu.write_pc_rel(pc_increment);
 }
