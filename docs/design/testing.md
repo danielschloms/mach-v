@@ -196,7 +196,7 @@ They are generated from a plan that lists, for every instruction, which register
 Compared to riscv-tests, they thus contain far more cases, and compared to random programs, these cases are chosen on purpose.
 
 The expected results come from *Sail*, a formal model of the specification that can be executed.
-This is a further independent reference, which matters especially for floating-point instructions: Mach-V and Spike both compute them with [Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3), so comparing the two can not reveal an error in this library.
+This is a further independent reference, which matters especially for floating-point instructions: Mach-V and Spike both compute most of them with [Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3), so comparing the two can not reveal an error in this library.
 
 ### How They Are Built
 

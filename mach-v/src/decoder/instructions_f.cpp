@@ -13,6 +13,7 @@ extern "C" {
 #include "softfloat.h"
 #include "softfloat_patches.h"
 }
+#include "host_float.hpp"
 #include "instructions_float_common.hpp"
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
@@ -20,6 +21,7 @@ extern "C" {
 #include <cstdint>
 #include <decoder/f_lib.hpp>
 #include <decoder/instructions.hpp>
+#include <functional>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>
@@ -439,26 +441,23 @@ auto c_fsw(CPU *cpu, reg_t const rs1, reg_t const rs2, reg_t const uimm)
 
 auto fadd_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
             reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
   cpu->write_freg_f32(
-      rd, f32_add(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
-  accrue_flags(cpu);
+      rd, compute<f32_add, std::plus<>>(cpu, rm, cpu->read_freg_f32(rs1),
+                                        cpu->read_freg_f32(rs2)));
 }
 
 auto fsub_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
             reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
   cpu->write_freg_f32(
-      rd, f32_sub(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
-  accrue_flags(cpu);
+      rd, compute<f32_sub, std::minus<>>(cpu, rm, cpu->read_freg_f32(rs1),
+                                         cpu->read_freg_f32(rs2)));
 }
 
 auto fmul_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
             reg_t const rm) -> void {
-  set_rounding_mode(cpu, rm);
   cpu->write_freg_f32(
-      rd, f32_mul(cpu->read_freg_f32(rs1), cpu->read_freg_f32(rs2)));
-  accrue_flags(cpu);
+      rd, compute<f32_mul, std::multiplies<>>(cpu, rm, cpu->read_freg_f32(rs1),
+                                              cpu->read_freg_f32(rs2)));
 }
 
 auto fdiv_s(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,

@@ -16,12 +16,14 @@ extern "C" {
 #include "softfloat.h"
 #include "softfloat_patches.h"
 }
+#include "host_float.hpp"
 #include "instructions_float_common.hpp"
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
+#include <functional>
 #include <jit/translator.hpp>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
@@ -87,6 +89,13 @@ auto arith_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
   set_rounding_mode(cpu, rm);
   cpu->write_freg_f64(rd, Op(cpu->read_freg_f64(rs1), cpu->read_freg_f64(rs2)));
   accrue_flags(cpu);
+}
+
+template <float64_t (*Op)(float64_t, float64_t), typename HostOp>
+auto host_arith_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2,
+                  reg_t const rm) -> void {
+  cpu->write_freg_f64(rd, compute<Op, HostOp>(cpu, rm, cpu->read_freg_f64(rs1),
+                                              cpu->read_freg_f64(rs2)));
 }
 
 auto fsqrt_d(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rm)
@@ -299,7 +308,8 @@ auto insn_fadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fadd.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_add>>(cpu, jit, "fadd_d", rd, rs1, rs2, rm);
+  exec_f<host_arith_d<f64_add, std::plus<>>>(cpu, jit, "fadd_d", rd, rs1, rs2,
+                                             rm);
 }
 
 auto insn_fsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -307,7 +317,8 @@ auto insn_fsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsub.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_sub>>(cpu, jit, "fsub_d", rd, rs1, rs2, rm);
+  exec_f<host_arith_d<f64_sub, std::minus<>>>(cpu, jit, "fsub_d", rd, rs1, rs2,
+                                              rm);
 }
 
 auto insn_fmul_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -315,7 +326,8 @@ auto insn_fmul_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmul.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_mul>>(cpu, jit, "fmul_d", rd, rs1, rs2, rm);
+  exec_f<host_arith_d<f64_mul, std::multiplies<>>>(cpu, jit, "fmul_d", rd, rs1,
+                                                   rs2, rm);
 }
 
 auto insn_fdiv_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,

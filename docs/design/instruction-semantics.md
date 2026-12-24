@@ -35,6 +35,15 @@ Instructions with more complex semantics, i.e. the F, D, A, and V extensions, ar
 Instead, compiled code calls the same C++ function that the interpreter executes (`translate_call`).
 This keeps a single implementation of e.g. the IEEE 754 rounding and exception flags ([Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3)) or of the vector instructions ([softvector](https://github.com/danielschloms/softvector)).
 
+Computing every floating-point operation in software is accurate, but slow, although the *Floating-Point Unit (FPU)* of the host follows the same standard.
+What prevents its use is not the result, but the exception flags of RISC-V (`fflags`), as reading those of the host after each operation would be slower than SoftFloat.
+However, these instructions only set flags and never clear them, which a program has to do explicitly, and the most frequent flag, *inexact*, is usually set after the first few operations.
+If it is already set, and the result is a finite number above the smallest normal one, the operation can not have changed any flag.
+
+For additions, subtractions, and multiplications, `compute()` (`src/decoder/host_float.hpp`) therefore uses the FPU of the host if *inexact* is set and the rounding mode is the default one.
+If the result turns out to be outside of this range, it is discarded, and SoftFloat computes the operation again.
+[QEMU](https://www.qemu.org/) uses the same idea.
+
 Some parts are generated instead of written by hand.
 The decoder (`src/decoder/decoder_rv{32,64}.cpp`) is generated from the instruction encodings of [riscv-opcodes](https://github.com/riscv/riscv-opcodes) by `scripts/codegen/gen-decoder.py`, and consists of a decision tree over the opcode bits as well as one small handler per instruction, which extracts the operands and calls `insn_<name>`.
 riscv-opcodes only lists the fixed bits of an instruction, but some encodings of the C extension are reserved because an operand is 0, e.g. `c.jr` with `x0`.
