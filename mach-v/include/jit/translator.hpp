@@ -34,7 +34,8 @@
 template <typename T>
 concept TranslatorBackend =
     requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
-             bool const flag, size_t const bytes, FpAccess const fp_access) {
+             SignOp const sign_op, bool const flag, size_t const bytes,
+             FpAccess const fp_access) {
       { jit.enabled } -> std::convertible_to<bool>;
       // The instruction leaves the block (jumps to a PC not known at
       // translation time, or changes how later instructions execute)
@@ -60,6 +61,8 @@ concept TranslatorBackend =
       // Copies the low n_bytes: (cpu, rd, rs1, n_bytes, len)
       jit.translate_move_x_to_f(cpu, reg, reg, bytes, reg);
       jit.translate_move_f_to_x(cpu, reg, reg, bytes, reg);
+      // (cpu, op, rd, rs1, rs2, n_bytes, len), f registers
+      jit.translate_fp_sign(cpu, sign_op, reg, reg, reg, bytes, reg);
       // (cpu, cmp, rs1, rs2, taken_offset, not_taken_offset, recorded_taken)
       jit.translate_branch(cpu, cmp, reg, reg, reg, reg, flag);
       // (cpu, rd, offset, len)
@@ -114,6 +117,9 @@ public:
                              size_t /*n_bytes*/, reg_t /*len*/) -> void {}
   auto translate_move_f_to_x(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
                              size_t /*n_bytes*/, reg_t /*len*/) -> void {}
+  auto translate_fp_sign(CPU & /*cpu*/, SignOp /*op*/, reg_t /*rd*/,
+                         reg_t /*rs1*/, reg_t /*rs2*/, size_t /*n_bytes*/,
+                         reg_t /*len*/) -> void {}
   auto translate_branch(CPU & /*cpu*/, Cmp /*cmp*/, reg_t /*rs1*/,
                         reg_t /*rs2*/, reg_t /*taken_offset*/,
                         reg_t /*not_taken_offset*/, bool /*recorded_taken*/)

@@ -102,6 +102,19 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
   cpu.write_pc_rel(Increment);
 }
 
+/// Execute the sign operation Operation on values of Bytes with F, and
+/// translate it
+template <auto F, SignOp Operation, unsigned Bytes>
+[[gnu::always_inline]] inline auto sign_fp(CPU &cpu, Translator &jit,
+                                           reg_t const rd, reg_t const rs1,
+                                           reg_t const rs2) -> void {
+  F(&cpu, rd, rs1, rs2);
+  if (jit.enabled) {
+    jit.translate_fp_sign(cpu, Operation, rd, rs1, rs2, Bytes, pc_increment);
+  }
+  cpu.write_pc_rel(pc_increment);
+}
+
 #ifdef PRINT_ASM
 inline constexpr auto rm_names = std::to_array<char const *>(
     {"rne", "rtz", "rdn", "rup", "rmm", "", "", ""});

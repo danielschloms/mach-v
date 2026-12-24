@@ -92,6 +92,13 @@ constexpr auto has_imm_form(Op const op) -> bool {
   return base <= Op::sra && base != Op::sub && op != Op::subw;
 }
 
+/// Sign of the result of fsgnj, which is otherwise the first operand
+enum class SignOp : uint8_t {
+  copy,   ///< fsgnj: the sign of the second operand
+  negate, ///< fsgnjn: the opposite sign
+  xor_,   ///< fsgnjx: the signs of both operands, xor
+};
+
 /// Comparisons of slt[i][u] and the branches
 enum class Cmp : uint8_t { eq, ne, lt, ltu, ge, geu };
 

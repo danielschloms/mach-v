@@ -323,7 +323,8 @@ auto insn_fsgnj_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_fff(cpu, "fsgnj.d", rd, rs1, rs2);
 #endif
-  exec_f<binary_d<f64_sgnj>>(cpu, jit, "fsgnj_d", rd, rs1, rs2);
+  sign_fp<binary_d<f64_sgnj>, SignOp::copy, double_bytes>(cpu, jit, rd, rs1,
+                                                          rs2);
 }
 
 auto insn_fsgnjn_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -331,7 +332,8 @@ auto insn_fsgnjn_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_fff(cpu, "fsgnjn.d", rd, rs1, rs2);
 #endif
-  exec_f<binary_d<f64_sgnjn>>(cpu, jit, "fsgnjn_d", rd, rs1, rs2);
+  sign_fp<binary_d<f64_sgnjn>, SignOp::negate, double_bytes>(cpu, jit, rd, rs1,
+                                                             rs2);
 }
 
 auto insn_fsgnjx_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -339,7 +341,8 @@ auto insn_fsgnjx_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_fff(cpu, "fsgnjx.d", rd, rs1, rs2);
 #endif
-  exec_f<binary_d<f64_sgnjx>>(cpu, jit, "fsgnjx_d", rd, rs1, rs2);
+  sign_fp<binary_d<f64_sgnjx>, SignOp::xor_, double_bytes>(cpu, jit, rd, rs1,
+                                                           rs2);
 }
 
 auto insn_fmin_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,

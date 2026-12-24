@@ -281,7 +281,7 @@ auto insn_fsgnj_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsgnj.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fsgnj_s>(cpu, jit, "fsgnj_s", rd, rs1, rs2);
+  sign_fp<fsgnj_s, SignOp::copy, single_bytes>(cpu, jit, rd, rs1, rs2);
 }
 
 auto insn_fsgnjn_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -289,7 +289,7 @@ auto insn_fsgnjn_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsgnjn.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fsgnjn_s>(cpu, jit, "fsgnjn_s", rd, rs1, rs2);
+  sign_fp<fsgnjn_s, SignOp::negate, single_bytes>(cpu, jit, rd, rs1, rs2);
 }
 
 auto insn_fsgnjx_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -297,7 +297,7 @@ auto insn_fsgnjx_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsgnjx.s", f_name(rd), f_name(rs1), f_name(rs2));
 #endif
-  exec_f<fsgnjx_s>(cpu, jit, "fsgnjx_s", rd, rs1, rs2);
+  sign_fp<fsgnjx_s, SignOp::xor_, single_bytes>(cpu, jit, rd, rs1, rs2);
 }
 
 auto insn_fcvt_s_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,

@@ -529,6 +529,40 @@ auto GCCJIT::freg_lval(unsigned const reg) const -> gcc_jit_lvalue * {
   return gcc_jit_rvalue_dereference(address, nullptr);
 }
 
+auto GCCJIT::freg_value(unsigned const reg, size_t const n_bytes) const
+    -> gcc_jit_rvalue * {
+  auto *const contents = gcc_jit_lvalue_as_rvalue(freg_lval(reg));
+#if MACHV_FLEN == 64
+  if (n_bytes < sizeof(freg_t)) {
+    auto *const type = mem_type(n_bytes, false);
+    auto *const freg_type = mem_type(sizeof(freg_t), false);
+    auto const binary = [&](gcc_jit_binary_op const op, gcc_jit_rvalue *lhs,
+                            gcc_jit_rvalue *rhs) -> gcc_jit_rvalue * {
+      return gcc_jit_context_new_binary_op(context, nullptr, op, type, lhs,
+                                           rhs);
+    };
+    auto *const nan = gcc_jit_context_new_rvalue_from_long(
+        context, type, static_cast<long>(f32_canonical_nan));
+    auto *const is_boxed = gcc_jit_context_new_comparison(
+        context, nullptr, GCC_JIT_COMPARISON_GE, contents,
+        gcc_jit_context_new_rvalue_from_long(context, freg_type,
+                                             static_cast<long>(f32_box)));
+    // libgccjit has no conditional expression: nan ^ ((value ^ nan) & mask),
+    // where the mask is all ones if the value is NaN-boxed, and 0 otherwise
+    auto *const mask = gcc_jit_context_new_unary_op(
+        context, nullptr, GCC_JIT_UNARY_OP_MINUS, type,
+        gcc_jit_context_new_cast(context, nullptr, is_boxed, type));
+    auto *const value =
+        gcc_jit_context_new_cast(context, nullptr, contents, type);
+    return binary(GCC_JIT_BINARY_OP_BITWISE_XOR, nan,
+                  binary(GCC_JIT_BINARY_OP_BITWISE_AND,
+                         binary(GCC_JIT_BINARY_OP_BITWISE_XOR, value, nan),
+                         mask));
+  }
+#endif
+  return contents;
+}
+
 auto GCCJIT::to_freg(gcc_jit_rvalue *value, size_t const n_bytes) const
     -> gcc_jit_rvalue * {
   auto *const freg_type = mem_type(sizeof(freg_t), false);
@@ -647,6 +681,45 @@ auto GCCJIT::translate_move_f_to_x(CPU &cpu, uint32_t const rd,
 
 #ifdef PRINT_RW
   print_write(jit_block, rd);
+  print_dash(jit_block);
+#endif
+}
+
+auto GCCJIT::translate_fp_sign(CPU &cpu, SignOp const op, uint32_t const rd,
+                               uint32_t const rs1, uint32_t const rs2,
+                               size_t const n_bytes, reg_t const pc_increment)
+    -> void {
+  auto *const jit_block = prelude("fp_sign");
+  auto *const type = mem_type(n_bytes, false);
+  auto const binary = [&](gcc_jit_binary_op const bit_op, gcc_jit_rvalue *lhs,
+                          gcc_jit_rvalue *rhs) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_binary_op(context, nullptr, bit_op, type, lhs,
+                                         rhs);
+  };
+
+  auto const sign_bit = uint64_t{1} << (n_bytes * 8 - 1);
+  auto *const sign_mask = gcc_jit_context_new_rvalue_from_long(
+      context, type, static_cast<long>(sign_bit));
+  auto *const magnitude_mask = gcc_jit_context_new_rvalue_from_long(
+      context, type, static_cast<long>(sign_bit - 1));
+
+  auto *result = freg_value(rs1, n_bytes);
+  auto *sign = freg_value(rs2, n_bytes);
+  // xor_ changes the sign of the first operand, the others replace it
+  if (op != SignOp::xor_) {
+    result = binary(GCC_JIT_BINARY_OP_BITWISE_AND, result, magnitude_mask);
+  }
+  if (op == SignOp::negate) {
+    sign = binary(GCC_JIT_BINARY_OP_BITWISE_XOR, sign, sign_mask);
+  }
+  result = binary(GCC_JIT_BINARY_OP_BITWISE_XOR, result,
+                  binary(GCC_JIT_BINARY_OP_BITWISE_AND, sign, sign_mask));
+  gcc_jit_block_add_assignment(jit_block, nullptr, freg_lval(rd),
+                               to_freg(result, n_bytes));
+
+  postlude_rel(cpu, jit_block, pc_increment);
+
+#ifdef PRINT_RW
   print_dash(jit_block);
 #endif
 }
