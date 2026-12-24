@@ -468,11 +468,16 @@ embench-iot contains hardly any floating-point operations, so changes to them ar
 Each of them repeats one loop, which either adds, subtracts, and multiplies, or divides and takes square roots, or uses the fused multiply-add, with `float` or `double`.
 They also run as tests (`ctest -R '^fp_'`), as each program compares its result with the one that a host computed with its own floating-point unit.
 
+The same goes for vector instructions, which are measured with the programs in `programs/src/vector-loop/`: a memory copy, a saxpy, a dot product, a matrix multiplication, and a loop that mixes integer vector instructions with scalar ones.
+As tests (`ctest -R '^vec_'`), they compare the result of the vector instructions with that of the same calculation with scalar instructions, so they work with any VLEN.
+They are the only programs in `programs/` that are compiled for V, and are therefore also built if the architecture given to `pbuild.sh` does not contain it.
+
 ```sh
 scripts/bench/compare-commit.sh --no-bench          # only the machine code, about a minute
 scripts/bench/compare-commit.sh                     # with the benchmarks
 scripts/bench/compare-commit.sh --jit-scale 1000    # longer programs, for changes in the JIT
 scripts/bench/ab-bench.py --scale 1 --programs $PWD/programs/build/src/fp-loop/fp_arith_double <old> <new>
+scripts/bench/ab-bench.py --scale 1 --programs $PWD/programs/build/src/vector-loop/vec_saxpy <old> <new>
 ```
 
 The estimated cycles of a modelled processor are a different matter, and are checked by comparing traces with a reference (see [Performance Estimation](performance-estimation.md)).
