@@ -21,6 +21,11 @@ target_link_libraries(mach-v-interpreted PRIVATE
     mmu
 )
 
+# Test of the floating-point fast path (run by ctest in programs/)
+add_executable(host-float-test ${CMAKE_SOURCE_DIR}/tests/host-float/host_float_test.cpp)
+target_compile_definitions(host-float-test PRIVATE INTERPRETED)
+target_link_libraries(host-float-test PRIVATE softfloat)
+
 # Video and keyboard devices
 if(VIDEO)
     target_link_libraries(mach-v PRIVATE raylib_static)
@@ -40,6 +45,6 @@ endif()
 
 # Keep the executables at <build>/src, where scripts, ctest (programs/) and the
 # docs expect them
-set_target_properties(mach-v mach-v-interpreted PROPERTIES
+set_target_properties(mach-v mach-v-interpreted host-float-test PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/src
 )

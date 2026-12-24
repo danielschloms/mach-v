@@ -3,6 +3,8 @@
 
 add_subdirectory(regression)
 add_subdirectory(riscv-tests)
+# Runs on the host. Built with the simulators (mach-v/src/CMakeLists.txt).
+add_test(NAME host_float COMMAND ${SIMULATOR_BUILD_DIR}/src/host-float-test)
 # Slow to generate and build (~3900 tests, needs go and spike), so off by
 # default (scripts/build/pbuild.sh --vector-tests)
 option(VECTOR_TESTS "Build the riscv-vector-tests" OFF)

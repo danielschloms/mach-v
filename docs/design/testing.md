@@ -67,8 +67,14 @@ digraph testing {
 }
 ```
 
-There are no unit tests in C++.
+With one exception, there are no unit tests in C++.
 Guest programs reach nearly all parts of the simulator through its actual interface, the instruction set, so they keep working when the C++ code behind it is restructured, which unit tests would not.
+
+The exception is `tests/host-float/`, a small program that runs on the host.
+Mach-V computes some floating-point operations on the FPU of the host (see [Instruction Semantics](instruction-semantics.md)), and has to recognize the rare cases in which this would give another result or other exception flags than SoftFloat.
+These cases are more likely to be found by comparing millions of operations directly than by guest programs.
+The program therefore calls both implementations with special values in all combinations, and with random operands whose results are close to the smallest and the largest number.
+It is built together with the simulators, and takes less than a second as the test `host_float`.
 
 ## Common Principles
 
@@ -498,6 +504,7 @@ The name of a test consists of the program, the suite, and the mode, so `-R` wit
 | `ctest -R _act_` | The architecture tests (only built with `--arch-tests`) |
 | `ctest -R '^(V\|Zve).*_act_'` | The vector architecture tests (only built with `--arch-vector-tests`) |
 | `ctest -C full -R '^[FD]-.*_act_'` | The architecture tests of F and D, all of them also on the JIT |
+| `ctest -R host_float` | The comparison of the host's FPU with SoftFloat |
 | `ctest -R jitbg` | The tests with background compilation |
 | `ctest -R _regression_` | All regression tests |
 | `ctest -L known_bug` | The tests of open bugs |
@@ -523,7 +530,7 @@ On every push to `main` and every pull request, GitHub Actions (`.github/workflo
 + *Formatting*, with a fixed version of clang-format, as the output differs between versions.
 + *Builds* with GCC and Clang, for both XLENs.
 + *Static analysis* in the 4 configurations mentioned above.
-+ *Guest tests*, i.e. the regression tests, riscv-tests, the architecture tests without V, and embench-iot on both binaries, for both XLENs.
++ *Guest tests*, i.e. the comparison of the host's FPU with SoftFloat, the regression tests, riscv-tests, the architecture tests without V, and embench-iot on both binaries, for both XLENs.
 + *Random programs*, in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
 
 The seeds in CI are always the same.
