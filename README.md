@@ -251,8 +251,5 @@ assembly) into `<dir>`.
 
 ## AI Usage Disclosure
 
-The base version of this project was built without AI usage, excluding a few commits whose code was almost fully rewritten later by hand, up until and excluding commit [928074d](https://github.com/danielschloms/mach-v/commit/928074d389bed0910ce4cc8ce42b9a26e88392b2).
-Claude Opus 5.5 was subsequently used for further review, refactoring, performance improvements, the implementation of the performance estimation backend, integration of the already implemented F and V extensions, and implementation of the A and D extensions.
-
-
-
+The base version, i.e. everything before commit [928074d](https://github.com/danielschloms/mach-v/commit/928074d389bed0910ce4cc8ce42b9a26e88392b2), was written by hand, except for a few commits that were later almost fully rewritten by hand.
+Since then, Claude has been used for reviews, refactoring, performance improvements, and new features, e.g. the A and D extensions and the performance estimation.
