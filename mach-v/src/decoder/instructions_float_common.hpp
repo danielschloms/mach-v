@@ -13,6 +13,7 @@ extern "C" {
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <cstdint>
 #include <jit/guest_registers.hpp>
 #include <jit/translator.hpp>
@@ -195,7 +196,12 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
 [[gnu::always_inline]] inline auto load_fp(CPU &cpu, Translator &jit,
                                            reg_t const rd, reg_t const rs1,
                                            reg_t const offset) -> void {
-  Access(&cpu, rd, cpu.read_reg(rs1) + offset);
+  if (!Access(&cpu, rd, cpu.read_reg(rs1) + offset)) [[unlikely]] {
+    // Not translated: the block ends here, the trap handler is not part of it
+    jit.end_block();
+    take_load_access_fault(cpu);
+    return;
+  }
   if (jit.enabled) {
     jit.translate_fp_load(cpu, rd, rs1, offset, Bytes, Increment, Access);
   }
@@ -207,7 +213,12 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
 [[gnu::always_inline]] inline auto store_fp(CPU &cpu, Translator &jit,
                                             reg_t const rs2, reg_t const rs1,
                                             reg_t const offset) -> void {
-  Access(&cpu, rs2, cpu.read_reg(rs1) + offset);
+  if (!Access(&cpu, rs2, cpu.read_reg(rs1) + offset)) [[unlikely]] {
+    // Not translated: the block ends here, the trap handler is not part of it
+    jit.end_block();
+    take_store_access_fault(cpu);
+    return;
+  }
   if (jit.enabled) {
     jit.translate_fp_store(cpu, rs2, rs1, offset, Bytes, Increment, Access);
   }

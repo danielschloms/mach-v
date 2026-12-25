@@ -1,7 +1,7 @@
 # Limitations and Future Work
 
 Mach-V is currently a simulator for bare-metal programs on a single hart in machine mode.
-It does not implement interrupts or privilege levels, and takes load and store access faults only for interpreted integer instructions, so it can not run an operating system yet.
+It does not implement interrupts or privilege levels, and takes load and store access faults only for interpreted integer and floating-point instructions, so it can not run an operating system yet.
 Code in writable memory is executed correctly by the interpreter, but compiled blocks are never invalidated, so programs that modify their own code are not supported by `mach-v`.
 
 The [roadmap](https://github.com/danielschloms/mach-v/blob/main/ROADMAP.md) lists the planned work, the most important parts being the following.

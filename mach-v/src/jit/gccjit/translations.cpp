@@ -609,7 +609,7 @@ auto GCCJIT::call_fp_access(MemoryAccess const &access,
   auto params =
       std::to_array({types.void_ptr_type, types.reg_type, types.reg_type});
   auto *const type = gcc_jit_context_new_function_ptr_type(
-      context, nullptr, types.void_type, params.size(), params.data(), 0);
+      context, nullptr, types.bool_type, params.size(), params.data(), 0);
   auto *const function_ptr = gcc_jit_context_new_rvalue_from_ptr(
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       context, type, reinterpret_cast<void *>(slow_path));
@@ -727,7 +727,7 @@ auto GCCJIT::translate_fp_sign(CPU &cpu, SignOp const op, uint32_t const rd,
                                          rhs);
   };
 
-  auto const sign_bit = uint64_t{1} << (n_bytes * 8 - 1);
+  auto const sign_bit = uint64_t{1} << ((n_bytes * 8) - 1);
   auto *const sign_mask = gcc_jit_context_new_rvalue_from_long(
       context, type, static_cast<long>(sign_bit));
   auto *const magnitude_mask = gcc_jit_context_new_rvalue_from_long(

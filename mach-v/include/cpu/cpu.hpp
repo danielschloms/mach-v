@@ -235,8 +235,9 @@ public:
   auto write_pc_rel(reg_t const offset) -> void { pc += offset; }
 };
 
-/// Loads or stores f register @a freg at @a address, through the MMU
-using FpAccess = auto (*)(CPU *cpu, reg_t freg, reg_t address) -> void;
+/// Loads or stores f register @a freg at @a address, through the MMU. False:
+/// access fault.
+using FpAccess = auto (*)(CPU *cpu, reg_t freg, reg_t address) -> bool;
 
 // NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic,
 // cppcoreguidelines-pro-bounds-constant-array-index,

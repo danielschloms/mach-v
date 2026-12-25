@@ -49,16 +49,18 @@ auto negate(float64_t const value) -> float64_t {
 
 // Loads & stores
 
-auto load_f64(CPU *cpu, reg_t const rd, reg_t const address) -> void {
+auto load_f64(CPU *cpu, reg_t const rd, reg_t const address) -> bool {
   uint64_t value = 0;
-  if (MMU::mmu_read(address, &value, double_bytes)) {
-    cpu->write_freg_f64(rd, float64_t{.v = value});
+  if (!MMU::mmu_read(address, &value, double_bytes)) {
+    return false;
   }
+  cpu->write_freg_f64(rd, float64_t{.v = value});
+  return true;
 }
 
-auto store_f64(CPU *cpu, reg_t const rs2, reg_t const address) -> void {
+auto store_f64(CPU *cpu, reg_t const rs2, reg_t const address) -> bool {
   auto const value = cpu->read_freg_f64(rs2).v;
-  MMU::mmu_write(address, &value, double_bytes);
+  return MMU::mmu_write(address, &value, double_bytes);
 }
 
 // Arithmetic

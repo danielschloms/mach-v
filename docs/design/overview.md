@@ -84,7 +84,7 @@ The run loop executes the program until it ends, through a write to `tohost`, th
 To end the program, the device or the semihosting code calls `machine::request_exit()`, which runs an exit hook installed by `main()` and ends the process, from interpreted as well as from compiled code.
 The hook prints the number of executed instructions and the execution speed in *Million Instructions Per Second (MIPS)*.
 For `mach-v`, it additionally prints *SIM MIPS*, which leaves out the time spent compiling on the execution thread, as well as statistics on the blocks and their compilation.
-Exceptions that are already implemented as traps (`ecall`, `ebreak`, illegal instructions, instruction access faults, e.g. after a jump to an address without memory, and access faults of integer loads and stores that are interpreted) jump to the trap handler of the program.
+Exceptions that are already implemented as traps (`ecall`, `ebreak`, illegal instructions, instruction access faults, e.g. after a jump to an address without memory, and access faults of integer and floating-point loads and stores that are interpreted) jump to the trap handler of the program.
 If the program has none, `mtvec` is still 0, and the program usually starts again from there, possibly without ever ending.
 The option `--stop-on-trap` helps to find such errors: it ends the simulation at the first trap, prints its cause and PC, and returns exit code 5.
 Otherwise, the simulator exits with the exit code of the program (see [Ending the Simulation](semihosting.md#ending-the-simulation) for semihosting).

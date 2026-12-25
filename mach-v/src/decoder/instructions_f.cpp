@@ -57,16 +57,18 @@ auto negate(float32_t const value) -> float32_t {
 constexpr uint32_t single_bytes = 4;
 
 // Loaded single-precision values are NaN-boxed
-auto load_f32(CPU *cpu, reg_t const rd, reg_t const address) -> void {
+auto load_f32(CPU *cpu, reg_t const rd, reg_t const address) -> bool {
   uint32_t value = 0;
-  if (MMU::mmu_read(address, &value, single_bytes)) {
-    cpu->write_freg_f32(rd, float32_t{value});
+  if (!MMU::mmu_read(address, &value, single_bytes)) {
+    return false;
   }
+  cpu->write_freg_f32(rd, float32_t{value});
+  return true;
 }
 
 // Stores the low bits, whether they are NaN-boxed or not
-auto store_f32(CPU *cpu, reg_t const rs2, reg_t const address) -> void {
-  MMU::mmu_write(address, cpu->freg_ptr(rs2), single_bytes);
+auto store_f32(CPU *cpu, reg_t const rs2, reg_t const address) -> bool {
+  return MMU::mmu_write(address, cpu->freg_ptr(rs2), single_bytes);
 }
 
 auto f32_is_nan(float32_t const value) -> bool {

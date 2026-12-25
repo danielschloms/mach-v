@@ -1,4 +1,4 @@
-// Integer loads and stores at an address without memory, or that a device
+// Integer and FP loads and stores at an address without memory, or that a device
 // rejects, are access faults: mtval is the first byte that is not accessible,
 // a load does not write rd, a store writes nothing. They were ignored.
 // A load or store that faults is always interpreted here. Not covered yet
@@ -90,6 +90,44 @@ START
   CASE_END(11)
 #endif
 
+  // FP loads and stores
+  CASE_BEGIN(17)
+  li s4, 0
+  li a0, UNMAPPED
+  la a2, value
+  fld fa0, 0(a2)
+  FAULT(LOAD_FAULT, UNMAPPED - 4, flw fa0, -4(a0))
+  FAULT(LOAD_FAULT, UNMAPPED, fld fa0, 0(a0))
+  FAULT(LOAD_FAULT, UNMAPPED + 8, c.fld fa0, 8(a0))
+  FAULT(STORE_FAULT, UNMAPPED, fsw fa0, 0(a0))
+  FAULT(STORE_FAULT, UNMAPPED, fsd fa0, 0(a0))
+  FAULT(STORE_FAULT, UNMAPPED + 8, c.fsd fa0, 8(a0))
+#if __riscv_xlen == 32
+  FAULT(LOAD_FAULT, UNMAPPED + 4, c.flw fa0, 4(a0))
+  FAULT(STORE_FAULT, UNMAPPED + 4, c.fsw fa0, 4(a0))
+  addi s4, s4, -2
+#endif
+  CHECK(s4, 6, 18)
+  // Only the lower half is accessible
+  li a0, RAM_END
+  sw x0, -4(a0)
+  FAULT(LOAD_FAULT, RAM_END, fld fa0, -4(a0))
+  FAULT(STORE_FAULT, RAM_END, fsd fa0, -4(a0))
+  lw a1, -4(a0)
+  CHECK(a1, 0, 19)
+  // A device rejects the access
+  li a0, TOHOST
+  FAULT(LOAD_FAULT, TOHOST, flw fa0, 0(a0))
+  CHECK(s4, 9, 20)
+  // fa0 is unchanged
+  la a2, buffer
+  fsd fa0, 0(a2)
+  lw a1, 0(a2)
+  CHECK(a1, 0x01234567, 21)
+  lw a1, 4(a2)
+  CHECK(a1, 0x3ff00000, 22)
+  CASE_END(17)
+
   PASS
 
   .balign 4
@@ -103,3 +141,10 @@ START
   addi s4, s4, 1
   csrw mepc, s3
   mret
+
+  .data
+  .balign 8
+value:
+  .word 0x01234567, 0x3ff00000
+buffer:
+  .dword 0
