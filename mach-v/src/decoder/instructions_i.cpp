@@ -9,6 +9,7 @@
 #include <architecture/csr.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
@@ -317,22 +318,19 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
   cpu.write_pc_rel(pc_increment);
 }
 
-// NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 auto insn_ecall(CPU &cpu, Translator &jit) -> void {
-  // TODO: Differentiate between privilege levels
-  cpu.csrs[mcause] = m_environment_call_m;
-  cpu.csrs[mepc] = cpu.pc;
 #ifdef PRINT_ASM
   cpu.asm_string += "    ecall";
 #endif
   jit.end_block();
   if (jit.enabled) {
-    jit.translate_ecall(cpu, mtvec, mcause, m_environment_call_m);
+    jit.translate_trap(cpu, m_environment_call_m, 0);
   }
-  // Exceptions jump to the base address, also in vectored mode
-  cpu.write_pc_abs(cpu.csrs[mtvec] & ~mtvec_mode_mask);
+  // TODO(T5.3): the cause depends on the privilege level
+  take_trap(&cpu, m_environment_call_m, 0);
 }
 
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 auto insn_mret(CPU &cpu, Translator &jit) -> void {
   // MIE = MPIE, MPIE = 1, MPP = M (the only privilege level). translate_mret()
   // does the same.

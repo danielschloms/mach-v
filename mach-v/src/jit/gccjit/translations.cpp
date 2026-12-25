@@ -9,6 +9,7 @@
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -1090,28 +1091,29 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 #endif
 }
 
-auto GCCJIT::translate_ecall(CPU &cpu, uint32_t const xtvec_csr,
-                             uint32_t const xcause_csr, reg_t const code)
+auto GCCJIT::translate_trap(CPU &cpu, reg_t const cause, reg_t const tval)
     -> void {
+  auto const &types = parent->types;
+  auto *jit_block = prelude("trap");
 
-  // Create a new block
-  auto *jit_block = prelude("exception");
-
-  // Write cause CSR
-  gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(xcause_csr),
-                               imm_rval(code, false));
-
-  // Write mepc CSR
-  gcc_jit_block_add_assignment(jit_block, nullptr, csr_lval(mepc),
+  // take_trap() reads the PC of the instruction, and sets the one to go to
+  gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval,
                                imm_rval(cpu.pc, false));
 
-  // Jump to exception handler: the base address, also in vectored mode
-  gcc_jit_block_add_assignment(
-      jit_block, nullptr, parent->pc_lval,
-      gcc_jit_context_new_binary_op(context, nullptr,
-                                    GCC_JIT_BINARY_OP_BITWISE_AND,
-                                    parent->types.reg_type, csr_rval(xtvec_csr),
-                                    imm_rval(~mtvec_mode_mask, false)));
+  auto params =
+      std::to_array({types.void_ptr_type, types.reg_type, types.reg_type});
+  auto *const type = gcc_jit_context_new_function_ptr_type(
+      context, nullptr, types.void_type, params.size(), params.data(), 0);
+  auto *const function_ptr = gcc_jit_context_new_rvalue_from_ptr(
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+      context, type, reinterpret_cast<void *>(take_trap));
+  auto args = std::to_array(
+      {gcc_jit_context_new_rvalue_from_ptr(context, types.void_ptr_type, &cpu),
+       imm_rval(cause, false), imm_rval(tval, false)});
+  gcc_jit_block_add_eval(
+      jit_block, nullptr,
+      gcc_jit_context_new_call_through_ptr(context, nullptr, function_ptr,
+                                           args.size(), args.data()));
 
   postlude_abs(cpu, jit_block);
 #ifdef PRINT_RW

@@ -51,9 +51,10 @@ inline constexpr unsigned mstatus_mpp = 11; ///< Lowest bit of MPP of mstatus
 inline constexpr reg_t mstatus_mpp_m = reg_t{3} << mstatus_mpp;
 /// Bit MIE of mstatus as a mask
 inline constexpr reg_t mstatus_mie_mask = reg_t{1} << mstatus_mie;
+/// Bit MPIE of mstatus as a mask
+inline constexpr reg_t mstatus_mpie_mask = reg_t{1} << mstatus_mpie;
 /// Bits of mstatus that mret sets: MPIE, and MPP to machine mode
-inline constexpr reg_t mstatus_mret_set =
-    (reg_t{1} << mstatus_mpie) | mstatus_mpp_m;
+inline constexpr reg_t mstatus_mret_set = mstatus_mpie_mask | mstatus_mpp_m;
 /// Mode (direct, vectored) in the low bits of mtvec, not part of the address
 inline constexpr reg_t mtvec_mode_mask = 3;
 
