@@ -219,7 +219,12 @@ digraph leave_block {
 If an instruction leaves the block often, the block is recorded again, as for any other PC without an entry.
 
 If the instruction accessed a device, its slow path calls the MMU, so that loops which access devices stay in compiled code.
-Floating-point loads and stores always use this variant, as do all loads and stores with a performance model, whose code runs before the instruction and must not run twice.
+Only if the MMU reports an access fault does it leave the block in the same way.
+The interpreter then repeats the access, so a device must not have side effects when it rejects an access.
+All loads and stores also call the MMU if the simulator is built with a performance model, whose code runs before the instruction and would run again in the interpreter.
+Therefore, the estimated cycles of an instruction with an access fault are counted twice in compiled code.
+
+Floating-point loads and stores always call the MMU in their slow path, and still ignore access faults.
 
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.

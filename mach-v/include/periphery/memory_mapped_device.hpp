@@ -47,8 +47,9 @@ public:
                  machine::guest_page_size),
         name_(name) {}
 
-  /// Read @a n_bytes at @a offset into @a dest. False: invalid access.
+  /// Read @a n_bytes at @a offset into @a dest. False: invalid access, without
+  /// side effects, as compiled code lets the interpreter repeat it.
   virtual auto read(reg_t offset, void *dest, size_t n_bytes) -> bool = 0;
-  /// Write @a n_bytes from @a src at @a offset. False: invalid access.
+  /// Write @a n_bytes from @a src at @a offset. False: as for read()
   virtual auto write(reg_t offset, void const *src, size_t n_bytes) -> bool = 0;
 };

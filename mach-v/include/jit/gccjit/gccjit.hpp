@@ -480,6 +480,11 @@ private:
   // costs compile time and host registers. False: not possible.
   auto leave_in_slow_path(MemoryAccess const &access, reg_t pc, bool direct)
       -> bool;
+  // End the slow path of a load or store at pc with success, the result of the
+  // MMU: if false, leave the block, and the interpreter repeats the access and
+  // takes the trap. Returns the block after a successful access.
+  auto end_slow_path(MemoryAccess const &access, reg_t pc,
+                     gcc_jit_rvalue *success) -> gcc_jit_block *;
 
   // The value of n_bytes (unsigned) in f register reg: the canonical NaN if it
   // is not NaN-boxed
