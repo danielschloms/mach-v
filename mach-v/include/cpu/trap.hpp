@@ -39,3 +39,10 @@ inline auto take_trap(CPU *const cpu, reg_t const cause, reg_t const tval)
 
 /// Take the instruction access fault of a failed MMU::fetch() at cpu.pc
 [[gnu::cold]] auto take_instruction_access_fault(CPU &cpu) -> void;
+
+/// Take the load access fault of the instruction at cpu.pc, whose guest read
+/// failed (MMU::mmu_read()). The instruction does not count as executed.
+[[gnu::cold]] auto take_load_access_fault(CPU &cpu) -> void;
+
+/// The same for a store or AMO (MMU::mmu_write())
+[[gnu::cold]] auto take_store_access_fault(CPU &cpu) -> void;

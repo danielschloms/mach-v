@@ -62,6 +62,8 @@ auto cached_code_valid = false;
 // Base and upper bound of the cached executable region
 auto cached_code_base = reg_t{0};
 auto cached_code_end = reg_t{0};
+// See memory_access_fault_address()
+auto fault_address = reg_t{0};
 } // namespace
 
 std::array<uint8_t, memory_size> main_memory{0};
@@ -95,6 +97,12 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
 
 [[gnu::noinline, gnu::cold]] auto mmio_write(reg_t address, void const *src,
                                              uint32_t n_bytes) -> bool;
+
+// Remembers the address of a failed read or write (fault_address), so that the
+// callers need not keep it. Returns false.
+[[gnu::noinline, gnu::cold]] auto
+memory_access_fault(reg_t address, uint32_t n_bytes, AccessFlags required_flags)
+    -> bool;
 
 // memcpy(), but inline for a whole vector register at VLEN, a usual size
 // of a vector load or store. With a size only known at run time, the compiler
@@ -342,7 +350,7 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
         !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #ifdef PRINT_RW
     reg_t traced = 0;
@@ -366,14 +374,14 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     if (!check_r_access(address, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #else
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #endif
 #ifdef PRINT_RW
@@ -434,14 +442,14 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     if (!check_r_access(address, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #else
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #endif
 #ifdef PRINT_RW
@@ -491,14 +499,14 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     if (!check_w_access(address, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, w_access_flag);
     }
 #else
     if (!is_direct_write(address, n_bytes) &&
         !check_memory_access(address, w_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
-      return false;
+      return memory_access_fault(address, n_bytes, w_access_flag);
     }
 #endif
 #ifdef PRINT_RW
@@ -532,7 +540,21 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
   return mmio_write(address, src, n_bytes);
 }
 
+auto memory_access_fault_address() -> reg_t { return fault_address; }
+
 // --- Private function definitions ---
+
+auto memory_access_fault(reg_t const address, uint32_t const n_bytes,
+                         AccessFlags const required_flags) -> bool {
+  fault_address = address;
+  for (reg_t i = 0; i < n_bytes; ++i) {
+    if (!check_memory_access(address + i, required_flags, 1)) {
+      fault_address = address + i;
+      break;
+    }
+  }
+  return false;
+}
 
 auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
     -> bool {
@@ -540,10 +562,11 @@ auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
   auto const it = mmio_device_map.find(base_address);
   if (it == mmio_device_map.end()) {
     CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
-    return false;
+    return memory_access_fault(address, n_bytes, r_access_flag);
   }
   auto *const device = it->second;
-  return device->read(address - device->get_base_address(), dest, n_bytes);
+  return device->read(address - device->get_base_address(), dest, n_bytes) ||
+         memory_access_fault(address, n_bytes, r_access_flag);
 }
 
 auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
@@ -552,10 +575,11 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
   auto const it = mmio_device_map.find(base_address);
   if (it == mmio_device_map.end()) {
     CPRINTF("[MMU] Warning, (MMIO) store access fault\n");
-    return false;
+    return memory_access_fault(address, n_bytes, w_access_flag);
   }
   auto *const device = it->second;
-  return device->write(address - device->get_base_address(), src, n_bytes);
+  return device->write(address - device->get_base_address(), src, n_bytes) ||
+         memory_access_fault(address, n_bytes, w_access_flag);
 }
 
 auto check_x_access(reg_t const address) -> bool {

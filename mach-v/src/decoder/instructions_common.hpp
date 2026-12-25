@@ -20,6 +20,7 @@
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <decoder/f_lib.hpp>
 #include <decoder/v_lib.hpp>
 #include <jit/translator.hpp>
@@ -165,11 +166,17 @@ template <unsigned Bytes, bool Signed, reg_t Len = 4>
 load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
      reg_t const rd, reg_t const rs1, reg_t const offset) -> void {
   auto const address = cpu.read_reg(rs1) + offset;
-  MMU::load<Bytes, Signed>(address,
-                           rd != zero ? cpu.reg_ptr(rd) : &discard_register);
+  auto const success = MMU::load<Bytes, Signed>(
+      address, rd != zero ? cpu.reg_ptr(rd) : &discard_register);
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rd), as_signed(offset), abi(rs1));
 #endif
+  if (!success) [[unlikely]] {
+    // Not translated: the block ends here, the trap handler is not part of it
+    jit.end_block();
+    take_load_access_fault(cpu);
+    return;
+  }
   if (jit.enabled) {
     jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed);
   }
@@ -182,10 +189,16 @@ template <unsigned Bytes, reg_t Len = 4>
 store(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rs2, reg_t const rs1, reg_t const offset) -> void {
   auto const address = cpu.read_reg(rs1) + offset;
-  MMU::store<Bytes>(address, cpu.reg_ptr(rs2));
+  auto const success = MMU::store<Bytes>(address, cpu.reg_ptr(rs2));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rs2), as_signed(offset), abi(rs1));
 #endif
+  if (!success) [[unlikely]] {
+    // Not translated: the block ends here, the trap handler is not part of it
+    jit.end_block();
+    take_store_access_fault(cpu);
+    return;
+  }
   if (jit.enabled) {
     jit.translate_store(cpu, rs2, rs1, offset, Bytes, Len);
   }

@@ -126,6 +126,11 @@ auto mmu_read_to_freg(reg_t address, freg_t *dest, uint32_t n_bytes) -> bool;
 /// Guest write of @a n_bytes from @a src at @a address. False: access fault.
 auto mmu_write(reg_t address, void const *src, uint32_t n_bytes) -> bool;
 
+/// The address that caused the last access fault of a guest read or write: that
+/// of the first byte that is not accessible, or of the access if a device or
+/// the end of a region caused it
+auto memory_access_fault_address() -> reg_t;
+
 /// mmu_read_to_reg(), without the function call for plain memory (nearly all
 /// loads)
 template <unsigned Bytes, bool Signed>
