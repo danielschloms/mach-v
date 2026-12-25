@@ -62,12 +62,13 @@ auto cached_code_valid = false;
 // Base and upper bound of the cached executable region
 auto cached_code_base = reg_t{0};
 auto cached_code_end = reg_t{0};
-auto main_memory = std::array<uint8_t, memory_size>{0};
+} // namespace
+
+std::array<uint8_t, memory_size> main_memory{0};
 // Ranges that can be accessed without a full access check, recomputed whenever
 // a memory region is registered
-auto direct_ranges = DirectAccessRanges{};
+DirectAccessRanges direct_ranges{};
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
-} // namespace
 
 // --- Private function declarations ---
 
@@ -94,20 +95,6 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
 
 [[gnu::noinline, gnu::cold]] auto mmio_write(reg_t address, void const *src,
                                              uint32_t n_bytes) -> bool;
-
-// Fast paths, covering the vast majority of accesses
-[[nodiscard]] inline auto is_direct_read(reg_t const address,
-                                         uint32_t const n_bytes) -> bool {
-  return n_bytes <= direct_ranges.read_end &&
-         address <= direct_ranges.read_end - n_bytes;
-}
-
-[[nodiscard]] inline auto is_direct_write(reg_t const address,
-                                          uint32_t const n_bytes) -> bool {
-  auto const size = direct_ranges.write_end - direct_ranges.write_begin;
-  return n_bytes <= size &&
-         (address - direct_ranges.write_begin) <= size - n_bytes;
-}
 
 // memcpy(), but inline for a whole vector register at VLEN, a usual size
 // of a vector load or store. With a size only known at run time, the compiler

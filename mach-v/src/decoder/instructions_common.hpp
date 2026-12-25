@@ -165,8 +165,8 @@ template <unsigned Bytes, bool Signed, reg_t Len = 4>
 load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
      reg_t const rd, reg_t const rs1, reg_t const offset) -> void {
   auto const address = cpu.read_reg(rs1) + offset;
-  MMU::mmu_read_to_reg(
-      address, rd != zero ? cpu.reg_ptr(rd) : &discard_register, Bytes, Signed);
+  MMU::load<Bytes, Signed>(address,
+                           rd != zero ? cpu.reg_ptr(rd) : &discard_register);
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rd), as_signed(offset), abi(rs1));
 #endif
@@ -182,7 +182,7 @@ template <unsigned Bytes, reg_t Len = 4>
 store(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rs2, reg_t const rs1, reg_t const offset) -> void {
   auto const address = cpu.read_reg(rs1) + offset;
-  MMU::mmu_write(address, cpu.reg_ptr(rs2), Bytes);
+  MMU::store<Bytes>(address, cpu.reg_ptr(rs2));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rs2), as_signed(offset), abi(rs1));
 #endif
