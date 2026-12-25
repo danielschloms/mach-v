@@ -250,40 +250,43 @@ inline auto make_access(CPU *cpu, uint32_t const evl, reg_t const vm,
   };
 }
 
+// Loads and stores return false on an access fault, and true otherwise.
+
 /// Unit-stride (stride = 0 means unit-stride, i.e. nf * EEW) and strided
 /// accesses, including segments
 template <VLSU::Direction Dir>
 inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
                            int64_t const stride, bool const unit,
                            reg_t const vm, uint32_t const eew,
-                           uint32_t const nf) -> void {
+                           uint32_t const nf) -> bool {
   if (!legal(cpu)) {
-    return;
+    return true;
   }
   auto const regs = field_registers(cpu->csrs[vtype], eew, nf, vd);
   if (regs == 0) {
-    return;
+    return true;
   }
   auto memory = Memory{};
   auto const eew_bytes = eew / 8;
-  VLSU::strided<Dir>(
+  auto const result = VLSU::strided<Dir>(
       memory,
       make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
       eew_bytes, cpu->read_reg(rs1),
       unit ? static_cast<int64_t>(nf) * eew_bytes : stride);
   finish(cpu);
+  return result.ok;
 }
 
 /// Fault-only-first unit-stride loads, including segments
 inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
                              reg_t const vm, uint32_t const eew,
-                             uint32_t const nf) -> void {
+                             uint32_t const nf) -> bool {
   if (!legal(cpu)) {
-    return;
+    return true;
   }
   auto const regs = field_registers(cpu->csrs[vtype], eew, nf, vd);
   if (regs == 0) {
-    return;
+    return true;
   }
   auto memory = Memory{};
   auto const eew_bytes = eew / 8;
@@ -296,6 +299,7 @@ inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
     cpu->csrs[vl] = result.element;
   }
   finish(cpu);
+  return result.ok || result.element > 0;
 }
 
 /// Indexed (ordered and unordered) accesses, including segments
@@ -303,55 +307,59 @@ template <VLSU::Direction Dir>
 inline auto access_indexed(CPU *cpu, reg_t const vd, reg_t const rs1,
                            reg_t const vs2, reg_t const vm,
                            uint32_t const index_eew, uint32_t const nf)
-    -> void {
+    -> bool {
   if (!legal(cpu)) {
-    return;
+    return true;
   }
   auto const vtype_value = cpu->csrs[vtype];
   auto const sew = sew_of(vtype_value);
   // Index EMUL must be legal, data EMUL = LMUL
   if (field_registers(vtype_value, index_eew, 1, vs2) == 0) {
-    return;
+    return true;
   }
   auto const regs = field_registers(vtype_value, sew, nf, vd);
   if (regs == 0) {
-    return;
+    return true;
   }
   auto memory = Memory{};
-  VLSU::indexed<Dir>(
+  auto const result = VLSU::indexed<Dir>(
       memory,
       make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
       sew / 8, static_cast<uint8_t>(vs2), index_eew / 8, cpu->read_reg(rs1));
   finish(cpu);
+  return result.ok;
 }
 
 /// Mask loads & stores (vlm.v, vsm.v): EEW = 8, evl = ceil(vl / 8)
 template <VLSU::Direction Dir>
-inline auto access_mask(CPU *cpu, reg_t const vd, reg_t const rs1) -> void {
+inline auto access_mask(CPU *cpu, reg_t const vd, reg_t const rs1) -> bool {
   if (!legal(cpu)) {
-    return;
+    return true;
   }
   auto memory = Memory{};
   auto const evl = static_cast<uint32_t>((cpu->csrs[vl] + 7) / 8);
-  VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), 1,
-                     cpu->read_reg(rs1), 1);
+  auto const result = VLSU::strided<Dir>(
+      memory, make_access(cpu, evl, 1, vd, 1, 1), 1, cpu->read_reg(rs1), 1);
   finish(cpu);
+  return result.ok;
 }
 
 /// Whole register loads & stores (vl<nr>re<eew>.v, vs<nr>r.v), independent
 /// of vtype and vl
 template <VLSU::Direction Dir>
 inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
-                         uint32_t const nr, uint32_t const eew) -> void {
+                         uint32_t const nr, uint32_t const eew) -> bool {
   if (vd % nr != 0) {
-    return;
+    return true;
   }
   auto memory = Memory{};
   auto const eew_bytes = eew / 8;
   auto const evl = (nr * vlen_bytes) / eew_bytes;
-  VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), eew_bytes,
-                     cpu->read_reg(rs1), eew_bytes);
+  auto const result =
+      VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), eew_bytes,
+                         cpu->read_reg(rs1), eew_bytes);
   finish(cpu);
+  return result.ok;
 }
 
 /// Execute F, translate a call to it (if recording) and advance the PC. F uses
@@ -365,6 +373,22 @@ exec_v(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     jit.translate_call<F>(cpu, name, pc_increment, registers, args...);
   }
   cpu.write_pc_rel(pc_increment);
+}
+
+/// exec_v() for a load: F returns false on an access fault, which is ignored
+template <auto F, typename... Args>
+[[gnu::always_inline]] inline auto
+exec_load(CPU &cpu, Translator &jit, char const *name,
+          GuestRegisters const registers, Args const... args) -> void {
+  exec_v<F>(cpu, jit, name, registers, args...);
+}
+
+/// exec_v() for a store: F returns false on an access fault, which is ignored
+template <auto F, typename... Args>
+[[gnu::always_inline]] inline auto
+exec_store(CPU &cpu, Translator &jit, char const *name,
+           GuestRegisters const registers, Args const... args) -> void {
+  exec_v<F>(cpu, jit, name, registers, args...);
 }
 
 #ifdef PRINT_ASM

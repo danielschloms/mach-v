@@ -11,7 +11,8 @@ same in instr_dict_rv64.json) this generates
     prototype (parameter names), see sv_argument(). Loads and stores are derived
     from the instruction name and call the helpers of instructions_v_common.hpp.
   - insn_<insn>(CPU &, Translator &, operands...): executes v_<insn> and translates
-    it into a call of v_<insn>, see vext::exec_v.
+    it into a call of v_<insn>, see vext::exec_v (loads and stores: exec_load and
+    exec_store).
 
 The softvector prototypes are read from softvector.h, expanded by the C++
 preprocessor.
@@ -113,10 +114,19 @@ def fp_scalar_insn(name: str) -> bool:
 
 
 class Generated:
-    def __init__(self, name: str, fields: list[str], body: list[str]):
+    def __init__(self, name: str, fields: list[str], body: list[str], memory: bool):
         self.name = name
         self.fields = fields
         self.body = body
+        # Loads and stores return false on an access fault
+        self.memory = memory
+        self.result = "bool" if memory else "void"
+
+    def executor(self) -> str:
+        """Function of namespace vext that executes and translates it"""
+        if not self.memory:
+            return "exec_v"
+        return "exec_store" if self.name.startswith("vs") else "exec_load"
 
 
 def sv_argument(param: str, name: str, sv_name: str, fields: list[str]) -> str:
@@ -204,26 +214,26 @@ def gen_memory(name: str, fields: list[str]) -> list[str] | None:
         direction, nf, eew, ff = m.groups()
         nf = nf or "1"
         if ff:
-            return [f"vext::load_fault_first(cpu, {reg}, rs1, {vm}, {eew}, {nf});"]
+            return [f"return vext::load_fault_first(cpu, {reg}, rs1, {vm}, {eew}, {nf});"]
         d = load if direction == "l" else store
-        return [f"vext::access_strided<{d}>(cpu, {reg}, rs1, 0, true, {vm}, {eew}, {nf});"]
+        return [f"return vext::access_strided<{d}>(cpu, {reg}, rs1, 0, true, {vm}, {eew}, {nf});"]
     if (m := STRIDED.match(name)) is not None:
         direction, nf, eew = m.groups()
         d = load if direction == "l" else store
         stride = "static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2)))"
-        return [f"vext::access_strided<{d}>(cpu, {reg}, rs1, {stride}, false, {vm}, {eew}, {nf or '1'});"]
+        return [f"return vext::access_strided<{d}>(cpu, {reg}, rs1, {stride}, false, {vm}, {eew}, {nf or '1'});"]
     if (m := INDEXED.match(name)) is not None:
         direction, nf, eew = m.groups()
         d = load if direction == "l" else store
-        return [f"vext::access_indexed<{d}>(cpu, {reg}, rs1, vs2, {vm}, {eew}, {nf or '1'});"]
+        return [f"return vext::access_indexed<{d}>(cpu, {reg}, rs1, vs2, {vm}, {eew}, {nf or '1'});"]
     if (m := WHOLE_LOAD.match(name)) is not None:
         nr, eew = m.groups()
-        return [f"vext::access_whole<{load}>(cpu, {reg}, rs1, {nr}, {eew});"]
+        return [f"return vext::access_whole<{load}>(cpu, {reg}, rs1, {nr}, {eew});"]
     if (m := WHOLE_STORE.match(name)) is not None:
-        return [f"vext::access_whole<{store}>(cpu, {reg}, rs1, {m.group(1)}, 8);"]
+        return [f"return vext::access_whole<{store}>(cpu, {reg}, rs1, {m.group(1)}, 8);"]
     if (m := MASK.match(name)) is not None:
         d = load if m.group(1) == "l" else store
-        return [f"vext::access_mask<{d}>(cpu, {reg}, rs1);"]
+        return [f"return vext::access_mask<{d}>(cpu, {reg}, rs1);"]
     return None
 
 
@@ -266,7 +276,7 @@ def used_registers(gen: Generated) -> str:
 
 def gen_insn(gen: Generated) -> str:
     params = "".join(f", [[maybe_unused]] reg_t const {f}" for f in gen.fields)
-    inner = f"auto v_{gen.name}(CPU *cpu{params}) -> void {{\n"
+    inner = f"auto v_{gen.name}(CPU *cpu{params}) -> {gen.result} {{\n"
     inner += "".join(f"  {line}\n" for line in gen.body)
     inner += "}\n\n"
 
@@ -280,7 +290,7 @@ def gen_insn(gen: Generated) -> str:
     insn += "#ifdef PRINT_ASM\n"
     insn += f'  cpu.asm_string += std::format("    {mnemonic} {asm_fmt}"{asm_args});\n'
     insn += "#endif\n"
-    insn += f'  vext::exec_v<&v_{gen.name}>(cpu, jit, "{gen.name}", {used_registers(gen)}{args});\n'
+    insn += f'  vext::{gen.executor()}<&v_{gen.name}>(cpu, jit, "{gen.name}", {used_registers(gen)}{args});\n'
     insn += "}\n\n"
     return inner, insn
 
@@ -314,8 +324,9 @@ def main():
         if info["extension"][0] != "rv_v":
             continue
         fields = operand_fields(info["variable_fields"])
-        body = gen_vsetvl(name) or gen_memory(name, fields) or gen_arithmetic(name, fields, prototypes)
-        generated.append(Generated(name, fields, body))
+        memory = gen_memory(name, fields)
+        body = memory or gen_vsetvl(name) or gen_arithmetic(name, fields, prototypes)
+        generated.append(Generated(name, fields, body, memory is not None))
 
     out = [
         "/**\n * @file\n * @author Daniel Schloms\n"
