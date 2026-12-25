@@ -86,6 +86,7 @@ The hook prints the number of executed instructions and the execution speed in *
 For `mach-v`, it additionally prints *SIM MIPS*, which leaves out the time spent compiling on the execution thread, as well as statistics on the blocks and their compilation.
 Exceptions that are already implemented as traps (`ecall`, `ebreak`, illegal instructions, instruction access faults, e.g. after a jump to an address without memory, and access faults of loads and stores that are interpreted, except those of vector instructions) jump to the trap handler of the program.
 If the program has none, `mtvec` is still 0, and the program usually starts again from there, possibly without ever ending.
+Misaligned loads and stores are supported, but misaligned atomic instructions cause an access fault, as a trap handler could not emulate them atomically.
 The option `--stop-on-trap` helps to find such errors: it ends the simulation at the first trap, prints its cause and PC, and returns exit code 5.
 Otherwise, the simulator exits with the exit code of the program (see [Ending the Simulation](semihosting.md#ending-the-simulation) for semihosting).
 Compiled code keeps its instruction count in a local variable and only adds it to the total when it leaves the block.

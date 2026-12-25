@@ -79,12 +79,22 @@ constexpr auto apply(Amo const op, reg_t const old, reg_t const src) -> reg_t {
 }
 
 // --- Implementations (also called by translated code) ---
-// False: access fault, rd is not written
+// False: access fault, rd is not written. A misaligned address is an access
+// fault, not a misaligned exception: a trap handler could emulate the latter,
+// but not atomically.
+
+template <unsigned Bytes>
+constexpr auto is_aligned(reg_t const address) -> bool {
+  return (address & (Bytes - 1)) == 0;
+}
 
 /// rd = M[rs1], M[rs1] = M[rs1] op rs2, Bytes wide (words sign extended)
 template <Amo Op, unsigned Bytes>
 auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   auto const address = cpu->read_reg(rs1);
+  if (!is_aligned<Bytes>(address)) [[unlikely]] {
+    return MMU::memory_access_fault(address, Bytes, w_access_flag);
+  }
   reg_t old = 0;
   if (!MMU::load<Bytes, true>(address, &old)) {
     return false;
@@ -101,6 +111,9 @@ auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
 template <unsigned Bytes>
 auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> bool {
   auto const address = cpu->read_reg(rs1);
+  if (!is_aligned<Bytes>(address)) [[unlikely]] {
+    return MMU::memory_access_fault(address, Bytes, r_access_flag);
+  }
   reg_t value = 0;
   cpu->reservation_valid = MMU::load<Bytes, true>(address, &value);
   cpu->reservation_address = address;
@@ -111,10 +124,13 @@ auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> bool {
 }
 
 /// M[rs1] = rs2 if M[rs1] is reserved; rd = 0 on success, else 1. Without a
-/// reservation, the access is not checked (the specification allows both).
+/// reservation, only the alignment is checked (the specification allows both)
 template <unsigned Bytes>
 auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   auto const address = cpu->read_reg(rs1);
+  if (!is_aligned<Bytes>(address)) [[unlikely]] {
+    return MMU::memory_access_fault(address, Bytes, w_access_flag);
+  }
   auto const reserved =
       cpu->reservation_valid && cpu->reservation_address == address;
   cpu->reservation_valid = false;

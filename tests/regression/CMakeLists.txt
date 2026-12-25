@@ -76,6 +76,7 @@ add_regression_test(fp_sign)
 add_regression_test(vector_registers)
 add_regression_test(instruction_access_fault)
 add_regression_test(memory_access_fault)
+add_regression_test(amo_misaligned)
 add_regression_test(fetch_region_end LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(fetch_region_cross LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(illegal INSTRUCTIONS "(359|365)") # RV32|RV64
@@ -117,5 +118,4 @@ foreach(MODE jit int)
 endforeach()
 
 # Open bugs
-add_regression_test(amo_misaligned KNOWN_BUG T5.1)
 add_regression_test(fs_off KNOWN_BUG T5.2)

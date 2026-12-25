@@ -131,6 +131,13 @@ auto mmu_write(reg_t address, void const *src, uint32_t n_bytes) -> bool;
 /// the end of a region caused it
 auto memory_access_fault_address() -> reg_t;
 
+/// Record a failed access for memory_access_fault_address(), so that the
+/// callers need not keep the address. Also for accesses that are not allowed
+/// although the memory is accessible (misaligned atomics). Returns false.
+[[gnu::noinline, gnu::cold]] auto
+memory_access_fault(reg_t address, uint32_t n_bytes, AccessFlags required_flags)
+    -> bool;
+
 /// mmu_read_to_reg(), without the function call for plain memory (nearly all
 /// loads)
 template <unsigned Bytes, bool Signed>

@@ -98,12 +98,6 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
 [[gnu::noinline, gnu::cold]] auto mmio_write(reg_t address, void const *src,
                                              uint32_t n_bytes) -> bool;
 
-// Remembers the address of a failed read or write (fault_address), so that the
-// callers need not keep it. Returns false.
-[[gnu::noinline, gnu::cold]] auto
-memory_access_fault(reg_t address, uint32_t n_bytes, AccessFlags required_flags)
-    -> bool;
-
 // memcpy(), but inline for a whole vector register at VLEN, a usual size
 // of a vector load or store. With a size only known at run time, the compiler
 // calls the library function. Not a switch over more sizes: its jump table
