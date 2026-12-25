@@ -230,6 +230,10 @@ Their fast path also checks the alignment, since a misaligned address is an acce
 An `sc` that leaves the block keeps the reservation, as the one repeated by the interpreter would otherwise fail without a trap.
 Atomic instructions that accessed a device when they were recorded are a call to the C++ function of the interpreter, and leave the block if it reports an access fault.
 
+Vector loads and stores are always such a call.
+If one of their elements causes an access fault, the function sets `vstart` to this element.
+The interpreter then continues there, takes the trap, and does not access the elements before it again.
+
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
 All contexts are therefore compiled with `-fno-strict-aliasing`, as without it, wikisort produced wrong results at `-O2`.
