@@ -111,14 +111,15 @@ programs the JIT pays off: on embench-iot scaled to run 1000 times as long, `mac
 9.6 times faster than `mach-v-interpreted` in total. See the
 [design document](https://github.com/danielschloms/mach-v/blob/main/docs/design/results.md)
 for the measurements.
-The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [-s] <elf>`).
-`mach-v-interpreted` accepts and ignores them.
+The behaviour can be tuned with command line options (`mach-v [-O<n>] [-t <n>] [-s] [--stop-on-trap] <elf>`).
+`mach-v-interpreted` accepts all of them, but ignores those for the JIT (`-O`, `-t` and `-s`).
 
 | Setting              | Default | Description |
 |----------------------|---------|-------------|
 | `-t <n>`             | `300000` | Compile threshold: number of instructions interpreted inside a block before it is compiled. `1` compiles every block the first time it is re-entered (used by the `_jit` tests, with `-s`). |
 | `-O0` ... `-O3`      | `-O2`   | Optimization level of libgccjit. `-O2` generates code as fast as `-O3` and compiles about 25% faster; `-O1` compiles about twice as fast as `-O3`, but its code is about 15% slower than that of `-O2`. |
 | `-s`                 | off     | Compile on the execution thread instead of the background thread. Compilation time is then excluded from SIM MIPS. |
+| `--stop-on-trap`     | off     | End the simulation at the first trap (e.g. `ecall` or a breakpoint) with a message and exit code 5, instead of jumping to the trap handler. |
 
 ## Performance Estimation
 
