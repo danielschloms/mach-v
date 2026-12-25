@@ -56,6 +56,23 @@ auto GCCJIT::get_exit_block(reg_t const pc) -> gcc_jit_block * {
   return exit;
 }
 
+auto GCCJIT::get_leave_exit(reg_t const pc) -> gcc_jit_block * {
+  if (leave_block_ == nullptr) {
+    leave_pc_ = gcc_jit_function_new_local(function, nullptr,
+                                           parent->types.reg_type, "leave_pc");
+    leave_block_ = gcc_jit_function_new_block(function, "leave");
+    gcc_jit_block_add_assignment(leave_block_, nullptr, parent->pc_lval,
+                                 gcc_jit_lvalue_as_rvalue(leave_pc_));
+    gcc_jit_block_end_with_jump(
+        leave_block_, nullptr,
+        state_cache.shared_store_block(get_return_block()));
+  }
+  auto *const exit = gcc_jit_function_new_block(function, "to_leave");
+  gcc_jit_block_add_assignment(exit, nullptr, leave_pc_, imm_rval(pc, false));
+  gcc_jit_block_end_with_jump(exit, nullptr, leave_block_);
+  return exit;
+}
+
 auto GCCJIT::exit_target(reg_t const pc) -> gcc_jit_block * {
   // An entry of a block in the same batch, which is compiled with this block:
   // direct call

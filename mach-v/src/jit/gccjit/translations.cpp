@@ -421,10 +421,20 @@ auto GCCJIT::direct_write_block(MemoryAccess const &access,
   return fast;
 }
 
+auto GCCJIT::leave_in_slow_path(MemoryAccess const &access, reg_t const pc,
+                                bool const direct) -> bool {
+  // The interpreter would run the code of the hook again
+  if (!direct || instrumented_) {
+    return false;
+  }
+  gcc_jit_block_end_with_jump(access.slow, nullptr, get_leave_exit(pc));
+  return true;
+}
+
 auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
                             reg_t const offset, size_t const n_bytes,
-                            reg_t const pc_increment, bool const is_signed)
-    -> void {
+                            reg_t const pc_increment, bool const is_signed,
+                            bool const direct) -> void {
 
   auto const &types = parent->types;
   auto const access = begin_memory_access("load", rs1, offset);
@@ -446,30 +456,32 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
 
-  // Slow path: MMIO or access fault, go through the MMU. It reads into a
-  // local, as rd is cached in a local (on a fault, rd keeps its value). Also
-  // for x0, as reading a device can have side effects.
-  auto *loaded = gcc_jit_function_new_local(function, nullptr, types.reg_type,
-                                            "load_value");
-  gcc_jit_block_add_assignment(access.slow, nullptr, loaded, reg_rval(rd));
-  auto args = std::to_array({
-      access.address,
-      gcc_jit_lvalue_get_address(loaded, nullptr),
-      gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
-                                           static_cast<long>(n_bytes)),
-      gcc_jit_context_new_rvalue_from_int(context, types.bool_type,
-                                          static_cast<int>(is_signed)),
-  });
-  gcc_jit_block_add_eval(access.slow, nullptr,
-                         gcc_jit_context_new_call_through_ptr(
-                             context, nullptr,
-                             parent->functions.mmu_read_to_reg_ptr, args.size(),
-                             args.data()));
-  if (rd != zero) {
-    gcc_jit_block_add_assignment(access.slow, nullptr, reg_lval(rd),
-                                 gcc_jit_lvalue_as_rvalue(loaded));
+  if (!leave_in_slow_path(access, cpu.pc, direct)) {
+    // Slow path: MMIO or access fault, go through the MMU. It reads into a
+    // local, as rd is cached in a local (on a fault, rd keeps its value). Also
+    // for x0, as reading a device can have side effects.
+    auto *loaded = gcc_jit_function_new_local(function, nullptr, types.reg_type,
+                                              "load_value");
+    gcc_jit_block_add_assignment(access.slow, nullptr, loaded, reg_rval(rd));
+    auto args = std::to_array({
+        access.address,
+        gcc_jit_lvalue_get_address(loaded, nullptr),
+        gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
+                                             static_cast<long>(n_bytes)),
+        gcc_jit_context_new_rvalue_from_int(context, types.bool_type,
+                                            static_cast<int>(is_signed)),
+    });
+    gcc_jit_block_add_eval(access.slow, nullptr,
+                           gcc_jit_context_new_call_through_ptr(
+                               context, nullptr,
+                               parent->functions.mmu_read_to_reg_ptr,
+                               args.size(), args.data()));
+    if (rd != zero) {
+      gcc_jit_block_add_assignment(access.slow, nullptr, reg_lval(rd),
+                                   gcc_jit_lvalue_as_rvalue(loaded));
+    }
+    gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
   }
-  gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
 
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
@@ -481,7 +493,8 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
 
 auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
                              reg_t const offset, size_t const n_bytes,
-                             reg_t const pc_increment) -> void {
+                             reg_t const pc_increment, bool const direct)
+    -> void {
 
   auto const &types = parent->types;
   auto const access = begin_memory_access("store", rs1, offset);
@@ -502,25 +515,28 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
 
-  // Slow path: MMIO or access fault, go through the MMU. It writes from a
-  // local, as rs2 is cached in a local.
-  auto *stored = gcc_jit_function_new_local(function, nullptr, types.reg_type,
-                                            "store_value");
-  gcc_jit_block_add_assignment(access.slow, nullptr, stored, reg_rval(rs2));
-  auto *rs2_ptr_rval = gcc_jit_context_new_cast(
-      context, nullptr, gcc_jit_lvalue_get_address(stored, nullptr),
-      types.void_ptr_type);
-  auto args = std::to_array({
-      access.address,
-      rs2_ptr_rval,
-      gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
-                                           static_cast<long>(n_bytes)),
-  });
-  gcc_jit_block_add_eval(access.slow, nullptr,
-                         gcc_jit_context_new_call_through_ptr(
-                             context, nullptr, parent->functions.mmu_write_ptr,
-                             args.size(), args.data()));
-  gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
+  if (!leave_in_slow_path(access, cpu.pc, direct)) {
+    // Slow path: MMIO or access fault, go through the MMU. It writes from a
+    // local, as rs2 is cached in a local.
+    auto *stored = gcc_jit_function_new_local(function, nullptr, types.reg_type,
+                                              "store_value");
+    gcc_jit_block_add_assignment(access.slow, nullptr, stored, reg_rval(rs2));
+    auto *rs2_ptr_rval = gcc_jit_context_new_cast(
+        context, nullptr, gcc_jit_lvalue_get_address(stored, nullptr),
+        types.void_ptr_type);
+    auto args = std::to_array({
+        access.address,
+        rs2_ptr_rval,
+        gcc_jit_context_new_rvalue_from_long(context, types.u32_type,
+                                             static_cast<long>(n_bytes)),
+    });
+    gcc_jit_block_add_eval(
+        access.slow, nullptr,
+        gcc_jit_context_new_call_through_ptr(context, nullptr,
+                                             parent->functions.mmu_write_ptr,
+                                             args.size(), args.data()));
+    gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
+  }
 
   postlude_rel(cpu, access.block, pc_increment, access.join);
 

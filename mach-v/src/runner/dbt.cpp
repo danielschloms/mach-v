@@ -107,9 +107,10 @@ auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
     ++record.executions;
     return;
   }
-  // The block function has no entry at pc (it was not entered there before
-  // it was compiled): interpret. If that happens often, the block is
-  // recorded again, with pc as an entry.
+  // The block function has no entry at pc (it was not entered there before it
+  // was compiled), or it left before a load or store at pc, which accesses a
+  // device or fails (GCCJIT::get_leave_exit()): interpret. If that happens
+  // often, the block is recorded again, with pc as an entry.
   interpret_block(id, disabled_jit);
   if (!std::ranges::contains(record.entries, pc)) {
     record.entries.push_back(pc);

@@ -62,6 +62,9 @@ public:
   /// have changed so far, then jumps to @a next. Default: all, for an exit.
   auto store_block(gcc_jit_block *next, uintptr_t begin = 0,
                    uintptr_t end = UINTPTR_MAX) -> gcc_jit_block *;
+  /// New block that writes back every cached value that any instruction
+  /// changes, then jumps to @a next: for an exit that instructions share
+  auto shared_store_block(gcc_jit_block *next) -> gcc_jit_block *;
   /// New block that reloads the cached values in [begin, end), then jumps to
   /// @a next (after a call that may have changed them)
   auto load_block(gcc_jit_block *next, uintptr_t begin, uintptr_t end)
@@ -81,8 +84,9 @@ private:
     uintptr_t begin;
     uintptr_t end;
     bool reload;
-    size_t instruction;
+    size_t instruction; // shared: any
   };
+  static constexpr size_t shared = SIZE_MAX;
 
   struct Entry {
     void *address;
@@ -108,8 +112,10 @@ private:
   [[nodiscard]] auto
   changed_values(std::span<std::vector<size_t> const> successors) const
       -> std::vector<std::vector<bool>>;
+  // written[v]: any instruction writes value v
+  [[nodiscard]] auto written_values() const -> std::vector<bool>;
   auto new_fixup(gcc_jit_block *next, uintptr_t begin, uintptr_t end,
-                 bool reload) -> gcc_jit_block *;
+                 bool reload, size_t instruction) -> gcc_jit_block *;
   [[nodiscard]] auto memory(Entry const &entry) const -> gcc_jit_lvalue *;
 };
 

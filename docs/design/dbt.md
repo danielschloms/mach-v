@@ -88,7 +88,7 @@ void bfi_37(uint32_t PC) {
 i_100: // lw a0, 0(a1)
   addr = a1 + 0;
   if (addr <= ram_end - 4) a0 = *(int32_t *)&memory[addr];
-  else mmu_read_to_reg(addr, &a0, 4, true);
+  else { leave_pc = 0x100; goto leave; } // Interpret this instruction
   icount++;
 i_104: // beqz a0, 0x110
   icount++;
@@ -99,6 +99,11 @@ i_114: // bne a1, a3, 0x100
   if (__builtin_expect(a1 != a3, 1)) goto i_100;
   // Exit: write back what may have changed, then continue at 0x118
   cpu.pc = 0x118;
+  cpu.x[10] = a0; cpu.x[11] = a1; cpu.x[12] = a2;
+  cpu.instruction_count += icount;
+  return;
+leave: // Shared by all loads and stores (see Memory Accesses)
+  cpu.pc = leave_pc;
   cpu.x[10] = a0; cpu.x[11] = a1; cpu.x[12] = a2;
   cpu.instruction_count += icount;
   return;
@@ -171,8 +176,50 @@ Registers that are only read are then never written back, and GCC can also remov
 
 Loads and stores in compiled code have the same 2 paths as in the interpreter.
 The *fast path* is a single comparison of the address against the end of the readable (or writable) memory, followed by a direct access to the memory array, whose address is a constant in the compiled code.
-The *slow path* calls the MMU, which handles devices and access faults.
 Since nearly all accesses go to regular memory, the common case is only a few host instructions.
+
+The *slow path* handles devices and access faults, and depends on what the instruction accessed when it was recorded.
+If an integer load or store accessed regular memory, it probably always does, so its slow path does not contain a call to the MMU.
+Instead, it leaves the block before the instruction, and the interpreter executes the instruction.
+A call would cost compilation time at every load and store, and GCC could keep fewer guest registers in host registers across a loop that contains one.
+
+The figure below shows the way from the load or store to the interpreter and back.
+Firstly, the block function stores the PC of the instruction to `cpu.pc`, writes back the guest registers, adds the instruction count, and returns to the run loop, without having changed anything on behalf of the instruction.
+All loads and stores of a block share this code, and only differ in the PC.
+Secondly, the run loop continues at this PC as at any other.
+If the block function has an entry there, it is called again, but leaves at once.
+In this case, as well as without an entry, it returns without having executed an instruction, which tells the run loop to interpret.
+Lastly, the interpreter executes the instruction like every other one, i.e. it accesses the device, or takes the trap if the access fails.
+Compiled code therefore needs no code for traps, and the registers, `mepc`, and the instruction count are the same as in the interpreter.
+
+```{graphviz}
+:caption: A load or store in compiled code whose address is outside regular memory.
+
+digraph leave_block {
+  rankdir=LR;
+  graph [fontname="sans-serif", fontsize=11, nodesep=0.35, ranksep=0.6, bgcolor="#ffffff", pad=0.2];
+  node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", color="#888888", fontname="sans-serif", fontsize=11];
+  edge [color="#666666", fontname="sans-serif", fontsize=9, fontcolor="#444444"];
+
+  access [label="load or store\n(compiled)"];
+  leave [label="leave\n(shared)"];
+  loop [label="run loop"];
+  interpreter [label="interpreter"];
+  next [label="next instruction", fillcolor="#ffffff"];
+  handler [label="trap handler", fillcolor="#ffffff"];
+
+  access -> leave [label=" address outside\n regular memory"];
+  leave -> loop [label=" cpu.pc, registers,\n instruction count"];
+  loop -> interpreter [label=" 0 instructions\n executed"];
+  interpreter -> next [label=" device"];
+  interpreter -> handler [label=" access fault"];
+}
+```
+
+If an instruction leaves the block often, the block is recorded again, as for any other PC without an entry.
+
+If the instruction accessed a device, its slow path calls the MMU, so that loops which access devices stay in compiled code.
+Floating-point loads and stores always use this variant, as do all loads and stores with a performance model, whose code runs before the instruction and must not run twice.
 
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
@@ -203,4 +250,5 @@ All numbers were measured with `perf` on (scaled) embench-iot, on the execution 
 | Any instruction is an entry | Only PCs the block was entered at are entries | 13 % faster on 20× embench-iot; compilation 26 % faster |
 | Guest registers in memory | Guest registers in locals, written back only where changed | Up to 1.35 times faster |
 | Compile on the execution thread, one block at a time | Batches of hot blocks on a background thread | Fixed cost shared; execution continues while compiling |
+| Call the MMU for all accesses outside regular memory | Leave the block if the instruction accessed regular memory when it was recorded | 27 % fewer cycles on 20× embench-iot, compilation 38 % faster |
 | Return to the dispatcher after each block | Direct calls to compiled blocks, and through the entry table | 18 % faster compiled code |

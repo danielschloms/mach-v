@@ -53,10 +53,11 @@ concept TranslatorBackend =
       jit.translate_set_imm(cpu, cmp, reg, reg, reg, reg);
       // rd = value: (cpu, rd, value, len)
       jit.translate_assign(cpu, reg, reg, reg);
-      // (cpu, rd, rs1, offset, n_bytes, len, is_signed)
-      jit.translate_load(cpu, reg, reg, reg, bytes, reg, flag);
-      // (cpu, rs2, rs1, offset, n_bytes, len)
-      jit.translate_store(cpu, reg, reg, reg, bytes, reg);
+      // (cpu, rd, rs1, offset, n_bytes, len, is_signed, direct), direct: this
+      // time, it accessed plain memory
+      jit.translate_load(cpu, reg, reg, reg, bytes, reg, flag, flag);
+      // (cpu, rs2, rs1, offset, n_bytes, len, direct)
+      jit.translate_store(cpu, reg, reg, reg, bytes, reg, flag);
       // The same with an f register: (..., len, slow_path)
       jit.translate_fp_load(cpu, reg, reg, reg, bytes, reg, fp_access);
       jit.translate_fp_store(cpu, reg, reg, reg, bytes, reg, fp_access);
@@ -105,10 +106,10 @@ public:
                         reg_t /*len*/) -> void {}
   auto translate_load(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
                       reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
-                      bool /*is_signed*/) -> void {}
+                      bool /*is_signed*/, bool /*direct*/) -> void {}
   auto translate_store(CPU & /*cpu*/, reg_t /*rs2*/, reg_t /*rs1*/,
-                       reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/)
-      -> void {}
+                       reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
+                       bool /*direct*/) -> void {}
   auto translate_fp_load(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
                          reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
                          FpAccess /*slow_path*/) -> void {}

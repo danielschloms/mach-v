@@ -79,6 +79,12 @@ private:
   // The part of get_exit_block() after the stores: call or return
   auto exit_target(reg_t pc) -> gcc_jit_block *;
 
+  // Exit to the run loop before the instruction at pc, which the interpreter
+  // then executes. All of them share leave_block_ and differ only in leave_pc_.
+  auto get_leave_exit(reg_t pc) -> gcc_jit_block *;
+  gcc_jit_block *leave_block_ = nullptr;
+  gcc_jit_lvalue *leave_pc_ = nullptr;
+
   // Exit to pc (cpu.pc and the cached state stored): call the function in its
   // entry table slot if there is one, else return. All such exits share one
   // lookup (chain_block_) and differ only in chain_pc_.
@@ -153,6 +159,7 @@ public:
     hook_context_ = hook_context;
     hook_insn_ = insn;
     hook_pc_ = pc;
+    instrumented_ = true;
   }
 
   /// @name Movable, not copyable
@@ -333,10 +340,10 @@ public:
   auto translate_assign(CPU &cpu, uint32_t rd, reg_t value, reg_t pc_increment)
       -> void;
   auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
-                      size_t n_bytes, reg_t pc_increment, bool is_signed)
-      -> void;
+                      size_t n_bytes, reg_t pc_increment, bool is_signed,
+                      bool direct) -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
-                       size_t n_bytes, reg_t pc_increment) -> void;
+                       size_t n_bytes, reg_t pc_increment, bool direct) -> void;
   /// Load or store of a floating-point register. @a slow_path executes it
   /// through the MMU (memory mapped devices, access faults).
   auto translate_fp_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
@@ -436,6 +443,7 @@ private:
   void *hook_context_ = nullptr;
   Instruction hook_insn_ = 0;
   reg_t hook_pc_ = 0;
+  bool instrumented_ = false; // Instructions have hooks
   // Entry block of the instruction being translated if its hook code ended in
   // another block, which prelude() returned (see head_of())
   gcc_jit_block *head_ = nullptr;
@@ -466,6 +474,12 @@ private:
       -> gcc_jit_block *;
   auto direct_write_block(MemoryAccess const &access, size_t n_bytes) const
       -> gcc_jit_block *;
+
+  // The slow path of a load or store at pc that accessed plain memory when it
+  // was recorded (direct): leave the block, instead of a call of the MMU, which
+  // costs compile time and host registers. False: not possible.
+  auto leave_in_slow_path(MemoryAccess const &access, reg_t pc, bool direct)
+      -> bool;
 
   // The value of n_bytes (unsigned) in f register reg: the canonical NaN if it
   // is not NaN-boxed

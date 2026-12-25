@@ -178,7 +178,8 @@ load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     return;
   }
   if (jit.enabled) {
-    jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed);
+    jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed,
+                       MMU::is_direct_read(address, Bytes));
   }
   cpu.write_pc_rel(Len);
 }
@@ -200,7 +201,8 @@ store(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     return;
   }
   if (jit.enabled) {
-    jit.translate_store(cpu, rs2, rs1, offset, Bytes, Len);
+    jit.translate_store(cpu, rs2, rs1, offset, Bytes, Len,
+                        MMU::is_direct_write(address, Bytes));
   }
   cpu.write_pc_rel(Len);
 }

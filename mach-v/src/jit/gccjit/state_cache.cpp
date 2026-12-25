@@ -62,12 +62,17 @@ auto StateCache::local(void *const address, gcc_jit_type *const type,
 
 auto StateCache::store_block(gcc_jit_block *const next, uintptr_t const begin,
                              uintptr_t const end) -> gcc_jit_block * {
-  return new_fixup(next, begin, end, false);
+  return new_fixup(next, begin, end, false, instruction_);
+}
+
+auto StateCache::shared_store_block(gcc_jit_block *const next)
+    -> gcc_jit_block * {
+  return new_fixup(next, 0, UINTPTR_MAX, false, shared);
 }
 
 auto StateCache::load_block(gcc_jit_block *const next, uintptr_t const begin,
                             uintptr_t const end) -> gcc_jit_block * {
-  return new_fixup(next, begin, end, true);
+  return new_fixup(next, begin, end, true, instruction_);
 }
 
 auto StateCache::load_all(gcc_jit_block *const block) const -> void {
@@ -106,10 +111,21 @@ auto StateCache::changed_values(
   return changed;
 }
 
+auto StateCache::written_values() const -> std::vector<bool> {
+  auto written = std::vector<bool>(values_.size(), false);
+  for (auto const index : written_ | std::views::join) {
+    written.at(index) = true;
+  }
+  return written;
+}
+
 auto StateCache::finalize(std::span<std::vector<size_t> const> successors)
     -> void {
   auto const changed = changed_values(successors);
+  auto const written = written_values();
   for (auto const &fixup : fixups_) {
+    auto const &to_store =
+        fixup.instruction == shared ? written : changed.at(fixup.instruction);
     for (auto const &[index, entry] : std::views::enumerate(values_)) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       auto const address = reinterpret_cast<uintptr_t>(entry.address);
@@ -119,7 +135,7 @@ auto StateCache::finalize(std::span<std::vector<size_t> const> successors)
       if (fixup.reload) {
         gcc_jit_block_add_assignment(fixup.block, nullptr, entry.local,
                                      gcc_jit_lvalue_as_rvalue(memory(entry)));
-      } else if (changed.at(fixup.instruction).at(static_cast<size_t>(index))) {
+      } else if (to_store.at(static_cast<size_t>(index))) {
         // Values that did not change still equal the memory
         gcc_jit_block_add_assignment(fixup.block, nullptr, memory(entry),
                                      gcc_jit_lvalue_as_rvalue(entry.local));
@@ -131,8 +147,8 @@ auto StateCache::finalize(std::span<std::vector<size_t> const> successors)
 }
 
 auto StateCache::new_fixup(gcc_jit_block *const next, uintptr_t const begin,
-                           uintptr_t const end, bool const reload)
-    -> gcc_jit_block * {
+                           uintptr_t const end, bool const reload,
+                           size_t const instruction) -> gcc_jit_block * {
   auto *const block = gcc_jit_function_new_block(
       function_, reload ? "state_load" : "state_store");
   fixups_.push_back(Fixup{
@@ -141,7 +157,7 @@ auto StateCache::new_fixup(gcc_jit_block *const next, uintptr_t const begin,
       .begin = begin,
       .end = end,
       .reload = reload,
-      .instruction = instruction_,
+      .instruction = instruction,
   });
   return block;
 }
