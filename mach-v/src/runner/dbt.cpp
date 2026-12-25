@@ -9,6 +9,7 @@
 #include <architecture/riscv.hpp>
 #include <chrono>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <decoder/decoder.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/batch.hpp>
@@ -40,14 +41,9 @@ auto Dbt::run() -> void {
   auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
 
   while (true) {
-    if (!run_known_blocks(current_jit, disabled_jit)) {
-      return;
-    }
+    run_known_blocks(current_jit, disabled_jit);
     // No block found: execute the instruction and record it
-    if (!step(current_jit)) {
-      // TODO: should trap
-      break;
-    }
+    step(current_jit);
     if (current_jit.done && current_jit.initialized) {
       finish_block(current_jit);
     }
@@ -55,12 +51,12 @@ auto Dbt::run() -> void {
 }
 
 auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
-                           gccjit::GCCJIT &disabled_jit) -> bool {
+                           gccjit::GCCJIT &disabled_jit) -> void {
   auto &cpu = cpu_;
   while (true) {
     auto const id = cpu.pc_target_map.find(cpu.pc);
     if (id == PcTargetMap::npos) {
-      return true;
+      return;
     }
     // If a block is currently being built, finish it and directly chain it
     // to this block
@@ -84,21 +80,22 @@ auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
          (block.is_compiled ? record.missed : record.interpreted) >=
              2 * compile_threshold_)) {
       rerecord_block(id);
-      return true;
+      return;
     }
     if (!block.is_compiled) {
       // Compiles the block if it is hot and compilation is synchronous
       maybe_submit_batch(current_jit);
     }
-    if (block.is_compiled ? !run_compiled_block(id, disabled_jit)
-                          : !interpret_block(id, disabled_jit)) {
-      return false;
+    if (block.is_compiled) {
+      run_compiled_block(id, disabled_jit);
+    } else {
+      interpret_block(id, disabled_jit);
     }
   }
 }
 
 auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
-    -> bool {
+    -> void {
   auto &record = records_[id];
   auto const pc = cpu_.pc;
   auto const before = cpu_.instruction_count;
@@ -108,14 +105,12 @@ auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
   in_compiled_code_ = false;
   if (cpu_.instruction_count != before) {
     ++record.executions;
-    return true;
+    return;
   }
   // The block function has no entry at pc (it was not entered there before
   // it was compiled): interpret. If that happens often, the block is
   // recorded again, with pc as an entry.
-  if (!interpret_block(id, disabled_jit)) {
-    return false;
-  }
+  interpret_block(id, disabled_jit);
   if (!std::ranges::contains(record.entries, pc)) {
     record.entries.push_back(pc);
   }
@@ -124,7 +119,6 @@ auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
       record.missed >= compile_threshold_) {
     record.state = BlockState::dropped_hot;
   }
-  return true;
 }
 
 auto Dbt::print_stats(double const elapsed) -> void {
@@ -186,7 +180,7 @@ auto Dbt::print_stats(double const elapsed) -> void {
   std::println("[Main] Compiled blocks: {} of {}", n_compiled, blocks_.size());
 }
 
-auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
+auto Dbt::step(gccjit::GCCJIT &jit) -> void {
   auto &cpu = cpu_;
   cpu.jit = &jit;
 #ifndef PRINT_ASM
@@ -194,12 +188,15 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
   if (auto *const entry = cached_entry(cpu.pc); entry != nullptr) [[likely]] {
     cpu.instruction_count++;
     entry->handler(cpu, entry->insn);
-    return true;
+    return;
   }
 #endif
   Instruction instruction = 0;
   if (!MMU::fetch(cpu.pc, instruction)) {
-    return false;
+    // The trap handler does not belong to the recorded block
+    jit.end_block();
+    take_instruction_access_fault(cpu);
+    return;
   }
   cpu.instruction_count++;
   decode(cpu, instruction);
@@ -208,11 +205,10 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> bool {
   // when recording and when interpreting a known block
   print_trace(cpu);
 #endif
-  return true;
 }
 
 auto Dbt::interpret_block(size_t const id, gccjit::GCCJIT &disabled_jit)
-    -> bool {
+    -> void {
   // Interpret with threaded dispatch, but stop once the block may become hot,
   // so the state change is not delayed
   auto &record = records_[id];
@@ -224,9 +220,7 @@ auto Dbt::interpret_block(size_t const id, gccjit::GCCJIT &disabled_jit)
   disabled_jit.dispatch_block = id;
   disabled_jit.dispatch_budget = std::min(until_hot, max_dispatch_budget) - 1;
   auto const before = cpu_.instruction_count;
-  if (!step(disabled_jit)) {
-    return false;
-  }
+  step(disabled_jit);
   disabled_jit.dispatch_budget = 0;
   record.interpreted += cpu_.instruction_count - before;
   if (counting && record.interpreted >= compile_threshold_) {
@@ -237,7 +231,6 @@ auto Dbt::interpret_block(size_t const id, gccjit::GCCJIT &disabled_jit)
       record.state = BlockState::dropped_hot;
     }
   }
-  return true;
 }
 
 auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {

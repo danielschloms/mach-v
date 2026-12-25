@@ -1,12 +1,15 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Ending the simulation at a trap (--stop-on-trap).
+ * @brief Traps: the instruction access fault, and ending the simulation at a
+ * trap (--stop-on-trap).
  */
 
 #include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <cstdio>
+#include <mmu/mmu.hpp>
 #include <print>
 #include <runner/exit.hpp>
 #include <string_view>
@@ -45,4 +48,9 @@ auto stop_at_trap(reg_t const pc, reg_t const cause, reg_t const tval) -> void {
                "[Trap] Stopped at pc=0x{:x}: {} (mcause {}, mtval 0x{:x})", pc,
                exception_name(cause), cause, tval);
   machine::request_exit(machine::exit_code_trap);
+}
+
+auto take_instruction_access_fault(CPU &cpu) -> void {
+  take_trap(&cpu, m_instruction_access_fault,
+            MMU::instruction_access_fault_address(cpu.pc));
 }

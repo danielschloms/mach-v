@@ -79,6 +79,11 @@ auto guest_span(reg_t address, reg_t n_bytes, AccessFlags access_flags)
 /// compressed instruction are undefined. False (out untouched): access fault.
 auto fetch(reg_t pc, Instruction &out) -> bool;
 
+/// The address that caused the instruction access fault of a failed fetch() at
+/// @a pc: @a pc, or @a pc + 2 if only the upper half of the instruction is not
+/// executable
+auto instruction_access_fault_address(reg_t pc) -> reg_t;
+
 /// Guest read of @a n_bytes at @a address into @a dest, through the access
 /// checks or from a memory mapped device. False: access fault.
 auto mmu_read(reg_t address, void *dest, uint32_t n_bytes) -> bool;

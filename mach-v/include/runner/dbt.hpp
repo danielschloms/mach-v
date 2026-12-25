@@ -44,10 +44,9 @@ public:
   auto operator=(Dbt &&) -> Dbt & = delete;
   ~Dbt() = default;
 
-  /// Executes instructions until an instruction fetch fails, and returns with
-  /// the PC at the failing address. The guest exits through
-  /// machine::request_exit(), which does not return.
-  auto run() -> void;
+  /// Executes instructions until the guest exits through
+  /// machine::request_exit(). Does not return.
+  [[noreturn]] auto run() -> void;
 
   /// Time spent compiling on the execution thread (synchronous compilation)
   [[nodiscard]] auto compile_time() const -> double { return compile_time_; }
@@ -117,31 +116,30 @@ private:
   /**
    * @brief Fetch, decode and execute (and translate, if @a jit records) the
    * instruction at the PC. Instructions of immutable code are decoded only
-   * once, through the decode cache. Returns false on a fetch fault.
+   * once, through the decode cache.
    */
-  auto step(gccjit::GCCJIT &jit) -> bool;
+  auto step(gccjit::GCCJIT &jit) -> void;
 
   /**
    * @brief Execute known blocks, compiled ones natively and the others
    * interpreted, until the PC is outside of them. Finishes the block
-   * @a current_jit records first. Returns false on a fetch fault.
+   * @a current_jit records first.
    */
   auto run_known_blocks(gccjit::GCCJIT &current_jit,
-                        gccjit::GCCJIT &disabled_jit) -> bool;
+                        gccjit::GCCJIT &disabled_jit) -> void;
 
   /**
    * @brief Interpret the known block @a id, without recording it, and count
    * its instructions towards the compile threshold (if it is not compiled).
-   * Returns false on a fetch fault.
    */
-  auto interpret_block(size_t id, gccjit::GCCJIT &disabled_jit) -> bool;
+  auto interpret_block(size_t id, gccjit::GCCJIT &disabled_jit) -> void;
 
   /**
    * @brief Run the compiled block @a id at cpu.pc. If its function has no
    * entry there, interpret it instead (and record cpu.pc as an entry for
-   * when it is recorded again). Returns false on a fetch fault.
+   * when it is recorded again).
    */
-  auto run_compiled_block(size_t id, gccjit::GCCJIT &disabled_jit) -> bool;
+  auto run_compiled_block(size_t id, gccjit::GCCJIT &disabled_jit) -> void;
 
   /// Add the block recorded by @a jit to the batch and start the next one
   auto finish_block(gccjit::GCCJIT &jit) -> void;

@@ -36,3 +36,6 @@ inline auto take_trap(CPU *const cpu, reg_t const cause, reg_t const tval)
   cpu->write_pc_abs(csrs[mtvec] & ~mtvec_mode_mask);
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+
+/// Take the instruction access fault of a failed MMU::fetch() at cpu.pc
+[[gnu::cold]] auto take_instruction_access_fault(CPU &cpu) -> void;

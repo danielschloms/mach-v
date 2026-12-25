@@ -7,6 +7,7 @@
 #include "trace.hpp"
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <decoder/decoder.hpp>
 #include <mmu/mmu.hpp>
 #include <runner/interpreter.hpp>
@@ -26,8 +27,8 @@ auto Interpreter::run() -> void {
 #endif
     Instruction instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {
-      // TODO: should trap
-      break;
+      take_instruction_access_fault(cpu);
+      continue;
     }
     cpu.instruction_count++;
     decode(cpu, instruction);

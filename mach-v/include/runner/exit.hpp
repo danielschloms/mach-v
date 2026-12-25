@@ -12,11 +12,9 @@
 
 namespace machine {
 
-// Exit codes of the simulator for faults of the guest. A guest may also use
-// them as its own exit code, the message on stderr tells them apart.
+// A guest may also use this as its own exit code, the message on stderr tells
+// them apart.
 
-/// An instruction cannot be fetched
-inline constexpr int64_t exit_code_fetch_fault = 3;
 /// Any trap, with --stop-on-trap
 inline constexpr int64_t exit_code_trap = 5;
 

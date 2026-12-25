@@ -344,6 +344,10 @@ auto fetch_slow(reg_t const pc, Instruction &out) -> bool {
   return true;
 }
 
+auto instruction_access_fault_address(reg_t const pc) -> reg_t {
+  return check_memory_access(pc, x_access_flag, 2) ? pc + 2 : pc;
+}
+
 auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access

@@ -140,12 +140,9 @@ auto main(int argc, char **argv) -> int {
         cpu, runner,
         std::chrono::duration<double>{stop_exec - start_exec}.count());
   });
+  // Does not return: the guest ends through a device, semihosting or
+  // --stop-on-trap (request_exit())
   runner.run();
-  // The guest ends through a device or semihosting (request_exit()), run()
-  // only returns after a fetch fault, with the PC that cannot be fetched.
-  // TODO: should trap
-  std::println(stderr, "[Main] Error, fetch fault at pc=0x{:x}", cpu.pc);
-  machine::request_exit(machine::exit_code_fetch_fault);
 }
 
 // --- Private function definitions ---

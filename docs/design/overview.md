@@ -80,13 +80,11 @@ The figure above shows the main components and how they interact.
 
 Firstly, `main()` parses the command line options, sets up the memory, and loads the ELF file, whose entry point becomes the initial PC.
 It then creates the CPU, registers the devices with the MMU, and creates the run loop.
-The run loop executes the program until it ends, either through a write to `tohost`, the semihosting calls `SYS_EXIT` and `SYS_EXIT_EXTENDED`, or, for now, when it reaches an instruction that cannot be fetched, e.g. after a jump to an address without memory.
+The run loop executes the program until it ends, through a write to `tohost`, the semihosting calls `SYS_EXIT` and `SYS_EXIT_EXTENDED`, or a trap if the option `--stop-on-trap` is set.
 To end the program, the device or the semihosting code calls `machine::request_exit()`, which runs an exit hook installed by `main()` and ends the process, from interpreted as well as from compiled code.
 The hook prints the number of executed instructions and the execution speed in *Million Instructions Per Second (MIPS)*.
 For `mach-v`, it additionally prints *SIM MIPS*, which leaves out the time spent compiling on the execution thread, as well as statistics on the blocks and their compilation.
-A fetch fault will become a trap as well.
-Until then, the simulator prints the failing PC and ends with exit code 3, so a program that crashes does not count as successful.
-Exceptions that are already implemented as traps (`ecall`, `ebreak`, and illegal instructions) jump to the trap handler of the program.
+Exceptions that are already implemented as traps (`ecall`, `ebreak`, illegal instructions, and instruction access faults, e.g. after a jump to an address without memory) jump to the trap handler of the program.
 If the program has none, `mtvec` is still 0, and the program usually starts again from there, possibly without ever ending.
 The option `--stop-on-trap` helps to find such errors: it ends the simulation at the first trap, prints its cause and PC, and returns exit code 5.
 Otherwise, the simulator exits with the exit code of the program (see [Ending the Simulation](semihosting.md#ending-the-simulation) for semihosting).

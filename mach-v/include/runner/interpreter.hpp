@@ -27,10 +27,9 @@ public:
   auto operator=(Interpreter &&) -> Interpreter & = delete;
   ~Interpreter() = default;
 
-  /// Executes instructions until an instruction fetch fails, and returns with
-  /// the PC at the failing address. The guest exits through
-  /// machine::request_exit(), which does not return.
-  auto run() -> void;
+  /// Executes instructions until the guest exits through
+  /// machine::request_exit(). Does not return.
+  [[noreturn]] auto run() -> void;
 
   /// Time spent compiling on the execution thread: none
   [[nodiscard]] auto compile_time() const -> double { return 0.0; }

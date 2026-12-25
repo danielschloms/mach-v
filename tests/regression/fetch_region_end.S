@@ -1,7 +1,7 @@
 // A compressed instruction in the last 2 bytes of an executable region.
-// MMU::fetch always read 4 bytes, so this fetch faulted. The function is linked
-// at the end of ROM (--section-start=.romend=0xffffc, see CMakeLists.txt): c.jr
-// is at 0xffffe, the last 2 bytes.
+// MMU::fetch always read 4 bytes, so this was an instruction access fault. The
+// function is linked at the end of ROM (--section-start=.romend=0xffffc, see
+// CMakeLists.txt): c.jr is at 0xffffe, the last 2 bytes.
 
 #include "test.h"
 

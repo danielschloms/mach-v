@@ -105,7 +105,6 @@ The most dangerous kind of bug here is a *false pass*, i.e. a test that fails bu
 Several details of the simulator exist to prevent it.
 
 + Embench-iot, the floating-point and vector loops, and the architecture tests run with `--stop-on-trap`, as they are not supposed to trap. The runtime of the first 2 groups has a trap handler that skips the instruction and continues, so a program that executes an illegal instruction could still pass, and the architecture tests have no handler and would start again.
-+ A fetch from an address without code ends the simulation with exit code 3, not silently with 0.
 + An exit code whose lowest 8 bits are 0 would look like a success to the host, and becomes 1.
 + A semihosting exit with an error as its reason is a failure, whatever the subcode is.
 + The regression tests do not rely on the exit code alone. They have to print the message of a `tohost` exit with code 0, so a program that stops for another reason fails.
@@ -175,7 +174,7 @@ The options cover tests that do not end with a normal `tohost` exit, or that che
 | Option | Meaning |
 |---|---|
 | `RV64` | Only built for RV64 |
-| `WILL_FAIL` | The simulator has to report an error, e.g. for a fetch fault |
+| `WILL_FAIL` | The simulator has to report an error, e.g. for a semihosting exit with an error |
 | `EXIT_STATUS` | Check the exit code of the simulator instead of the `tohost` message, for semihosting exits |
 | `OUTPUT <regex>` | The program has to print this first |
 | `INSTRUCTIONS <n>` | The simulator has to report this instruction count |
