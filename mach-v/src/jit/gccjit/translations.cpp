@@ -625,7 +625,7 @@ auto GCCJIT::to_freg(gcc_jit_rvalue *value, size_t const n_bytes) const
   return value;
 }
 
-auto GCCJIT::call_fp_access(MemoryAccess const &access,
+auto GCCJIT::call_fp_access(MemoryAccess const &access, reg_t const pc,
                             FpAccess const slow_path, uint32_t const freg,
                             bool const is_load) -> void {
   auto const &types = parent->types;
@@ -645,21 +645,22 @@ auto GCCJIT::call_fp_access(MemoryAccess const &access,
                                           cpu_->freg_ptr(freg)),
       nullptr);
   gcc_jit_block_add_assignment(access.slow, nullptr, memory, freg_rval(freg));
-  gcc_jit_block_add_eval(
-      access.slow, nullptr,
+  auto *const done = end_slow_path(
+      access, pc,
       gcc_jit_context_new_call_through_ptr(context, nullptr, function_ptr,
                                            args.size(), args.data()));
   if (is_load) {
-    gcc_jit_block_add_assignment(access.slow, nullptr, freg_lval(freg),
+    gcc_jit_block_add_assignment(done, nullptr, freg_lval(freg),
                                  gcc_jit_lvalue_as_rvalue(memory));
   }
-  gcc_jit_block_end_with_jump(access.slow, nullptr, access.join);
+  gcc_jit_block_end_with_jump(done, nullptr, access.join);
 }
 
 auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
                                reg_t const offset, size_t const n_bytes,
                                reg_t const pc_increment,
-                               FpAccess const slow_path) -> void {
+                               FpAccess const slow_path, bool const direct)
+    -> void {
   auto const access = begin_memory_access("fp_load", rs1, offset);
   if (auto *const fast_block = direct_read_block(access, n_bytes);
       fast_block != nullptr) {
@@ -668,7 +669,9 @@ auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
     write_freg(fast_block, rd, to_freg(value, n_bytes));
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
-  call_fp_access(access, slow_path, rd, true);
+  if (!leave_in_slow_path(access, cpu.pc, direct)) {
+    call_fp_access(access, cpu.pc, slow_path, rd, true);
+  }
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
 #ifdef PRINT_RW
@@ -679,7 +682,8 @@ auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
 auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
                                 uint32_t const rs1, reg_t const offset,
                                 size_t const n_bytes, reg_t const pc_increment,
-                                FpAccess const slow_path) -> void {
+                                FpAccess const slow_path, bool const direct)
+    -> void {
   auto const access = begin_memory_access("fp_store", rs1, offset);
   if (auto *const fast_block = direct_write_block(access, n_bytes);
       fast_block != nullptr) {
@@ -690,7 +694,9 @@ auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
         value);
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
-  call_fp_access(access, slow_path, rs2, false);
+  if (!leave_in_slow_path(access, cpu.pc, direct)) {
+    call_fp_access(access, cpu.pc, slow_path, rs2, false);
+  }
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
 #ifdef PRINT_RW

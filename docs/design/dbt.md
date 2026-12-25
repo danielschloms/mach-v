@@ -179,7 +179,7 @@ The *fast path* is a single comparison of the address against the end of the rea
 Since nearly all accesses go to regular memory, the common case is only a few host instructions.
 
 The *slow path* handles devices and access faults, and depends on what the instruction accessed when it was recorded.
-If an integer load or store accessed regular memory, it probably always does, so its slow path does not contain a call to the MMU.
+If a load or store accessed regular memory, it probably always does, so its slow path does not contain a call to the MMU.
 Instead, it leaves the block before the instruction, and the interpreter executes the instruction.
 A call would cost compilation time at every load and store, and GCC could keep fewer guest registers in host registers across a loop that contains one.
 
@@ -223,8 +223,6 @@ Only if the MMU reports an access fault does it leave the block in the same way.
 The interpreter then repeats the access, so a device must not have side effects when it rejects an access.
 All loads and stores also call the MMU if the simulator is built with a performance model, whose code runs before the instruction and would run again in the interpreter.
 Therefore, the estimated cycles of an instruction with an access fault are counted twice in compiled code.
-
-Floating-point loads and stores always call the MMU in their slow path, and still ignore access faults.
 
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.

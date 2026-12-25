@@ -17,6 +17,7 @@ extern "C" {
 #include <cstdint>
 #include <jit/guest_registers.hpp>
 #include <jit/translator.hpp>
+#include <mmu/mmu.hpp>
 #include <type_traits>
 #ifdef PRINT_ASM
 #include <array>
@@ -196,14 +197,16 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
 [[gnu::always_inline]] inline auto load_fp(CPU &cpu, Translator &jit,
                                            reg_t const rd, reg_t const rs1,
                                            reg_t const offset) -> void {
-  if (!Access(&cpu, rd, cpu.read_reg(rs1) + offset)) [[unlikely]] {
+  auto const address = cpu.read_reg(rs1) + offset;
+  if (!Access(&cpu, rd, address)) [[unlikely]] {
     // Not translated: the block ends here, the trap handler is not part of it
     jit.end_block();
     take_load_access_fault(cpu);
     return;
   }
   if (jit.enabled) {
-    jit.translate_fp_load(cpu, rd, rs1, offset, Bytes, Increment, Access);
+    jit.translate_fp_load(cpu, rd, rs1, offset, Bytes, Increment, Access,
+                          MMU::is_direct_read(address, Bytes));
   }
   cpu.write_pc_rel(Increment);
 }
@@ -213,14 +216,16 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
 [[gnu::always_inline]] inline auto store_fp(CPU &cpu, Translator &jit,
                                             reg_t const rs2, reg_t const rs1,
                                             reg_t const offset) -> void {
-  if (!Access(&cpu, rs2, cpu.read_reg(rs1) + offset)) [[unlikely]] {
+  auto const address = cpu.read_reg(rs1) + offset;
+  if (!Access(&cpu, rs2, address)) [[unlikely]] {
     // Not translated: the block ends here, the trap handler is not part of it
     jit.end_block();
     take_store_access_fault(cpu);
     return;
   }
   if (jit.enabled) {
-    jit.translate_fp_store(cpu, rs2, rs1, offset, Bytes, Increment, Access);
+    jit.translate_fp_store(cpu, rs2, rs1, offset, Bytes, Increment, Access,
+                           MMU::is_direct_write(address, Bytes));
   }
   cpu.write_pc_rel(Increment);
 }
