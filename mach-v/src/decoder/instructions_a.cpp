@@ -14,6 +14,7 @@
  * address would have to end it too.
  */
 
+#include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <concepts>
 #include <cpu/cpu.hpp>
@@ -22,7 +23,6 @@
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
-#include <utility>
 #ifdef PRINT_ASM
 #include <format>
 #endif
@@ -49,35 +49,6 @@ template <unsigned Bytes> constexpr auto operand(reg_t const value) -> reg_t {
   }
 }
 
-enum class Amo : uint8_t { swap, add, xor_, and_, or_, min, max, minu, maxu };
-
-constexpr auto apply(Amo const op, reg_t const old, reg_t const src) -> reg_t {
-  auto const sold = static_cast<signed_reg_t>(old);
-  auto const ssrc = static_cast<signed_reg_t>(src);
-  switch (op) {
-  case Amo::swap:
-    return src;
-  case Amo::add:
-    return old + src;
-  case Amo::xor_:
-    return old ^ src;
-  case Amo::and_:
-    return old & src;
-  case Amo::or_:
-    return old | src;
-  case Amo::min:
-    return sold < ssrc ? old : src;
-  case Amo::max:
-    return sold > ssrc ? old : src;
-  case Amo::minu:
-    return old < src ? old : src;
-  case Amo::maxu:
-    return old > src ? old : src;
-  default:
-    std::unreachable();
-  }
-}
-
 // --- Implementations (also called by translated code) ---
 // False: access fault, rd is not written. The interpreter then repeats an
 // instruction of compiled code, so it has to fail again. A misaligned address
@@ -90,7 +61,7 @@ constexpr auto is_aligned(reg_t const address) -> bool {
 }
 
 /// rd = M[rs1], M[rs1] = M[rs1] op rs2, Bytes wide (words sign extended)
-template <Amo Op, unsigned Bytes>
+template <AmoOp Op, unsigned Bytes>
 auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   auto const address = cpu->read_reg(rs1);
   if (!is_aligned<Bytes>(address)) [[unlikely]] {
@@ -100,7 +71,7 @@ auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   if (!MMU::load<Bytes, true>(address, &old)) {
     return false;
   }
-  auto const result = apply(Op, old, operand<Bytes>(cpu->read_reg(rs2)));
+  auto const result = eval(Op, old, operand<Bytes>(cpu->read_reg(rs2)));
   if (!MMU::store<Bytes>(address, &result)) {
     return false;
   }
@@ -183,7 +154,7 @@ auto trace_amo(CPU &cpu, char const *name, reg_t const rd, reg_t const rs1,
 #endif
 
 /// The AMO instructions
-template <Amo Op, unsigned Bytes = word_bytes>
+template <AmoOp Op, unsigned Bytes = word_bytes>
 [[gnu::always_inline]] inline auto
 insn_amo(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
          reg_t const rd, reg_t const rs1, reg_t const rs2,
@@ -220,47 +191,47 @@ auto insn_sc_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 
 auto insn_amoswap_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::swap>(cpu, jit, "amoswap.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::swap>(cpu, jit, "amoswap.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amoadd_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::add>(cpu, jit, "amoadd.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::add>(cpu, jit, "amoadd.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amoxor_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::xor_>(cpu, jit, "amoxor.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::xor_>(cpu, jit, "amoxor.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amoand_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::and_>(cpu, jit, "amoand.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::and_>(cpu, jit, "amoand.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amoor_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::or_>(cpu, jit, "amoor.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::or_>(cpu, jit, "amoor.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amomin_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::min>(cpu, jit, "amomin.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::min>(cpu, jit, "amomin.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amomax_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::max>(cpu, jit, "amomax.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::max>(cpu, jit, "amomax.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amominu_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::minu>(cpu, jit, "amominu.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::minu>(cpu, jit, "amominu.w", rd, rs1, rs2, aq, rl);
 }
 
 auto insn_amomaxu_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::maxu>(cpu, jit, "amomaxu.w", rd, rs1, rs2, aq, rl);
+  insn_amo<AmoOp::maxu>(cpu, jit, "amomaxu.w", rd, rs1, rs2, aq, rl);
 }
 
 #if MACHV_XLEN == 64
@@ -289,56 +260,56 @@ auto insn_sc_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 
 auto insn_amoswap_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::swap, doubleword_bytes>(cpu, jit, "amoswap.d", rd, rs1, rs2, aq,
-                                        rl);
+  insn_amo<AmoOp::swap, doubleword_bytes>(cpu, jit, "amoswap.d", rd, rs1, rs2,
+                                          aq, rl);
 }
 
 auto insn_amoadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::add, doubleword_bytes>(cpu, jit, "amoadd.d", rd, rs1, rs2, aq,
-                                       rl);
+  insn_amo<AmoOp::add, doubleword_bytes>(cpu, jit, "amoadd.d", rd, rs1, rs2, aq,
+                                         rl);
 }
 
 auto insn_amoxor_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::xor_, doubleword_bytes>(cpu, jit, "amoxor.d", rd, rs1, rs2, aq,
-                                        rl);
+  insn_amo<AmoOp::xor_, doubleword_bytes>(cpu, jit, "amoxor.d", rd, rs1, rs2,
+                                          aq, rl);
 }
 
 auto insn_amoand_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::and_, doubleword_bytes>(cpu, jit, "amoand.d", rd, rs1, rs2, aq,
-                                        rl);
+  insn_amo<AmoOp::and_, doubleword_bytes>(cpu, jit, "amoand.d", rd, rs1, rs2,
+                                          aq, rl);
 }
 
 auto insn_amoor_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                   reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::or_, doubleword_bytes>(cpu, jit, "amoor.d", rd, rs1, rs2, aq,
-                                       rl);
+  insn_amo<AmoOp::or_, doubleword_bytes>(cpu, jit, "amoor.d", rd, rs1, rs2, aq,
+                                         rl);
 }
 
 auto insn_amomin_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::min, doubleword_bytes>(cpu, jit, "amomin.d", rd, rs1, rs2, aq,
-                                       rl);
+  insn_amo<AmoOp::min, doubleword_bytes>(cpu, jit, "amomin.d", rd, rs1, rs2, aq,
+                                         rl);
 }
 
 auto insn_amomax_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                    reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::max, doubleword_bytes>(cpu, jit, "amomax.d", rd, rs1, rs2, aq,
-                                       rl);
+  insn_amo<AmoOp::max, doubleword_bytes>(cpu, jit, "amomax.d", rd, rs1, rs2, aq,
+                                         rl);
 }
 
 auto insn_amominu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::minu, doubleword_bytes>(cpu, jit, "amominu.d", rd, rs1, rs2, aq,
-                                        rl);
+  insn_amo<AmoOp::minu, doubleword_bytes>(cpu, jit, "amominu.d", rd, rs1, rs2,
+                                          aq, rl);
 }
 
 auto insn_amomaxu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
                     reg_t const rs2, reg_t const aq, reg_t const rl) -> void {
-  insn_amo<Amo::maxu, doubleword_bytes>(cpu, jit, "amomaxu.d", rd, rs1, rs2, aq,
-                                        rl);
+  insn_amo<AmoOp::maxu, doubleword_bytes>(cpu, jit, "amomaxu.d", rd, rs1, rs2,
+                                          aq, rl);
 }
 
 #endif

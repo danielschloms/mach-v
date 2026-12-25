@@ -99,6 +99,9 @@ enum class SignOp : uint8_t {
   xor_,   ///< fsgnjx: the signs of both operands, xor
 };
 
+/// Operations of the AMO instructions: M[rs1] = M[rs1] op rs2
+enum class AmoOp : uint8_t { swap, add, xor_, and_, or_, min, max, minu, maxu };
+
 /// Comparisons of slt[i][u] and the branches
 enum class Cmp : uint8_t { eq, ne, lt, ltu, ge, geu };
 
@@ -197,6 +200,35 @@ constexpr auto eval(Op const op, reg_t const lhs, reg_t const rhs) -> reg_t {
         static_cast<signed_reg_t>(static_cast<int32_t>(result)));
   }
   return detail::eval_bits<reg_t>(op, lhs, rhs);
+}
+
+/// Semantics of an AMO, with the value in memory @a old. The operands of word
+/// AMOs are sign extended, which keeps the order of signed and unsigned words.
+constexpr auto eval(AmoOp const op, reg_t const old, reg_t const src) -> reg_t {
+  auto const sold = static_cast<signed_reg_t>(old);
+  auto const ssrc = static_cast<signed_reg_t>(src);
+  switch (op) {
+  case AmoOp::swap:
+    return src;
+  case AmoOp::add:
+    return old + src;
+  case AmoOp::xor_:
+    return old ^ src;
+  case AmoOp::and_:
+    return old & src;
+  case AmoOp::or_:
+    return old | src;
+  case AmoOp::min:
+    return sold < ssrc ? old : src;
+  case AmoOp::max:
+    return sold > ssrc ? old : src;
+  case AmoOp::minu:
+    return old < src ? old : src;
+  case AmoOp::maxu:
+    return old > src ? old : src;
+  default:
+    std::unreachable();
+  }
 }
 
 /// Semantics of a comparison
