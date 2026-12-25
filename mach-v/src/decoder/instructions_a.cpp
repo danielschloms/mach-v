@@ -84,11 +84,11 @@ template <Amo Op, unsigned Bytes>
 auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
   auto const address = cpu->read_reg(rs1);
   reg_t old = 0;
-  if (!MMU::mmu_read_to_reg(address, &old, Bytes, true)) {
+  if (!MMU::load<Bytes, true>(address, &old)) {
     return;
   }
   auto const result = apply(Op, old, operand<Bytes>(cpu->read_reg(rs2)));
-  MMU::mmu_write(address, &result, Bytes);
+  MMU::store<Bytes>(address, &result);
   cpu->write_reg(rd, old);
 }
 
@@ -97,7 +97,7 @@ template <unsigned Bytes>
 auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
   auto const address = cpu->read_reg(rs1);
   reg_t value = 0;
-  cpu->reservation_valid = MMU::mmu_read_to_reg(address, &value, Bytes, true);
+  cpu->reservation_valid = MMU::load<Bytes, true>(address, &value);
   cpu->reservation_address = address;
   if (cpu->reservation_valid) {
     cpu->write_reg(rd, value);
@@ -110,7 +110,7 @@ auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
   auto const address = cpu->read_reg(rs1);
   auto const success = cpu->reservation_valid &&
                        cpu->reservation_address == address &&
-                       MMU::mmu_write(address, cpu->reg_ptr(rs2), Bytes);
+                       MMU::store<Bytes>(address, cpu->reg_ptr(rs2));
   cpu->reservation_valid = false;
   cpu->write_reg(rd, success ? 0 : 1);
 }
