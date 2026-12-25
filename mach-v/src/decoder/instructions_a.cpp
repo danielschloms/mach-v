@@ -17,6 +17,7 @@
 #include <architecture/riscv.hpp>
 #include <concepts>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
@@ -78,23 +79,27 @@ constexpr auto apply(Amo const op, reg_t const old, reg_t const src) -> reg_t {
 }
 
 // --- Implementations (also called by translated code) ---
+// False: access fault, rd is not written
 
 /// rd = M[rs1], M[rs1] = M[rs1] op rs2, Bytes wide (words sign extended)
 template <Amo Op, unsigned Bytes>
-auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
+auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   auto const address = cpu->read_reg(rs1);
   reg_t old = 0;
   if (!MMU::load<Bytes, true>(address, &old)) {
-    return;
+    return false;
   }
   auto const result = apply(Op, old, operand<Bytes>(cpu->read_reg(rs2)));
-  MMU::store<Bytes>(address, &result);
+  if (!MMU::store<Bytes>(address, &result)) {
+    return false;
+  }
   cpu->write_reg(rd, old);
+  return true;
 }
 
 /// rd = M[rs1], reserve M[rs1]
 template <unsigned Bytes>
-auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
+auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> bool {
   auto const address = cpu->read_reg(rs1);
   reg_t value = 0;
   cpu->reservation_valid = MMU::load<Bytes, true>(address, &value);
@@ -102,28 +107,39 @@ auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> void {
   if (cpu->reservation_valid) {
     cpu->write_reg(rd, value);
   }
+  return cpu->reservation_valid;
 }
 
-/// M[rs1] = rs2 if M[rs1] is reserved; rd = 0 on success, else 1
+/// M[rs1] = rs2 if M[rs1] is reserved; rd = 0 on success, else 1. Without a
+/// reservation, the access is not checked (the specification allows both).
 template <unsigned Bytes>
-auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
+auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   auto const address = cpu->read_reg(rs1);
-  auto const success = cpu->reservation_valid &&
-                       cpu->reservation_address == address &&
-                       MMU::store<Bytes>(address, cpu->reg_ptr(rs2));
+  auto const reserved =
+      cpu->reservation_valid && cpu->reservation_address == address;
   cpu->reservation_valid = false;
-  cpu->write_reg(rd, success ? 0 : 1);
+  if (reserved && !MMU::store<Bytes>(address, cpu->reg_ptr(rs2))) {
+    return false;
+  }
+  cpu->write_reg(rd, reserved ? 0 : 1);
+  return true;
 }
 
 /**
  * @brief Execute F, then translate a call to it and advance the PC. name:
- * name of the translated block.
+ * name of the translated block. TakeFault: takes the trap if F fails (AMOs
+ * have store access faults, also if they can not read).
  */
-template <auto F>
+template <auto F, auto TakeFault = take_store_access_fault>
 [[gnu::always_inline]] inline auto
 exec_a(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
        std::same_as<reg_t> auto const... sources) -> void {
-  F(&cpu, rd, sources...);
+  if (!F(&cpu, rd, sources...)) [[unlikely]] {
+    // Not translated: the block ends here, the trap handler is not part of it
+    jit.end_block();
+    TakeFault(cpu);
+    return;
+  }
   if (jit.enabled) {
     jit.translate_call<F>(cpu, name, pc_increment,
                           (writes(XReg{rd}) | ... | reads(XReg{sources})), rd,
@@ -173,7 +189,7 @@ auto insn_lr_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
   cpu.asm_string += std::format("    lr.w{} {}, ({})", order_suffix(aq, rl),
                                 abi_name_table[rd], abi_name_table[rs1]);
 #endif
-  exec_a<lr<word_bytes>>(cpu, jit, "lr_w", rd, rs1);
+  exec_a<lr<word_bytes>, take_load_access_fault>(cpu, jit, "lr_w", rd, rs1);
 }
 
 auto insn_sc_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -241,7 +257,8 @@ auto insn_lr_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
   cpu.asm_string += std::format("    lr.d{} {}, ({})", order_suffix(aq, rl),
                                 abi_name_table[rd], abi_name_table[rs1]);
 #endif
-  exec_a<lr<doubleword_bytes>>(cpu, jit, "lr_d", rd, rs1);
+  exec_a<lr<doubleword_bytes>, take_load_access_fault>(cpu, jit, "lr_d", rd,
+                                                       rs1);
 }
 
 auto insn_sc_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,

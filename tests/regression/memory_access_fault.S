@@ -1,8 +1,8 @@
-// Integer and FP loads and stores at an address without memory, or that a device
-// rejects, are access faults: mtval is the first byte that is not accessible,
-// a load does not write rd, a store writes nothing. They were ignored.
-// A load or store that faults is always interpreted here. Not covered yet
-// (TASKS T5.1): one that is compiled first, and faults later.
+// Integer, FP and atomic loads and stores at an address without memory, or that
+// a device rejects, are access faults: mtval is the first byte that is not
+// accessible, a load does not write rd, a store writes nothing. They were
+// ignored. A load or store that faults is always interpreted here. Not covered
+// yet (TASKS T5.1): one that is compiled first, and faults later.
 
 #include "test.h"
 
@@ -11,6 +11,8 @@
 #define UNMAPPED 0x50000000
 #define RAM_START 0x100000
 #define RAM_END 0x200000
+
+  .option arch, +a
 
 // Execute a load or store and expect a trap
 #define FAULT(cause, address, ...)                                             \
@@ -127,6 +129,39 @@ START
   lw a1, 4(a2)
   CHECK(a1, 0x3ff00000, 22)
   CASE_END(17)
+
+  // Atomics: only lr has a load access fault
+  CASE_BEGIN(23)
+  li s4, 0
+  li a0, UNMAPPED
+  li a1, 0x123
+  li a2, 0x456
+  FAULT(LOAD_FAULT, UNMAPPED, lr.w a1, (a0))
+  FAULT(STORE_FAULT, UNMAPPED, amoadd.w a1, a2, (a0))
+  FAULT(STORE_FAULT, UNMAPPED, amoswap.w a1, a2, (a0))
+#if __riscv_xlen == 64
+  FAULT(LOAD_FAULT, UNMAPPED, lr.d a1, (a0))
+  FAULT(STORE_FAULT, UNMAPPED, amoadd.d a1, a2, (a0))
+  addi s4, s4, -2
+#endif
+  // The failed lr reserved nothing, so sc does not access memory
+  sc.w a3, a2, (a0)
+  CHECK(a3, 1, 24)
+  // ROM can be read, but not written
+  lw s5, 0(x0)
+  FAULT(STORE_FAULT, 0, amoswap.w a1, a2, (x0))
+  CHECK(a1, 0x123, 25)
+  lr.w a3, (x0)
+  CHECK_REG(a3, s5, 26)
+  FAULT(STORE_FAULT, 0, sc.w a1, a2, (x0))
+  lw a3, 0(x0)
+  CHECK_REG(a3, s5, 27)
+  // A device rejects the read
+  li a0, TOHOST
+  FAULT(STORE_FAULT, TOHOST, amoadd.w a1, a2, (a0))
+  CHECK(a1, 0x123, 28)
+  CHECK(s4, 6, 29)
+  CASE_END(23)
 
   PASS
 
