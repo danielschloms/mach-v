@@ -306,16 +306,18 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
 #ifdef PRINT_ASM
   cpu.asm_string += "    ebreak";
 #endif
+  // Not translated: ends the block before it, so it is always interpreted
+  jit.end_block();
   if (Instruction entry_nop{}, exit_nop{};
       MMU::fetch(cpu.pc - pc_increment, entry_nop) &&
       entry_nop == semihosting_entry_nop &&
       MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
       exit_nop == semihosting_exit_nop) {
     semihosting_call(cpu);
+    cpu.write_pc_rel(pc_increment);
+  } else {
+    take_trap(&cpu, m_breakpoint, cpu.pc);
   }
-  // Not translated: ends the block before it, so it is always interpreted
-  jit.end_block();
-  cpu.write_pc_rel(pc_increment);
 }
 
 auto insn_ecall(CPU &cpu, Translator &jit) -> void {

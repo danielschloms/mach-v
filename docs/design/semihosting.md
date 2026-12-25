@@ -22,6 +22,8 @@ When the `ebreak` handler finds the 2 NOPs around its own PC, it calls `semihost
 For most operations, `a1` holds the address of a *parameter block* in guest memory, whose fields are XLEN bits wide each.
 `SYS_WRITEC` and `SYS_WRITE0` have no parameter block, there `a1` is the address of the character or string itself.
 
+Without the 2 NOPs, an `ebreak` is an ordinary breakpoint and traps, with its own address in `mepc` and `mtval`.
+
 An `ebreak` always ends a translation block and is interpreted, also in `mach-v`.
 The state of the CPU, including the number of executed instructions, is therefore exact during a call, and both binaries behave the same.
 
