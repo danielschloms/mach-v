@@ -17,7 +17,9 @@ extern "C" {
 }
 #include "lsu/lsu.hpp"
 #include "softvector.h"
+#include <algorithm>
 #include <architecture/riscv.hpp>
+#include <bit>
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -212,22 +214,24 @@ struct Memory {
 };
 
 /// Registers per field for EEW, or 0 if EMUL = (EEW / SEW) * LMUL is not in
-/// [1/8, 8], the group (nf fields) has more than 8 registers or exceeds v31
+/// [1/8, 8], the group (nf fields) has more than 8 registers or exceeds v31.
+/// vtype must be legal.
 inline auto field_registers(reg_t const vtype_value, uint32_t const eew,
                             uint32_t const nf, reg_t const vd) -> uint8_t {
-  auto const lmul = decode_lmul(vtype_value);
-  auto const sew = sew_of(vtype_value);
-  auto const num = static_cast<uint64_t>(eew) * lmul.num;
-  auto const denom = static_cast<uint64_t>(sew) * lmul.denom;
-  if (num * 8 < denom || num > denom * 8) {
+  // All of them are powers of 2: add the exponents instead of dividing
+  auto const vlmul = static_cast<int>(vtype_value & 0x7U);
+  auto const log2_lmul = vlmul < 4 ? vlmul : vlmul - 8;
+  auto const log2_sew = static_cast<int>(3 + ((vtype_value >> 3) & 0x7U));
+  auto const log2_emul = std::countr_zero(eew) - log2_sew + log2_lmul;
+  if (log2_emul < -3 || log2_emul > 3) {
     return 0;
   }
-  auto const regs = VLSU::field_registers(eew, sew, lmul.num, lmul.denom);
+  auto const regs = 1U << static_cast<unsigned>(std::max(log2_emul, 0));
   if (nf * regs > 8 ||
       vd + static_cast<reg_t>(nf * regs) > n_vector_registers) {
     return 0;
   }
-  return regs;
+  return static_cast<uint8_t>(regs);
 }
 
 /// The softvector access description of the operands
