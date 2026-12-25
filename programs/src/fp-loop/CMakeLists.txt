@@ -18,7 +18,7 @@ function(add_fp_loop OPERATION TYPE EXPECTED)
     target_compile_options(${NAME} PRIVATE -O2 -ffp-contract=off -fno-math-errno)
     link_bare_metal(${NAME} ${LDSCRIPT})
     add_disassembly(${NAME})
-    add_simulator_tests(${NAME} ${NAME})
+    add_simulator_tests(${NAME} ${NAME} --stop-on-trap)
 endfunction()
 
 add_fp_loop(ARITH double -0x1.0020201a0ffd7p+1)

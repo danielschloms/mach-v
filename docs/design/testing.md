@@ -104,6 +104,7 @@ A program reports its result by writing its exit code to `tohost`, or with a sem
 The most dangerous kind of bug here is a *false pass*, i.e. a test that fails but is counted as passed.
 Several details of the simulator exist to prevent it.
 
++ Embench-iot, the floating-point and vector loops, and the architecture tests run with `--stop-on-trap`, as they are not supposed to trap. The runtime of the first 2 groups has a trap handler that skips the instruction and continues, so a program that executes an illegal instruction could still pass, and the architecture tests have no handler and would start again.
 + A fetch from an address without code ends the simulation with exit code 3, not silently with 0.
 + An exit code whose lowest 8 bits are 0 would look like a success to the host, and becomes 1.
 + A semihosting exit with an error as its reason is a failure, whatever the subcode is.

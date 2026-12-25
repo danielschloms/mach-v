@@ -25,7 +25,9 @@ if(XLEN EQUAL 32)
     list(APPEND SUITES Zcf)
 endif()
 
-# Fails if the simulator does not reach the tohost exit with code 0
+# Fails if the simulator does not reach the tohost exit with code 0. The
+# programs have no trap handler and would start again at a trap, so they run
+# with --stop-on-trap.
 function(add_arch_test NAME)
     add_test(NAME ${NAME} COMMAND ${ARGN})
     set_tests_properties(${NAME} PROPERTIES
@@ -45,9 +47,9 @@ foreach(SUITE ${SUITES})
         get_filename_component(NAME ${SOURCE} NAME_WLE)
         set(ELF ${CMAKE_CURRENT_BINARY_DIR}/mach-v/elfs/rv${XLEN}i/${SUITE}/${NAME}.elf)
 
-        add_arch_test(${NAME}_act_int ${SIMULATOR_INTERPRETED} ${ELF})
+        add_arch_test(${NAME}_act_int ${SIMULATOR_INTERPRETED} --stop-on-trap ${ELF})
         if(NOT SUITE MATCHES "^[FD]$")
-            add_arch_test(${NAME}_act_jit ${SIMULATOR_JIT} -s -t 1 ${ELF})
+            add_arch_test(${NAME}_act_jit ${SIMULATOR_JIT} -s -t 1 --stop-on-trap ${ELF})
             continue()
         endif()
 
@@ -57,10 +59,10 @@ foreach(SUITE ${SUITES})
         # first ones run by default, at -O0. All of them, at the default level:
         # ctest -C full
         if(NAME MATCHES "-00$")
-            add_arch_test(${NAME}_act_jitO0 ${SIMULATOR_JIT} -s -t 1 -O0 ${ELF})
+            add_arch_test(${NAME}_act_jitO0 ${SIMULATOR_JIT} -s -t 1 -O0 --stop-on-trap ${ELF})
         endif()
         add_test(NAME ${NAME}_act_jit CONFIGURATIONS full
-            COMMAND ${SIMULATOR_JIT} -s -t 1 ${ELF})
+            COMMAND ${SIMULATOR_JIT} -s -t 1 --stop-on-trap ${ELF})
         # Up to 1.6 GB each: half as many at a time
         set_tests_properties(${NAME}_act_jit PROPERTIES
             TIMEOUT 300 PROCESSORS 2 PASS_REGULAR_EXPRESSION "Writing to host, code 0\n")

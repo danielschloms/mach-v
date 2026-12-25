@@ -82,17 +82,19 @@ endfunction()
 # Run a program on both simulators, as tests <name>_jit and <name>_int. The
 # JIT compiles every re-entered block (-t 1) on the execution thread (-s), so
 # that the tests cover compiled code deterministically. The default threshold
-# would leave most blocks of a test interpreted.
+# would leave most blocks of a test interpreted. Further arguments are passed to
+# both simulators: --stop-on-trap for programs with the runtime, whose trap
+# handler skips the instruction, so a program that crashes could still pass.
 function(add_simulator_tests TARGET NAME)
-    add_test(NAME ${NAME}_jit COMMAND ${SIMULATOR_JIT} -s -t 1 $<TARGET_FILE:${TARGET}>)
-    add_test(NAME ${NAME}_int COMMAND ${SIMULATOR_INTERPRETED} $<TARGET_FILE:${TARGET}>)
+    add_test(NAME ${NAME}_jit COMMAND ${SIMULATOR_JIT} -s -t 1 ${ARGN} $<TARGET_FILE:${TARGET}>)
+    add_test(NAME ${NAME}_int COMMAND ${SIMULATOR_INTERPRETED} ${ARGN} $<TARGET_FILE:${TARGET}>)
 endfunction()
 
 # Run a program with another optimization level of the JIT (0-3), as test
 # <name>_jitO<level>. Otherwise as <name>_jit.
 function(add_opt_level_test TARGET NAME LEVEL)
     add_test(NAME ${NAME}_jitO${LEVEL}
-        COMMAND ${SIMULATOR_JIT} -s -t 1 -O${LEVEL} $<TARGET_FILE:${TARGET}>)
+        COMMAND ${SIMULATOR_JIT} -s -t 1 -O${LEVEL} --stop-on-trap $<TARGET_FILE:${TARGET}>)
 endfunction()
 
 # Run a program with background compilation (the default of mach-v), as test
@@ -102,7 +104,7 @@ endfunction()
 # compiled. The test therefore also fails if no compiled block was executed.
 # Only for programs that exit through semihosting.
 function(add_background_test TARGET NAME)
-    add_test(NAME ${NAME}_jitbg COMMAND ${SIMULATOR_JIT} -t 1000 $<TARGET_FILE:${TARGET}>)
+    add_test(NAME ${NAME}_jitbg COMMAND ${SIMULATOR_JIT} -t 1000 --stop-on-trap $<TARGET_FILE:${TARGET}>)
     # Replaces the check of the exit code. A hang fails (a few seconds are normal).
     set_tests_properties(${NAME}_jitbg PROPERTIES TIMEOUT 120 PASS_REGULAR_EXPRESSION
         "ADP_Stopped_ApplicationExit, subcode 0\n.*Total compiled blocks executed: [1-9]")

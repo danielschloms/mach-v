@@ -21,7 +21,7 @@ function(add_vector_loop KERNEL REPETITIONS)
         -march=${VECTOR_ARCH} -O2 -fno-tree-vectorize -ffp-contract=off)
     link_bare_metal(${NAME} ${LDSCRIPT})
     add_disassembly(${NAME})
-    add_simulator_tests(${NAME} ${NAME})
+    add_simulator_tests(${NAME} ${NAME} --stop-on-trap)
 endfunction()
 
 add_vector_loop(MEMCPY 40000)
