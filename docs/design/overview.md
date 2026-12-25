@@ -86,6 +86,9 @@ The hook prints the number of executed instructions and the execution speed in *
 For `mach-v`, it additionally prints *SIM MIPS*, which leaves out the time spent compiling on the execution thread, as well as statistics on the blocks and their compilation.
 Both faults will become traps once these are implemented.
 Until then, the simulator prints the failing PC and ends with exit code 3 (fetch) or 4 (illegal instruction), so a program that crashes does not count as successful.
+Exceptions that are already implemented as traps (`ecall` and `ebreak`) jump to the trap handler of the program.
+If the program has none, `mtvec` is still 0, and the program usually starts again from there, possibly without ever ending.
+The option `--stop-on-trap` helps to find such errors: it ends the simulation at the first trap, prints its cause and PC, and returns exit code 5.
 Otherwise, the simulator exits with the exit code of the program (see [Ending the Simulation](semihosting.md#ending-the-simulation) for semihosting).
 Compiled code keeps its instruction count in a local variable and only adds it to the total when it leaves the block.
 If a program ends inside a compiled block, the instructions since that block was entered are therefore missing, and the simulator prints a warning.

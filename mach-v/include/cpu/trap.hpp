@@ -10,6 +10,9 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 
+/// End the simulation instead of taking a trap (CPU::stop_on_trap)
+[[noreturn]] auto stop_at_trap(reg_t pc, reg_t cause, reg_t tval) -> void;
+
 /// Take the exception @a cause of the instruction at cpu->pc: set mepc,
 /// mcause, mtval and mstatus, and jump to the base address of mtvec (only
 /// interrupts are vectored). @a tval is the value for mtval, 0 if the exception
@@ -17,6 +20,9 @@
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 inline auto take_trap(CPU *const cpu, reg_t const cause, reg_t const tval)
     -> void {
+  if (cpu->stop_on_trap) [[unlikely]] {
+    stop_at_trap(cpu->pc, cause, tval);
+  }
   auto &csrs = cpu->csrs;
   csrs[mepc] = cpu->pc;
   csrs[mcause] = cause;

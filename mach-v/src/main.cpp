@@ -51,6 +51,8 @@ static_assert(std::endian::native == std::endian::little,
 // Command line options
 struct Options {
   std::filesystem::path elf_path;
+  // End the simulation at the first trap
+  bool stop_on_trap = false;
   // Ignored by the interpreter
   JitOptions jit;
 };
@@ -92,6 +94,7 @@ auto main(int argc, char **argv) -> int {
 
   auto const start_setup = std::chrono::steady_clock::now();
   auto cpu = CPU(entry);
+  cpu.stop_on_trap = options.stop_on_trap;
 
   // Devices (machine/config.hpp), alive until the end of main
   auto tohost = ToHostExit(machine::tohost_address, "tohost");
@@ -149,7 +152,7 @@ auto main(int argc, char **argv) -> int {
 
 auto usage() -> std::optional<Options> {
   std::println("Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
-               "[-s] <elf_file>");
+               "[-s] [--stop-on-trap] <elf_file>");
   return std::nullopt;
 }
 
@@ -159,7 +162,10 @@ auto parse_args(int argc, char **argv) -> std::optional<Options> {
   // All arguments but the last are options
   while (args.size() > 1) {
     auto const arg = std::string_view{args.front()};
-    if (arg == "-s") {
+    if (arg == "--stop-on-trap") {
+      options.stop_on_trap = true;
+      args = args.subspan(1);
+    } else if (arg == "-s") {
       options.jit.sync_compile = true;
       args = args.subspan(1);
     } else if (arg.size() == 3 && arg.starts_with("-O") && arg[2] >= '0' &&

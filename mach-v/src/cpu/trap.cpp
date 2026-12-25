@@ -1,0 +1,48 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Ending the simulation at a trap (--stop-on-trap).
+ */
+
+#include <architecture/riscv.hpp>
+#include <cpu/trap.hpp>
+#include <cstdio>
+#include <print>
+#include <runner/exit.hpp>
+#include <string_view>
+
+namespace {
+
+constexpr auto exception_name(reg_t const cause) -> std::string_view {
+  switch (cause) {
+  case m_instruction_address_misaligned:
+    return "instruction address misaligned";
+  case m_instruction_access_fault:
+    return "instruction access fault";
+  case m_illegal_instruction:
+    return "illegal instruction";
+  case m_breakpoint:
+    return "breakpoint";
+  case m_load_address_misaligned:
+    return "load address misaligned";
+  case m_load_access_fault:
+    return "load access fault";
+  case m_store_amo_address_misaligned:
+    return "store/AMO address misaligned";
+  case m_store_amo_access_fault:
+    return "store/AMO access fault";
+  case m_environment_call_m:
+    return "environment call from M-mode";
+  default:
+    return "unknown";
+  }
+}
+
+} // namespace
+
+auto stop_at_trap(reg_t const pc, reg_t const cause, reg_t const tval) -> void {
+  std::println(stderr,
+               "[Trap] Stopped at pc=0x{:x}: {} (mcause {}, mtval 0x{:x})", pc,
+               exception_name(cause), cause, tval);
+  machine::request_exit(machine::exit_code_trap);
+}

@@ -19,6 +19,8 @@ namespace machine {
 inline constexpr int64_t exit_code_fetch_fault = 3;
 /// Illegal instruction, or a reserved encoding
 inline constexpr int64_t exit_code_illegal_instruction = 4;
+/// Any trap, with --stop-on-trap
+inline constexpr int64_t exit_code_trap = 5;
 
 /// Set what request_exit() does before it ends the process: main() prints the
 /// statistics of the run. The hook must not return to the guest.

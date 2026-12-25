@@ -126,6 +126,9 @@ public:
   reg_t reservation_address = 0;
   ///@}
 
+  /// Traps end the simulation (--stop-on-trap)
+  bool stop_on_trap = false;
+
 #ifdef PRINT_ASM
   /// @name Trace of the current instruction (PRINT_ASM)
   ///@{
