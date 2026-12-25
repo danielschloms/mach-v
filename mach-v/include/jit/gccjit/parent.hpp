@@ -37,6 +37,8 @@ public:
   ///@{
   gcc_jit_lvalue *pc_lval = nullptr;
   gcc_jit_lvalue *icount_lval = nullptr;
+  gcc_jit_lvalue *reservation_valid_lval = nullptr;
+  gcc_jit_lvalue *reservation_address_lval = nullptr;
   gcc_jit_rvalue *mem_base_ptr_rval = nullptr;
   gcc_jit_rvalue *mem_base_reg_t_rval = nullptr;
   gcc_jit_rvalue *csrs_ptr_rval = nullptr;

@@ -349,11 +349,17 @@ public:
                       bool direct) -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
                        size_t n_bytes, reg_t pc_increment, bool direct) -> void;
-  /// An AMO that accessed plain memory this time. For all other addresses, it
-  /// leaves the block. False: not translated, as the interpreter would run the
-  /// code of the instruction hook again.
+  /// @name Atomic instructions that accessed plain memory this time
+  /// For all other addresses, they leave the block. False: not translated, as
+  /// the interpreter would run the code of the instruction hook again.
+  ///@{
   auto translate_amo(CPU &cpu, AmoOp op, uint32_t rd, uint32_t rs1,
                      uint32_t rs2, size_t n_bytes, reg_t pc_increment) -> bool;
+  auto translate_lr(CPU &cpu, uint32_t rd, uint32_t rs1, size_t n_bytes,
+                    reg_t pc_increment) -> bool;
+  auto translate_sc(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t rs2,
+                    size_t n_bytes, reg_t pc_increment) -> bool;
+  ///@}
   /// Load or store of a floating-point register. @a slow_path executes it
   /// through the MMU (memory mapped devices, access faults). @a direct: this
   /// time, it accessed plain memory.
@@ -477,6 +483,13 @@ private:
     gcc_jit_rvalue *address;
   };
 
+  // End access.block with the check that the address is aligned, else the slow
+  // path (an access fault). Returns the access with the block after it.
+  [[nodiscard]] auto check_alignment(MemoryAccess const &access,
+                                     size_t n_bytes) const -> MemoryAccess;
+  // rd = value of n_bytes, sign extended (nothing for x0)
+  auto assign_sign_extended(gcc_jit_block *block, uint32_t rd,
+                            gcc_jit_rvalue *value, size_t n_bytes) -> void;
   // The operation of an AMO on values of n_bytes, at the end of block, which
   // becomes the block after it
   auto amo_result(gcc_jit_block *&block, AmoOp op, size_t n_bytes,

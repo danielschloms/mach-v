@@ -552,6 +552,39 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 #endif
 }
 
+auto GCCJIT::check_alignment(MemoryAccess const &access,
+                             size_t const n_bytes) const -> MemoryAccess {
+  auto *const aligned = gcc_jit_function_new_block(function, "aligned");
+  gcc_jit_block_end_with_conditional(
+      access.block, nullptr,
+      gcc_jit_context_new_comparison(
+          context, nullptr, GCC_JIT_COMPARISON_EQ,
+          gcc_jit_context_new_binary_op(context, nullptr,
+                                        GCC_JIT_BINARY_OP_BITWISE_AND,
+                                        parent->types.reg_type, access.address,
+                                        imm_rval(n_bytes - 1, false)),
+          imm_rval(0, false)),
+      aligned, access.slow);
+  return {.block = aligned,
+          .slow = access.slow,
+          .join = access.join,
+          .address = access.address};
+}
+
+auto GCCJIT::assign_sign_extended(gcc_jit_block *const block, uint32_t const rd,
+                                  gcc_jit_rvalue *const value,
+                                  size_t const n_bytes) -> void {
+  if (rd == zero) {
+    return;
+  }
+  auto *const signed_value = gcc_jit_context_new_cast(context, nullptr, value,
+                                                      mem_type(n_bytes, true));
+  gcc_jit_block_add_assignment(
+      block, nullptr, reg_lval(rd),
+      to_reg_t(gcc_jit_context_new_cast(context, nullptr, signed_value,
+                                        parent->types.signed_reg_type)));
+}
+
 auto GCCJIT::amo_result(gcc_jit_block *&block, AmoOp const op,
                         size_t const n_bytes, gcc_jit_rvalue *const old,
                         gcc_jit_rvalue *const src) const -> gcc_jit_rvalue * {
@@ -614,30 +647,14 @@ auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
   if (instrumented_) {
     return false;
   }
-  auto const &types = parent->types;
   auto const access = begin_memory_access("amo", rs1, 0);
 #ifdef PRINT_RW
   print_read_one(access.block, rs2);
 #endif
 
-  // Misaligned addresses are access faults
-  auto *const aligned = gcc_jit_function_new_block(function, "amo_aligned");
-  gcc_jit_block_end_with_conditional(
-      access.block, nullptr,
-      gcc_jit_context_new_comparison(
-          context, nullptr, GCC_JIT_COMPARISON_EQ,
-          gcc_jit_context_new_binary_op(
-              context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, types.reg_type,
-              access.address, imm_rval(n_bytes - 1, false)),
-          imm_rval(0, false)),
-      aligned, access.slow);
-
   // All writable plain memory can be read as well
-  if (auto *fast_block = direct_write_block({.block = aligned,
-                                             .slow = access.slow,
-                                             .join = access.join,
-                                             .address = access.address},
-                                            n_bytes);
+  if (auto *fast_block =
+          direct_write_block(check_alignment(access, n_bytes), n_bytes);
       fast_block != nullptr) {
     // Both operands in locals, as rd may be the same register as rs2
     auto *const type = mem_type(n_bytes, false);
@@ -653,17 +670,104 @@ auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
         amo_result(fast_block, op, n_bytes, gcc_jit_lvalue_as_rvalue(old),
                    gcc_jit_lvalue_as_rvalue(src));
     gcc_jit_block_add_assignment(fast_block, nullptr, memory, result);
-    if (rd != zero) {
-      // Sign extend to register width
-      auto *const value = gcc_jit_context_new_cast(
-          context, nullptr, gcc_jit_lvalue_as_rvalue(old),
-          mem_type(n_bytes, true));
-      gcc_jit_block_add_assignment(
-          fast_block, nullptr, reg_lval(rd),
-          to_reg_t(gcc_jit_context_new_cast(context, nullptr, value,
-                                            types.signed_reg_type)));
-    }
+    assign_sign_extended(fast_block, rd, gcc_jit_lvalue_as_rvalue(old),
+                         n_bytes);
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
+  }
+
+  leave_in_slow_path(access, cpu.pc, true);
+  postlude_rel(cpu, access.block, pc_increment, access.join);
+
+#ifdef PRINT_RW
+  print_write(access.join, rd);
+  print_dash(access.join);
+#endif
+  return true;
+}
+
+auto GCCJIT::translate_lr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
+                          size_t const n_bytes, reg_t const pc_increment)
+    -> bool {
+  if (instrumented_) {
+    return false;
+  }
+  auto const access = begin_memory_access("lr", rs1, 0);
+
+  if (auto *const fast_block =
+          direct_read_block(check_alignment(access, n_bytes), n_bytes);
+      fast_block != nullptr) {
+    gcc_jit_block_add_assignment(fast_block, nullptr,
+                                 parent->reservation_valid_lval,
+                                 gcc_jit_context_new_rvalue_from_int(
+                                     context, parent->types.bool_type, 1));
+    gcc_jit_block_add_assignment(
+        fast_block, nullptr, parent->reservation_address_lval, access.address);
+    assign_sign_extended(fast_block, rd,
+                         gcc_jit_lvalue_as_rvalue(
+                             direct_mem_lval(access.address, n_bytes, false)),
+                         n_bytes);
+    gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
+  }
+
+  leave_in_slow_path(access, cpu.pc, true);
+  postlude_rel(cpu, access.block, pc_increment, access.join);
+
+#ifdef PRINT_RW
+  print_write(access.join, rd);
+  print_dash(access.join);
+#endif
+  return true;
+}
+
+auto GCCJIT::translate_sc(CPU &cpu, uint32_t const rd, uint32_t const rs1,
+                          uint32_t const rs2, size_t const n_bytes,
+                          reg_t const pc_increment) -> bool {
+  if (instrumented_) {
+    return false;
+  }
+  auto const access = begin_memory_access("sc", rs1, 0);
+#ifdef PRINT_RW
+  print_read_one(access.block, rs2);
+#endif
+
+  // Ends the reservation and the instruction. Not in the slow path: the
+  // interpreter repeats the instruction, and needs the reservation.
+  auto const finish = [&](gcc_jit_block *const block,
+                          reg_t const result) -> void {
+    gcc_jit_block_add_assignment(block, nullptr, parent->reservation_valid_lval,
+                                 gcc_jit_context_new_rvalue_from_int(
+                                     context, parent->types.bool_type, 0));
+    if (rd != zero) {
+      gcc_jit_block_add_assignment(block, nullptr, reg_lval(rd),
+                                   imm_rval(result, false));
+    }
+    gcc_jit_block_end_with_jump(block, nullptr, access.join);
+  };
+
+  auto reserved_access = check_alignment(access, n_bytes);
+  auto *const reserved = gcc_jit_function_new_block(function, "sc_reserved");
+  auto *const failed = gcc_jit_function_new_block(function, "sc_failed");
+  gcc_jit_block_end_with_conditional(
+      reserved_access.block, nullptr,
+      gcc_jit_context_new_binary_op(
+          context, nullptr, GCC_JIT_BINARY_OP_LOGICAL_AND,
+          parent->types.bool_type,
+          gcc_jit_lvalue_as_rvalue(parent->reservation_valid_lval),
+          gcc_jit_context_new_comparison(
+              context, nullptr, GCC_JIT_COMPARISON_EQ,
+              gcc_jit_lvalue_as_rvalue(parent->reservation_address_lval),
+              access.address)),
+      reserved, failed);
+  finish(failed, 1);
+
+  reserved_access.block = reserved;
+  if (auto *const fast_block = direct_write_block(reserved_access, n_bytes);
+      fast_block != nullptr) {
+    gcc_jit_block_add_assignment(
+        fast_block, nullptr, direct_mem_lval(access.address, n_bytes, false),
+        gcc_jit_context_new_cast(context, nullptr, reg_rval(rs2),
+                                 mem_type(n_bytes, false)));
+    finish(fast_block, 0);
   }
 
   leave_in_slow_path(access, cpu.pc, true);

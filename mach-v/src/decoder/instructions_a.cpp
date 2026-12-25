@@ -6,8 +6,9 @@
  *
  * As in the F extension, each instruction is implemented once (amo(), lr(),
  * sc()): insn_* execute it directly and, in DBT mode, translate it into a
- * call of the same function (GCCJIT::translate_call()). Only AMOs of plain
- * memory are translated themselves (GCCJIT::translate_amo()).
+ * call of the same function (GCCJIT::translate_call()). Those that access
+ * plain memory are translated themselves instead (GCCJIT::translate_amo(),
+ * translate_lr(), translate_sc()).
  *
  * With a single hart, a read and a write through the MMU are atomic, and aq/rl
  * need no ordering. The reservation of lr.w (CPU::reservation_*) holds until
@@ -141,20 +142,6 @@ translate_call(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
                         sources...);
 }
 
-/// Execute F, then translate a call to it and advance the PC
-template <auto F, auto TakeFault = take_store_access_fault>
-[[gnu::always_inline]] inline auto
-exec_a(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
-       std::same_as<reg_t> auto const... sources) -> void {
-  if (!execute<F, TakeFault>(cpu, jit, rd, sources...)) [[unlikely]] {
-    return;
-  }
-  if (jit.enabled) {
-    translate_call<F>(cpu, jit, name, rd, sources...);
-  }
-  cpu.write_pc_rel(pc_increment);
-}
-
 #ifdef PRINT_ASM
 // .aq, .rl or .aqrl
 auto order_suffix(reg_t const aq, reg_t const rl) -> char const * {
@@ -197,6 +184,45 @@ insn_amo(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
   cpu.write_pc_rel(pc_increment);
 }
 
+/// The LR instructions
+template <unsigned Bytes>
+[[gnu::always_inline]] inline auto insn_lr(CPU &cpu, Translator &jit,
+                                           reg_t const rd, reg_t const rs1)
+    -> void {
+  // Before the execution, as rd may be the same register as rs1
+  auto const direct =
+      jit.enabled && MMU::is_direct_read(*cpu.reg_ptr(rs1), Bytes);
+  if (!execute<lr<Bytes>, take_load_access_fault>(cpu, jit, rd, rs1))
+      [[unlikely]] {
+    return;
+  }
+  if (jit.enabled) {
+    if (!direct || !jit.translate_lr(cpu, rd, rs1, Bytes, pc_increment)) {
+      translate_call<lr<Bytes>>(cpu, jit, "lr", rd, rs1);
+    }
+  }
+  cpu.write_pc_rel(pc_increment);
+}
+
+/// The SC instructions
+template <unsigned Bytes>
+[[gnu::always_inline]] inline auto insn_sc(CPU &cpu, Translator &jit,
+                                           reg_t const rd, reg_t const rs1,
+                                           reg_t const rs2) -> void {
+  // Before the execution, as rd may be the same register as rs1
+  auto const direct =
+      jit.enabled && MMU::is_direct_write(*cpu.reg_ptr(rs1), Bytes);
+  if (!execute<sc<Bytes>>(cpu, jit, rd, rs1, rs2)) [[unlikely]] {
+    return;
+  }
+  if (jit.enabled) {
+    if (!direct || !jit.translate_sc(cpu, rd, rs1, rs2, Bytes, pc_increment)) {
+      translate_call<sc<Bytes>>(cpu, jit, "sc", rd, rs1, rs2);
+    }
+  }
+  cpu.write_pc_rel(pc_increment);
+}
+
 } // namespace
 
 // Opcode AMO
@@ -208,7 +234,7 @@ auto insn_lr_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
   cpu.asm_string += std::format("    lr.w{} {}, ({})", order_suffix(aq, rl),
                                 abi_name_table[rd], abi_name_table[rs1]);
 #endif
-  exec_a<lr<word_bytes>, take_load_access_fault>(cpu, jit, "lr_w", rd, rs1);
+  insn_lr<word_bytes>(cpu, jit, rd, rs1);
 }
 
 auto insn_sc_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -217,7 +243,7 @@ auto insn_sc_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   trace_amo(cpu, "sc.w", rd, rs1, rs2, aq, rl);
 #endif
-  exec_a<sc<word_bytes>>(cpu, jit, "sc_w", rd, rs1, rs2);
+  insn_sc<word_bytes>(cpu, jit, rd, rs1, rs2);
 }
 
 auto insn_amoswap_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -276,8 +302,7 @@ auto insn_lr_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
   cpu.asm_string += std::format("    lr.d{} {}, ({})", order_suffix(aq, rl),
                                 abi_name_table[rd], abi_name_table[rs1]);
 #endif
-  exec_a<lr<doubleword_bytes>, take_load_access_fault>(cpu, jit, "lr_d", rd,
-                                                       rs1);
+  insn_lr<doubleword_bytes>(cpu, jit, rd, rs1);
 }
 
 auto insn_sc_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -286,7 +311,7 @@ auto insn_sc_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   trace_amo(cpu, "sc.d", rd, rs1, rs2, aq, rl);
 #endif
-  exec_a<sc<doubleword_bytes>>(cpu, jit, "sc_d", rd, rs1, rs2);
+  insn_sc<doubleword_bytes>(cpu, jit, rd, rs1, rs2);
 }
 
 auto insn_amoswap_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,

@@ -31,7 +31,7 @@ The handlers only see the `TranslatorBackend` interface (`include/jit/translator
 In `mach-v`, the translator is the `libgccjit` backend, while `mach-v-interpreted` uses a `NullTranslator`, whose `enabled` is a compile time constant `false`.
 The host compiler then removes the translation completely, so the interpreter pays nothing for sharing the handlers with the DBT.
 
-Most instructions with more complex semantics, i.e. those of the F, D, A, and V extensions, are not translated into `libgccjit` operations.
+Most instructions with more complex semantics, i.e. those of the F, D, and V extensions, are not translated into `libgccjit` operations.
 Instead, compiled code calls the same C++ function that the interpreter executes (`translate_call`).
 This keeps a single implementation of e.g. the IEEE 754 rounding and exception flags ([Berkeley SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3)) or of the vector instructions ([softvector](https://github.com/danielschloms/softvector)).
 
@@ -40,7 +40,7 @@ The loads and stores are translated like those of the integer registers, i.e. co
 The functions of the other floating-point instructions take the values of their operands and return the result, instead of accessing the registers of the guest themselves.
 Compiled code can then pass them in the floating-point registers of the host, and does not have to write the guest registers back to memory around the call (see [DBT Using `libgccjit`](dbt.md)).
 
-Atomic memory operations of the A extension (`amoadd` etc.) are also translated, as they only consist of a load, one simple operation, and a store (see [Memory Accesses](dbt.md#memory-accesses)).
+The instructions of the A extension are also translated if they access regular memory, as they only consist of a load, a store, and at most one simple operation (see [Memory Accesses](dbt.md#memory-accesses)).
 
 Computing every floating-point operation in software is accurate, but slow, although the *Floating-Point Unit (FPU)* of the host follows the same standard.
 What prevents its use is not the result, but the exception flags of RISC-V (`fflags`), as reading those of the host after each operation would be slower than SoftFloat.

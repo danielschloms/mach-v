@@ -76,6 +76,16 @@ JITParent::JITParent(CPU &cpu, int const level)
       context, types.u64_ptr_type, &cpu.instruction_count);
   icount_lval = gcc_jit_rvalue_dereference(jit_instruction_count_ptr, nullptr);
 
+  // LR/SC reservation
+  reservation_valid_lval = gcc_jit_rvalue_dereference(
+      gcc_jit_context_new_rvalue_from_ptr(context, types.bool_ptr_type,
+                                          &cpu.reservation_valid),
+      nullptr);
+  reservation_address_lval = gcc_jit_rvalue_dereference(
+      gcc_jit_context_new_rvalue_from_ptr(context, types.reg_ptr_type,
+                                          &cpu.reservation_address),
+      nullptr);
+
   // Constants
   const_1_rval =
       gcc_jit_context_new_rvalue_from_long(context, types.u64_type, 1U);
@@ -90,6 +100,7 @@ JITParent::JITParent(CPU &cpu, int const level)
 
 auto register_types(gcc_jit_context *context) -> JITTypes {
   auto *const void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
+  auto *const bool_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_BOOL);
   auto *const reg_type = gcc_jit_context_get_type(context, jit_reg_type);
   auto *const u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
   auto *const u16_type =
@@ -110,7 +121,7 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
   return JITTypes{
       // Numeric types
       .void_type = void_type,
-      .bool_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_BOOL),
+      .bool_type = bool_type,
       .u8_type = u8_type,
       .u16_type = u16_type,
       .u32_type = u32_type,
@@ -130,6 +141,7 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       // Pointer types
       .reg_ptr_type = gcc_jit_type_get_pointer(reg_type),
       .void_ptr_type = gcc_jit_type_get_pointer(void_type),
+      .bool_ptr_type = gcc_jit_type_get_pointer(bool_type),
       .u8_ptr_type = gcc_jit_type_get_pointer(u8_type),
       .u16_ptr_type = gcc_jit_type_get_pointer(u16_type),
       .u32_ptr_type = gcc_jit_type_get_pointer(u32_type),

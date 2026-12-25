@@ -9,8 +9,8 @@
  * immediates as values known at translation time. Each translate_*() records
  * one instruction; lengths (len, not_taken_offset) are the PC increment, 4 or
  * 2. translate_call<F>(cpu, name, len, registers, args...) records a call of
- * F(&cpu, args...), which uses registers (F, D, A and V instructions,
- * exec_f(), exec_a() and exec_v()).
+ * F(&cpu, args...), which uses registers (exec_v(), CSRs of F, and atomic
+ * instructions that access a device).
  *
  * Translator is gccjit::GCCJIT in the DBT build and NullTranslator in the
  * interpreter build. The instruction files use only Translator.
@@ -58,10 +58,14 @@ concept TranslatorBackend =
       jit.translate_load(cpu, reg, reg, reg, bytes, reg, flag, flag);
       // (cpu, rs2, rs1, offset, n_bytes, len, direct)
       jit.translate_store(cpu, reg, reg, reg, bytes, reg, flag);
-      // (cpu, op, rd, rs1, rs2, n_bytes, len), for one that accessed plain
-      // memory. False: not translated, a call has to be.
+      // Atomic instructions that accessed plain memory. False: not translated,
+      // a call has to be. (cpu, op, rd, rs1, rs2, n_bytes, len), lr without rs2
       {
         jit.translate_amo(cpu, amo_op, reg, reg, reg, bytes, reg)
+      } -> std::same_as<bool>;
+      { jit.translate_lr(cpu, reg, reg, bytes, reg) } -> std::same_as<bool>;
+      {
+        jit.translate_sc(cpu, reg, reg, reg, bytes, reg)
       } -> std::same_as<bool>;
       // Load and store of an f register: (..., len, slow_path, direct)
       jit.translate_fp_load(cpu, reg, reg, reg, bytes, reg, fp_access, flag);
@@ -117,6 +121,14 @@ public:
                        bool /*direct*/) -> void {}
   auto translate_amo(CPU & /*cpu*/, AmoOp /*op*/, reg_t /*rd*/, reg_t /*rs1*/,
                      reg_t /*rs2*/, size_t /*n_bytes*/, reg_t /*len*/) -> bool {
+    return false;
+  }
+  auto translate_lr(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
+                    size_t /*n_bytes*/, reg_t /*len*/) -> bool {
+    return false;
+  }
+  auto translate_sc(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/, reg_t /*rs2*/,
+                    size_t /*n_bytes*/, reg_t /*len*/) -> bool {
     return false;
   }
   auto translate_fp_load(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,

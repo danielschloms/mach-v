@@ -103,6 +103,7 @@ struct JITTypes {
   ///@{
   gcc_jit_type *reg_ptr_type = nullptr;
   gcc_jit_type *void_ptr_type = nullptr;
+  gcc_jit_type *bool_ptr_type = nullptr;
   gcc_jit_type *u8_ptr_type = nullptr;
   gcc_jit_type *u16_ptr_type = nullptr;
   gcc_jit_type *u32_ptr_type = nullptr;

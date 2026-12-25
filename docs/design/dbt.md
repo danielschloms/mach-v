@@ -226,8 +226,9 @@ Therefore, the estimated cycles of an instruction with an access fault are count
 
 Atomic memory operations (AMOs), e.g. `amoadd`, are translated like a load and a store to the same address, as nothing can come between the 2 accesses with a single hart.
 Their fast path also checks the alignment, since a misaligned address is an access fault.
-`lr` and `sc`, as well as AMOs that accessed a device when they were recorded, are a call to the C++ function of the interpreter, and leave the block if it reports an access fault.
-An `sc` with an access fault keeps the reservation, as the one repeated by the interpreter would otherwise fail without a trap.
+`lr` and `sc` are translated in the same way, and access the reservation in the `CPU` object, which they share with the interpreter.
+An `sc` that leaves the block keeps the reservation, as the one repeated by the interpreter would otherwise fail without a trap.
+Atomic instructions that accessed a device when they were recorded are a call to the C++ function of the interpreter, and leave the block if it reports an access fault.
 
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
