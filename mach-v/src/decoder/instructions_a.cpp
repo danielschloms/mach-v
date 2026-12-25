@@ -6,7 +6,8 @@
  *
  * As in the F extension, each instruction is implemented once (amo(), lr(),
  * sc()): insn_* execute it directly and, in DBT mode, translate it into a
- * call of the same function (GCCJIT::translate_call()).
+ * call of the same function (GCCJIT::translate_call()). Only AMOs of plain
+ * memory are translated themselves (GCCJIT::translate_amo()).
  *
  * With a single hart, a read and a write through the MMU are atomic, and aq/rl
  * need no ordering. The reservation of lr.w (CPU::reservation_*) holds until
@@ -114,24 +115,42 @@ auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
 }
 
 /**
- * @brief Execute F, then translate a call to it and advance the PC. name:
- * name of the translated block. TakeFault: takes the trap if F fails (AMOs
- * have store access faults, also if they can not read).
+ * @brief Execute F. If it fails, take the trap with TakeFault (AMOs have store
+ * access faults, also if they can not read) and return false.
  */
 template <auto F, auto TakeFault = take_store_access_fault>
 [[gnu::always_inline]] inline auto
-exec_a(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
-       std::same_as<reg_t> auto const... sources) -> void {
+execute(CPU &cpu, Translator &jit, reg_t const rd,
+        std::same_as<reg_t> auto const... sources) -> bool {
   if (!F(&cpu, rd, sources...)) [[unlikely]] {
     // Not translated: the block ends here, the trap handler is not part of it
     jit.end_block();
     TakeFault(cpu);
+    return false;
+  }
+  return true;
+}
+
+/// Translate a call of F. name: name of the translated block.
+template <auto F>
+[[gnu::always_inline]] inline auto
+translate_call(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
+               std::same_as<reg_t> auto const... sources) -> void {
+  jit.translate_call<F>(cpu, name, pc_increment,
+                        (writes(XReg{rd}) | ... | reads(XReg{sources})), rd,
+                        sources...);
+}
+
+/// Execute F, then translate a call to it and advance the PC
+template <auto F, auto TakeFault = take_store_access_fault>
+[[gnu::always_inline]] inline auto
+exec_a(CPU &cpu, Translator &jit, char const *name, reg_t const rd,
+       std::same_as<reg_t> auto const... sources) -> void {
+  if (!execute<F, TakeFault>(cpu, jit, rd, sources...)) [[unlikely]] {
     return;
   }
   if (jit.enabled) {
-    jit.translate_call<F>(cpu, name, pc_increment,
-                          (writes(XReg{rd}) | ... | reads(XReg{sources})), rd,
-                          sources...);
+    translate_call<F>(cpu, jit, name, rd, sources...);
   }
   cpu.write_pc_rel(pc_increment);
 }
@@ -163,7 +182,19 @@ insn_amo(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
 #ifdef PRINT_ASM
   trace_amo(cpu, name, rd, rs1, rs2, aq, rl);
 #endif
-  exec_a<amo<Op, Bytes>>(cpu, jit, "amo", rd, rs1, rs2);
+  // Before the execution, as rd may be the same register as rs1
+  auto const direct =
+      jit.enabled && MMU::is_direct_write(*cpu.reg_ptr(rs1), Bytes);
+  if (!execute<amo<Op, Bytes>>(cpu, jit, rd, rs1, rs2)) [[unlikely]] {
+    return;
+  }
+  if (jit.enabled) {
+    if (!direct ||
+        !jit.translate_amo(cpu, Op, rd, rs1, rs2, Bytes, pc_increment)) {
+      translate_call<amo<Op, Bytes>>(cpu, jit, "amo", rd, rs1, rs2);
+    }
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 } // namespace

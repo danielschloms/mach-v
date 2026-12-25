@@ -37,7 +37,7 @@ template <typename T>
 concept TranslatorBackend =
     requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
              SignOp const sign_op, bool const flag, size_t const bytes,
-             FpAccess const fp_access) {
+             AmoOp const amo_op, FpAccess const fp_access) {
       { jit.enabled } -> std::convertible_to<bool>;
       // The instruction leaves the block (jumps to a PC not known at
       // translation time, or changes how later instructions execute)
@@ -58,7 +58,12 @@ concept TranslatorBackend =
       jit.translate_load(cpu, reg, reg, reg, bytes, reg, flag, flag);
       // (cpu, rs2, rs1, offset, n_bytes, len, direct)
       jit.translate_store(cpu, reg, reg, reg, bytes, reg, flag);
-      // The same with an f register: (..., len, slow_path, direct)
+      // (cpu, op, rd, rs1, rs2, n_bytes, len), for one that accessed plain
+      // memory. False: not translated, a call has to be.
+      {
+        jit.translate_amo(cpu, amo_op, reg, reg, reg, bytes, reg)
+      } -> std::same_as<bool>;
+      // Load and store of an f register: (..., len, slow_path, direct)
       jit.translate_fp_load(cpu, reg, reg, reg, bytes, reg, fp_access, flag);
       jit.translate_fp_store(cpu, reg, reg, reg, bytes, reg, fp_access, flag);
       // Copies the low n_bytes: (cpu, rd, rs1, n_bytes, len)
@@ -110,6 +115,10 @@ public:
   auto translate_store(CPU & /*cpu*/, reg_t /*rs2*/, reg_t /*rs1*/,
                        reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
                        bool /*direct*/) -> void {}
+  auto translate_amo(CPU & /*cpu*/, AmoOp /*op*/, reg_t /*rd*/, reg_t /*rs1*/,
+                     reg_t /*rs2*/, size_t /*n_bytes*/, reg_t /*len*/) -> bool {
+    return false;
+  }
   auto translate_fp_load(CPU & /*cpu*/, reg_t /*rd*/, reg_t /*rs1*/,
                          reg_t /*offset*/, size_t /*n_bytes*/, reg_t /*len*/,
                          FpAccess /*slow_path*/, bool /*direct*/) -> void {}

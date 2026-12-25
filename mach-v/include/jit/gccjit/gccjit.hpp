@@ -349,6 +349,11 @@ public:
                       bool direct) -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
                        size_t n_bytes, reg_t pc_increment, bool direct) -> void;
+  /// An AMO that accessed plain memory this time. For all other addresses, it
+  /// leaves the block. False: not translated, as the interpreter would run the
+  /// code of the instruction hook again.
+  auto translate_amo(CPU &cpu, AmoOp op, uint32_t rd, uint32_t rs1,
+                     uint32_t rs2, size_t n_bytes, reg_t pc_increment) -> bool;
   /// Load or store of a floating-point register. @a slow_path executes it
   /// through the MMU (memory mapped devices, access faults). @a direct: this
   /// time, it accessed plain memory.
@@ -472,6 +477,11 @@ private:
     gcc_jit_rvalue *address;
   };
 
+  // The operation of an AMO on values of n_bytes, at the end of block, which
+  // becomes the block after it
+  auto amo_result(gcc_jit_block *&block, AmoOp op, size_t n_bytes,
+                  gcc_jit_rvalue *old, gcc_jit_rvalue *src) const
+      -> gcc_jit_rvalue *;
   // Start a load or store at rs1 + offset, up to the choice of the path
   auto begin_memory_access(std::string const &name, uint32_t rs1, reg_t offset)
       -> MemoryAccess;

@@ -40,6 +40,8 @@ The loads and stores are translated like those of the integer registers, i.e. co
 The functions of the other floating-point instructions take the values of their operands and return the result, instead of accessing the registers of the guest themselves.
 Compiled code can then pass them in the floating-point registers of the host, and does not have to write the guest registers back to memory around the call (see [DBT Using `libgccjit`](dbt.md)).
 
+Atomic memory operations of the A extension (`amoadd` etc.) are also translated, as they only consist of a load, one simple operation, and a store (see [Memory Accesses](dbt.md#memory-accesses)).
+
 Computing every floating-point operation in software is accurate, but slow, although the *Floating-Point Unit (FPU)* of the host follows the same standard.
 What prevents its use is not the result, but the exception flags of RISC-V (`fflags`), as reading those of the host after each operation would be slower than SoftFloat.
 However, these instructions only set flags and never clear them, which a program has to do explicitly, and the most frequent flag, *inexact*, is usually set after the first few operations.

@@ -79,6 +79,7 @@ add_regression_test(memory_access_fault)
 add_regression_test(access_fault_compiled)
 add_regression_test(amo_misaligned)
 add_regression_test(amo_fault_compiled)
+add_regression_test(amo_compiled)
 add_regression_test(fetch_region_end LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(fetch_region_cross LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(illegal INSTRUCTIONS "(359|365)") # RV32|RV64

@@ -552,6 +552,130 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 #endif
 }
 
+auto GCCJIT::amo_result(gcc_jit_block *&block, AmoOp const op,
+                        size_t const n_bytes, gcc_jit_rvalue *const old,
+                        gcc_jit_rvalue *const src) const -> gcc_jit_rvalue * {
+  auto const binary =
+      [&](gcc_jit_binary_op const binary_op) -> gcc_jit_rvalue * {
+    return gcc_jit_context_new_binary_op(context, nullptr, binary_op,
+                                         mem_type(n_bytes, false), old, src);
+  };
+  // libgccjit has no conditional expression: branch (GCC turns it into a
+  // conditional move)
+  auto const select = [&](gcc_jit_comparison const comparison,
+                          bool const is_signed) -> gcc_jit_rvalue * {
+    auto *const type = mem_type(n_bytes, is_signed);
+    auto *const take_old = gcc_jit_function_new_block(function, "amo_old");
+    auto *const next = gcc_jit_function_new_block(function, "amo_next");
+    auto *const result =
+        gcc_jit_function_new_temp(function, nullptr, mem_type(n_bytes, false));
+    gcc_jit_block_add_assignment(block, nullptr, result, src);
+    gcc_jit_block_end_with_conditional(
+        block, nullptr,
+        gcc_jit_context_new_comparison(
+            context, nullptr, comparison,
+            gcc_jit_context_new_cast(context, nullptr, old, type),
+            gcc_jit_context_new_cast(context, nullptr, src, type)),
+        take_old, next);
+    gcc_jit_block_add_assignment(take_old, nullptr, result, old);
+    gcc_jit_block_end_with_jump(take_old, nullptr, next);
+    block = next;
+    return gcc_jit_lvalue_as_rvalue(result);
+  };
+
+  switch (op) {
+  case AmoOp::swap:
+    return src;
+  case AmoOp::add:
+    return binary(GCC_JIT_BINARY_OP_PLUS);
+  case AmoOp::xor_:
+    return binary(GCC_JIT_BINARY_OP_BITWISE_XOR);
+  case AmoOp::and_:
+    return binary(GCC_JIT_BINARY_OP_BITWISE_AND);
+  case AmoOp::or_:
+    return binary(GCC_JIT_BINARY_OP_BITWISE_OR);
+  case AmoOp::min:
+    return select(GCC_JIT_COMPARISON_LT, true);
+  case AmoOp::max:
+    return select(GCC_JIT_COMPARISON_GT, true);
+  case AmoOp::minu:
+    return select(GCC_JIT_COMPARISON_LT, false);
+  case AmoOp::maxu:
+    return select(GCC_JIT_COMPARISON_GT, false);
+  default:
+    std::unreachable();
+  }
+}
+
+auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
+                           uint32_t const rs1, uint32_t const rs2,
+                           size_t const n_bytes, reg_t const pc_increment)
+    -> bool {
+  if (instrumented_) {
+    return false;
+  }
+  auto const &types = parent->types;
+  auto const access = begin_memory_access("amo", rs1, 0);
+#ifdef PRINT_RW
+  print_read_one(access.block, rs2);
+#endif
+
+  // Misaligned addresses are access faults
+  auto *const aligned = gcc_jit_function_new_block(function, "amo_aligned");
+  gcc_jit_block_end_with_conditional(
+      access.block, nullptr,
+      gcc_jit_context_new_comparison(
+          context, nullptr, GCC_JIT_COMPARISON_EQ,
+          gcc_jit_context_new_binary_op(
+              context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, types.reg_type,
+              access.address, imm_rval(n_bytes - 1, false)),
+          imm_rval(0, false)),
+      aligned, access.slow);
+
+  // All writable plain memory can be read as well
+  if (auto *fast_block = direct_write_block({.block = aligned,
+                                             .slow = access.slow,
+                                             .join = access.join,
+                                             .address = access.address},
+                                            n_bytes);
+      fast_block != nullptr) {
+    // Both operands in locals, as rd may be the same register as rs2
+    auto *const type = mem_type(n_bytes, false);
+    auto *const old = gcc_jit_function_new_temp(function, nullptr, type);
+    auto *const src = gcc_jit_function_new_temp(function, nullptr, type);
+    auto *const memory = direct_mem_lval(access.address, n_bytes, false);
+    gcc_jit_block_add_assignment(fast_block, nullptr, old,
+                                 gcc_jit_lvalue_as_rvalue(memory));
+    gcc_jit_block_add_assignment(
+        fast_block, nullptr, src,
+        gcc_jit_context_new_cast(context, nullptr, reg_rval(rs2), type));
+    auto *const result =
+        amo_result(fast_block, op, n_bytes, gcc_jit_lvalue_as_rvalue(old),
+                   gcc_jit_lvalue_as_rvalue(src));
+    gcc_jit_block_add_assignment(fast_block, nullptr, memory, result);
+    if (rd != zero) {
+      // Sign extend to register width
+      auto *const value = gcc_jit_context_new_cast(
+          context, nullptr, gcc_jit_lvalue_as_rvalue(old),
+          mem_type(n_bytes, true));
+      gcc_jit_block_add_assignment(
+          fast_block, nullptr, reg_lval(rd),
+          to_reg_t(gcc_jit_context_new_cast(context, nullptr, value,
+                                            types.signed_reg_type)));
+    }
+    gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
+  }
+
+  leave_in_slow_path(access, cpu.pc, true);
+  postlude_rel(cpu, access.block, pc_increment, access.join);
+
+#ifdef PRINT_RW
+  print_write(access.join, rd);
+  print_dash(access.join);
+#endif
+  return true;
+}
+
 auto GCCJIT::freg_lval(unsigned const reg) -> gcc_jit_lvalue * {
   return state_cache.local(cpu_->freg_ptr(reg), parent->types.double_type,
                            parent->types.double_ptr_type, true);

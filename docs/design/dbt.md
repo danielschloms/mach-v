@@ -221,10 +221,13 @@ If an instruction leaves the block often, the block is recorded again, as for an
 If the instruction accessed a device, its slow path calls the MMU, so that loops which access devices stay in compiled code.
 Only if the MMU reports an access fault does it leave the block in the same way.
 The interpreter then repeats the access, so a device must not have side effects when it rejects an access.
-Atomic instructions are translated as a call to the C++ function of the interpreter, and leave the block in the same way if it reports an access fault, i.e. also for misaligned addresses.
-For the same reason, an `sc` with an access fault keeps the reservation, as the repeated one would otherwise fail without a trap.
 All loads and stores also call the MMU if the simulator is built with a performance model, whose code runs before the instruction and would run again in the interpreter.
 Therefore, the estimated cycles of an instruction with an access fault are counted twice in compiled code.
+
+Atomic memory operations (AMOs), e.g. `amoadd`, are translated like a load and a store to the same address, as nothing can come between the 2 accesses with a single hart.
+Their fast path also checks the alignment, since a misaligned address is an access fault.
+`lr` and `sc`, as well as AMOs that accessed a device when they were recorded, are a call to the C++ function of the interpreter, and leave the block if it reports an access fault.
+An `sc` with an access fault keeps the reservation, as the one repeated by the interpreter would otherwise fail without a trap.
 
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
