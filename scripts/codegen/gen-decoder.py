@@ -337,16 +337,14 @@ def extensions_comment(unique_exts: list[str]) -> str:
 DECODER_PREAMBLE = f"""\
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cpu/trap.hpp>
 #include <algorithm>
-#include <cstdio>
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
-#include <print>
-#include <runner/exit.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
 #include <format>
@@ -421,21 +419,16 @@ dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
 #define MACHV_DISPATCH_NEXT() (void)0
 #endif
 
-// Illegal instructions and reserved encodings end the simulation.
-// TODO: should trap
-[[noreturn]] auto {ILLEGAL_HANDLER}(CPU &cpu, Instruction const insn) -> void {{
+// Illegal instructions and reserved encodings
+auto {ILLEGAL_HANDLER}(CPU &cpu, Instruction const insn) -> void {{
   // Counted before it was dispatched, but not executed
   cpu.instruction_count--;
-  if ((insn & 3U) != 3U) {{
-    std::println(stderr,
-                 "[Decoder] Error, illegal instruction 0x{{:04x}} at pc=0x{{:x}}",
-                 insn & 0xffffU, cpu.pc);
-  }} else {{
-    std::println(stderr,
-                 "[Decoder] Error, illegal instruction 0x{{:08x}} at pc=0x{{:x}}",
-                 insn, cpu.pc);
-  }}
-  machine::request_exit(machine::exit_code_illegal_instruction);
+  // Not translated: ends the block before it, so it is always interpreted
+  jit_of(cpu).end_block();
+  // mtval is the instruction. The upper half does not belong to a compressed
+  // one.
+  auto const compressed = (insn & 3U) != 3U;
+  take_trap(&cpu, m_illegal_instruction, compressed ? insn & 0xffffU : insn);
 }}
 
 """

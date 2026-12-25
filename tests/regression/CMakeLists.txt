@@ -6,8 +6,8 @@
 # add_regression_test(<name> [RV64] [WILL_FAIL] [EXIT_STATUS] [OUTPUT <regex>]
 #                     [INSTRUCTIONS <n>] [KNOWN_BUG <task>] [LINK_OPTIONS <option>...])
 #   RV64          only built for RV64
-#   WILL_FAIL     the simulator must end with an error (a fault, an illegal
-#                 instruction); without it, the test passes only on the tohost
+#   WILL_FAIL     the simulator must end with an error (e.g. a
+#                 fetch fault); without it, the test passes only on the tohost
 #                 exit with code 0 (so a silent stop fails too)
 #   EXIT_STATUS   the simulator must exit with code 0, instead of the tohost
 #                 exit (for programs that end through semihosting; OUTPUT and
@@ -77,10 +77,7 @@ add_regression_test(vector_registers)
 add_regression_test(fetch_fault WILL_FAIL)
 add_regression_test(fetch_region_end LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(fetch_region_cross WILL_FAIL LINK_OPTIONS -Wl,--section-start=.romend=0xffffe)
-add_regression_test(illegal WILL_FAIL)
-add_regression_test(illegal_zero WILL_FAIL)
-add_regression_test(illegal_c_jr WILL_FAIL)
-add_regression_test(illegal_slli WILL_FAIL)
+add_regression_test(illegal INSTRUCTIONS "(359|365)") # RV32|RV64
 add_regression_test(c_hints)
 add_regression_test(csr_rd_rs1)
 add_regression_test(csr_readonly)

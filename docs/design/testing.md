@@ -104,7 +104,7 @@ A program reports its result by writing its exit code to `tohost`, or with a sem
 The most dangerous kind of bug here is a *false pass*, i.e. a test that fails but is counted as passed.
 Several details of the simulator exist to prevent it.
 
-+ A fetch from an address without code, or an illegal instruction, ends the simulation with the exit codes 3 and 4, not silently with 0.
++ A fetch from an address without code ends the simulation with exit code 3, not silently with 0.
 + An exit code whose lowest 8 bits are 0 would look like a success to the host, and becomes 1.
 + A semihosting exit with an error as its reason is a failure, whatever the subcode is.
 + The regression tests do not rely on the exit code alone. They have to print the message of a `tohost` exit with code 0, so a program that stops for another reason fails.
@@ -174,7 +174,7 @@ The options cover tests that do not end with a normal `tohost` exit, or that che
 | Option | Meaning |
 |---|---|
 | `RV64` | Only built for RV64 |
-| `WILL_FAIL` | The simulator has to report an error, e.g. for an illegal instruction |
+| `WILL_FAIL` | The simulator has to report an error, e.g. for a fetch fault |
 | `EXIT_STATUS` | Check the exit code of the simulator instead of the `tohost` message, for semihosting exits |
 | `OUTPUT <regex>` | The program has to print this first |
 | `INSTRUCTIONS <n>` | The simulator has to report this instruction count |
@@ -438,7 +438,7 @@ Some behavior is left out of the random programs, as the simulators may differ i
 
 + `lr` and `sc`: an implementation may lose a reservation at any time, and Spike does.
 + Misaligned accesses, on which Spike traps, while Mach-V performs them.
-+ Reserved rounding modes and illegal instructions, which require traps.
++ Reserved rounding modes, which Mach-V does not treat as illegal yet, and illegal instructions, which require a trap handler.
 + Vector instructions, which are covered by riscv-vector-tests and the architecture tests.
 
 ### Testing the Tester
