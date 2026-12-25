@@ -221,6 +221,8 @@ If an instruction leaves the block often, the block is recorded again, as for an
 If the instruction accessed a device, its slow path calls the MMU, so that loops which access devices stay in compiled code.
 Only if the MMU reports an access fault does it leave the block in the same way.
 The interpreter then repeats the access, so a device must not have side effects when it rejects an access.
+Atomic instructions are translated as a call to the C++ function of the interpreter, and leave the block in the same way if it reports an access fault, i.e. also for misaligned addresses.
+For the same reason, an `sc` with an access fault keeps the reservation, as the repeated one would otherwise fail without a trap.
 All loads and stores also call the MMU if the simulator is built with a performance model, whose code runs before the instruction and would run again in the interpreter.
 Therefore, the estimated cycles of an instruction with an access fault are counted twice in compiled code.
 

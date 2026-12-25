@@ -58,7 +58,10 @@ template <auto F, typename Signature = decltype(F)> struct PointerCall;
 /**
  * @brief Translates an instruction into a call of F through a constant function
  * pointer, i.e. without importing F by name. F takes the CPU and the
- * (translation time constant) operands of the instruction.
+ * (translation time constant) operands of the instruction. If it returns bool,
+ * false means that the instruction traps: the block is left, and the
+ * interpreter repeats the instruction, which has to fail again, and takes the
+ * trap.
  *
  * F need not be extern "C" or exported, and nothing is added to the parent
  * context: all objects are created in the child context of the translating
@@ -105,13 +108,22 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
                 static_cast<std::remove_cvref_t<Args>>(args)))...};
 
     // F accesses the guest registers through the CPU
-    jit.add_call_with_registers(
-        jit_block,
-        gcc_jit_context_new_call_through_ptr(context, nullptr, fun_ptr,
-                                             jit_args.size(), jit_args.data()),
-        registers);
-
-    jit.postlude_rel(cpu, jit_block, pc_increment);
+    auto *const call = gcc_jit_context_new_call_through_ptr(
+        context, nullptr, fun_ptr, jit_args.size(), jit_args.data());
+    if constexpr (std::is_same_v<R, bool>) {
+      auto *const success = gcc_jit_function_new_temp(
+          jit.function, nullptr, JITType<bool>::get(context));
+      jit.add_call_with_registers(jit_block, call, registers, success);
+      auto *const exit_block =
+          gcc_jit_function_new_block(jit.function, "call_done");
+      gcc_jit_block_end_with_conditional(
+          jit_block, nullptr, gcc_jit_lvalue_as_rvalue(success), exit_block,
+          jit.get_leave_exit(cpu.pc));
+      jit.postlude_rel(cpu, jit_block, pc_increment, exit_block);
+    } else {
+      jit.add_call_with_registers(jit_block, call, registers);
+      jit.postlude_rel(cpu, jit_block, pc_increment);
+    }
   }
 };
 

@@ -79,9 +79,8 @@ private:
   // The part of get_exit_block() after the stores: call or return
   auto exit_target(reg_t pc) -> gcc_jit_block *;
 
-  // Exit to the run loop before the instruction at pc, which the interpreter
-  // then executes. All of them share leave_block_ and differ only in leave_pc_.
-  auto get_leave_exit(reg_t pc) -> gcc_jit_block *;
+  // All exits of get_leave_exit() share leave_block_ and differ only in
+  // leave_pc_
   gcc_jit_block *leave_block_ = nullptr;
   gcc_jit_lvalue *leave_pc_ = nullptr;
 
@@ -232,8 +231,14 @@ public:
 
   /// Call @a call, which accesses @a used of the guest registers in memory, at
   /// the end of @a block: they are written back before and reloaded after it.
+  /// Its result is assigned to @a result, if there is one.
   auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call,
-                               GuestRegisters used) -> void;
+                               GuestRegisters used,
+                               gcc_jit_lvalue *result = nullptr) -> void;
+
+  /// Exit to the run loop before the instruction at @a pc, which the
+  /// interpreter then executes
+  auto get_leave_exit(reg_t pc) -> gcc_jit_block *;
 
   /// @name Expression helpers
   /// CSR access, casts between the register types and constants.
@@ -378,7 +383,8 @@ public:
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
       -> void;
   /// A call of F(&cpu, args...) through a constant function pointer
-  /// (wrapper.hpp), which uses @a registers
+  /// (wrapper.hpp), which uses @a registers. If F returns false, the
+  /// instruction traps (see PointerCall).
   template <auto F, typename... Args>
   auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
                       GuestRegisters registers, Args const... args) -> void;

@@ -160,7 +160,8 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
 
 auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
                                      gcc_jit_rvalue *const call,
-                                     GuestRegisters const used) -> void {
+                                     GuestRegisters const used,
+                                     gcc_jit_lvalue *const result) -> void {
   auto const for_each = [](uint32_t registers, auto const &action) -> void {
     for (; registers != 0; registers &= registers - 1) {
       action(static_cast<unsigned>(std::countr_zero(registers)));
@@ -190,7 +191,11 @@ auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
   for_each(used.f_read | used.f_written, [&](unsigned const reg) -> void {
     gcc_jit_block_add_assignment(block, nullptr, f_memory(reg), freg_rval(reg));
   });
-  gcc_jit_block_add_eval(block, nullptr, call);
+  if (result != nullptr) {
+    gcc_jit_block_add_assignment(block, nullptr, result, call);
+  } else {
+    gcc_jit_block_add_eval(block, nullptr, call);
+  }
   for_each(used.x_written & ~x0, [&](unsigned const reg) -> void {
     gcc_jit_block_add_assignment(block, nullptr, reg_lval(reg),
                                  gcc_jit_lvalue_as_rvalue(x_memory(reg)));

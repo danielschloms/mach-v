@@ -79,9 +79,10 @@ constexpr auto apply(Amo const op, reg_t const old, reg_t const src) -> reg_t {
 }
 
 // --- Implementations (also called by translated code) ---
-// False: access fault, rd is not written. A misaligned address is an access
-// fault, not a misaligned exception: a trap handler could emulate the latter,
-// but not atomically.
+// False: access fault, rd is not written. The interpreter then repeats an
+// instruction of compiled code, so it has to fail again. A misaligned address
+// is an access fault, not a misaligned exception: a trap handler could emulate
+// the latter, but not atomically.
 
 template <unsigned Bytes>
 constexpr auto is_aligned(reg_t const address) -> bool {
@@ -133,10 +134,10 @@ auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   }
   auto const reserved =
       cpu->reservation_valid && cpu->reservation_address == address;
-  cpu->reservation_valid = false;
   if (reserved && !MMU::store<Bytes>(address, cpu->reg_ptr(rs2))) {
-    return false;
+    return false; // Keeps the reservation, else it would not fail again
   }
+  cpu->reservation_valid = false;
   cpu->write_reg(rd, reserved ? 0 : 1);
   return true;
 }
