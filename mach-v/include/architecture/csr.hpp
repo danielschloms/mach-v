@@ -270,18 +270,24 @@ constexpr auto is_read_only_csr(reg_t const number) -> bool {
   return (number & read_only_bits) == read_only_bits;
 }
 
+/// Whether the CSR exists only to read as 0, as nothing behind it is
+/// implemented: the performance counters 3 to 31 with their event selectors,
+/// which have to exist, and mstatush
+constexpr auto is_zero_csr(reg_t const number) -> bool {
+  constexpr auto is_rv32 = sizeof(reg_t) == sizeof(uint32_t);
+  return (number >= mhpmevent<3>() && number <= mhpmevent<31>()) ||
+         (number >= mhpmcounter<3>() && number <= mhpmcounter<31>()) ||
+         (is_rv32 && (number == mstatush || (number >= mhpmcounterh<3>() &&
+                                             number <= mhpmcounterh<31>())));
+}
+
 /// Whether the CSR exists. Not here, as the features are missing: the CSRs of S
 /// and U mode, physical memory protection, triggers, mcountinhibit, and the
 /// counters hpmcounter3 to hpmcounter31.
 constexpr auto csr_exists(reg_t const number) -> bool {
-  // All 29 counters and event selectors have to exist, also if they do nothing
   constexpr auto is_rv32 = sizeof(reg_t) == sizeof(uint32_t);
-  if ((number >= mhpmcounter<3>() && number <= mhpmcounter<31>()) ||
-      (number >= mhpmevent<3>() && number <= mhpmevent<31>())) {
+  if (is_zero_csr(number)) {
     return true;
-  }
-  if (number >= mhpmcounterh<3>() && number <= mhpmcounterh<31>()) {
-    return is_rv32;
   }
   switch (number) {
   case fflags:
@@ -317,7 +323,6 @@ constexpr auto csr_exists(reg_t const number) -> bool {
   case cycleh:
   case timeh:
   case instreth:
-  case mstatush:
   case mcycleh:
   case minstreth:
     return is_rv32;

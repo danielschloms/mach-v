@@ -29,7 +29,7 @@ constexpr auto is_plain_csr(reg_t const number) -> bool {
   case mstatus:
     return false;
   default:
-    return true;
+    return !is_zero_csr(number);
   }
 }
 
@@ -112,7 +112,9 @@ inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
     // Extensions can not be turned off, so writes have no effect
     break;
   default:
-    csrs[number] = value;
+    if (!is_zero_csr(number)) {
+      csrs[number] = value;
+    }
   }
 }
 
