@@ -175,6 +175,9 @@ load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     take_load_access_fault(cpu);
     return;
   }
+#ifdef PRINT_RW
+  cpu.trace_write(rd);
+#endif
   if (jit.enabled) {
     jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed,
                        MMU::is_direct_read(address, Bytes));
@@ -188,6 +191,9 @@ template <unsigned Bytes, reg_t Len = 4>
 store(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rs2, reg_t const rs1, reg_t const offset) -> void {
   auto const address = cpu.read_reg(rs1) + offset;
+#ifdef PRINT_RW
+  cpu.trace_read(rs2);
+#endif
   auto const success = MMU::store<Bytes>(address, cpu.reg_ptr(rs2));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rs2), as_signed(offset), abi(rs1));

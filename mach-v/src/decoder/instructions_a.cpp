@@ -105,6 +105,9 @@ auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   if (!is_aligned<Bytes>(address)) [[unlikely]] {
     return MMU::memory_access_fault(address, Bytes, w_access_flag);
   }
+#ifdef PRINT_RW
+  cpu->trace_read(rs2);
+#endif
   auto const reserved =
       cpu->reservation_valid && cpu->reservation_address == address;
   if (reserved && !MMU::store<Bytes>(address, cpu->reg_ptr(rs2))) {

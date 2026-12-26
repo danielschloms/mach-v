@@ -320,7 +320,7 @@ auto semihosting_call(CPU &cpu) -> void {
   }
 
   // Return value shall be stored in a0
-  cpu.registers[a0] = retval;
+  cpu.write_reg(a0, retval);
 }
 
 // --- Private function definitions ---

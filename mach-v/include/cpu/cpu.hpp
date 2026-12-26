@@ -185,11 +185,29 @@ public:
     return f_registers.data() + reg;
   }
 
+#ifdef PRINT_RW
+  /// Add a read of @a reg to the trace. Without x0, which is a constant.
+  auto trace_read(unsigned const reg) -> void {
+    if (reg != zero) {
+      reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
+                           abi_name_table[reg], registers[reg], registers[reg],
+                           static_cast<signed_reg_t>(registers[reg]));
+    }
+  }
+
+  /// Add a write of @a reg, which has its new value, to the trace
+  auto trace_write(unsigned const reg) -> void {
+    if (reg != zero) {
+      writes += std::format("Write {} <- [ 0x{:x} | {} | {} ]\n",
+                            abi_name_table[reg], registers[reg], registers[reg],
+                            static_cast<signed_reg_t>(registers[reg]));
+    }
+  }
+#endif
+
   auto read_reg(unsigned const reg) -> reg_t {
 #ifdef PRINT_RW
-    reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
-                         abi_name_table[reg], registers[reg], registers[reg],
-                         static_cast<signed_reg_t>(registers[reg]));
+    trace_read(reg);
 #endif
     return registers[reg];
   }
@@ -212,36 +230,33 @@ public:
 
   auto read_reg_signed(unsigned const reg) -> signed_reg_t {
 #ifdef PRINT_RW
-    reads += std::format("Read {} -> [ 0x{:x} | {} | {} ]\n",
-                         abi_name_table[reg], registers[reg], registers[reg],
-                         static_cast<signed_reg_t>(registers[reg]));
+    trace_read(reg);
 #endif
     return static_cast<signed_reg_t>(registers[reg]);
   }
 
   auto write_reg(unsigned const reg, reg_t const value) -> void {
     if (reg != zero) {
-#ifdef PRINT_RW
-      writes +=
-          std::format("Write {} <- [ 0x{:x} | {} | {} ]\n", abi_name_table[reg],
-                      value, value, static_cast<signed_reg_t>(value));
-#endif
       registers[reg] = value;
+#ifdef PRINT_RW
+      trace_write(reg);
+#endif
     }
   }
 
   auto write_reg_nonzero(unsigned const reg, reg_t const value) -> void {
-#ifdef PRINT_RW
-    writes +=
-        std::format("Write {} <- [ 0x{:x} | {} | {} ]\n", abi_name_table[reg],
-                    value, value, static_cast<signed_reg_t>(value));
-#endif
     registers[reg] = value;
+#ifdef PRINT_RW
+    trace_write(reg);
+#endif
   }
 
   auto write_sreg_i32(unsigned const reg, int32_t value) -> void {
     if (reg != zero) {
       registers[reg] = static_cast<signed_reg_t>(value);
+#ifdef PRINT_RW
+      trace_write(reg);
+#endif
     }
   }
 
