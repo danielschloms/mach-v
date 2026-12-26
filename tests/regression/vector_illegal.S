@@ -13,6 +13,7 @@
 #define E32_M1 0x10
 #define E32_M2 0x11
 #define E32_M4 0x12
+#define E64_M1 0x18
 // SEW is reserved: vsetvl sets vill
 #define ILL 0x38
 
@@ -147,6 +148,44 @@ START
   vluxei32.v v4, (a0), v4
   vse32.v v0, (a0), v0.t
   CASE_END(33)
+
+  // Arithmetic: registers that are not a multiple of EMUL
+  ILLEGAL(34, E32_M1, E32_M2, vadd.vv v3, v4, v8)
+  ILLEGAL(35, E32_M1, E32_M2, vadd.vv v4, v3, v8)
+  ILLEGAL(36, E32_M1, E32_M2, vadd.vv v4, v8, v3)
+  // vmv4r.v v31, v4: wrote after v31
+  ALWAYS_ILLEGAL(37, .4byte 0x9e41bfd7)
+
+  // vd overlaps a source in a reserved way: the lowest part of a wider vd, the
+  // highest part of a wider source (the mask vd = v5 is in v4-v5), or at all
+  ALWAYS_ILLEGAL(38, vwadd.vv v4, v8, v4)
+  ALWAYS_ILLEGAL(39, vnsrl.wi v5, v4, 0)
+  ILLEGAL(40, E32_M1, E32_M2, vmseq.vv v5, v4, v8)
+  ALWAYS_ILLEGAL(41, vslideup.vi v4, v4, 1)
+  ALWAYS_ILLEGAL(42, vrgatherei16.vv v4, v8, v4)
+  ALWAYS_ILLEGAL(43, vcompress.vm v4, v8, v4)
+  ALWAYS_ILLEGAL(44, viota.m v4, v4)
+
+  // v0 is the destination and the mask: vadd.vi v0, v4, 1, v0.t
+  ALWAYS_ILLEGAL(45, .4byte 0x0040b057)
+
+  // SEW without a FP format, EEW = 128, EEW = 4
+  ILLEGAL(46, E32_M1, E8_M1, vfadd.vv v4, v2, v3)
+  ILLEGAL(47, E32_M1, E64_M1, vwadd.vv v4, v2, v3)
+  ILLEGAL(48, E32_M1, E8_M1, vzext.vf2 v4, v2)
+
+  // Legal: the other parts, and masks and elements in v0. A trap fails with
+  // code 50.
+  la s0, buffer
+  CASE_BEGIN(49)
+  vsetivli zero, 1, e32, m1, ta, ma
+  vwadd.vv v4, v5, v8
+  vnsrl.wi v4, v4, 0
+  vmseq.vv v4, v4, v8
+  vmseq.vi v0, v4, 0, v0.t
+  vsetivli zero, 1, e32, m2, ta, ma
+  vredsum.vs v0, v4, v7, v0.t
+  CASE_END(49)
 
   PASS
 

@@ -16,3 +16,4 @@ softvector (namespace `vext`).
 - {doc}`src/decoder/instructions_common.hpp <../api/file_mach-v_src_decoder_instructions_common.hpp>`: shape helpers of the integer instructions
 - {doc}`src/decoder/instructions_float_common.hpp <../api/file_mach-v_src_decoder_instructions_float_common.hpp>`: rounding modes, flags and exec_f() of F and D
 - {doc}`src/decoder/instructions_v_common.hpp <../api/file_mach-v_src_decoder_instructions_v_common.hpp>`: V extension state, memory accesses and exec_v()
+- {doc}`src/decoder/vector_constraints.hpp <../api/file_mach-v_src_decoder_vector_constraints.hpp>`: reserved SEW and registers of the V instructions

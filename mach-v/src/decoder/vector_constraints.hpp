@@ -2,8 +2,8 @@
  * @file
  * @author Daniel Schloms
  * @brief Reserved configurations of the V extension: which vtype and vector
- * registers a load or store can be executed with. Independent of the CPU and
- * the JIT.
+ * registers an instruction can be executed with. Independent of the CPU and the
+ * JIT.
  *
  * The constraints of an instruction are described by Constraints: the EEW of
  * its operands and how its destination may overlap its sources. What they mean
@@ -34,11 +34,20 @@ struct Operand {
   enum class Kind : uint8_t {
     Relative, ///< Register group, EEW = SEW * 2^log2_eew
     Fixed,    ///< Register group, EEW = 2^log2_eew
+    Element,  ///< Element 0 of a register, EEW = SEW * 2^log2_eew
+    Mask,     ///< Mask register, EEW = 1
   };
   Kind kind = Kind::Relative; ///< What it consists of
   int log2_eew = 0;           ///< EEW, see Kind
 
   auto operator==(Operand const &) const -> bool = default;
+};
+
+/// SEW that an instruction supports
+enum class Sew : uint8_t {
+  Any,       ///< All
+  Fp,        ///< With a FP format: 16 to 64
+  FpWidened, ///< With a FP format, also for 2 * SEW: 16 and 32
 };
 
 /// Whether vd may overlap a source
@@ -51,15 +60,101 @@ enum class Overlap : uint8_t {
 /// The constraints of an instruction
 struct Constraints {
   Operand vd{};                         ///< Destination, or the data of a store
-  Operand vs2{};                        ///< Source
+  Operand vs2{};                        ///< First source
+  Operand vs1{};                        ///< Second source
   Overlap vs2_overlap = Overlap::ByEew; ///< Of vd and vs2
+  Overlap vs1_overlap = Overlap::ByEew; ///< Of vd and vs1
   bool masked_v0 = false;               ///< vd may be v0 if masked
+  Sew sew = Sew::Any;                   ///< Supported SEW
   uint32_t n_fields = 1;                ///< Fields of a segment load or store
 };
+
+/// A register group with EEW = 2 * SEW
+constexpr auto twice() -> Operand { return {.log2_eew = 1}; }
+
+/// Element 0 of a register
+constexpr auto element() -> Operand { return {.kind = Operand::Kind::Element}; }
+
+/// Element 0 of a register with EEW = 2 * SEW
+constexpr auto twice_element() -> Operand {
+  return {.kind = Operand::Kind::Element, .log2_eew = 1};
+}
+
+/// A mask register
+constexpr auto mask() -> Operand { return {.kind = Operand::Kind::Mask}; }
 
 /// A register group with this EEW in bits
 constexpr auto fixed(uint32_t const eew) -> Operand {
   return {.kind = Operand::Kind::Fixed, .log2_eew = std::countr_zero(eew)};
+}
+
+/// vadd.vv: all operands have EEW = SEW
+constexpr auto single() -> Constraints { return {}; }
+
+/// vwadd.vv: vd is twice as wide as the sources
+constexpr auto widening() -> Constraints { return {.vd = twice()}; }
+
+/// vwadd.wv: vd and vs2 are twice as wide as vs1
+constexpr auto widening_wide() -> Constraints {
+  return {.vd = twice(), .vs2 = twice()};
+}
+
+/// vnsrl.wv: vs2 is twice as wide as vd and vs1
+constexpr auto narrowing() -> Constraints { return {.vs2 = twice()}; }
+
+/// vmseq.vv: vd is a mask
+constexpr auto compare() -> Constraints {
+  return {.vd = mask(), .masked_v0 = true};
+}
+
+/// vredsum.vs: vd and vs1 are elements
+constexpr auto reduction() -> Constraints {
+  return {.vd = element(), .vs1 = element(), .masked_v0 = true};
+}
+
+/// vwredsum.vs: vd and vs1 are elements, twice as wide as vs2
+constexpr auto widening_reduction() -> Constraints {
+  return {.vd = twice_element(), .vs1 = twice_element(), .masked_v0 = true};
+}
+
+/// vrgather.vv, vslideup.vx: vd must not overlap the sources
+constexpr auto no_overlap() -> Constraints {
+  return {.vs2_overlap = Overlap::Never, .vs1_overlap = Overlap::Never};
+}
+
+/// vrgatherei16.vv: the indices (vs1) have EEW = 16
+constexpr auto gather_16() -> Constraints {
+  return {.vs1 = fixed(16),
+          .vs2_overlap = Overlap::Never,
+          .vs1_overlap = Overlap::Never};
+}
+
+/// vcompress.vm: vs1 is a mask
+constexpr auto compress() -> Constraints {
+  return {.vs1 = mask(),
+          .vs2_overlap = Overlap::Never,
+          .vs1_overlap = Overlap::Never};
+}
+
+/// viota.m: vs2 is a mask
+constexpr auto iota() -> Constraints {
+  return {.vs2 = mask(), .vs2_overlap = Overlap::Never};
+}
+
+/// vmsbf.m: vd and vs2 are masks
+constexpr auto mask_set() -> Constraints {
+  return {.vd = mask(), .vs2 = mask(), .vs2_overlap = Overlap::Never};
+}
+
+/// vmv.s.x: only element 0 of a register
+constexpr auto scalar_move() -> Constraints {
+  return {
+      .vd = element(), .vs2 = element(), .vs1 = element(), .masked_v0 = true};
+}
+
+/// vzext.vf2: vs2 is narrower than vd by a factor of 2^log2_factor
+constexpr auto extension(int const log2_factor) -> Constraints {
+  return {.vs2 = {.log2_eew = -log2_factor}};
 }
 
 /// vle<eew>.v, vlseg<n_fields>e<eew>.v
@@ -91,15 +186,27 @@ constexpr auto indexed_store(uint32_t const eew, uint32_t const n_fields)
           .n_fields = n_fields};
 }
 
+/// The FP instruction with the operands of an integer instruction
+constexpr auto fp(Constraints constraints) -> Constraints {
+  auto const wide = [](Operand const operand) -> bool {
+    return operand.log2_eew == 1;
+  };
+  constraints.sew =
+      wide(constraints.vd) || wide(constraints.vs2) ? Sew::FpWidened : Sew::Fp;
+  return constraints;
+}
+
 /// How Constraints apply to one vtype
 struct Entry {
   /// Not a possible offset: vd and a source must not overlap
   static constexpr int8_t never = INT8_MIN;
 
-  uint8_t legal = 0;         ///< All EEW and EMUL are supported
+  uint8_t legal = 0;         ///< SEW and all EEW and EMUL are supported
   uint8_t vd = 1;            ///< Registers of vd (of one field)
   uint8_t vs2 = 1;           ///< Registers of vs2
+  uint8_t vs1 = 1;           ///< Registers of vs1
   int8_t vs2_offset = never; ///< The allowed vs2 - vd if they overlap
+  int8_t vs1_offset = never; ///< The allowed vs1 - vd if they overlap
 };
 
 namespace detail {
@@ -117,20 +224,45 @@ constexpr auto decode(std::size_t const vtype) -> Vtype {
 }
 
 constexpr auto log2_eew(Operand const operand, Vtype const vtype) -> int {
-  return operand.kind == Operand::Kind::Fixed
-             ? operand.log2_eew
-             : vtype.log2_sew + operand.log2_eew;
+  switch (operand.kind) {
+  case Operand::Kind::Fixed:
+    return operand.log2_eew;
+  case Operand::Kind::Mask:
+    return 0;
+  default:
+    return vtype.log2_sew + operand.log2_eew;
+  }
 }
 
-/// EMUL = (EEW / SEW) * LMUL
+constexpr auto is_group(Operand const operand) -> bool {
+  return operand.kind == Operand::Kind::Relative ||
+         operand.kind == Operand::Kind::Fixed;
+}
+
+/// EMUL = (EEW / SEW) * LMUL, 1 for a single register
 constexpr auto log2_emul(Operand const operand, Vtype const vtype) -> int {
-  return log2_eew(operand, vtype) - vtype.log2_sew + vtype.log2_lmul;
+  return is_group(operand)
+             ? log2_eew(operand, vtype) - vtype.log2_sew + vtype.log2_lmul
+             : 0;
 }
 
 constexpr auto is_legal(Operand const operand, Vtype const vtype) -> bool {
   auto const eew = log2_eew(operand, vtype);
   auto const emul = log2_emul(operand, vtype);
-  return eew >= 3 && eew <= log2_elen && emul >= -3 && emul <= 3;
+  return (operand.kind == Operand::Kind::Mask ||
+          (eew >= 3 && eew <= log2_elen)) &&
+         emul >= -3 && emul <= 3;
+}
+
+constexpr auto is_legal(Sew const sew, Vtype const vtype) -> bool {
+  switch (sew) {
+  case Sew::Fp:
+    return vtype.log2_sew >= 4;
+  case Sew::FpWidened:
+    return vtype.log2_sew == 4 || vtype.log2_sew == 5;
+  default:
+    return true;
+  }
 }
 
 constexpr auto n_group_registers(Operand const operand, Vtype const vtype)
@@ -155,17 +287,22 @@ constexpr auto overlap_offset(Operand const vd, Operand const source,
 
 constexpr auto make_entry(Constraints const &constraints, Vtype const vtype)
     -> Entry {
-  auto const &[vd, vs2, vs2_overlap, masked_v0, n_fields] = constraints;
+  auto const &[vd, vs2, vs1, vs2_overlap, vs1_overlap, masked_v0, sew,
+               n_fields] = constraints;
   auto const vd_registers = n_group_registers(vd, vtype);
   return {
       .legal = static_cast<uint8_t>(
-          vtype.log2_sew <= log2_elen && is_legal(vd, vtype) &&
-          is_legal(vs2, vtype) &&
+          vtype.log2_sew <= log2_elen && is_legal(sew, vtype) &&
+          is_legal(vd, vtype) && is_legal(vs2, vtype) && is_legal(vs1, vtype) &&
           n_fields * static_cast<uint32_t>(vd_registers) <= max_group),
       .vd = static_cast<uint8_t>(vd_registers),
       .vs2 = static_cast<uint8_t>(n_group_registers(vs2, vtype)),
+      .vs1 = static_cast<uint8_t>(n_group_registers(vs1, vtype)),
       .vs2_offset = vs2_overlap == Overlap::ByEew
                         ? overlap_offset(vd, vs2, vtype)
+                        : Entry::never,
+      .vs1_offset = vs1_overlap == Overlap::ByEew
+                        ? overlap_offset(vd, vs1, vtype)
                         : Entry::never,
   };
 }
@@ -181,19 +318,47 @@ consteval auto make_table() -> std::array<Entry, n_vtypes> {
 
 template <Constraints C> inline constexpr auto table = make_table<C>();
 
+/// If vsetvl accepts a vtype (otherwise it sets vill)
+constexpr auto is_supported(Vtype const vtype) -> bool {
+  return vtype.log2_sew <= log2_elen && vtype.log2_lmul >= -3 &&
+         vtype.log2_sew <= log2_elen + std::min(vtype.log2_lmul, 0);
+}
+
+/// If an instruction can be executed with every vtype that vsetvl accepts
+template <Constraints C> consteval auto is_always_legal() -> bool {
+  for (auto index = std::size_t{0}; index < n_vtypes; ++index) {
+    if (is_supported(decode(index)) && table<C>.at(index).legal == 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /// The bits of a register number that must be 0 for a group of n registers
 constexpr auto misaligned(uint32_t const reg, uint32_t const n) -> uint32_t {
   return reg & (n - 1);
 }
 
+/// Registers of vs2. The same as those of vd if the operands are the same, so
+/// that the compiler tests the alignment of both at once.
+template <Constraints C> constexpr auto n_vs2(Entry const &groups) -> uint32_t {
+  return C.vs2 == C.vd ? groups.vd : groups.vs2;
+}
+
+/// Registers of vs1, see n_vs2()
+template <Constraints C> constexpr auto n_vs1(Entry const &groups) -> uint32_t {
+  return C.vs1 == C.vd ? groups.vd : groups.vs1;
+}
+
 /// False if vd overlaps a source in a way that is not allowed. If both have the
 /// same EEW, aligned groups are the same or do not overlap.
-template <Constraints C>
+template <Constraints C, Operand Source, Overlap Allowed>
 [[gnu::always_inline]] constexpr auto
 is_legal_overlap(uint32_t const vd, uint32_t const n_vd, uint32_t const source,
                  uint32_t const n_source, int const offset) -> bool {
-  if constexpr (C.vs2_overlap == Overlap::Always ||
-                (C.vs2_overlap == Overlap::ByEew && C.vd == C.vs2)) {
+  if constexpr (Allowed == Overlap::Always ||
+                (Allowed == Overlap::ByEew &&
+                 (C.vd == Source || C.vd.kind == Operand::Kind::Element))) {
     return true;
   } else {
     auto const n_all = n_vd * C.n_fields;
@@ -221,13 +386,18 @@ template <Constraints C>
   return detail::table<C>[vtype % n_vtypes];
 }
 
-/// If the instruction can be executed with this (legal) vtype and destination.
-/// @a vm is 0 if it is masked.
+/// If the instruction can be executed with this (legal) vtype
+template <Constraints C>
+[[gnu::always_inline]] constexpr auto is_legal(uint64_t const vtype) -> bool {
+  return detail::is_always_legal<C>() || entry<C>(vtype).legal != 0;
+}
+
+/// Also with this destination. @a vm is 0 if the instruction is masked.
 template <Constraints C>
 [[gnu::always_inline]] constexpr auto
 is_legal(uint64_t const vtype, uint32_t const vm, uint32_t const vd) -> bool {
   auto const &groups = entry<C>(vtype);
-  return groups.legal != 0 && detail::misaligned(vd, groups.vd) == 0 &&
+  return is_legal<C>(vtype) && detail::misaligned(vd, groups.vd) == 0 &&
          detail::is_legal_destination<C>(vm, vd, groups.vd);
 }
 
@@ -237,12 +407,29 @@ template <Constraints C>
 is_legal(uint64_t const vtype, uint32_t const vm, uint32_t const vd,
          uint32_t const vs2) -> bool {
   auto const &groups = entry<C>(vtype);
-  return groups.legal != 0 &&
+  return is_legal<C>(vtype) &&
          (detail::misaligned(vd, groups.vd) |
-          detail::misaligned(vs2, groups.vs2)) == 0 &&
+          detail::misaligned(vs2, detail::n_vs2<C>(groups))) == 0 &&
          detail::is_legal_destination<C>(vm, vd, groups.vd) &&
-         detail::is_legal_overlap<C>(vd, groups.vd, vs2, groups.vs2,
-                                     groups.vs2_offset);
+         detail::is_legal_overlap<C, C.vs2, C.vs2_overlap>(
+             vd, groups.vd, vs2, groups.vs2, groups.vs2_offset);
+}
+
+/// Also with this second source
+template <Constraints C>
+[[gnu::always_inline]] constexpr auto
+is_legal(uint64_t const vtype, uint32_t const vm, uint32_t const vd,
+         uint32_t const vs2, uint32_t const vs1) -> bool {
+  auto const &groups = entry<C>(vtype);
+  return is_legal<C>(vtype) &&
+         (detail::misaligned(vd, groups.vd) |
+          detail::misaligned(vs2, detail::n_vs2<C>(groups)) |
+          detail::misaligned(vs1, detail::n_vs1<C>(groups))) == 0 &&
+         detail::is_legal_destination<C>(vm, vd, groups.vd) &&
+         detail::is_legal_overlap<C, C.vs2, C.vs2_overlap>(
+             vd, groups.vd, vs2, groups.vs2, groups.vs2_offset) &&
+         detail::is_legal_overlap<C, C.vs1, C.vs1_overlap>(
+             vd, groups.vd, vs1, groups.vs1, groups.vs1_offset);
 }
 
 } // namespace vector_constraints
