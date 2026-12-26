@@ -46,9 +46,6 @@ inline constexpr auto jit_wide_signed_reg_type = GCC_JIT_TYPE_INT64_T;
 #endif
 ///@}
 
-/// Privilege levels: user, supervisor, hypervisor, machine
-enum class PrivLevel : uint8_t { u = 0, s = 1, h = 2, m = 3 };
-
 /// @name Integer register numbers by ABI name
 ///@{
 inline constexpr auto zero = 0;

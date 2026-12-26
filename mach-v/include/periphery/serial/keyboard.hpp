@@ -8,7 +8,6 @@
 
 #include <array>
 #include <periphery/memory_mapped_device.hpp>
-#include <periphery/serial/host_tty.hpp>
 #include <raylib.h>
 #include <stdint.h>
 
