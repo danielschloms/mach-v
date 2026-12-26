@@ -94,11 +94,24 @@ private:
   std::unordered_map<reg_t, size_t> overflow_;
 };
 
+/// The value of misa: XLEN and the extensions, one bit per letter
+constexpr auto misa_value() -> reg_t {
+  constexpr auto bit = [](char const extension) -> reg_t {
+    return reg_t{1} << static_cast<unsigned>(extension - 'A');
+  };
+  constexpr auto mxl = reg_t{machine::xlen == 64 ? 2 : 1};
+  // Below 128 bits, only the smaller Zve* extensions are supported
+  constexpr auto v = vlen >= 128 ? bit('V') : reg_t{0};
+  return (mxl << (machine::xlen - 2)) | bit('A') | bit('C') | bit('D') |
+         bit('F') | bit('I') | bit('M') | v;
+}
+
 /// The state of the guest hart: registers, CSRs and PC
 class alignas(64) CPU {
 private:
   static auto initial_csrs() -> CSRFile {
     auto csrs = CSRFile(n_csrs, 0);
+    csrs[misa] = misa_value();
     csrs[vlenb] = vlen / 8;
     // Until the first vsetvl, vtype is illegal
     csrs[vtype] = reg_t{1} << (machine::xlen - 1);

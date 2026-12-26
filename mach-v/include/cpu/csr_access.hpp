@@ -4,7 +4,7 @@
  * @brief Reading and writing CSRs as the Zicsr instructions see them.
  *
  * Most CSRs are plain: a Zicsr instruction accesses CPU::csrs directly. The
- * others are views of the state of another CSR.
+ * others are views of the state of another CSR, or do not take every value.
  */
 
 #pragma once
@@ -24,6 +24,7 @@ constexpr auto is_plain_csr(reg_t const number) -> bool {
   case vxsat:
   case vxrm:
   case vcsr:
+  case misa:
     return false;
   default:
     return true;
@@ -72,6 +73,9 @@ inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
   case vcsr:
     csrs[vxsat] = value & vxsat_mask;
     csrs[vxrm] = (value >> vcsr_vxrm_shift) & vxrm_mask;
+    break;
+  case misa:
+    // Extensions can not be turned off, so writes have no effect
     break;
   default:
     if (!is_read_only_csr(number)) {

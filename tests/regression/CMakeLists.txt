@@ -90,6 +90,7 @@ add_regression_test(reserved_rounding_mode INSTRUCTIONS "(1234|1308)") # RV32|RV
 add_regression_test(c_hints)
 add_regression_test(csr_rd_rs1)
 add_regression_test(csr_readonly)
+add_regression_test(csr_misa)
 add_regression_test(ecall)
 add_regression_test(mret)
 add_regression_test(mtvec_mode)

@@ -66,17 +66,16 @@ add_isa_suite(rv${XLEN}ud d ${UD_EXCLUDED})
 
 # Machine mode: traps and CSRs
 add_isa_suite(rv${XLEN}mi i)
-# Open bugs (TASKS T5.2): these CSRs keep every value that is written
-#   breakpoint: the triggers (tselect, tdata1), of which there are none
-#   illegal, csr (RV64): mstatus.MPP, so S and U mode seem to exist
-#   ma_fetch: misa.C, but C can not be turned off
-#   mcsr: misa is 0
+# Open bugs (TASKS T5.2)
+#   breakpoint: the triggers (tselect, tdata1) keep every value that is written,
+#     but there are none
+#   csr: FP stores also work if mstatus.FS is off. On RV64, mstatus.MPP keeps
+#     every value, so U mode seems to exist
+#   illegal: the same for S mode
 #   instret_overflow (RV32): minstret does not count
-set(MI_KNOWN_BUGS breakpoint illegal ma_fetch mcsr)
+set(MI_KNOWN_BUGS breakpoint csr illegal)
 if(XLEN EQUAL 32)
     list(APPEND MI_KNOWN_BUGS instret_overflow)
-else()
-    list(APPEND MI_KNOWN_BUGS csr)
 endif()
 foreach(NAME ${MI_KNOWN_BUGS})
     # illegal does not end
