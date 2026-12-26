@@ -150,7 +150,9 @@ def sv_argument(param: str, name: str, sv_name: str, fields: list[str]) -> str:
     if param == "vector_field":
         return "vext::field(cpu)"
     if param == "scalar_field":
-        return "vext::fregs(cpu)" if fp_scalar_insn(name) else "vext::xregs(cpu)"
+        if fp_scalar_insn(name):
+            return "vext::fregs(cpu)"
+        return "vext::x_source(cpu, rs1)" if "rs1" in fields else "vext::xregs(cpu)"
     if param in ("float_scalar_field", "pF"):
         return "vext::fregs(cpu)"
     if param == "vtype":
@@ -241,7 +243,7 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     if fp:
         body.append("vext::end_fp(cpu);")
     if "pRd" in params and not fp_scalar_insn(name):
-        body.append("vext::restore_x0(cpu);")
+        body.append("vext::end_x_result(cpu, rd);")
     body.append("vext::finish(cpu);")
     body.append("return vext::Outcome::Completed;")
     return body

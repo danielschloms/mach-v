@@ -80,6 +80,16 @@ struct State {
   return cpu->registers.data();
 }
 
+/// The integer registers, for a softvector function that reads @a reg
+[[gnu::always_inline]] inline auto x_source(CPU *cpu,
+                                            [[maybe_unused]] reg_t const reg)
+    -> void * {
+#ifdef PRINT_RW
+  cpu->trace_read(reg);
+#endif
+  return xregs(cpu);
+}
+
 /// The floating-point registers, for softvector
 [[gnu::always_inline]] inline auto fregs(CPU *cpu) -> void * {
   return cpu->f_registers.data();
@@ -90,9 +100,14 @@ struct State {
   cpu->csrs[vstart] = 0;
 }
 
-/// softvector writes scalar results to the register array, also to x0
-[[gnu::always_inline]] inline auto restore_x0(CPU *cpu) -> void {
+/// softvector has written a scalar result to register @a rd, also if it is x0
+[[gnu::always_inline]] inline auto end_x_result(CPU *cpu,
+                                                [[maybe_unused]] reg_t const rd)
+    -> void {
   cpu->registers[zero] = 0;
+#ifdef PRINT_RW
+  cpu->trace_write(rd);
+#endif
 }
 
 /// Dynamic FP rounding mode (frm)
