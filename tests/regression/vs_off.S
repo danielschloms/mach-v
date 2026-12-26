@@ -1,5 +1,5 @@
-// Vector instructions are illegal while mstatus.VS is off, the floating-point
-// ones also while FS is off. They were executed.
+// Vector instructions and accesses to their CSRs are illegal while mstatus.VS is
+// off, the floating-point instructions also while FS is off. They were executed.
 
 #include "test.h"
 
@@ -83,6 +83,48 @@ START
   addi s8, s8, -1
   bnez s8, 4b
   CASE_END(7)
+
+  // The CSRs
+  CASE_BEGIN(10)
+  li s2, 0
+  csrwi vcsr, 0
+  csrc mstatus, s5
+  csrwi vstart, 1
+  csrwi vxrm, 1
+  csrwi vxsat, 1
+  csrwi vcsr, 1
+  csrr a1, vl
+  csrr a1, vtype
+  csrr a1, vlenb
+  csrs mstatus, s5
+  CHECK(s2, 7, 10)
+  csrr a1, vcsr
+  CHECK(a1, 0, 11)
+  csrr a1, vstart
+  CHECK(a1, 0, 12)
+  CASE_END(10)
+
+  // The same access with VS on, off, on, ... (vl is read inline)
+  CASE_BEGIN(13)
+  li s8, 20
+4:
+  li s2, 0
+  li s3, 6
+1:
+  csrr a2, vl
+  addi s3, s3, -1
+  andi a1, s3, 1
+  beqz a1, 2f
+  csrc mstatus, s5
+  j 3f
+2:
+  csrs mstatus, s5
+3:
+  bnez s3, 1b
+  CHECK(s2, 3, 13)
+  addi s8, s8, -1
+  bnez s8, 4b
+  CASE_END(13)
 
   PASS
 

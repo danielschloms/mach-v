@@ -68,7 +68,7 @@ auto exec_zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
                  shape::abi(src));
   }
 #endif
-  if (!is_legal_csr_access(csr, writes_csr(OpBits, src))) [[unlikely]] {
+  if (!is_legal_csr_access(cpu, csr, writes_csr(OpBits, src))) [[unlikely]] {
     // Not translated: the block ends here, the trap handler is not part of it
     jit.end_block();
     take_illegal_instruction(cpu);
@@ -76,6 +76,7 @@ auto exec_zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
   }
   access_csr<OpBits, false>(&cpu, rd, src, csr);
   if (jit.enabled) {
+    jit.require_states(csr_state(csr));
     if (csr == mstatus && writes_csr(OpBits, src)) {
       // The states may change, and are checked when a block is entered
       jit.leave_block();

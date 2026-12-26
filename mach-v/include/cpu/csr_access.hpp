@@ -59,6 +59,16 @@ consteval auto find_csr_kinds() -> std::array<CsrKind, n_csrs> {
 /// A lookup is faster than csr_exists() and is_plain_csr()
 inline constexpr auto csr_kinds = find_csr_kinds();
 
+/// csr_state() of all CSR numbers (the masks fit into 16 bits)
+consteval auto find_csr_states() -> std::array<uint16_t, n_csrs> {
+  auto states = std::array<uint16_t, n_csrs>{};
+  for (reg_t number = 0; number < n_csrs; number++) {
+    states.at(number) = static_cast<uint16_t>(csr_state(number));
+  }
+  return states;
+}
+inline constexpr auto csr_states = find_csr_states();
+
 /// The value of mstatus after @a value was written. Machine mode is the only
 /// privilege level, so MPP always holds it, and the fields for the others
 /// (e.g. MPRV, SPP) are 0. Writes to the f and v registers are not tracked, so
@@ -100,10 +110,13 @@ constexpr auto with_high_half(uint64_t const counter, reg_t const value)
   return (uint64_t{value} << 32U) | static_cast<uint32_t>(counter);
 }
 
-/// Whether an access is legal: the CSR exists, and is not a read-only one if
-/// the access writes
-inline auto is_legal_csr_access(reg_t const number, bool const writes) -> bool {
+/// Whether an access is legal: the CSR exists, the state it belongs to is not
+/// off, and it is not a read-only one if the access writes
+inline auto is_legal_csr_access(CPU const &cpu, reg_t const number,
+                                bool const writes) -> bool {
+  auto const state = csr_states[number];
   return csr_kinds[number] != CsrKind::missing &&
+         (cpu.csrs[mstatus] & state) == state &&
          !(writes && is_read_only_csr(number));
 }
 

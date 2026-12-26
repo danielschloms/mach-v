@@ -299,6 +299,27 @@ constexpr auto is_zero_csr(reg_t const number) -> bool {
                                              number <= mhpmcounterh<31>())));
 }
 
+/// The state in mstatus a CSR belongs to: mstatus_fs_mask, mstatus_vs_mask or 0
+/// (none). Accesses are illegal while it is off.
+constexpr auto csr_state(reg_t const number) -> reg_t {
+  switch (number) {
+  case fflags:
+  case frm:
+  case fcsr:
+    return mstatus_fs_mask;
+  case vstart:
+  case vxsat:
+  case vxrm:
+  case vcsr:
+  case vl:
+  case vtype:
+  case vlenb:
+    return mstatus_vs_mask;
+  default:
+    return 0;
+  }
+}
+
 /// Whether the CSR exists. Not here, as the features are missing: the CSRs of S
 /// and U mode, physical memory protection, triggers, mcountinhibit, and the
 /// counters hpmcounter3 to hpmcounter31.

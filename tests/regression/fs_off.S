@@ -1,5 +1,5 @@
-// Floating-point instructions are illegal while mstatus.FS is off. They were
-// executed. In compiled code, FS is only checked when a block is entered, so it
+// Floating-point instructions and accesses to their CSRs are illegal while
+// mstatus.FS is off. They were executed. In compiled code, FS is only checked when a block is entered, so it
 // has to be checked again after it changed.
 
 #include "test.h"
@@ -83,6 +83,46 @@ START
   addi s7, s7, -1
   bnez s7, 4b
   CASE_END(5)
+
+  // The CSRs
+  CASE_BEGIN(6)
+  li s2, 0
+  csrwi fcsr, 0
+  csrc mstatus, s5
+  csrwi fcsr, 1
+  csrwi frm, 1
+  csrsi fflags, 2
+  csrr a1, fcsr
+  csrr a1, frm
+  csrr a1, fflags
+  csrs mstatus, s5
+  CHECK(s2, 6, 6)
+  csrr a1, fcsr
+  CHECK(a1, 0, 7)
+  CASE_END(6)
+
+  // The same access with FS on, off, on, ..., in blocks without other
+  // floating-point instructions
+  CASE_BEGIN(8)
+  li s7, 20
+4:
+  li s2, 0
+  li s3, 6
+1:
+  csrwi fflags, 1
+  addi s3, s3, -1
+  andi a1, s3, 1
+  beqz a1, 2f
+  csrc mstatus, s5
+  j 3f
+2:
+  csrs mstatus, s5
+3:
+  bnez s3, 1b
+  CHECK(s2, 3, 8)
+  addi s7, s7, -1
+  bnez s7, 4b
+  CASE_END(8)
 
   PASS
 
