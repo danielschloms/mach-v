@@ -38,6 +38,20 @@ inline constexpr unsigned vtype = 0xC21;       ///< Vector data type register
 inline constexpr unsigned vlenb = 0xC22; ///< Vector register length in bytes
 ///@}
 
+/// @name CSRs: Unprivileged Counters/Timers
+///@{
+inline constexpr unsigned cycle = 0xC00; ///< Cycle counter
+/// Timer (time, a name that the C library uses)
+inline constexpr unsigned time_csr = 0xC01;
+inline constexpr unsigned instret = 0xC02; ///< Instructions-retired counter
+/// Upper 32 bits of cycle, RV32 only
+inline constexpr unsigned cycleh = 0xC80;
+/// Upper 32 bits of time, RV32 only
+inline constexpr unsigned timeh = 0xC81;
+/// Upper 32 bits of instret, RV32 only
+inline constexpr unsigned instreth = 0xC82;
+///@}
+
 /// @name CSRs: Machine Information Registers
 ///@{
 inline constexpr unsigned mvendorid = 0xF11; ///< Vendor ID
@@ -256,6 +270,62 @@ constexpr auto is_read_only_csr(reg_t const number) -> bool {
   return (number & read_only_bits) == read_only_bits;
 }
 
+/// Whether the CSR exists. Not here, as the features are missing: the CSRs of S
+/// and U mode, physical memory protection, triggers, mcountinhibit, and the
+/// counters hpmcounter3 to hpmcounter31.
+constexpr auto csr_exists(reg_t const number) -> bool {
+  // All 29 counters and event selectors have to exist, also if they do nothing
+  constexpr auto is_rv32 = sizeof(reg_t) == sizeof(uint32_t);
+  if ((number >= mhpmcounter<3>() && number <= mhpmcounter<31>()) ||
+      (number >= mhpmevent<3>() && number <= mhpmevent<31>())) {
+    return true;
+  }
+  if (number >= mhpmcounterh<3>() && number <= mhpmcounterh<31>()) {
+    return is_rv32;
+  }
+  switch (number) {
+  case fflags:
+  case frm:
+  case fcsr:
+  case vstart:
+  case vxsat:
+  case vxrm:
+  case vcsr:
+  case vl:
+  case vtype:
+  case vlenb:
+  case cycle:
+  case time_csr:
+  case instret:
+  case mvendorid:
+  case marchid:
+  case mimpid:
+  case mhartid:
+  case mconfigptr:
+  case mstatus:
+  case misa:
+  case mie:
+  case mtvec:
+  case mscratch:
+  case mepc:
+  case mcause:
+  case mtval:
+  case mip:
+  case mcycle:
+  case minstret:
+    return true;
+  case cycleh:
+  case timeh:
+  case instreth:
+  case mstatush:
+  case mcycleh:
+  case minstreth:
+    return is_rv32;
+  default:
+    return false;
+  }
+}
+
 /// Name of a CSR, for the disassembly
 constexpr auto csr_name(reg_t const number) -> std::string {
 
@@ -308,6 +378,13 @@ constexpr auto csr_name(reg_t const number) -> std::string {
     RET_STR(vl)
     RET_STR(vtype)
     RET_STR(vlenb)
+    RET_STR(cycle)
+  case time_csr:
+    return "time";
+    RET_STR(instret)
+    RET_STR(cycleh)
+    RET_STR(timeh)
+    RET_STR(instreth)
     RET_STR(mvendorid)
     RET_STR(marchid)
     RET_STR(mimpid)

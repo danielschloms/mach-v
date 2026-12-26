@@ -10,6 +10,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cpu/csr_access.hpp>
+#include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/guest_registers.hpp>
 #include <jit/translator.hpp>
@@ -18,9 +19,14 @@
 
 namespace {
 
+// Set and clear do not write the CSR if src is x0 or 0
+constexpr auto writes_csr(reg_t const op_bits, reg_t const src) -> bool {
+  return (op_bits & ~csr_op_imm) == csr_op_rw || src != 0;
+}
+
 // rd = csr, then csr = src (csr_op_rw), csr |= src (csr_op_rs) or csr &= ~src
 // (csr_op_rc). src is a register index, or with csr_op_imm the immediate
-// itself. Set and clear do not write the CSR if src is x0 or 0.
+// itself.
 //
 // Compiled code must not run with a reserved frm
 // (GCCJIT::require_legal_frm()): an instruction that would lead to one has no
@@ -31,7 +37,7 @@ auto access_csr(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr)
   constexpr auto is_imm = (OpBits & csr_op_imm) != 0;
   constexpr auto kind = OpBits & ~csr_op_imm;
   auto const old = csr_read(*cpu, csr);
-  if (kind == csr_op_rw || src != 0) {
+  if (writes_csr(OpBits, src)) {
     auto value = is_imm ? src : cpu->read_reg(src);
     if constexpr (kind == csr_op_rs) {
       value = old | value;
@@ -53,7 +59,6 @@ auto exec_zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
                 reg_t const rd, reg_t const src, reg_t const csr) -> void {
   constexpr reg_t len = 4;
   constexpr auto is_imm = (OpBits & csr_op_imm) != 0;
-  access_csr<OpBits, false>(&cpu, rd, src, csr);
 #ifdef PRINT_ASM
   if constexpr (is_imm) {
     shape::trace(cpu, "{} {}, {}, {}", name, shape::abi(rd), csr_name(csr),
@@ -63,6 +68,13 @@ auto exec_zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
                  shape::abi(src));
   }
 #endif
+  if (!is_legal_csr_access(csr, writes_csr(OpBits, src))) [[unlikely]] {
+    // Not translated: the block ends here, the trap handler is not part of it
+    jit.end_block();
+    take_illegal_instruction(cpu);
+    return;
+  }
+  access_csr<OpBits, false>(&cpu, rd, src, csr);
   if (jit.enabled) {
     if (is_plain_csr(csr)) {
       jit.translate_csr(cpu, OpBits, src, csr, rd);
