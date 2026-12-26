@@ -20,6 +20,7 @@ Each layer answers a different question, and compares the simulator with a diffe
 | [embench-iot](#embench-iot) | Do real, compiled programs work? | Part of the programs | Yes |
 | [riscv-vector-tests](#riscv-vector-tests) | Do the vector instructions work? | Recorded on Spike | No |
 | [Random programs](#random-programs) | Do the JIT, the interpreter, and Spike agree on programs nobody thought of? | Each other | Fixed seeds |
+| [Register trace](#register-trace) | Do the JIT and the interpreter print the same trace? | Each other | Yes |
 | [Performance checks](#performance-checks) | Did a change make the simulator slower? | An earlier commit | No |
 
 The reference decides which bugs a layer can find at all.
@@ -454,6 +455,33 @@ Making `fmin.s` return the larger value, for example, was found by 1 of 80 progr
 Separating them helps, as an F instruction reads a register that holds a double as NaN.
 In a configuration that rarely finds a mutation, the results probably do not reach the final state.
 
+## Register Trace
+
+A simulator built with `tvbuild.sh -pp` prints every executed instruction together with the integer registers it reads and writes.
+This trace is the main tool to investigate a failing test, so it has to be reliable itself.
+However, the interpreter and the JIT produce it in different ways, as the former prints the registers while it executes an instruction, and the latter has to generate code that prints them.
+If one of them omits a register, a comparison of the traces points to an instruction that works correctly.
+
+`tests/trace/tracetest.py` therefore runs the regression tests, riscv-tests, embench-iot, and the floating-point and vector loops on both binaries, and compares the traces instruction by instruction.
+As for the other tests, `mach-v` runs with `-s -t 1`, and only the first 40000 instructions of a program are compared.
+
+```sh
+scripts/build/tvbuild.sh -pp -B build-trace
+tests/trace/tracetest.py
+
+# RV64
+scripts/build/tvbuild.sh -pp --xlen 64 -B build-trace-rv64
+tests/trace/tracetest.py -B build-trace-rv64 -P programs/build-rv64
+```
+
+The comparison alone would not notice a register that is missing in both traces.
+The script therefore also checks that every value read from a register is the last one that was written to it, which fails if the write in between was not printed.
+A read that is missing in both traces is not found in this way.
+
+2 regression tests are left out.
+`csr_time` reads the real time, which is different in every run, and `c_hints` contains instructions that write to `x0`, whose translation does nothing and therefore does not print the registers they read.
+The floating-point and vector registers are not part of the trace.
+
 ## Performance Checks
 
 The purpose of Mach-V is to be fast, so a change that makes it slower is also considered a regression.
@@ -518,7 +546,7 @@ The name of a test consists of the program, the suite, and the mode, so `-R` wit
 | `ctest -L known_bug` | The tests of open bugs |
 
 To investigate a failing test, its disassembly is next to the program (`<name>_dump.txt`), and a simulator built with `tvbuild.sh -p` prints every instruction it executes (`-pp` also the registers).
-Comparing the output of `_jit` and `_int` then shows where they start to differ.
+Comparing the output of `_jit` and `_int` then shows where they start to differ, which `tests/trace/tracetest.py --filter <name>` does automatically (see [Register Trace](#register-trace)).
 
 ### Which Checks for Which Change
 
@@ -528,6 +556,7 @@ Comparing the output of `_jit` and `_int` then shows where they start to differ.
 | Semantics of an instruction | Also the architecture tests and the random programs |
 | Floating-point translations | Also the architecture tests with `-C full` |
 | The JIT, or hot parts of the interpreter | Also a few hundred new seeds of the random programs, some of them with `--background`, and the benchmarks |
+| Register accesses of an instruction or its translation | Also the comparison of the register traces |
 | Vector instructions | Also riscv-vector-tests and the vector architecture tests |
 | Only guest programs or tests | The affected tests |
 
@@ -539,7 +568,8 @@ On every push to `main` and every pull request, GitHub Actions (`.github/workflo
 + *Builds* with GCC and Clang, for both XLENs.
 + *Static analysis* in the 4 configurations mentioned above.
 + *Guest tests*, i.e. the comparison of the host's FPU with SoftFloat, the regression tests, riscv-tests, the architecture tests without V, and embench-iot on both binaries, for both XLENs.
-+ *Random programs*, in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
++ *Register traces*, in the same job, with an additional build of the simulator.
++ *Random programs*, also in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
 
 The seeds in CI are always the same.
 With new ones, a push could fail at random, for a bug that it did not cause.

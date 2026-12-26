@@ -114,8 +114,9 @@ jobs:
         run: cmake --build build
 
   # Runs the guest programs (regression suite, riscv-tests, architecture tests,
-  # embench) on both simulators, and compares them with Spike on random
-  # programs. Not the riscv-vector-tests, which take too long.
+  # embench) on both simulators, compares the register traces of both, and
+  # compares both with Spike on random programs. Not the riscv-vector-tests,
+  # which take too long.
   test:
     name: Guest tests RV${{ matrix.xlen }}
     runs-on: ubuntu-latest
@@ -210,6 +211,17 @@ jobs:
         run: >-
           ctest --test-dir ${{ matrix.programs }} -LE known_bug
           -j "$(nproc)" --output-on-failure --no-tests=error
+
+      # A build of its own, as the trace is a compile time option
+      - name: Compare the register traces
+        env:
+          CC: clang-22
+          CXX: clang++-22
+        run: |
+          cmake -S . -B build-trace -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DXLEN=${{ matrix.xlen }} -DPRINT_ASM=ON -DPRINT_RW=ON
+          cmake --build build-trace --target mach-v mach-v-interpreted
+          tests/trace/tracetest.py -B build-trace -P ${{ matrix.programs }}
 
       # Only built again for another commit. The key names the image, as the
       # binary needs its libraries.
