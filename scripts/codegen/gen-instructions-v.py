@@ -11,8 +11,7 @@ same in instr_dict_rv64.json) this generates
     prototype (parameter names), see sv_argument(). Loads and stores are derived
     from the instruction name and call the helpers of instructions_v_common.hpp.
   - insn_<insn>(CPU &, Translator &, operands...): executes v_<insn> and translates
-    it into a call of v_<insn>, see vext::exec_v (loads and stores: exec_load and
-    exec_store).
+    it into a call of v_<insn>, see vext::exec_v.
 
 The softvector prototypes are read from softvector.h, expanded by the C++
 preprocessor.
@@ -114,19 +113,11 @@ def fp_scalar_insn(name: str) -> bool:
 
 
 class Generated:
-    def __init__(self, name: str, fields: list[str], body: list[str], memory: bool):
+    def __init__(self, name: str, fields: list[str], body: list[str], result: str):
         self.name = name
         self.fields = fields
         self.body = body
-        # Loads and stores return false on an access fault
-        self.memory = memory
-        self.result = "bool" if memory else "void"
-
-    def executor(self) -> str:
-        """Function of namespace vext that executes and translates it"""
-        if not self.memory:
-            return "exec_v"
-        return "exec_store" if self.name.startswith("vs") else "exec_load"
+        self.result = result
 
 
 def sv_argument(param: str, name: str, sv_name: str, fields: list[str]) -> str:
@@ -187,7 +178,7 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     body = []
     # Whole register moves don't depend on vtype
     if not WHOLE_MOVE.match(name):
-        body += ["if (!vext::legal(cpu)) {", "  return;", "}"]
+        body += ["if (!vext::legal(cpu)) {", "  return vext::Outcome::IllegalInstruction;", "}"]
     body.append("[[maybe_unused]] auto const state = vext::state(cpu);")
     fp = is_fp(sv_name)
     saturating = SATURATING.match(name) is not None
@@ -202,6 +193,8 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     if "pRd" in params and not fp_scalar_insn(name):
         body.append("vext::restore_x0(cpu);")
     body.append("vext::finish(cpu);")
+    if not WHOLE_MOVE.match(name):
+        body.append("return vext::Outcome::Completed;")
     return body
 
 
@@ -290,7 +283,7 @@ def gen_insn(gen: Generated) -> str:
     insn += "#ifdef PRINT_ASM\n"
     insn += f'  cpu.asm_string += std::format("    {mnemonic} {asm_fmt}"{asm_args});\n'
     insn += "#endif\n"
-    insn += f'  vext::{gen.executor()}<&v_{gen.name}>(cpu, jit, "{gen.name}", {used_registers(gen)}{args});\n'
+    insn += f'  vext::exec_v<&v_{gen.name}>(cpu, jit, "{gen.name}", {used_registers(gen)}{args});\n'
     insn += "}\n\n"
     return inner, insn
 
@@ -324,9 +317,10 @@ def main():
         if info["extension"][0] != "rv_v":
             continue
         fields = operand_fields(info["variable_fields"])
-        memory = gen_memory(name, fields)
-        body = memory or gen_vsetvl(name) or gen_arithmetic(name, fields, prototypes)
-        generated.append(Generated(name, fields, body, memory is not None))
+        body = gen_memory(name, fields) or gen_vsetvl(name) or gen_arithmetic(name, fields, prototypes)
+        # vsetvl and whole register moves have no exceptions
+        result = "void" if name.startswith("vset") or WHOLE_MOVE.match(name) else "vext::Outcome"
+        generated.append(Generated(name, fields, body, result))
 
     out = [
         "/**\n * @file\n * @author Daniel Schloms\n"

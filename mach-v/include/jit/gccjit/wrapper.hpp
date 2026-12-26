@@ -44,6 +44,8 @@ template <typename T> struct JITType {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_DOUBLE);
     } else if constexpr (std::is_same_v<U, void>) {
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_VOID);
+    } else if constexpr (std::is_enum_v<U>) {
+      return JITType<std::underlying_type_t<U>>::get(ctx);
     } else if constexpr (std::is_pointer_v<U>) {
       // All pointers are passed as void *
       return gcc_jit_context_get_type(ctx, GCC_JIT_TYPE_VOID_PTR);
@@ -58,10 +60,10 @@ template <auto F, typename Signature = decltype(F)> struct PointerCall;
 /**
  * @brief Translates an instruction into a call of F through a constant function
  * pointer, i.e. without importing F by name. F takes the CPU and the
- * (translation time constant) operands of the instruction. If it returns bool,
- * false means that the instruction traps: the block is left, and the
- * interpreter repeats the instruction, which has to fail again, and takes the
- * trap.
+ * (translation time constant) operands of the instruction. If it returns false,
+ * or an enum value other than 0, the instruction was not completed: the block
+ * is left, and the interpreter repeats the instruction, which has to fail
+ * again, and takes the trap.
  *
  * F need not be extern "C" or exported, and nothing is added to the parent
  * context: all objects are created in the child context of the translating
@@ -110,15 +112,21 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
     // F accesses the guest registers through the CPU
     auto *const call = gcc_jit_context_new_call_through_ptr(
         context, nullptr, fun_ptr, jit_args.size(), jit_args.data());
-    if constexpr (std::is_same_v<R, bool>) {
-      auto *const success = gcc_jit_function_new_temp(
-          jit.function, nullptr, JITType<bool>::get(context));
-      jit.add_call_with_registers(jit_block, call, registers, success);
+    if constexpr (std::is_same_v<R, bool> || std::is_enum_v<R>) {
+      auto *const type = JITType<R>::get(context);
+      auto *const result =
+          gcc_jit_function_new_temp(jit.function, nullptr, type);
+      jit.add_call_with_registers(jit_block, call, registers, result);
+      auto *success = gcc_jit_lvalue_as_rvalue(result);
+      if constexpr (std::is_enum_v<R>) {
+        success = gcc_jit_context_new_comparison(
+            context, nullptr, GCC_JIT_COMPARISON_EQ, success,
+            gcc_jit_context_zero(context, type));
+      }
       auto *const exit_block =
           gcc_jit_function_new_block(jit.function, "call_done");
       gcc_jit_block_end_with_conditional(
-          jit_block, nullptr, gcc_jit_lvalue_as_rvalue(success), exit_block,
-          jit.get_leave_exit(cpu.pc));
+          jit_block, nullptr, success, exit_block, jit.get_leave_exit(cpu.pc));
       jit.postlude_rel(cpu, jit_block, pc_increment, exit_block);
     } else {
       jit.add_call_with_registers(jit_block, call, registers);
