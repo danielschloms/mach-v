@@ -192,6 +192,14 @@ exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
   cpu.write_pc_rel(pc_increment);
 }
 
+/// exec_f() for an instruction with a rounding mode, the last operand of F
+template <auto F, typename Rd, typename... Operands>
+[[gnu::always_inline]] inline auto
+exec_rounded(CPU &cpu, Translator &jit, char const *name, reg_t const rm,
+             Rd const rd, Operands const... operands) -> void {
+  exec_f<F>(cpu, jit, name, rd, operands..., rm);
+}
+
 /// Load or store Bytes at rs1 + @a offset with Access, and translate it. Access
 /// takes the f register and the address.
 template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>

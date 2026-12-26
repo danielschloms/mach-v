@@ -227,8 +227,8 @@ auto insn_fmadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fmadd.d", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fma_d<false, false>>(cpu, jit, "fmadd_d", FReg{rd}, FReg{rs1},
-                              FReg{rs2}, FReg{rs3}, rm);
+  exec_rounded<fma_d<false, false>>(cpu, jit, "fmadd_d", rm, FReg{rd},
+                                    FReg{rs1}, FReg{rs2}, FReg{rs3});
 }
 
 // rs1 * rs2 - rs3
@@ -237,8 +237,8 @@ auto insn_fmsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fmsub.d", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fma_d<false, true>>(cpu, jit, "fmsub_d", FReg{rd}, FReg{rs1},
-                             FReg{rs2}, FReg{rs3}, rm);
+  exec_rounded<fma_d<false, true>>(cpu, jit, "fmsub_d", rm, FReg{rd}, FReg{rs1},
+                                   FReg{rs2}, FReg{rs3});
 }
 
 // -(rs1 * rs2) + rs3
@@ -247,8 +247,8 @@ auto insn_fnmsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fnmsub.d", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fma_d<true, false>>(cpu, jit, "fnmsub_d", FReg{rd}, FReg{rs1},
-                             FReg{rs2}, FReg{rs3}, rm);
+  exec_rounded<fma_d<true, false>>(cpu, jit, "fnmsub_d", rm, FReg{rd},
+                                   FReg{rs1}, FReg{rs2}, FReg{rs3});
 }
 
 // -(rs1 * rs2) - rs3
@@ -257,8 +257,8 @@ auto insn_fnmadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r4(cpu, "fnmadd.d", rd, rs1, rs2, rs3, rm);
 #endif
-  exec_f<fma_d<true, true>>(cpu, jit, "fnmadd_d", FReg{rd}, FReg{rs1},
-                            FReg{rs2}, FReg{rs3}, rm);
+  exec_rounded<fma_d<true, true>>(cpu, jit, "fnmadd_d", rm, FReg{rd}, FReg{rs1},
+                                  FReg{rs2}, FReg{rs3});
 }
 
 // Opcode OP-FP
@@ -268,8 +268,8 @@ auto insn_fadd_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fadd.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_add, std::plus<>>>(cpu, jit, "fadd_d", FReg{rd}, FReg{rs1},
-                                        FReg{rs2}, rm);
+  exec_rounded<arith_d<f64_add, std::plus<>>>(cpu, jit, "fadd_d", rm, FReg{rd},
+                                              FReg{rs1}, FReg{rs2});
 }
 
 auto insn_fsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -277,8 +277,8 @@ auto insn_fsub_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsub.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_sub, std::minus<>>>(cpu, jit, "fsub_d", FReg{rd},
-                                         FReg{rs1}, FReg{rs2}, rm);
+  exec_rounded<arith_d<f64_sub, std::minus<>>>(cpu, jit, "fsub_d", rm, FReg{rd},
+                                               FReg{rs1}, FReg{rs2});
 }
 
 auto insn_fmul_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -286,8 +286,8 @@ auto insn_fmul_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fmul.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_mul, std::multiplies<>>>(cpu, jit, "fmul_d", FReg{rd},
-                                              FReg{rs1}, FReg{rs2}, rm);
+  exec_rounded<arith_d<f64_mul, std::multiplies<>>>(
+      cpu, jit, "fmul_d", rm, FReg{rd}, FReg{rs1}, FReg{rs2});
 }
 
 auto insn_fdiv_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -295,8 +295,8 @@ auto insn_fdiv_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fdiv.d", f_name(rd), f_name(rs1), f_name(rs2), rm_suffix(rm));
 #endif
-  exec_f<arith_d<f64_div, std::divides<>>>(cpu, jit, "fdiv_d", FReg{rd},
-                                           FReg{rs1}, FReg{rs2}, rm);
+  exec_rounded<arith_d<f64_div, std::divides<>>>(
+      cpu, jit, "fdiv_d", rm, FReg{rd}, FReg{rs1}, FReg{rs2});
 }
 
 auto insn_fsqrt_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -304,7 +304,7 @@ auto insn_fsqrt_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fsqrt.d", f_name(rd), f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fsqrt_d>(cpu, jit, "fsqrt_d", FReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fsqrt_d>(cpu, jit, "fsqrt_d", rm, FReg{rd}, FReg{rs1});
 }
 
 auto insn_fsgnj_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -387,7 +387,7 @@ auto insn_fcvt_s_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.s.d", f_name(rd), f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_s_d>(cpu, jit, "fcvt_s_d", FReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fcvt_s_d>(cpu, jit, "fcvt_s_d", rm, FReg{rd}, FReg{rs1});
 }
 
 auto insn_fcvt_d_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -395,7 +395,7 @@ auto insn_fcvt_d_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.d.s", f_name(rd), f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_d_s>(cpu, jit, "fcvt_d_s", FReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fcvt_d_s>(cpu, jit, "fcvt_d_s", rm, FReg{rd}, FReg{rs1});
 }
 
 auto insn_fcvt_w_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -403,7 +403,7 @@ auto insn_fcvt_w_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.w.d", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_w_d>(cpu, jit, "fcvt_w_d", XReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fcvt_w_d>(cpu, jit, "fcvt_w_d", rm, XReg{rd}, FReg{rs1});
 }
 
 auto insn_fcvt_wu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -411,7 +411,7 @@ auto insn_fcvt_wu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.wu.d", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_wu_d>(cpu, jit, "fcvt_wu_d", XReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fcvt_wu_d>(cpu, jit, "fcvt_wu_d", rm, XReg{rd}, FReg{rs1});
 }
 
 auto insn_fcvt_d_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -419,7 +419,7 @@ auto insn_fcvt_d_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.d.w", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_d_w>(cpu, jit, "fcvt_d_w", FReg{rd}, XReg{rs1}, rm);
+  exec_rounded<fcvt_d_w>(cpu, jit, "fcvt_d_w", rm, FReg{rd}, XReg{rs1});
 }
 
 auto insn_fcvt_d_wu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -427,7 +427,7 @@ auto insn_fcvt_d_wu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.d.wu", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_d_wu>(cpu, jit, "fcvt_d_wu", FReg{rd}, XReg{rs1}, rm);
+  exec_rounded<fcvt_d_wu>(cpu, jit, "fcvt_d_wu", rm, FReg{rd}, XReg{rs1});
 }
 
 #if MACHV_XLEN == 64
@@ -470,7 +470,7 @@ auto insn_fcvt_l_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.l.d", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_l_d>(cpu, jit, "fcvt_l_d", XReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fcvt_l_d>(cpu, jit, "fcvt_l_d", rm, XReg{rd}, FReg{rs1});
 }
 
 auto insn_fcvt_lu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -478,7 +478,7 @@ auto insn_fcvt_lu_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.lu.d", abi_name_table[rd], f_name(rs1), {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_lu_d>(cpu, jit, "fcvt_lu_d", XReg{rd}, FReg{rs1}, rm);
+  exec_rounded<fcvt_lu_d>(cpu, jit, "fcvt_lu_d", rm, XReg{rd}, FReg{rs1});
 }
 
 auto insn_fcvt_d_l(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -486,7 +486,7 @@ auto insn_fcvt_d_l(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.d.l", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_d_l>(cpu, jit, "fcvt_d_l", FReg{rd}, XReg{rs1}, rm);
+  exec_rounded<fcvt_d_l>(cpu, jit, "fcvt_d_l", rm, FReg{rd}, XReg{rs1});
 }
 
 auto insn_fcvt_d_lu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
@@ -494,7 +494,7 @@ auto insn_fcvt_d_lu(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 #ifdef PRINT_ASM
   asm_r(cpu, "fcvt.d.lu", f_name(rd), abi_name_table[rs1], {}, rm_suffix(rm));
 #endif
-  exec_f<fcvt_d_lu>(cpu, jit, "fcvt_d_lu", FReg{rd}, XReg{rs1}, rm);
+  exec_rounded<fcvt_d_lu>(cpu, jit, "fcvt_d_lu", rm, FReg{rd}, XReg{rs1});
 }
 
 auto insn_fmv_x_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
