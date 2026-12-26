@@ -84,6 +84,12 @@ private:
   gcc_jit_block *leave_block_ = nullptr;
   gcc_jit_lvalue *leave_pc_ = nullptr;
 
+  // See require_legal_frm()
+  bool requires_legal_frm_ = false;
+  // The PC to enter the block function at, or one without an entry if frm is
+  // reserved but has to be legal
+  [[nodiscard]] auto entry_pc() const -> gcc_jit_rvalue *;
+
   // Exit to pc (cpu.pc and the cached state stored): call the function in its
   // entry table slot if there is one, else return. All such exits share one
   // lookup (chain_block_) and differ only in chain_pc_.
@@ -333,6 +339,11 @@ public:
   /// records one instruction. Call them only if enabled is true.
   ///@{
   auto end_block() -> void { done = true; } ///< End the block after this one
+  /// The block contains an instruction that is illegal if frm is reserved. It
+  /// is then interpreted: the block function checks frm once, when it is
+  /// entered, and compiled code never writes a reserved frm
+  /// (csr_float_compiled()).
+  auto require_legal_frm() -> void { requires_legal_frm_ = true; }
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
                     reg_t pc_increment) -> void;

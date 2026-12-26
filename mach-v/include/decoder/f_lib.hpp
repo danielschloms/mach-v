@@ -31,4 +31,10 @@ auto insn_csr_float(CPU &cpu, Translator &jit, reg_t rd, reg_t src, reg_t csr,
 auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
                reg_t const op) -> void;
 
+/// csr_float() for compiled code, which must not run with a reserved frm
+/// (GCCJIT::require_legal_frm()). False, without an effect: frm would be
+/// reserved, the interpreter has to execute the instruction.
+auto csr_float_compiled(CPU *cpu, reg_t const rd, reg_t const src,
+                        reg_t const csr, reg_t const op) -> bool;
+
 // NOLINTEND(readability-avoid-const-params-in-decls)

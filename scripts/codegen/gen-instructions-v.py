@@ -104,7 +104,7 @@ def read_prototypes(header: pathlib.Path, cxx: str) -> dict[str, list[str]]:
 
 
 def is_fp(sv_name: str) -> bool:
-    return sv_name.startswith(("vf", "vmf"))
+    return sv_name.startswith(("vf", "vmf")) and sv_name != "vfirst_m"
 
 
 def fp_scalar_insn(name: str) -> bool:
@@ -175,9 +175,10 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     params = prototypes[sv_name]
     args = ", ".join(sv_argument(param, name, sv_name, fields) for param in params)
 
-    body = ["if (!vext::legal(cpu)) {", "  return vext::Outcome::IllegalInstruction;", "}"]
-    body.append("[[maybe_unused]] auto const state = vext::state(cpu);")
     fp = is_fp(sv_name)
+    legal = "!vext::legal(cpu) || !vext::legal_frm(cpu)" if fp else "!vext::legal(cpu)"
+    body = [f"if ({legal}) {{", "  return vext::Outcome::IllegalInstruction;", "}"]
+    body.append("[[maybe_unused]] auto const state = vext::state(cpu);")
     saturating = SATURATING.match(name) is not None
     if fp:
         body.append("vext::begin_fp();")

@@ -45,17 +45,16 @@ inline auto read_frm(CPU const *cpu) -> reg_t {
   return (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
 }
 
+/// Whether frm is reserved. Instructions that use it are illegal then.
+inline auto is_frm_reserved(CPU const *cpu) -> bool {
+  return read_frm(cpu) > rm_rmm;
+}
+
 /// The softfloat rounding mode of instruction field @a rm (dyn: frm). The
-/// RISC-V encodings of RNE-RMM are the softfloat ones.
+/// RISC-V encodings of RNE-RMM are the softfloat ones. Reserved ones do not get
+/// here: the decoder rejects those of rm, exec_rounded() those of frm.
 inline auto to_softfloat_rm(CPU const *cpu, reg_t const rm) -> uint_fast8_t {
-  auto const resolved = rm == rm_dyn ? read_frm(cpu) : rm;
-  if (resolved > rm_rmm) [[unlikely]] {
-    // frm is reserved (the decoder rejects a reserved rm), should raise an
-    // illegal instruction exception
-    // TODO(T5.1): illegal instruction trap
-    return softfloat_round_near_even;
-  }
-  return static_cast<uint_fast8_t>(resolved);
+  return static_cast<uint_fast8_t>(rm == rm_dyn ? read_frm(cpu) : rm);
 }
 
 /// Set the softfloat rounding mode for instruction field @a rm
@@ -174,17 +173,24 @@ inline auto write_result(CPU &cpu, XReg const reg, reg_t const value) -> void {
   cpu.write_reg(reg.n, value);
 }
 
-/// rd = F(&cpu, operands...): execute it, translate it to a call (if
-/// recording) and advance the PC. F takes and returns values, and only uses the
-/// CPU for fcsr. An operand is an FReg, an XReg, or an immediate (reg_t).
+/// rd = F(&cpu, operands...)
 template <auto F, typename Rd, typename... Operands>
-[[gnu::always_inline]] inline auto
-exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
-       Rd const rd, Operands const... operands) -> void {
+[[gnu::always_inline]] inline auto execute(CPU &cpu, Rd const rd,
+                                           Operands const... operands) -> void {
   [&]<typename Result, typename... Values>(
       Result (*)(CPU *, Values...)) -> void {
     write_result(cpu, rd, F(&cpu, read_operand<Values>(cpu, operands)...));
   }(F);
+}
+
+/// rd = F(&cpu, operands...): execute it, translate it to a call (if
+/// recording) and advance the PC. F takes and returns values, and only uses the
+/// CPU for fcsr. An operand is an FReg or an XReg.
+template <auto F, typename Rd, typename... Operands>
+[[gnu::always_inline]] inline auto
+exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
+       Rd const rd, Operands const... operands) -> void {
+  execute<F>(cpu, rd, operands...);
   if (jit.enabled) {
     jit.translate_value_call<&Compiled<F>::call>(cpu, name, pc_increment, rd,
                                                  operands...);
@@ -195,9 +201,25 @@ exec_f(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
 /// exec_f() for an instruction with a rounding mode, the last operand of F
 template <auto F, typename Rd, typename... Operands>
 [[gnu::always_inline]] inline auto
-exec_rounded(CPU &cpu, Translator &jit, char const *name, reg_t const rm,
-             Rd const rd, Operands const... operands) -> void {
-  exec_f<F>(cpu, jit, name, rd, operands..., rm);
+exec_rounded(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
+             reg_t const rm, Rd const rd, Operands const... operands) -> void {
+  auto const mode = rm == rm_dyn ? read_frm(&cpu) : rm;
+  if (mode > rm_rmm) [[unlikely]] {
+    // Reserved, only possible in frm (the decoder rejects a reserved rm). Not
+    // translated: the block ends here, the trap handler is not part of it.
+    jit.end_block();
+    take_illegal_instruction(cpu);
+    return;
+  }
+  execute<F>(cpu, rd, operands..., mode);
+  if (jit.enabled) {
+    if (rm == rm_dyn) {
+      jit.require_legal_frm();
+    }
+    jit.translate_value_call<&Compiled<F>::call>(cpu, name, pc_increment, rd,
+                                                 operands..., rm);
+  }
+  cpu.write_pc_rel(pc_increment);
 }
 
 /// Load or store Bytes at rs1 + @a offset with Access, and translate it. Access

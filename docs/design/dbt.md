@@ -234,6 +234,12 @@ Vector loads and stores are always such a call.
 If one of their elements causes an access fault, the function sets `vstart` to this element.
 The interpreter then continues there, takes the trap, and does not access the elements before it again.
 
+Floating-point instructions with a dynamic rounding mode are illegal if the mode in `frm` is reserved.
+Their translation does not check this for every instruction, as the called functions only return the result.
+Instead, a block function that contains such an instruction checks `frm` once, when it is entered, and returns to the run loop without executing anything if the mode is reserved.
+An instruction that would write a reserved mode to `frm` leaves the block, so the mode can not become reserved while compiled code runs.
+In both cases, the interpreter continues, and takes the trap.
+
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
 All contexts are therefore compiled with `-fno-strict-aliasing`, as without it, wikisort produced wrong results at `-O2`.

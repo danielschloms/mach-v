@@ -438,7 +438,7 @@ Some behavior is left out of the random programs, as the simulators may differ i
 
 + `lr` and `sc`: an implementation may lose a reservation at any time, and Spike does.
 + Misaligned accesses, on which Spike traps, while Mach-V performs them.
-+ Reserved rounding modes, which Mach-V does not treat as illegal yet, and illegal instructions, which require a trap handler.
++ Illegal instructions, including those with a reserved rounding mode, which require a trap handler.
 + Vector instructions, which are covered by riscv-vector-tests and the architecture tests.
 
 ### Testing the Tester

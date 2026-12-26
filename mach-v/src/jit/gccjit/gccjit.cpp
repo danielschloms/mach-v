@@ -6,6 +6,7 @@
  */
 
 #include <algorithm>
+#include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
@@ -82,6 +83,26 @@ auto GCCJIT::end_branch(BlockInfo const &block_info) -> void {
       get_jump_target(block_info.not_taken_target));
 }
 
+auto GCCJIT::entry_pc() const -> gcc_jit_rvalue * {
+  auto *const pc = gcc_jit_param_as_rvalue(pc_param);
+  if (!requires_legal_frm_) {
+    return pc;
+  }
+  // No entry has an odd address. Not a branch: with one before the switch, GCC
+  // allocates the registers worse (3 % slower floating-point loops).
+  constexpr reg_t frm_bits = 0xe0U; // Bits 5-7 of fcsr
+  constexpr reg_t highest_legal = static_cast<reg_t>(rm_rmm) << 5U;
+  auto *const mode = gcc_jit_context_new_binary_op(
+      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
+      csr_rval(fcsr), imm_rval(frm_bits, false));
+  auto *const is_reserved =
+      gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_GT,
+                                     mode, imm_rval(highest_legal, false));
+  return gcc_jit_context_new_binary_op(
+      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
+      pc, to_reg_t(is_reserved));
+}
+
 auto GCCJIT::finalize(BatchTargets const &targets,
                       std::span<reg_t const> const entries) -> void {
   batch_targets_ = &targets;
@@ -111,8 +132,7 @@ auto GCCJIT::finalize(BatchTargets const &targets,
   }
   auto *const no_entry = gcc_jit_function_new_block(function, "no_entry");
   gcc_jit_block_end_with_void_return(no_entry, nullptr);
-  gcc_jit_block_end_with_switch(jump_block, nullptr,
-                                gcc_jit_param_as_rvalue(pc_param), no_entry,
+  gcc_jit_block_end_with_switch(jump_block, nullptr, entry_pc(), no_entry,
                                 static_cast<int>(cases.size()), cases.data());
 
   // Control flow between the instructions, for the state cache

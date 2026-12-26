@@ -7,7 +7,8 @@
  * softvector executes the instructions. Each has an inner function of the CPU
  * and the operands, called directly by the interpreter and through a function
  * pointer by translated code (GCCJIT::translate_call()). Instructions with an
- * illegal configuration (vill set, reserved EMUL) are illegal instructions.
+ * illegal configuration (vill set, reserved EMUL or frm) are illegal
+ * instructions.
  */
 
 #pragma once
@@ -96,14 +97,17 @@ struct State {
   cpu->registers[zero] = 0;
 }
 
-/// Dynamic FP rounding mode (frm). Reserved modes are treated as RNE.
+/// Dynamic FP rounding mode (frm)
 [[gnu::always_inline]] inline auto frm_of(CPU const *cpu) -> uint8_t {
   constexpr auto frm_shift = 5U;
   constexpr auto frm_mask = 0x7U;
-  auto const rm = (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
-  return rm > softfloat_round_near_maxMag
-             ? static_cast<uint8_t>(softfloat_round_near_even)
-             : static_cast<uint8_t>(rm);
+  return static_cast<uint8_t>((cpu->csrs[fcsr] >> frm_shift) & frm_mask);
+}
+
+/// False if frm is reserved, which makes all FP instructions of V illegal, also
+/// those that do not round
+[[gnu::always_inline]] inline auto legal_frm(CPU const *cpu) -> bool {
+  return frm_of(cpu) <= softfloat_round_near_maxMag;
 }
 
 /// Fixed-point rounding mode (vxrm)

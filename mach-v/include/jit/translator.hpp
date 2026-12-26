@@ -102,6 +102,7 @@ public:
   /// No-ops.
   ///@{
   auto end_block() -> void {}
+  auto require_legal_frm() -> void {}
   auto translate_nop(CPU & /*cpu*/, reg_t /*len*/) -> void {}
   auto translate_op(CPU & /*cpu*/, Op /*op*/, reg_t /*rs1*/, reg_t /*rs2*/,
                     reg_t /*rd*/, reg_t /*len*/) -> void {}

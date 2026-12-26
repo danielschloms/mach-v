@@ -198,8 +198,8 @@ auto insn_csr_float(CPU &cpu, Translator &jit, reg_t const rd, reg_t const src,
     auto const registers = (op & csr_op_imm) != 0
                                ? writes(XReg{rd})
                                : reads(XReg{src}) | writes(XReg{rd});
-    jit.translate_call<csr_float>(cpu, "csr_float", pc_increment, registers, rd,
-                                  src, csr, op);
+    jit.translate_call<csr_float_compiled>(cpu, "csr_float", pc_increment,
+                                           registers, rd, src, csr, op);
   }
   cpu.write_pc_rel(pc_increment);
 }
@@ -532,6 +532,19 @@ auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
                       ((new_value & view_mask) << view_shift);
   }
   cpu->write_reg(rd, old_value);
+}
+
+auto csr_float_compiled(CPU *cpu, reg_t const rd, reg_t const src,
+                        reg_t const csr, reg_t const op) -> bool {
+  auto const old_fcsr = cpu->csrs[fcsr];
+  auto const old_rd = cpu->read_reg(rd);
+  csr_float(cpu, rd, src, csr, op);
+  if (is_frm_reserved(cpu)) [[unlikely]] {
+    cpu->csrs[fcsr] = old_fcsr;
+    cpu->write_reg(rd, old_rd);
+    return false;
+  }
+  return true;
 }
 
 #if MACHV_XLEN == 64
