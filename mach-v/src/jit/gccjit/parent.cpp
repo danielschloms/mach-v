@@ -104,7 +104,7 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
   auto *const reg_type = gcc_jit_context_get_type(context, jit_reg_type);
   auto *const u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
   auto *const u16_type =
-      gcc_jit_context_get_type(context, GCC_JIT_TYPE_UNSIGNED_SHORT);
+      gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT16_T);
   auto *const u32_type =
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT32_T);
   auto *const u64_type =
@@ -138,9 +138,10 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .wide_signed_reg_type =
           gcc_jit_context_get_type(context, jit_wide_signed_reg_type),
       .double_type = double_type,
+      .long_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_LONG),
       // Pointer types
       .reg_ptr_type = gcc_jit_type_get_pointer(reg_type),
-      .void_ptr_type = gcc_jit_type_get_pointer(void_type),
+      .void_ptr_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID_PTR),
       .bool_ptr_type = gcc_jit_type_get_pointer(bool_type),
       .u8_ptr_type = gcc_jit_type_get_pointer(u8_type),
       .u16_ptr_type = gcc_jit_type_get_pointer(u16_type),
@@ -182,6 +183,8 @@ auto register_imported_functions(gcc_jit_context *const context,
 
   return JITImportedFunctions{
       .jit_printf = jit_printf,
+      .builtin_expect =
+          gcc_jit_context_get_builtin_function(context, "__builtin_expect"),
       // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast)
       .mmu_read_to_reg_ptr = gcc_jit_context_new_rvalue_from_ptr(
           context, read_to_reg_type,

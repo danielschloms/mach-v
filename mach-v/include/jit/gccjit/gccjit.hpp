@@ -140,7 +140,6 @@ public:
   /// Entry block: loads the cached state, then switches on pc_param
   gcc_jit_block *jump_block = nullptr;
   gcc_jit_lvalue *icount = nullptr; ///< Executed instructions (a local)
-  gcc_jit_function *builtin_expect = nullptr; ///< In the batch context
   /// Guest state kept in locals (loaded on entry, written back on exits)
   StateCache state_cache;
 

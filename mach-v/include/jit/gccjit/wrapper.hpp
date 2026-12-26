@@ -19,7 +19,8 @@ namespace gccjit {
 
 /// The libgccjit type of T (pointers: void *)
 template <typename T> struct JITType {
-  /// The type, in context @a ctx
+  /// The type, in context @a ctx. register_types() has to create it as well,
+  /// see JITTypes.
   static auto get(gcc_jit_context *ctx) -> gcc_jit_type * {
     using U = std::remove_cv_t<T>;
     if constexpr (std::is_same_v<U, bool>) {

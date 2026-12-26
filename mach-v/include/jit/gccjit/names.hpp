@@ -76,7 +76,13 @@ struct BlockInfo {
   return info.exit_block != nullptr ? info.exit_block : info.block;
 }
 
-/// libgccjit types, created in the parent context
+/**
+ * @brief libgccjit types, created in the parent context.
+ *
+ * libgccjit creates basic types and builtin functions in the parent context,
+ * even if a child context asks for them. Those that translations use have to
+ * be created at startup: later, the background compiler may read the parent.
+ */
 struct JITTypes {
   /// @name Numeric types
   /// wide_* are twice as wide as a register (high half of products).
@@ -97,6 +103,7 @@ struct JITTypes {
   gcc_jit_type *wide_reg_type = nullptr;
   gcc_jit_type *wide_signed_reg_type = nullptr;
   gcc_jit_type *double_type = nullptr;
+  gcc_jit_type *long_type = nullptr; ///< Of the host, for builtin_expect
   ///@}
 
   /// @name Pointer types
@@ -119,7 +126,8 @@ struct JITTypes {
 
 /// Functions that translated code calls
 struct JITImportedFunctions {
-  gcc_jit_function *jit_printf = nullptr; ///< printf of the C library
+  gcc_jit_function *jit_printf = nullptr;     ///< printf of the C library
+  gcc_jit_function *builtin_expect = nullptr; ///< __builtin_expect of GCC
   /// @name Simulator functions
   /// Constant function pointers, called through the pointer so the simulator
   /// need not export them.

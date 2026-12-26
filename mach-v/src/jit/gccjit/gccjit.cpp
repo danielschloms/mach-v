@@ -41,8 +41,6 @@ auto GCCJIT::init() -> void {
       internal_name.c_str(), 1, &pc_param, 0);
   jump_block = gcc_jit_function_new_block(function, "jump_block");
   icount = gcc_jit_function_new_temp(function, nullptr, parent->types.u64_type);
-  builtin_expect =
-      gcc_jit_context_get_builtin_function(context, "__builtin_expect");
   state_cache.init(context, function, parent->types.u64_type,
                    parent->types.u64_ptr_type);
 }

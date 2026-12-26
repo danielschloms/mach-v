@@ -1035,7 +1035,7 @@ auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
 
   // The recorded direction is the likely one: GCC lays out the trace as the
   // fall-through path
-  auto *const long_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_LONG);
+  auto *const long_type = parent->types.long_type;
   auto expect_args = std::to_array({
       gcc_jit_context_new_cast(context, nullptr,
                                gcc_jit_lvalue_as_rvalue(taken), long_type),
@@ -1044,7 +1044,8 @@ auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
   });
   auto *const likely_taken = gcc_jit_context_new_comparison(
       context, nullptr, GCC_JIT_COMPARISON_NE,
-      gcc_jit_context_new_call(context, nullptr, builtin_expect,
+      gcc_jit_context_new_call(context, nullptr,
+                               parent->functions.builtin_expect,
                                expect_args.size(), expect_args.data()),
       gcc_jit_context_zero(context, long_type));
 
