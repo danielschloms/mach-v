@@ -44,6 +44,11 @@ concept TranslatorBackend =
       // The instruction leaves the block (jumps to a PC not known at
       // translation time, or changes how later instructions execute)
       jit.end_block();
+      // The same, but always through an exit, never to an instruction of the
+      // block, so that what the block requires is checked again
+      jit.leave_block();
+      // The block needs these states of mstatus (FS, VS)
+      jit.require_states(reg);
       jit.translate_nop(cpu, reg);
       // rd = rs1 op rs2: (cpu, op, rs1, rs2, rd, len)
       jit.translate_op(cpu, op, reg, reg, reg, reg);
@@ -105,6 +110,8 @@ public:
   /// No-ops.
   ///@{
   auto end_block() -> void {}
+  auto leave_block() -> void {}
+  auto require_states(reg_t /*states*/) -> void {}
   auto require_legal_frm() -> void {}
   auto translate_nop(CPU & /*cpu*/, reg_t /*len*/) -> void {}
   auto translate_op(CPU & /*cpu*/, Op /*op*/, reg_t /*rs1*/, reg_t /*rs2*/,

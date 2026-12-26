@@ -76,6 +76,10 @@ auto exec_zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
   }
   access_csr<OpBits, false>(&cpu, rd, src, csr);
   if (jit.enabled) {
+    if (csr == mstatus && writes_csr(OpBits, src)) {
+      // The states may change, and are checked when a block is entered
+      jit.leave_block();
+    }
     if (is_plain_csr(csr)) {
       jit.translate_csr(cpu, OpBits, src, csr, rd);
     } else {

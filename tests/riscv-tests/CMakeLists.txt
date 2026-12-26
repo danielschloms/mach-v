@@ -67,10 +67,3 @@ add_isa_suite(rv${XLEN}ud d ${UD_EXCLUDED})
 # Machine mode: traps and CSRs. Without the tests of optional features that are
 # missing, whose CSRs do not exist: debug triggers and physical memory protection
 add_isa_suite(rv${XLEN}mi i breakpoint pmpaddr)
-# Open bugs (TASKS T5.2)
-#   csr: FP stores also work if mstatus.FS is off
-set(MI_KNOWN_BUGS csr)
-foreach(NAME ${MI_KNOWN_BUGS})
-    set_tests_properties(${NAME}_rv${XLEN}mi_jit ${NAME}_rv${XLEN}mi_int
-        PROPERTIES LABELS known_bug TIMEOUT 10)
-endforeach()

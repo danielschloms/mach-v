@@ -87,7 +87,7 @@ private:
   // See require_legal_frm()
   bool requires_legal_frm_ = false;
   // The PC to enter the block function at, or one without an entry if frm is
-  // reserved but has to be legal
+  // reserved but has to be legal, or a required state is off
   [[nodiscard]] auto entry_pc() const -> gcc_jit_rvalue *;
 
   // Exit to pc (cpu.pc and the cached state stored): call the function in its
@@ -343,6 +343,19 @@ public:
   /// records one instruction. Call them only if enabled is true.
   ///@{
   auto end_block() -> void { done = true; } ///< End the block after this one
+  /// End the block after this one, and leave it even if the next instruction is
+  /// also part of the block: what the block requires is checked again
+  auto leave_block() -> void {
+    done = true;
+    leaves_ = true;
+  }
+  /// The block contains an instruction that is illegal while one of @a states
+  /// (mstatus_fs_mask, mstatus_vs_mask) is off. It is then interpreted: the
+  /// block function checks mstatus once, when it is entered. Instructions that
+  /// write mstatus leave the block.
+  auto require_states(reg_t const states) -> void {
+    required_states_ |= static_cast<uint32_t>(states);
+  }
   /// The block contains an instruction that is illegal if frm is reserved. It
   /// is then interpreted: the block function checks frm once, when it is
   /// entered, and compiled code never writes a reserved frm
@@ -482,6 +495,10 @@ private:
   Instruction hook_insn_ = 0;
   reg_t hook_pc_ = 0;
   bool instrumented_ = false; // Instructions have hooks
+  // See leave_block()
+  bool leaves_ = false;
+  // See require_states(). The masks fit into 32 bits.
+  uint32_t required_states_ = 0;
   // Entry block of the instruction being translated if its hook code ended in
   // another block, which prelude() returned (see head_of())
   gcc_jit_block *head_ = nullptr;

@@ -266,6 +266,17 @@ public:
   auto write_pc_rel(reg_t const offset) -> void { pc += offset; }
 };
 
+/// Whether one of the @a states an instruction needs (mstatus_fs_mask,
+/// mstatus_vs_mask or both) is off, which makes it illegal. A state is either
+/// off (0) or dirty (all bits set, see legal_mstatus()), so for one of them it
+/// is enough if any bit is set, which the host tests in one instruction.
+[[gnu::always_inline]] inline auto is_state_off(CPU const &cpu,
+                                                reg_t const states) -> bool {
+  auto const is_single = states == mstatus_fs_mask || states == mstatus_vs_mask;
+  auto const active = cpu.csrs[mstatus] & states;
+  return is_single ? active == 0 : active != states;
+}
+
 /// Loads or stores f register @a freg at @a address, through the MMU. False:
 /// access fault.
 using FpAccess = auto (*)(CPU *cpu, reg_t freg, reg_t address) -> bool;

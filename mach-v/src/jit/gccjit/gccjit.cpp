@@ -84,23 +84,35 @@ auto GCCJIT::end_branch(BlockInfo const &block_info) -> void {
 }
 
 auto GCCJIT::entry_pc() const -> gcc_jit_rvalue * {
-  auto *const pc = gcc_jit_param_as_rvalue(pc_param);
+  auto *pc = gcc_jit_param_as_rvalue(pc_param);
+  // No entry has an odd address. Not a branch: with one before the switch, GCC
+  // allocates the registers worse (3 % slower floating-point loops).
+  auto const make_odd_if = [&](gcc_jit_rvalue *const condition) -> void {
+    pc = gcc_jit_context_new_binary_op(
+        context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
+        pc, to_reg_t(condition));
+  };
+  if (required_states_ != 0) {
+    auto *const states = imm_rval(required_states_, false);
+    make_odd_if(gcc_jit_context_new_comparison(
+        context, nullptr, GCC_JIT_COMPARISON_NE,
+        gcc_jit_context_new_binary_op(
+            context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND,
+            parent->types.reg_type, csr_rval(mstatus), states),
+        states));
+  }
   if (!requires_legal_frm_) {
     return pc;
   }
-  // No entry has an odd address. Not a branch: with one before the switch, GCC
-  // allocates the registers worse (3 % slower floating-point loops).
   constexpr reg_t frm_bits = 0xe0U; // Bits 5-7 of fcsr
   constexpr reg_t highest_legal = static_cast<reg_t>(rm_rmm) << 5U;
   auto *const mode = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
       csr_rval(fcsr), imm_rval(frm_bits, false));
-  auto *const is_reserved =
-      gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_GT,
-                                     mode, imm_rval(highest_legal, false));
-  return gcc_jit_context_new_binary_op(
-      context, nullptr, GCC_JIT_BINARY_OP_BITWISE_OR, parent->types.reg_type,
-      pc, to_reg_t(is_reserved));
+  make_odd_if(gcc_jit_context_new_comparison(context, nullptr,
+                                             GCC_JIT_COMPARISON_GT, mode,
+                                             imm_rval(highest_legal, false)));
+  return pc;
 }
 
 auto GCCJIT::finalize(BatchTargets const &targets,
@@ -152,7 +164,7 @@ auto GCCJIT::finalize(BatchTargets const &targets,
       add_successor(i, info.not_taken_target);
     } else if (i + 1 < n_instructions) {
       successors.at(i).push_back(i + 1);
-    } else if (last_rel) {
+    } else if (last_rel && !leaves_) {
       add_successor(i, last_rel_next_pc);
     }
   }
@@ -178,7 +190,8 @@ auto GCCJIT::finalize(BatchTargets const &targets,
   } else if (last_rel) {
     // Regular increment or jal: continue at the next PC
     gcc_jit_block_end_with_jump(last_exit, nullptr,
-                                get_jump_target(last_rel_next_pc));
+                                leaves_ ? get_exit_block(last_rel_next_pc)
+                                        : get_jump_target(last_rel_next_pc));
   } else if (last.indirect_target != nullptr) {
     // jalr: the translation stored cpu.pc. Chain to the target if it is
     // compiled.

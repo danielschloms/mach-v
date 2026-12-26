@@ -132,4 +132,5 @@ foreach(MODE jit int)
 endforeach()
 
 # Open bugs
-add_regression_test(fs_off KNOWN_BUG T5.2)
+add_regression_test(fs_off)
+add_regression_test(vs_off)

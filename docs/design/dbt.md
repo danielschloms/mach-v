@@ -240,6 +240,10 @@ Instead, a block function that contains such an instruction checks `frm` once, w
 An instruction that would write a reserved mode to `frm` leaves the block, so the mode can not become reserved while compiled code runs.
 In both cases, the interpreter continues, and takes the trap.
 
+The same applies to the fields `FS` and `VS` of `mstatus`, which turn the floating-point and vector instructions off.
+The interpreter checks them for every such instruction, and a block function once, when it is entered.
+An instruction that writes `mstatus` always ends its block, so the next block function checks the new value.
+
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
 All contexts are therefore compiled with `-fno-strict-aliasing`, as without it, wikisort produced wrong results at `-O2`.
