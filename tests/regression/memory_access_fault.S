@@ -1,8 +1,9 @@
 // Integer, FP and atomic loads and stores at an address without memory, or that
 // a device rejects, are access faults: mtval is the first byte that is not
 // accessible, a load does not write rd, a store writes nothing. They were
-// ignored. A load or store that faults is always interpreted here. Not covered
-// yet (TASKS T5.1): one that is compiled first, and faults later.
+// ignored. First, instructions that fault each time, so they are always
+// interpreted, then (from case 30) ones that are compiled with a valid address
+// and fault later. An access that faults does not count (INSTRUCTIONS).
 
 #include "test.h"
 
@@ -22,6 +23,36 @@
   la s3, 2f;                                                                   \
   1 : __VA_ARGS__;                                                             \
   2:
+
+// Execute a load or store of a0 3 times (s11 from 3 to 1), only the last time
+// with the bad address: compiled for a valid one, and expect a trap. Not with a
+// branch, as each iteration has to run the same blocks.
+#define FAULT_COMPILED(n, cause, bad, tval, ...)                               \
+  la s0, 1f;                                                                   \
+  li s1, cause;                                                                \
+  li s2, tval;                                                                 \
+  la s3, 2f;                                                                   \
+  li s4, 0;                                                                    \
+  la s5, addresses;                                                            \
+  li s6, bad;                                                                  \
+  SREG s6, 8(s5);                                                              \
+  la a2, value;                                                                \
+  CASE_BEGIN(n);                                                               \
+  slli a0, s11, 3;                                                             \
+  add a0, a0, s5;                                                              \
+  LREG a0, 0(a0);                                                              \
+  li a1, 0x123;                                                                \
+  fld fa0, 0(a2);                                                              \
+  1 : __VA_ARGS__;                                                             \
+  2 : CASE_END(n);                                                             \
+  CHECK(s4, 1, n);                                                             \
+  /* a1 and fa0 are unchanged */                                               \
+  CHECK(a1, 0x123, n);                                                         \
+  fsd fa0, 16(a2);                                                             \
+  lw a3, 16(a2);                                                               \
+  CHECK(a3, 0x01234567, n);                                                    \
+  lw a3, 20(a2);                                                               \
+  CHECK(a3, 0x3ff00000, n)
 
 START
   la t0, .Lhandler
@@ -163,6 +194,49 @@ START
   CHECK(s4, 6, 29)
   CASE_END(23)
 
+  FAULT_COMPILED(30, LOAD_FAULT, UNMAPPED, UNMAPPED, lb a1, 0(a0))
+  FAULT_COMPILED(31, LOAD_FAULT, UNMAPPED, UNMAPPED, lbu a1, 0(a0))
+  FAULT_COMPILED(32, LOAD_FAULT, UNMAPPED, UNMAPPED, lh a1, 0(a0))
+  FAULT_COMPILED(33, LOAD_FAULT, UNMAPPED, UNMAPPED, lhu a1, 0(a0))
+  FAULT_COMPILED(34, LOAD_FAULT, UNMAPPED, UNMAPPED + 4, c.lw a1, 4(a0))
+  FAULT_COMPILED(35, LOAD_FAULT, UNMAPPED, UNMAPPED, lw x0, 0(a0))
+  FAULT_COMPILED(36, STORE_FAULT, UNMAPPED, UNMAPPED, sb a1, 0(a0))
+  FAULT_COMPILED(37, STORE_FAULT, UNMAPPED, UNMAPPED, sh a1, 0(a0))
+  FAULT_COMPILED(38, STORE_FAULT, UNMAPPED, UNMAPPED + 4, c.sw a1, 4(a0))
+  FAULT_COMPILED(39, LOAD_FAULT, UNMAPPED, UNMAPPED, flw fa0, 0(a0))
+  FAULT_COMPILED(40, LOAD_FAULT, UNMAPPED, UNMAPPED, c.fld fa0, 0(a0))
+  FAULT_COMPILED(41, STORE_FAULT, UNMAPPED, UNMAPPED, fsw fa0, 0(a0))
+  FAULT_COMPILED(42, STORE_FAULT, UNMAPPED, UNMAPPED, c.fsd fa0, 0(a0))
+#if __riscv_xlen == 64
+  FAULT_COMPILED(43, LOAD_FAULT, UNMAPPED, UNMAPPED, lwu a1, 0(a0))
+  FAULT_COMPILED(44, LOAD_FAULT, UNMAPPED, UNMAPPED, c.ld a1, 0(a0))
+  FAULT_COMPILED(45, STORE_FAULT, UNMAPPED, UNMAPPED, c.sd a1, 0(a0))
+  // The lower 32 bits are an address in RAM
+  FAULT_COMPILED(46, LOAD_FAULT, 0x100000000 + RAM_START,
+                 0x100000000 + RAM_START, lw a1, 0(a0))
+#else
+  FAULT_COMPILED(43, LOAD_FAULT, UNMAPPED, UNMAPPED + 4, c.flw fa0, 4(a0))
+  FAULT_COMPILED(44, STORE_FAULT, UNMAPPED, UNMAPPED + 4, c.fsw fa0, 4(a0))
+#endif
+
+  // Only the upper or the lower half is accessible. A store writes neither.
+  li s7, RAM_END
+  sw x0, -4(s7)
+  FAULT_COMPILED(47, LOAD_FAULT, RAM_END - 2, RAM_END, lw a1, 0(a0))
+  FAULT_COMPILED(48, STORE_FAULT, RAM_END - 2, RAM_END, sw a1, 0(a0))
+  FAULT_COMPILED(49, LOAD_FAULT, RAM_END - 4, RAM_END, fld fa0, 0(a0))
+  FAULT_COMPILED(50, STORE_FAULT, RAM_END - 4, RAM_END, fsd fa0, 0(a0))
+  FAULT_COMPILED(51, STORE_FAULT, RAM_START - 2, RAM_START - 2, sw a1, 0(a0))
+  lw a3, -4(s7)
+  CHECK(a3, 0, 52)
+
+  // ROM cannot be written, a device rejects the access
+  lw s7, 0(x0)
+  FAULT_COMPILED(53, STORE_FAULT, 0, 0, sw a1, 0(a0))
+  lw a3, 0(x0)
+  CHECK_REG(a3, s7, 54)
+  FAULT_COMPILED(55, LOAD_FAULT, TOHOST, TOHOST, lw a1, 0(a0))
+
   PASS
 
   .balign 4
@@ -182,4 +256,9 @@ START
 value:
   .word 0x01234567, 0x3ff00000
 buffer:
-  .dword 0
+  .dword 0, 0
+// By s11
+addresses:
+  .dword 0, 0, valid, valid
+valid:
+  .dword 0, 0

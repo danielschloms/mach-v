@@ -1,8 +1,8 @@
 // A load into x0 still reads, as reading a device can have side effects. Was:
 // compiled code left out the load. The tohost device prints a warning for each
 // read; CMakeLists.txt gives the number of reads. It rejects them, so they are
-// access faults (compiled code still ignores these, TASKS T5.1). The first
-// 2 iterations read memory, so that the loads are compiled for the third.
+// access faults and do not count (INSTRUCTIONS). The first 2 iterations read
+// memory, so that the loads are compiled for the third.
 
 #include "test.h"
 
