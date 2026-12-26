@@ -82,6 +82,7 @@ add_regression_test(amo_fault_compiled)
 add_regression_test(amo_compiled)
 add_regression_test(lr_sc_compiled)
 add_regression_test(vector_access_fault)
+add_regression_test(vector_illegal INSTRUCTIONS "(1505|1553)") # RV32|RV64
 add_regression_test(fetch_region_end LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(fetch_region_cross LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(illegal INSTRUCTIONS "(359|365)") # RV32|RV64

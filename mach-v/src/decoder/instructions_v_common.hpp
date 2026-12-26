@@ -6,8 +6,8 @@
  *
  * softvector executes the instructions. Each has an inner function of the CPU
  * and the operands, called directly by the interpreter and through a function
- * pointer by translated code (GCCJIT::translate_call()). Illegal instructions
- * (e.g. vill set, illegal EMUL) are ignored, as elsewhere in the simulator.
+ * pointer by translated code (GCCJIT::translate_call()). Instructions with an
+ * illegal configuration (vill set, reserved EMUL) are illegal instructions.
  */
 
 #pragma once
@@ -386,13 +386,19 @@ inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
   return finish_access(cpu, result, Dir);
 }
 
-/// Take the trap of an access fault
-[[gnu::cold]] inline auto take_access_fault(CPU &cpu, Outcome const outcome)
+/// Take the trap of an instruction that was not completed
+[[gnu::cold]] inline auto take_exception(CPU &cpu, Outcome const outcome)
     -> void {
-  if (outcome == Outcome::LoadAccessFault) {
+  switch (outcome) {
+  case Outcome::LoadAccessFault:
     take_load_access_fault(cpu);
-  } else {
+    break;
+  case Outcome::StoreAccessFault:
     take_store_access_fault(cpu);
+    break;
+  default:
+    take_illegal_instruction(cpu);
+    break;
   }
 }
 
@@ -406,12 +412,10 @@ exec_v(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     F(&cpu, args...);
   } else {
     auto const outcome = F(&cpu, args...);
-    // Illegal instructions are ignored
-    if (outcome != Outcome::Completed && outcome != Outcome::IllegalInstruction)
-        [[unlikely]] {
+    if (outcome != Outcome::Completed) [[unlikely]] {
       // Not translated: the block ends here, the trap handler is not part of it
       jit.end_block();
-      take_access_fault(cpu, outcome);
+      take_exception(cpu, outcome);
       return;
     }
   }

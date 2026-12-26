@@ -175,10 +175,7 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     params = prototypes[sv_name]
     args = ", ".join(sv_argument(param, name, sv_name, fields) for param in params)
 
-    body = []
-    # Whole register moves don't depend on vtype
-    if not WHOLE_MOVE.match(name):
-        body += ["if (!vext::legal(cpu)) {", "  return vext::Outcome::IllegalInstruction;", "}"]
+    body = ["if (!vext::legal(cpu)) {", "  return vext::Outcome::IllegalInstruction;", "}"]
     body.append("[[maybe_unused]] auto const state = vext::state(cpu);")
     fp = is_fp(sv_name)
     saturating = SATURATING.match(name) is not None
@@ -193,8 +190,7 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     if "pRd" in params and not fp_scalar_insn(name):
         body.append("vext::restore_x0(cpu);")
     body.append("vext::finish(cpu);")
-    if not WHOLE_MOVE.match(name):
-        body.append("return vext::Outcome::Completed;")
+    body.append("return vext::Outcome::Completed;")
     return body
 
 
@@ -318,8 +314,8 @@ def main():
             continue
         fields = operand_fields(info["variable_fields"])
         body = gen_memory(name, fields) or gen_vsetvl(name) or gen_arithmetic(name, fields, prototypes)
-        # vsetvl and whole register moves have no exceptions
-        result = "void" if name.startswith("vset") or WHOLE_MOVE.match(name) else "vext::Outcome"
+        # vsetvl has no exceptions
+        result = "void" if name.startswith("vset") else "vext::Outcome"
         generated.append(Generated(name, fields, body, result))
 
     out = [

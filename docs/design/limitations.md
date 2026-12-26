@@ -2,7 +2,7 @@
 
 Mach-V is currently a simulator for bare-metal programs on a single hart in machine mode.
 It does not implement interrupts or privilege levels, so it can not run an operating system yet.
-Vector instructions with an illegal configuration, e.g. a reserved register group size, are ignored instead of causing a trap.
+Vector instructions trap if `vtype` is illegal or the size of a register group is reserved, but misaligned or overlapping register groups are not detected.
 Code in writable memory is executed correctly by the interpreter, but compiled blocks are never invalidated, so programs that modify their own code are not supported by `mach-v`.
 
 The [roadmap](https://github.com/danielschloms/mach-v/blob/main/ROADMAP.md) lists the planned work, the most important parts being the following.

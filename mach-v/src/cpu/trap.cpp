@@ -1,8 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Traps: access faults, and ending the simulation at a trap
- * (--stop-on-trap).
+ * @brief Traps: illegal instructions, access faults, and ending the simulation
+ * at a trap (--stop-on-trap).
  */
 
 #include <architecture/riscv.hpp>
@@ -53,6 +53,15 @@ auto stop_at_trap(reg_t const pc, reg_t const cause, reg_t const tval) -> void {
 auto take_instruction_access_fault(CPU &cpu) -> void {
   take_trap(&cpu, m_instruction_access_fault,
             MMU::instruction_access_fault_address(cpu.pc));
+}
+
+auto take_illegal_instruction(CPU &cpu) -> void {
+  // Counted before it was dispatched
+  cpu.instruction_count--;
+  // mtval is the instruction
+  Instruction instruction = 0;
+  MMU::fetch(cpu.pc, instruction);
+  take_trap(&cpu, m_illegal_instruction, instruction);
 }
 
 auto take_load_access_fault(CPU &cpu) -> void {
