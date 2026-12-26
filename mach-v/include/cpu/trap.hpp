@@ -37,15 +37,24 @@ inline auto take_trap(CPU *const cpu, reg_t const cause, reg_t const tval)
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
+/// take_trap() for an instruction that was dispatched. It was counted then, but
+/// does not retire. Also called by compiled code, whose block adds the
+/// instruction to the count when it is left.
+inline auto take_instruction_trap(CPU *const cpu, reg_t const cause,
+                                  reg_t const tval) -> void {
+  cpu->instruction_count--;
+  take_trap(cpu, cause, tval);
+}
+
 /// Take the instruction access fault of a failed MMU::fetch() at cpu.pc
 [[gnu::cold]] auto take_instruction_access_fault(CPU &cpu) -> void;
 
 /// Take the illegal instruction exception of the (32 bit) instruction at
-/// cpu.pc. It does not count as executed.
+/// cpu.pc
 [[gnu::cold]] auto take_illegal_instruction(CPU &cpu) -> void;
 
 /// Take the load access fault of the instruction at cpu.pc, whose guest read
-/// failed (MMU::mmu_read()). The instruction does not count as executed.
+/// failed (MMU::mmu_read())
 [[gnu::cold]] auto take_load_access_fault(CPU &cpu) -> void;
 
 /// The same for a store or AMO (MMU::mmu_write())

@@ -56,21 +56,18 @@ auto take_instruction_access_fault(CPU &cpu) -> void {
 }
 
 auto take_illegal_instruction(CPU &cpu) -> void {
-  // Counted before it was dispatched
-  cpu.instruction_count--;
   // mtval is the instruction
   Instruction instruction = 0;
   MMU::fetch(cpu.pc, instruction);
-  take_trap(&cpu, m_illegal_instruction, instruction);
+  take_instruction_trap(&cpu, m_illegal_instruction, instruction);
 }
 
 auto take_load_access_fault(CPU &cpu) -> void {
-  // Counted before it was dispatched
-  cpu.instruction_count--;
-  take_trap(&cpu, m_load_access_fault, MMU::memory_access_fault_address());
+  take_instruction_trap(&cpu, m_load_access_fault,
+                        MMU::memory_access_fault_address());
 }
 
 auto take_store_access_fault(CPU &cpu) -> void {
-  cpu.instruction_count--;
-  take_trap(&cpu, m_store_amo_access_fault, MMU::memory_access_fault_address());
+  take_instruction_trap(&cpu, m_store_amo_access_fault,
+                        MMU::memory_access_fault_address());
 }

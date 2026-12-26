@@ -423,14 +423,13 @@ dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
 
 // Illegal instructions and reserved encodings
 auto {ILLEGAL_HANDLER}(CPU &cpu, Instruction const insn) -> void {{
-  // Counted before it was dispatched, but not executed
-  cpu.instruction_count--;
   // Not translated: ends the block before it, so it is always interpreted
   jit_of(cpu).end_block();
   // mtval is the instruction. The upper half does not belong to a compressed
   // one.
   auto const compressed = (insn & 3U) != 3U;
-  take_trap(&cpu, m_illegal_instruction, compressed ? insn & 0xffffU : insn);
+  take_instruction_trap(&cpu, m_illegal_instruction,
+                        compressed ? insn & 0xffffU : insn);
 }}
 
 """

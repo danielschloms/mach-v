@@ -81,7 +81,8 @@ concept TranslatorBackend =
       jit.translate_jal(cpu, reg, reg, reg);
       // (cpu, rd, rs1, offset, len)
       jit.translate_jalr(cpu, reg, reg, reg, reg);
-      // An instruction that always traps, as take_trap(): (cpu, cause, tval)
+      // An instruction that always traps: (cpu, cause, tval), as
+      // take_instruction_trap()
       jit.translate_trap(cpu, reg, reg);
       // Return from a trap: updates mstatus, pc = mepc
       jit.translate_mret(cpu);

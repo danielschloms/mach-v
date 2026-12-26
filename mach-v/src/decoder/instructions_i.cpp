@@ -316,7 +316,7 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
     semihosting_call(cpu);
     cpu.write_pc_rel(pc_increment);
   } else {
-    take_trap(&cpu, m_breakpoint, cpu.pc);
+    take_instruction_trap(&cpu, m_breakpoint, cpu.pc);
   }
 }
 
@@ -329,7 +329,7 @@ auto insn_ecall(CPU &cpu, Translator &jit) -> void {
     jit.translate_trap(cpu, m_environment_call_m, 0);
   }
   // TODO(T5.3): the cause depends on the privilege level
-  take_trap(&cpu, m_environment_call_m, 0);
+  take_instruction_trap(&cpu, m_environment_call_m, 0);
 }
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)

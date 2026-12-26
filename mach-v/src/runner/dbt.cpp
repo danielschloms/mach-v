@@ -103,7 +103,8 @@ auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
   in_compiled_code_ = true;
   blocks_[id].f(pc);
   in_compiled_code_ = false;
-  if (cpu_.instruction_count != before) {
+  // A trapping instruction (ecall) does not count, but changes the PC
+  if (cpu_.instruction_count != before || cpu_.pc != pc) {
     ++record.executions;
     return;
   }

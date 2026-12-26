@@ -399,7 +399,7 @@ public:
       -> void;
   auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
                       reg_t pc_increment) -> void;
-  /// An instruction that always traps: a call of take_trap()
+  /// An instruction that always traps: a call of take_instruction_trap()
   auto translate_trap(CPU &cpu, reg_t cause, reg_t tval) -> void;
   auto translate_mret(CPU &cpu) -> void;
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)

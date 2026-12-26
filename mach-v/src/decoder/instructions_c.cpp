@@ -88,7 +88,7 @@ auto insn_c_ebreak(CPU &cpu, Translator &jit) -> void {
     semihosting_call(cpu);
     cpu.write_pc_rel(pc_increment);
   } else {
-    take_trap(&cpu, m_breakpoint, cpu.pc);
+    take_instruction_trap(&cpu, m_breakpoint, cpu.pc);
   }
 }
 

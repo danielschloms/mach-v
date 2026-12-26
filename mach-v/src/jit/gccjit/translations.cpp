@@ -1352,7 +1352,8 @@ auto GCCJIT::translate_trap(CPU &cpu, reg_t const cause, reg_t const tval)
   auto const &types = parent->types;
   auto *jit_block = prelude("trap");
 
-  // take_trap() reads the PC of the instruction, and sets the one to go to
+  // take_instruction_trap() reads the PC of the instruction, and sets the one
+  // to go to
   gcc_jit_block_add_assignment(jit_block, nullptr, parent->pc_lval,
                                imm_rval(cpu.pc, false));
 
@@ -1362,7 +1363,7 @@ auto GCCJIT::translate_trap(CPU &cpu, reg_t const cause, reg_t const tval)
       context, nullptr, types.void_type, params.size(), params.data(), 0);
   auto *const function_ptr = gcc_jit_context_new_rvalue_from_ptr(
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      context, type, reinterpret_cast<void *>(take_trap));
+      context, type, reinterpret_cast<void *>(take_instruction_trap));
   auto args = std::to_array(
       {gcc_jit_context_new_rvalue_from_ptr(context, types.void_ptr_type, &cpu),
        imm_rval(cause, false), imm_rval(tval, false)});
