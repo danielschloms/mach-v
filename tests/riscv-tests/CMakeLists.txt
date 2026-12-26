@@ -36,7 +36,7 @@ function(add_isa_suite SUITE EXTENSION)
     message(STATUS "riscv-tests: adding ${SUITE}")
 endfunction()
 
-# The suites of the XLEN of RISCV_ARCH: rv32u* or rv64u*
+# The suites of the XLEN of RISCV_ARCH: rv32u* and rv32mi, or rv64u* and rv64mi
 string(REGEX MATCH "^rv(32|64)" XLEN_MATCH "${RISCV_ARCH}")
 set(XLEN ${CMAKE_MATCH_1})
 
@@ -63,3 +63,23 @@ add_isa_suite(rv${XLEN}ua a)
 add_isa_suite(rv${XLEN}uc c)
 add_isa_suite(rv${XLEN}uf f)
 add_isa_suite(rv${XLEN}ud d ${UD_EXCLUDED})
+
+# Machine mode: traps and CSRs
+add_isa_suite(rv${XLEN}mi i)
+# Open bugs (TASKS T5.2): these CSRs keep every value that is written
+#   breakpoint: the triggers (tselect, tdata1), of which there are none
+#   illegal, csr (RV64): mstatus.MPP, so S and U mode seem to exist
+#   ma_fetch: misa.C, but C can not be turned off
+#   mcsr: misa is 0
+#   instret_overflow (RV32): minstret does not count
+set(MI_KNOWN_BUGS breakpoint illegal ma_fetch mcsr)
+if(XLEN EQUAL 32)
+    list(APPEND MI_KNOWN_BUGS instret_overflow)
+else()
+    list(APPEND MI_KNOWN_BUGS csr)
+endif()
+foreach(NAME ${MI_KNOWN_BUGS})
+    # illegal does not end
+    set_tests_properties(${NAME}_rv${XLEN}mi_jit ${NAME}_rv${XLEN}mi_int
+        PROPERTIES LABELS known_bug TIMEOUT 10)
+endforeach()

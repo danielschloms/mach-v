@@ -195,6 +195,9 @@ Some assumptions of the original tests do not hold for Mach-V.
 The tests for compressed instructions store to the code section, which is read-only here, so a patched copy in `tests/riscv-tests/patches/` keeps this data in the RAM.
 `fence_i` executes code in the RAM, which is not possible yet, and is labeled as a known bug.
 
+The suites `rv32mi` and `rv64mi` test machine mode, i.e. traps and CSRs.
+5 of their programs are labeled as known bugs on each XLEN, as some CSRs still keep any value that a program writes, e.g. `misa` and `mstatus.MPP`, from which the tests conclude that extensions or privilege levels exist.
+
 ## Architecture Tests
 
 The [architecture tests](https://github.com/riscv/riscv-arch-test) are the official tests of RISC-V International.
