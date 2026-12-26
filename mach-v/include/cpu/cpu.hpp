@@ -39,7 +39,7 @@ constexpr auto n_vector_field_bytes = (vlen >> 3) * n_vector_registers;
 
 using RegisterFile = std::array<reg_t, n_registers>;       ///< x0-x31
 using FloatRegisterFile = std::array<freg_t, n_registers>; ///< f0-f31
-using CSRFile = std::vector<reg_t>; ///< All CSRs, by number
+using CSRFile = std::array<reg_t, n_csrs>; ///< All CSRs, by number
 /// v0-v31, contiguous (the layout softvector expects)
 using VectorField = std::array<uint8_t, n_vector_field_bytes>;
 
@@ -107,10 +107,16 @@ constexpr auto misa_value() -> reg_t {
 }
 
 /// The state of the guest hart: registers, CSRs and PC
-class alignas(64) CPU {
+///
+/// Aligned to a page because it lives in the stack frame of main(). The frames
+/// of the functions main() calls then start at the end of a page, while the
+/// members in constant use are at the start of one. If both have the same
+/// offset in a page, the host mistakes loads of one for loads of the other's
+/// pending stores, which made vector loops up to 7 % slower.
+class alignas(4096) CPU {
 private:
   static auto initial_csrs() -> CSRFile {
-    auto csrs = CSRFile(n_csrs, 0);
+    auto csrs = CSRFile{};
     csrs[misa] = misa_value();
     csrs[mstatus] = mstatus_mpp_m;
     csrs[vlenb] = vlen / 8;
@@ -124,7 +130,6 @@ public:
   uint64_t instruction_count = 0;        ///< Retired instructions
   RegisterFile registers{};              ///< x0-x31
   FloatRegisterFile f_registers{};       ///< f0-f31
-  CSRFile csrs = initial_csrs();         ///< All CSRs, by number
   alignas(64) VectorField v_registers{}; ///< v0-v31, each VLEN bits
   PcTargetMap pc_target_map;             ///< Translation blocks by PC
 #ifndef INTERPRETED
@@ -159,6 +164,10 @@ public:
   std::string writes;
   ///@}
 #endif
+
+  /// All CSRs, by number. The last member, because it is large: the offsets of
+  /// the members behind it would need longer instructions.
+  CSRFile csrs = initial_csrs();
 
   /// A CPU that starts at @a entry
   explicit CPU(reg_t const entry) : pc(entry) {}
