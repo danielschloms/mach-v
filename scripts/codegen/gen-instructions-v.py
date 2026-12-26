@@ -124,6 +124,9 @@ EXTENSION = re.compile(r"^v[zs]ext_vf(\d)$")
 # Instructions on masks, which have no constraints
 MASK_LOGICAL = re.compile(r"^(vm\w+_mm|vcpop_m|vfirst_m)$")
 
+# Instructions that are illegal if vstart is not 0: they can not be continued
+NOT_RESTARTABLE = re.compile(r"^(vf?w?red\w+_vs|vcpop_m|vfirst_m|vms[bio]f_m|viota_m|vcompress_vm)$")
+
 
 def is_fp(sv_name: str) -> bool:
     return sv_name.startswith(("vf", "vmf")) and sv_name != "vfirst_m"
@@ -222,6 +225,8 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     illegal = ["!vext::legal(cpu)"]
     if fp:
         illegal.append("!vext::legal_frm(cpu)")
+    if NOT_RESTARTABLE.match(name):
+        illegal.append("cpu->csrs[vstart] != 0")
     if (reserved := gen_reserved(name, fields, fp)) is not None:
         illegal.append(reserved)
     body = [f"if ({' || '.join(illegal)}) {{", "  return vext::Outcome::IllegalInstruction;", "}"]

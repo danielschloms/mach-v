@@ -1,4 +1,5 @@
-// Vector instructions with an illegal vtype (vill) or reserved registers
+// Vector instructions with an illegal vtype (vill), reserved registers or a
+// vstart that they do not support
 // are illegal instructions, also in compiled code. They are not executed, so
 // they do not count (INSTRUCTIONS). Before that, they were ignored.
 
@@ -186,6 +187,46 @@ START
   vsetivli zero, 1, e32, m2, ta, ma
   vredsum.vs v0, v4, v7, v0.t
   CASE_END(49)
+
+  // Instructions that can not be continued, with vstart = 1. They do not change
+  // vstart.
+#define VSTART(n, ...)                                                         \
+  la s0, 1f;                                                                   \
+  li s4, 0;                                                                    \
+  vsetivli zero, 4, e32, m1, ta, ma;                                           \
+  CASE_BEGIN(n);                                                               \
+  li a3, 0x78;                                                                 \
+  csrwi vstart, 1;                                                             \
+  1 : __VA_ARGS__;                                                             \
+  csrr a5, vstart;                                                             \
+  csrwi vstart, 0;                                                             \
+  CHECK(a5, 1, n);                                                             \
+  CASE_END(n);                                                                 \
+  CHECK(s4, 3, n)
+  VSTART(54, vredsum.vs v4, v2, v3)
+  VSTART(55, vwredsumu.vs v4, v2, v3)
+  VSTART(56, vfredosum.vs v4, v2, v3)
+  VSTART(57, vfwredusum.vs v4, v2, v3)
+  VSTART(58, vcpop.m a5, v2)
+  VSTART(59, vfirst.m a5, v2)
+  VSTART(60, vmsbf.m v4, v2)
+  VSTART(61, vmsif.m v4, v2)
+  VSTART(62, vmsof.m v4, v2)
+  VSTART(63, viota.m v4, v2)
+  VSTART(64, vcompress.vm v4, v2, v3)
+
+  // Others continue at element 1
+  CASE_BEGIN(65)
+  vsetivli zero, 4, e32, m1, ta, ma
+  vmv.v.i v4, 5
+  csrwi vstart, 1
+  vmv.v.i v4, 9
+  vmv.x.s a1, v4
+  CHECK(a1, 5, 65)
+  vslidedown.vi v5, v4, 1
+  vmv.x.s a1, v5
+  CHECK(a1, 9, 66)
+  CASE_END(65)
 
   PASS
 
