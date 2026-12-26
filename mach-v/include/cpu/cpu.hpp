@@ -112,6 +112,7 @@ private:
   static auto initial_csrs() -> CSRFile {
     auto csrs = CSRFile(n_csrs, 0);
     csrs[misa] = misa_value();
+    csrs[mstatus] = mstatus_mpp_m;
     csrs[vlenb] = vlen / 8;
     // Until the first vsetvl, vtype is illegal
     csrs[vtype] = reg_t{1} << (machine::xlen - 1);

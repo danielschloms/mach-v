@@ -25,10 +25,23 @@ constexpr auto is_plain_csr(reg_t const number) -> bool {
   case vxrm:
   case vcsr:
   case misa:
+  case mstatus:
     return false;
   default:
     return true;
   }
+}
+
+/// The value of mstatus after @a value was written. Machine mode is the only
+/// privilege level, so MPP always holds it, and the fields for the others
+/// (e.g. MPRV, SPP) are 0. SD follows from FS and VS.
+constexpr auto legal_mstatus(reg_t const value) -> reg_t {
+  constexpr auto writable =
+      mstatus_mie_mask | mstatus_mpie_mask | mstatus_fs_mask | mstatus_vs_mask;
+  auto const is_dirty = (value & mstatus_fs_mask) == mstatus_fs_mask ||
+                        (value & mstatus_vs_mask) == mstatus_vs_mask;
+  return (value & writable) | mstatus_mpp_m |
+         (is_dirty ? mstatus_sd_mask : reg_t{0});
 }
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
@@ -73,6 +86,9 @@ inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
   case vcsr:
     csrs[vxsat] = value & vxsat_mask;
     csrs[vxrm] = (value >> vcsr_vxrm_shift) & vxrm_mask;
+    break;
+  case mstatus:
+    csrs[mstatus] = legal_mstatus(value);
     break;
   case misa:
     // Extensions can not be turned off, so writes have no effect

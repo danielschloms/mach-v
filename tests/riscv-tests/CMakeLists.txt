@@ -69,16 +69,13 @@ add_isa_suite(rv${XLEN}mi i)
 # Open bugs (TASKS T5.2)
 #   breakpoint: the triggers (tselect, tdata1) keep every value that is written,
 #     but there are none
-#   csr: FP stores also work if mstatus.FS is off. On RV64, mstatus.MPP keeps
-#     every value, so U mode seems to exist
-#   illegal: the same for S mode
+#   csr: FP stores also work if mstatus.FS is off
 #   instret_overflow (RV32): minstret does not count
-set(MI_KNOWN_BUGS breakpoint csr illegal)
+set(MI_KNOWN_BUGS breakpoint csr)
 if(XLEN EQUAL 32)
     list(APPEND MI_KNOWN_BUGS instret_overflow)
 endif()
 foreach(NAME ${MI_KNOWN_BUGS})
-    # illegal does not end
     set_tests_properties(${NAME}_rv${XLEN}mi_jit ${NAME}_rv${XLEN}mi_int
         PROPERTIES LABELS known_bug TIMEOUT 10)
 endforeach()

@@ -62,6 +62,12 @@ inline constexpr reg_t mstatus_mie_mask = reg_t{1} << mstatus_mie;
 inline constexpr reg_t mstatus_mpie_mask = reg_t{1} << mstatus_mpie;
 /// Bits of mstatus that mret sets: MPIE, and MPP to machine mode
 inline constexpr reg_t mstatus_mret_set = mstatus_mpie_mask | mstatus_mpp_m;
+/// State of the F and D registers in mstatus (FS): off, initial, clean, dirty
+inline constexpr reg_t mstatus_fs_mask = reg_t{3} << 13;
+/// The same for the V registers (VS)
+inline constexpr reg_t mstatus_vs_mask = reg_t{3} << 9;
+/// Bit SD of mstatus, the highest one: FS or VS is dirty
+inline constexpr reg_t mstatus_sd_mask = ~(~reg_t{0} >> 1);
 /// Mode (direct, vectored) in the low bits of mtvec, not part of the address
 inline constexpr reg_t mtvec_mode_mask = 3;
 
