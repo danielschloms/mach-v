@@ -309,11 +309,13 @@ auto semihosting_call(CPU &cpu) -> void {
   case sys_tickfreq:
   case sys_time:
   case sys_tmpnam:
-    std::println("[Semihosting] Warning, operation 0x{:x} ({}) not implemented",
+    std::println(stderr,
+                 "[Semihosting] Warning, operation 0x{:x} ({}) not implemented",
                  static_cast<uint64_t>(op_number), sh_string(op_number));
     break;
   default:
     std::println(
+        stderr,
         "[Semihosting] Warning, illegal semihosting operation number 0x{:x}",
         static_cast<uint64_t>(op_number));
     break;
@@ -343,7 +345,8 @@ auto guest_buffer(char const *const name, reg_t const address,
     -> std::optional<std::span<uint8_t>> {
   auto const buffer = MMU::guest_span(address, n_bytes, access_flags);
   if (!buffer) {
-    std::println("[Semihosting - {}] Warning, cannot access {} bytes of guest "
+    std::println(stderr,
+                 "[Semihosting - {}] Warning, cannot access {} bytes of guest "
                  "memory at 0x{:x}",
                  name, n_bytes, address);
     sh_errno = EFAULT;
@@ -377,13 +380,15 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
 
   if (fd >= file_map.size()) {
     std::println(
-        "[Semihosting - SYS_CLOSE] Warning, invalid file descriptor {}", fd);
+        stderr, "[Semihosting - SYS_CLOSE] Warning, invalid file descriptor {}",
+        fd);
     sh_errno = EBADF;
     return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
-    std::println("[Semihosting - SYS_CLOSE] Warning, host stream not open");
+    std::println(stderr,
+                 "[Semihosting - SYS_CLOSE] Warning, host stream not open");
     sh_errno = EBADF;
     return sh_failed;
   }
@@ -396,7 +401,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
 
   // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): file_map owns the stream
   if (std::fclose(file.host_stream) != 0) {
-    std::println("[Semihosting - SYS_CLOSE] Warning, fclose() failed");
+    std::println(stderr, "[Semihosting - SYS_CLOSE] Warning, fclose() failed");
     sh_errno = errno;
     return sh_failed;
   }
@@ -460,14 +465,16 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   auto const fd = fields[0];
 
   if (fd >= file_map.size()) {
-    std::println("[Semihosting - SYS_FLEN] Warning, invalid file descriptor {}",
+    std::println(stderr,
+                 "[Semihosting - SYS_FLEN] Warning, invalid file descriptor {}",
                  fd);
     sh_errno = EBADF;
     return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
-    std::println("[Semihosting - SYS_FLEN] Warning, host stream not open");
+    std::println(stderr,
+                 "[Semihosting - SYS_FLEN] Warning, host stream not open");
     sh_errno = EBADF;
     return sh_failed;
   }
@@ -496,13 +503,15 @@ auto handle_SYS_ISTTY(reg_t const param) -> reg_t {
 
   if (fd >= file_map.size()) {
     std::println(
-        "[Semihosting - SYS_ISTTY] Warning, invalid file descriptor {}", fd);
+        stderr, "[Semihosting - SYS_ISTTY] Warning, invalid file descriptor {}",
+        fd);
     sh_errno = EBADF;
     return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
-    std::println("[Semihosting - SYS_ISTTY] Warning, host stream not open");
+    std::println(stderr,
+                 "[Semihosting - SYS_ISTTY] Warning, host stream not open");
     sh_errno = EBADF;
     return sh_failed;
   }
@@ -526,6 +535,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
 
   if (opening_mode >= opening_mode_map.size()) {
     std::println(
+        stderr,
         "[Semihosting - SYS_OPEN] Warning, invalid opening mode number {}",
         static_cast<uint64_t>(opening_mode));
     sh_errno = EINVAL;
@@ -534,7 +544,8 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
 
   auto const fd = find_lowest_available_fd();
   if (fd == -1) {
-    std::println("[Semihosting - SYS_OPEN] Warning, no available fd found");
+    std::println(stderr,
+                 "[Semihosting - SYS_OPEN] Warning, no available fd found");
     sh_errno = EMFILE;
     return sh_failed;
   }
@@ -553,7 +564,8 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
     if (opening_mode > 1) {
       // Per spec: feature bits path can only be opened with modes 0 (r) and 1
       // (rb)
-      std::println("[Semihosting - SYS_OPEN] Warning, invalid opening mode "
+      std::println(stderr,
+                   "[Semihosting - SYS_OPEN] Warning, invalid opening mode "
                    "number {} for :semihosting-features",
                    static_cast<uint64_t>(opening_mode));
       sh_errno = EINVAL;
@@ -588,7 +600,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   file_map[fd].host_stream =
       std::fopen(file_name.c_str(), opening_mode_map[opening_mode]);
   if (file_map[fd].host_stream == nullptr) {
-    std::println("[Semihosting - SYS_OPEN] Warning, fopen() failed");
+    std::println(stderr, "[Semihosting - SYS_OPEN] Warning, fopen() failed");
     sh_errno = errno;
     return sh_failed;
   }
@@ -608,14 +620,16 @@ auto handle_SYS_READ(reg_t const param) -> reg_t {
   auto const n_bytes = fields[2];
 
   if (fd >= file_map.size()) {
-    std::println("[Semihosting - SYS_READ] Warning, invalid file descriptor {}",
+    std::println(stderr,
+                 "[Semihosting - SYS_READ] Warning, invalid file descriptor {}",
                  fd);
     sh_errno = EBADF;
     return n_bytes;
   }
 
   if (!file_map[fd].is_open) {
-    std::println("[Semihosting - SYS_READ] Warning, host stream not open");
+    std::println(stderr,
+                 "[Semihosting - SYS_READ] Warning, host stream not open");
     sh_errno = EBADF;
     return n_bytes;
   }
@@ -653,14 +667,16 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
   auto const seek_pos = fields[1];
 
   if (fd >= file_map.size()) {
-    std::println("[Semihosting - SYS_SEEK] Warning, invalid file descriptor {}",
+    std::println(stderr,
+                 "[Semihosting - SYS_SEEK] Warning, invalid file descriptor {}",
                  fd);
     sh_errno = EBADF;
     return sh_failed;
   }
 
   if (!file_map[fd].is_open) {
-    std::println("[Semihosting - SYS_SEEK] Warning, host stream not open");
+    std::println(stderr,
+                 "[Semihosting - SYS_SEEK] Warning, host stream not open");
     sh_errno = EBADF;
     return sh_failed;
   }
@@ -692,19 +708,22 @@ auto handle_SYS_WRITE(reg_t const param) -> reg_t {
 
   if (fd >= file_map.size()) {
     std::println(
-        "[Semihosting - SYS_WRITE] Warning, invalid file descriptor {}", fd);
+        stderr, "[Semihosting - SYS_WRITE] Warning, invalid file descriptor {}",
+        fd);
     sh_errno = EBADF;
     return n_bytes;
   }
 
   if (!file_map[fd].is_open) {
-    std::println("[Semihosting - SYS_WRITE] Warning, host stream not open");
+    std::println(stderr,
+                 "[Semihosting - SYS_WRITE] Warning, host stream not open");
     sh_errno = EBADF;
     return n_bytes;
   }
 
   if (file_map[fd].is_features) {
-    std::println("[Semihosting - SYS_WRITE] Warning, trying to write to "
+    std::println(stderr,
+                 "[Semihosting - SYS_WRITE] Warning, trying to write to "
                  "feature bytes \"file\"");
     sh_errno = EBADF;
     return n_bytes;

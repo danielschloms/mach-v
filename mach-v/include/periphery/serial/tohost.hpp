@@ -11,6 +11,7 @@
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <periphery/memory_mapped_device.hpp>
 #include <print>
@@ -26,7 +27,8 @@ public:
 
   auto read(reg_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
-    std::println("[ToHostExit] Warning, ToHostExit only supports write");
+    std::println(stderr,
+                 "[ToHostExit] Warning, ToHostExit only supports write");
     (void)offset;
     (void)dest;
     (void)n_bytes;
@@ -36,7 +38,8 @@ public:
   auto write(reg_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     if (n_bytes > sizeof(signed_reg_t)) {
-      std::println("[ToHostExit] Warning, ToHostExit only supports writes up "
+      std::println(stderr,
+                   "[ToHostExit] Warning, ToHostExit only supports writes up "
                    "to {} bytes, ignoring everything beyond",
                    sizeof(signed_reg_t));
     }
@@ -47,7 +50,8 @@ public:
     // NOLINTNEXTLINE(bugprone-signed-bitwise): the code is signed
     auto const code = value >> 1;
     if (lsb != 1) {
-      std::println("[ToHostExit] Warning, ToHostExit only supports exit call "
+      std::println(stderr,
+                   "[ToHostExit] Warning, ToHostExit only supports exit call "
                    "with the least significant bit set, interpreting as exit");
     }
     std::println("[ToHostExit] Writing to host, code {}",

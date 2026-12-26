@@ -5,6 +5,7 @@
  */
 
 #include <architecture/riscv.hpp>
+#include <cstdio>
 #include <elfio/elf_types.hpp>
 #include <elfio/elfio.hpp>
 #include <elfio/elfio_dump.hpp>
@@ -20,12 +21,14 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
 
   // Load ELF data
   if (!reader.load(elf_path)) {
-    std::println("[ELF Loader], Error, can't find or process ELF file {}",
+    std::println(stderr,
+                 "[ELF Loader] Error, can't find or process ELF file {}",
                  elf_path.c_str());
     return {};
   }
   if (reader.get_machine() != ELFIO::EM_RISCV) {
     std::println(
+        stderr,
         "[ELF Loader] Error, {} is not a RISC-V program (ELF machine {})",
         elf_path.c_str(), reader.get_machine());
     return {};
@@ -34,7 +37,8 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
   auto const elf_class =
       machine::xlen == 64 ? ELFIO::ELFCLASS64 : ELFIO::ELFCLASS32;
   if (reader.get_class() != elf_class) {
-    std::println("[ELF Loader] Error, {} is not a program for RV{} ({})",
+    std::println(stderr,
+                 "[ELF Loader] Error, {} is not a program for RV{} ({})",
                  elf_path.c_str(), machine::xlen,
                  reader.get_class() == ELFIO::ELFCLASS64 ? "ELF64" : "ELF32");
     return {};
@@ -55,7 +59,8 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
       // Without physical_address + memory_size, which may overflow
       if (physical_address > MMU::get_memory_size() ||
           memory_size > MMU::get_memory_size() - physical_address) {
-        std::println("[ELF Loader] Error, memory too small for the segment at "
+        std::println(stderr,
+                     "[ELF Loader] Error, memory too small for the segment at "
                      "0x{:08x} (0x{:08x} B)",
                      physical_address, memory_size);
         return {};
@@ -69,11 +74,13 @@ auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
       // The rest up to memory_size (.bss) is 0, as all memory is at the start.
       const char *segment_data = pseg->get_data();
       if (segment_data == nullptr && file_size != 0) {
-        std::println("[ELF Loader] Error, the segment is not in the file");
+        std::println(stderr,
+                     "[ELF Loader] Error, the segment is not in the file");
         return {};
       }
       if (!MMU::load(physical_address, segment_data, file_size, flags)) {
-        std::println("[ELF Loader] Error, the segment is not inside one memory "
+        std::println(stderr,
+                     "[ELF Loader] Error, the segment is not inside one memory "
                      "region with its access rights");
         return {};
       }

@@ -148,7 +148,8 @@ auto main(int argc, char **argv) -> int {
 // --- Private function definitions ---
 
 auto usage() -> std::optional<Options> {
-  std::println("Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
+  std::println(stderr,
+               "Usage: mach-v [-O0|-O1|-O2|-O3] [-t <compile_threshold>] "
                "[-s] [--stop-on-trap] <elf_file>");
   return std::nullopt;
 }

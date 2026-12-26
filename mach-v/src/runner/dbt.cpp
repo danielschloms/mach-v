@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
+#include <cstdio>
 #include <decoder/decoder.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/batch.hpp>
@@ -127,7 +128,8 @@ auto Dbt::print_stats(double const elapsed) -> void {
   if (in_compiled_code_) {
     // Compiled code keeps its instruction count in a local. Passing it to
     // every store that may reach a device costs 1-2 % (register allocation).
-    std::println("[Main] Warning, the program ended inside a compiled block: "
+    std::println(stderr,
+                 "[Main] Warning, the program ended inside a compiled block: "
                  "what ran since the block was entered is not counted");
   }
   std::println("[Main] Created {} blocks", blocks_.size());

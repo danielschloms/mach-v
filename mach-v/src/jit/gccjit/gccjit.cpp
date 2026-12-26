@@ -13,9 +13,9 @@
 #include <jit/gccjit/names.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
-#include <print>
 #include <ranges>
 #include <span>
+#include <utility/message.hpp>
 #include <vector>
 
 namespace gccjit {
@@ -47,8 +47,7 @@ auto GCCJIT::init() -> void {
 
 auto GCCJIT::rebind(gcc_jit_context *const batch_context) -> void {
   if (initialized) {
-    std::println("[JIT] Error, rebind() of a JIT that has recorded");
-    std::exit(EXIT_FAILURE);
+    message::fatal("[JIT] Error, rebind() of a JIT that has recorded");
   }
   context = batch_context;
 }
@@ -117,8 +116,7 @@ auto GCCJIT::finalize(BatchTargets const &targets,
                       std::span<reg_t const> const entries) -> void {
   batch_targets_ = &targets;
   if (block_vector.empty()) {
-    std::println("[JIT] Error, finalize() called with empty block_vector");
-    std::exit(EXIT_FAILURE);
+    message::fatal("[JIT] Error, finalize() called with empty block_vector");
   }
 
   gcc_jit_block_add_assignment(

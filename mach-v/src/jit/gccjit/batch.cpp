@@ -15,6 +15,7 @@
 #include <print>
 #include <string>
 #include <system_error>
+#include <utility/message.hpp>
 #include <vector>
 
 namespace gccjit {
@@ -38,9 +39,7 @@ public:
     auto error = std::error_code{};
     std::filesystem::create_directories(dir, error);
     if (error) {
-      std::println(stderr, "[JIT] Error, cannot create {}: {}", dir,
-                   error.message());
-      std::exit(EXIT_FAILURE);
+      message::fatal("[JIT] Error, cannot create {}: {}", dir, error.message());
     }
     std::println("[JIT] Dumping the code of every batch into {}", dir);
     return dir;
@@ -74,8 +73,7 @@ auto compile_job(CompileJob const &job) -> std::vector<InstructionBlock> {
   auto *const result = gcc_jit_context_compile(job.context);
   gcc_jit_context_release(job.context);
   if (result == nullptr) {
-    std::println("[JIT] Error, compilation failed");
-    std::exit(EXIT_FAILURE);
+    message::fatal("[JIT] Error, compilation failed");
   }
 
   auto const elapsed =
@@ -90,9 +88,8 @@ auto compile_job(CompileJob const &job) -> std::vector<InstructionBlock> {
     auto *const fun = reinterpret_cast<BlockFunction>(
         gcc_jit_result_get_code(result, block.name.c_str()));
     if (fun == nullptr) {
-      std::println("[JIT] Error, {} not found in the compiled batch",
-                   block.name);
-      std::exit(EXIT_FAILURE);
+      message::fatal("[JIT] Error, {} not found in the compiled batch",
+                     block.name);
     }
     blocks.push_back(InstructionBlock{
         .is_compiled = true,
