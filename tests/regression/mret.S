@@ -54,7 +54,7 @@ START
   // The other bits do not change (FS was set by START)
   li t0, FS
   and a1, a0, t0
-  CHECK(a1, 0x2000, 8)
+  CHECK(a1, FS, 8)
   CASE_END(4)
 
   PASS

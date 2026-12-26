@@ -68,7 +68,7 @@ START
   // The other bits do not change (FS was set by START)
   li t0, FS
   and a1, a0, t0
-  CHECK(a1, 0x2000, 7)
+  CHECK(a1, FS, 7)
   csrr a0, mcause
   CHECK(a0, CAUSE_ECALL_M, 8)
   csrr a0, mtval

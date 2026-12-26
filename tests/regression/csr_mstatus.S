@@ -60,13 +60,12 @@ START
   csrw mstatus, t0
   READ_MSTATUS
   CHECK(a2, 1, 7)
-  li t0, 0x2200
-  csrw mstatus, t0
+  csrw mstatus, zero
   li t0, 1
   slli t0, t0, __riscv_xlen - 1
   csrs mstatus, t0
   READ_MSTATUS
-  CHECK(a1, MPP | 0x2200, 8)
+  CHECK(a1, MPP, 8)
   CHECK(a2, 0, 9)
   CASE_END(4)
 
@@ -80,5 +79,23 @@ START
   csrr a1, mstatus
   CHECK(a1, MPIE | MPP, 10)
   CASE_END(5)
+
+  // FS and VS are off or dirty: initial (1) and clean (2) become dirty
+  CASE_BEGIN(6)
+  li t0, 0x2200
+  csrw mstatus, t0
+  READ_MSTATUS
+  CHECK(a1, VS | MPP | FS, 11)
+  CHECK(a2, 1, 12)
+  csrw mstatus, zero
+  li t0, 0x4000
+  csrs mstatus, t0
+  READ_MSTATUS
+  CHECK(a1, MPP | FS, 13)
+  li t0, 0x400
+  csrw mstatus, t0
+  READ_MSTATUS
+  CHECK(a1, VS | MPP, 14)
+  CASE_END(6)
 
   PASS

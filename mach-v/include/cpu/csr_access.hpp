@@ -61,14 +61,15 @@ inline constexpr auto csr_kinds = find_csr_kinds();
 
 /// The value of mstatus after @a value was written. Machine mode is the only
 /// privilege level, so MPP always holds it, and the fields for the others
-/// (e.g. MPRV, SPP) are 0. SD follows from FS and VS.
+/// (e.g. MPRV, SPP) are 0. Writes to the f and v registers are not tracked, so
+/// FS and VS are either off or dirty: initial and clean become dirty, which the
+/// specification allows. SD follows from them.
 constexpr auto legal_mstatus(reg_t const value) -> reg_t {
-  constexpr auto writable =
-      mstatus_mie_mask | mstatus_mpie_mask | mstatus_fs_mask | mstatus_vs_mask;
-  auto const is_dirty = (value & mstatus_fs_mask) == mstatus_fs_mask ||
-                        (value & mstatus_vs_mask) == mstatus_vs_mask;
-  return (value & writable) | mstatus_mpp_m |
-         (is_dirty ? mstatus_sd_mask : reg_t{0});
+  constexpr auto writable = mstatus_mie_mask | mstatus_mpie_mask;
+  auto const fs = (value & mstatus_fs_mask) != 0 ? mstatus_fs_mask : reg_t{0};
+  auto const vs = (value & mstatus_vs_mask) != 0 ? mstatus_vs_mask : reg_t{0};
+  auto const sd = (fs | vs) != 0 ? mstatus_sd_mask : reg_t{0};
+  return (value & writable) | mstatus_mpp_m | fs | vs | sd;
 }
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
