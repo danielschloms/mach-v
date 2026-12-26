@@ -95,5 +95,6 @@ This is rare: the store that ends a program is usually executed only once, so it
 
 Programs can read the number of executed instructions with the CSRs `instret` and `minstret`.
 As Mach-V has no notion of time, every instruction takes one cycle, so `cycle` and `mcycle` count instructions as well.
+The CSR `time` follows the clock of the host instead, with 10 million ticks per second, so programs can measure how long they really run, but its value differs from run to run.
 A performance model estimates cycles, but does not change these CSRs.
-Both counters are exact in compiled code too, because a block adds its instructions to the total before it reads one of them.
+The instruction counters are exact in compiled code too, because a block adds its instructions to the total before it reads one of them.

@@ -14,6 +14,7 @@
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
+#include <machine/clock.hpp>
 
 /// Whether Zicsr instructions access CPU::csrs[number] without any conversion.
 /// Compiled code does so inline, and calls csr_read() and csr_write() for the
@@ -28,6 +29,8 @@ constexpr auto is_plain_csr(reg_t const number) -> bool {
   case vcsr:
   case misa:
   case mstatus:
+  case time_csr:
+  case timeh:
     return false;
   default:
     return !is_zero_csr(number) && !is_counter_csr(number);
@@ -124,7 +127,11 @@ inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
   case instret:
   case minstret:
     return static_cast<reg_t>(read_counter(cpu, cpu.instret_offset));
+  case time_csr:
+    return static_cast<reg_t>(machine::read_clock());
   // The upper halves, RV32 only
+  case timeh:
+    return static_cast<reg_t>(machine::read_clock() >> 32U);
   case cycleh:
   case mcycleh:
     return static_cast<reg_t>(read_counter(cpu, cpu.cycle_offset) >> 32U);
