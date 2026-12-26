@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Compares the register trace (-pp) of mach-v and mach-v-interpreted.
+"""Compares the register and memory trace (-pp) of mach-v and mach-v-interpreted.
 
 Runs guest programs on both binaries of a build with PRINT_ASM and PRINT_RW.
-For every instruction, both have to print the same registers with the same
-values. mach-v runs with -s -t 1, so every re-entered block is compiled, and the
-trace comes from compiled code. In addition, a register has to be read with the
-value that the trace wrote last: this also finds a write that both leave out.
+For every instruction, both have to print the same registers and memory accesses
+with the same values. mach-v runs with -s -t 1, so every re-entered block is compiled, and the
+trace comes from compiled code. In addition, a register or byte in memory has to be
+read with the value that the trace wrote last: this also finds a write that both
+leave out.
 
 Usage:
   scripts/build/tvbuild.sh -pp -B build-trace  # RV64: --xlen 64
@@ -34,10 +35,14 @@ PROGRAMS = ("tests/regression/*_regression", "tests/riscv-tests/*_rv*", "src/emb
 EXCLUDED = {
     "csr_time_regression": "reads the time",
     "c_hints_regression": "hints with rd = x0 are translated as nop, without their reads",
+    "semihosting_read_regression": "the host writes to the memory, which is not traced",
+    "vector_access_fault_regression": "after a fault in compiled code, the first fields of a segment are read again",
 }
 SEPARATOR = "=========="  # After each instruction
 STATISTICS = ("[Main]", "-----")
-REGISTER = re.compile(r"(Read|Write) (\S+) (?:->|<-) \[ (0x[0-9a-f]+) ")
+REGISTER = re.compile(r"(Read|Write) ([\w/]+) (?:->|<-) \[ (0x[0-9a-f]+) ")
+# Up to 8 bytes as a number with all its digits, more as single bytes
+MEMORY = re.compile(r"(Read|Write) M\[(0x[0-9a-f]+)\] (?:->|<-) \[ (?:0x([0-9a-f]+) \||((?:[0-9a-f]{2} )+)\])")
 COMPILED = re.compile(r"Total compiled blocks executed: (\d+)")
 
 
@@ -84,18 +89,33 @@ def run(command: list[str], limit: int, timeout: float) -> Trace:
     return trace
 
 
+def values(line: str) -> tuple[str, dict[str, str]] | None:
+    """Read or Write, and the value of the register or of each byte in memory"""
+    if (match := REGISTER.match(line)) is not None:
+        access, register, value = match.groups()
+        return access, {register: value}
+    if (match := MEMORY.match(line)) is not None:
+        access, address, number, single_bytes = match.groups()
+        data = bytes.fromhex(number)[::-1] if number is not None else bytes.fromhex(single_bytes)
+        return access, {f"M[{int(address, 16) + i:#x}]": f"{byte:#04x}" for i, byte in enumerate(data)}
+    return None
+
+
 def wrong_read(instructions: list[list[str]]) -> str | None:
     """The first read of another value than the last one written"""
-    registers: dict[str, str] = {}
+    state: dict[str, str] = {}
     for index, lines in enumerate(instructions):
         for line in lines:
-            if (match := REGISTER.match(line)) is None:
+            if (traced := values(line)) is None:
+                if line.startswith(("Read ", "Write ")):
+                    return f"instruction {index}: unknown format of the trace\n  {line}"
                 continue
-            access, register, value = match.groups()
-            if access == "Read" and registers.get(register, value) != value:
-                return (f"instruction {index}: {register} was {registers[register]} before, "
-                        "so a write is missing\n  " + "\n  ".join(lines))
-            registers[register] = value
+            access, accessed = traced
+            for name, value in accessed.items():
+                if access == "Read" and state.get(name, value) != value:
+                    return (f"instruction {index}: {name} was {state[name]} before, "
+                            "so a write is missing\n  " + "\n  ".join(lines))
+            state.update(accessed)
     return None
 
 

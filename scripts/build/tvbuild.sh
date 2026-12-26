@@ -33,7 +33,7 @@ Usage: scripts/build/tvbuild.sh [options]
 Build options:
   -d                    Debug build
   -p                    Print executed instructions (PRINT_ASM)
-  -pp                   Also print register reads/writes (PRINT_RW)
+  -pp                   Also print register and memory reads/writes (PRINT_RW)
   -g, --generator <g>   CMake generator (default: Ninja)
   -B, --build-dir <dir> Build directory (default: build, build-rv64 with
                         --xlen 64, build-perf with --perf)

@@ -478,7 +478,15 @@ public:
 
   /// Trace the current instruction with what the function it calls adds to
   /// CPU::reads and CPU::writes, instead of trace_registers()
-  auto trace_call() -> void { traced_call_ = true; }
+  auto trace_call() -> void {
+    traced_call_ = true;
+    traces_memory_ = true;
+  }
+
+  /// Trace a direct access to plain memory at the end of @a block. A write is
+  /// traced after it, as the value is read from the memory.
+  auto trace_memory(gcc_jit_block *block, gcc_jit_rvalue *address,
+                    size_t n_bytes, bool is_write) const -> void;
 #endif
 
 private:
@@ -507,6 +515,8 @@ private:
   bool leaves_ = false;
 #ifdef PRINT_RW
   bool traced_call_ = false; // See trace_call()
+  // The current instruction may access memory
+  bool traces_memory_ = false;
 #endif
   // See require_states(). The masks fit into 32 bits.
   uint32_t required_states_ = 0;

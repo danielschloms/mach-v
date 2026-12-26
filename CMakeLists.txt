@@ -15,7 +15,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # --- Options ---
 
 option(PRINT_ASM "Print the executed instructions" OFF)
-option(PRINT_RW "Print register reads and writes" OFF)
+option(PRINT_RW "Print register and memory reads and writes" OFF)
 option(VIDEO "Build with raylib" OFF)
 
 # Memory layout: 1 MiB ROM (rx) and 1 MiB RAM (rw). The defaults match

@@ -457,10 +457,11 @@ In a configuration that rarely finds a mutation, the results probably do not rea
 
 ## Register Trace
 
-A simulator built with `tvbuild.sh -pp` prints every executed instruction together with the integer registers it reads and writes.
+A simulator built with `tvbuild.sh -pp` prints every executed instruction together with the integer registers and the memory it reads and writes.
 This trace is the main tool to investigate a failing test, so it has to be reliable itself.
-However, the interpreter and the JIT produce it in different ways, as the former prints the registers while it executes an instruction, and the latter has to generate code that prints them.
-If one of them omits a register, a comparison of the traces points to an instruction that works correctly.
+However, the interpreter and the JIT produce it in different ways, as the former records the accesses while it executes an instruction, and the latter has to generate code that does so.
+Compiled code still accesses the memory directly, as without the trace, and only records the access in addition.
+If one of them omits an access, a comparison of the traces points to an instruction that works correctly.
 
 `tests/trace/tracetest.py` therefore runs the regression tests, riscv-tests, embench-iot, and the floating-point and vector loops on both binaries, and compares the traces instruction by instruction.
 As for the other tests, `mach-v` runs with `-s -t 1`, and only the first 40000 instructions of a program are compared.
@@ -474,12 +475,14 @@ scripts/build/tvbuild.sh -pp --xlen 64 -B build-trace-rv64
 tests/trace/tracetest.py -B build-trace-rv64 -P programs/build-rv64
 ```
 
-The comparison alone would not notice a register that is missing in both traces.
-The script therefore also checks that every value read from a register is the last one that was written to it, which fails if the write in between was not printed.
+The comparison alone would not notice an access that is missing in both traces.
+The script therefore also checks that every value read from a register or a byte in memory is the last one that was read or written there, which fails if a write in between was not printed.
 A read that is missing in both traces is not found in this way.
 
-2 regression tests are left out.
+4 regression tests are left out.
 `csr_time` reads the real time, which is different in every run, and `c_hints` contains instructions that write to `x0`, whose translation does nothing and therefore does not print the registers they read.
+In `semihosting_read`, the host writes to the memory, which the trace does not show.
+In `vector_access_fault`, compiled code repeats a vector load after an access fault, and reads the first fields of the segment that failed again.
 The floating-point and vector registers are not part of the trace.
 
 ## Performance Checks

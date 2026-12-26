@@ -10,26 +10,21 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <elfloader/elfloader.hpp>
+#include <format>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
 #include <periphery/memory_mapped_device.hpp>
 #include <span>
+#include <string>
 #include <unordered_map>
 #include <utility/message.hpp>
 #include <utility/utility.hpp>
 #include <vector>
 
 namespace MMU {
-
-#ifdef VERBOSE
-#define CPRINTF(...) std::printf(__VA_ARGS__)
-#else
-#define CPRINTF(...)
-#endif
 
 // --- Private constants & structs ---
 
@@ -69,6 +64,10 @@ std::array<uint8_t, memory_size> main_memory{0};
 // Ranges that can be accessed without a full access check, recomputed whenever
 // a memory region is registered
 DirectAccessRanges direct_ranges{};
+#ifdef PRINT_RW
+std::string traced_reads;
+std::string traced_writes;
+#endif
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 // --- Private function declarations ---
@@ -104,6 +103,46 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
     std::memcpy(dest, src, n_bytes);
   }
 }
+
+#ifdef PRINT_RW
+namespace {
+// An access of up to 8 bytes as a number (hexadecimal with all digits, which
+// show the size; unsigned; signed), a larger one (vectors) as its bytes
+auto format_access(char const *const kind, char const *const arrow,
+                   reg_t const address, void const *const data,
+                   uint32_t const n_bytes) -> std::string {
+  auto text = std::format("{} M[0x{:x}] {} [ ", kind, address, arrow);
+  auto value = uint64_t{0};
+  if (n_bytes <= sizeof(value)) {
+    std::memcpy(&value, data, n_bytes);
+    auto const unused_bits = (sizeof(value) - n_bytes) * 8;
+    // NOLINTNEXTLINE(bugprone-signed-bitwise): an arithmetic shift
+    auto const extended =
+        static_cast<int64_t>(value << unused_bits) >> unused_bits;
+    text += std::format("0x{:0{}x} | {} | {} ", value, n_bytes * 2, value,
+                        extended);
+  } else {
+    for (auto const byte :
+         std::span{static_cast<uint8_t const *>(data), n_bytes}) {
+      text += std::format("{:02x} ", byte);
+    }
+  }
+  return text + "]\n";
+}
+} // namespace
+
+auto trace_memory_read(reg_t const address, uint32_t const n_bytes) -> void {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+  auto const *const data = main_memory.data() + address;
+  traced_reads += format_access("Read", "->", address, data, n_bytes);
+}
+
+auto trace_memory_write(reg_t const address, uint32_t const n_bytes) -> void {
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+  auto const *const data = main_memory.data() + address;
+  traced_writes += format_access("Write", "<-", address, data, n_bytes);
+}
+#endif
 
 // --- Public function definitions ---
 
@@ -265,7 +304,6 @@ auto fetch_slow(reg_t const pc, Instruction &out) -> bool {
   // In halves, as a compressed instruction may be the last one of a region,
   // with nothing executable after it
   if (!check_memory_access(pc, x_access_flag, 2)) {
-    CPRINTF("[MMU] Warning, instruction access fault\n");
     return false;
   }
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
@@ -281,7 +319,6 @@ auto fetch_slow(reg_t const pc, Instruction &out) -> bool {
   if ((low & 3U) == 3U) {
     // 32 bits wide
     if (!check_memory_access(pc + 2, x_access_flag, 2)) {
-      CPRINTF("[MMU] Warning, instruction access fault\n");
       return false;
     }
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
@@ -300,16 +337,10 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
     // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #ifdef PRINT_RW
-    reg_t traced = 0;
-    std::memcpy(&traced, main_memory.data() + address, n_bytes);
-    CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
-            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
+    trace_memory_read(address, n_bytes);
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     copy(dest, main_memory.data() + address, n_bytes);
@@ -324,16 +355,10 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
     // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #ifdef PRINT_RW
-    reg_t traced = 0;
-    std::memcpy(&traced, main_memory.data() + address, n_bytes);
-    CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
-            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
+    trace_memory_read(address, n_bytes);
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto const *src = main_memory.data() + address;
@@ -384,16 +409,10 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, r_access_flag);
     }
 #ifdef PRINT_RW
-    freg_t traced = 0;
-    std::memcpy(&traced, main_memory.data() + address, n_bytes);
-    CPRINTF("Read M[0x%lx] -> [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
-            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
+    trace_memory_read(address, n_bytes);
 #endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto const *src = main_memory.data() + address;
@@ -433,17 +452,8 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     // Regular memory access
     if (!is_direct_write(address, n_bytes) &&
         !check_memory_access(address, w_access_flag, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, w_access_flag);
     }
-#ifdef PRINT_RW
-    reg_t traced = 0;
-    std::memcpy(&traced, src, n_bytes);
-    CPRINTF("Write M[0x%lx] <- [ 0x%lx | %lu | %li ]\n",
-            static_cast<uint64_t>(address), static_cast<uint64_t>(traced),
-            static_cast<uint64_t>(traced), static_cast<int64_t>(traced));
-#endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     auto *const dst = main_memory.data() + address;
     switch (n_bytes) {
@@ -463,6 +473,9 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
       copy(dst, src, n_bytes);
       break;
     }
+#ifdef PRINT_RW
+    trace_memory_write(address, n_bytes);
+#endif
     return true;
   }
   return mmio_write(address, src, n_bytes);
@@ -489,12 +502,16 @@ auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
   auto const base_address = address & ~page_mask;
   auto const it = mmio_device_map.find(base_address);
   if (it == mmio_device_map.end()) {
-    CPRINTF("[MMU] Warning, (MMIO) load access fault\n");
     return memory_access_fault(address, n_bytes, r_access_flag);
   }
   auto *const device = it->second;
-  return device->read(address - device->get_base_address(), dest, n_bytes) ||
-         memory_access_fault(address, n_bytes, r_access_flag);
+  if (!device->read(address - device->get_base_address(), dest, n_bytes)) {
+    return memory_access_fault(address, n_bytes, r_access_flag);
+  }
+#ifdef PRINT_RW
+  traced_reads += format_access("Read", "->", address, dest, n_bytes);
+#endif
+  return true;
 }
 
 auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
@@ -502,12 +519,16 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
   auto const base_address = address & ~page_mask;
   auto const it = mmio_device_map.find(base_address);
   if (it == mmio_device_map.end()) {
-    CPRINTF("[MMU] Warning, (MMIO) store access fault\n");
     return memory_access_fault(address, n_bytes, w_access_flag);
   }
   auto *const device = it->second;
-  return device->write(address - device->get_base_address(), src, n_bytes) ||
-         memory_access_fault(address, n_bytes, w_access_flag);
+  if (!device->write(address - device->get_base_address(), src, n_bytes)) {
+    return memory_access_fault(address, n_bytes, w_access_flag);
+  }
+#ifdef PRINT_RW
+  traced_writes += format_access("Write", "<-", address, src, n_bytes);
+#endif
+  return true;
 }
 
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
@@ -537,10 +558,7 @@ auto check_memory_access(reg_t const address, AccessFlags const required_flags,
       return true;
     }
   }
-  [[unlikely]] {
-    CPRINTF("[MMU] No segment at 0x%08x\n", address);
-    return false;
-  }
+  return false;
 }
 
 } // namespace MMU

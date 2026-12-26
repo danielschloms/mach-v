@@ -140,6 +140,21 @@ auto memory_access_fault_address() -> reg_t;
 memory_access_fault(reg_t address, uint32_t n_bytes, AccessFlags required_flags)
     -> bool;
 
+#ifdef PRINT_RW
+/// @name Trace of the memory accesses of the current instruction
+/// Printed with its registers (CPU::reads, CPU::writes). All functions above
+/// add their accesses; code that accesses plain memory directly has to call
+/// trace_memory_read() or, after the write, trace_memory_write().
+///@{
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
+extern std::string traced_reads;
+extern std::string traced_writes;
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
+auto trace_memory_read(reg_t address, uint32_t n_bytes) -> void;
+auto trace_memory_write(reg_t address, uint32_t n_bytes) -> void;
+///@}
+#endif
+
 /// mmu_read_to_reg(), without the function call for plain memory (nearly all
 /// loads)
 template <unsigned Bytes, bool Signed>

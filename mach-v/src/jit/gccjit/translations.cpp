@@ -21,12 +21,6 @@
 
 namespace gccjit {
 
-#ifdef VERBOSE
-#define CPRINTF(...) std::printf(__VA_ARGS__)
-#else
-#define CPRINTF(...)
-#endif
-
 namespace {
 
 constexpr auto binary_op(Op const op) -> gcc_jit_binary_op {
@@ -317,6 +311,9 @@ auto GCCJIT::translate_assign(CPU &cpu, uint32_t const rd, reg_t const value,
 auto GCCJIT::begin_memory_access(std::string const &name, uint32_t const rs1,
                                  reg_t const offset) -> MemoryAccess {
   auto *const block = prelude(name.c_str());
+#ifdef PRINT_RW
+  traces_memory_ = true;
+#endif
   auto *const slow =
       gcc_jit_function_new_block(function, (name + "_slow").c_str());
   auto *const join =
@@ -352,6 +349,9 @@ auto GCCJIT::direct_read_block(MemoryAccess const &access,
       imm_rval(read_end - n_bytes, false));
   gcc_jit_block_end_with_conditional(access.block, nullptr, in_range, fast,
                                      access.slow);
+#ifdef PRINT_RW
+  trace_memory(fast, access.address, n_bytes, false);
+#endif
   return fast;
 }
 
@@ -472,6 +472,9 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
     gcc_jit_block_add_assignment(
         fast_block, nullptr, direct_mem_lval(access.address, n_bytes, false),
         value);
+#ifdef PRINT_RW
+    trace_memory(fast_block, access.address, n_bytes, true);
+#endif
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
 
@@ -610,6 +613,9 @@ auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
     auto *const old = gcc_jit_function_new_temp(function, nullptr, type);
     auto *const src = gcc_jit_function_new_temp(function, nullptr, type);
     auto *const memory = direct_mem_lval(access.address, n_bytes, false);
+#ifdef PRINT_RW
+    trace_memory(fast_block, access.address, n_bytes, false);
+#endif
     gcc_jit_block_add_assignment(fast_block, nullptr, old,
                                  gcc_jit_lvalue_as_rvalue(memory));
     gcc_jit_block_add_assignment(
@@ -619,6 +625,9 @@ auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
         amo_result(fast_block, op, n_bytes, gcc_jit_lvalue_as_rvalue(old),
                    gcc_jit_lvalue_as_rvalue(src));
     gcc_jit_block_add_assignment(fast_block, nullptr, memory, result);
+#ifdef PRINT_RW
+    trace_memory(fast_block, access.address, n_bytes, true);
+#endif
     assign_sign_extended(fast_block, rd, gcc_jit_lvalue_as_rvalue(old),
                          n_bytes);
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
@@ -711,6 +720,9 @@ auto GCCJIT::translate_sc(CPU &cpu, uint32_t const rd, uint32_t const rs1,
         fast_block, nullptr, direct_mem_lval(access.address, n_bytes, false),
         gcc_jit_context_new_cast(context, nullptr, reg_rval(rs2),
                                  mem_type(n_bytes, false)));
+#ifdef PRINT_RW
+    trace_memory(fast_block, access.address, n_bytes, true);
+#endif
     finish(fast_block, 0);
   }
 
@@ -862,6 +874,9 @@ auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
     gcc_jit_block_add_assignment(
         fast_block, nullptr, direct_mem_lval(access.address, n_bytes, false),
         value);
+#ifdef PRINT_RW
+    trace_memory(fast_block, access.address, n_bytes, true);
+#endif
     gcc_jit_block_end_with_jump(fast_block, nullptr, access.join);
   }
   if (!leave_in_slow_path(access, cpu.pc, direct)) {
@@ -1160,21 +1175,10 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                       result_type, divisor_rval, overflow_fix);
   }
 
-  // Calculate result
-  gcc_jit_rvalue *zdiv_result = nullptr;
-  switch (op) {
-  case GCC_JIT_BINARY_OP_DIVIDE:
-    zdiv_result = constant(-1);
-    break;
-  case GCC_JIT_BINARY_OP_MODULO:
-    zdiv_result = operand(rs1);
-    break;
-  default:
-    zdiv_result = constant(0);
-    CPRINTF("[JIT - Division] Warning, this function is meant for division "
-            "and remainder, zero division result set to 0\n");
-    break;
-  }
+  // Calculate result: the quotient of a division by zero is -1, the remainder
+  // is the dividend
+  auto *zdiv_result =
+      op == GCC_JIT_BINARY_OP_DIVIDE ? constant(-1) : operand(rs1);
 
   // If zero_div is true, this result will be used
   zdiv_result =

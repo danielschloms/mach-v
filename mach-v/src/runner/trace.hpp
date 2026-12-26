@@ -9,19 +9,22 @@
 #ifdef PRINT_ASM
 
 #include <cpu/cpu.hpp>
+#include <mmu/mmu.hpp>
 #include <print>
 
 /// Prints the trace of the last executed instruction
 inline auto print_trace(CPU &cpu) -> void {
 #ifdef PRINT_RW
-  std::print("{}", cpu.reads);
-  cpu.reads = "";
+  std::print("{}{}", cpu.reads, MMU::traced_reads);
 #endif
   std::println("{}", cpu.asm_string);
 #ifdef PRINT_RW
-  std::print("{}", cpu.writes);
-  cpu.writes = "";
+  std::print("{}{}", cpu.writes, MMU::traced_writes);
   std::println("==========");
+  cpu.reads.clear();
+  cpu.writes.clear();
+  MMU::traced_reads.clear();
+  MMU::traced_writes.clear();
 #endif
 }
 

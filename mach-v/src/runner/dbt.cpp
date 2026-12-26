@@ -204,7 +204,9 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
   }
   cpu.instruction_count++;
 #ifdef PRINT_RW
-  // A function called by compiled code may not have completed the instruction
+  // A function called by compiled code may not have completed the instruction,
+  // which is repeated here. A vector load or store continues after the elements
+  // it has already accessed, so the memory accesses are kept.
   cpu.reads.clear();
   cpu.writes.clear();
 #endif

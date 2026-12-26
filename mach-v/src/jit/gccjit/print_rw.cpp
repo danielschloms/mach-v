@@ -1,18 +1,20 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file emits the register trace of translated code (PRINT_RW, built
- * with -pp), in the format of the interpreter (CPU::trace_read(),
- * CPU::trace_write() and print_trace()).
+ * @brief This file emits the register and memory trace of translated code
+ * (PRINT_RW, built with -pp), in the format of the interpreter
+ * (CPU::trace_read(), CPU::trace_write() and print_trace()).
  */
 
 #ifdef PRINT_RW
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
+#include <cstddef>
 #include <initializer_list>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
+#include <mmu/mmu.hpp>
 #include <print>
 #include <string>
 
@@ -48,6 +50,27 @@ auto GCCJIT::trace_registers(gcc_jit_block *const block,
     traced_reads_.push_back({.reg = reg, .value = value});
   }
   traced_rd_ = rd;
+}
+
+auto GCCJIT::trace_memory(gcc_jit_block *const block, gcc_jit_rvalue *address,
+                          size_t const n_bytes, bool const is_write) const
+    -> void {
+  auto const &types = parent->types;
+  auto params = std::to_array({types.reg_type, types.u32_type});
+  auto *const type = gcc_jit_context_new_function_ptr_type(
+      context, nullptr, types.void_type, params.size(), params.data(), 0);
+  auto *const function_ptr = gcc_jit_context_new_rvalue_from_ptr(
+      context, type,
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+      reinterpret_cast<void *>(is_write ? MMU::trace_memory_write
+                                        : MMU::trace_memory_read));
+  auto args = std::to_array(
+      {address, gcc_jit_context_new_rvalue_from_long(
+                    context, types.u32_type, static_cast<long>(n_bytes))});
+  gcc_jit_block_add_eval(
+      block, nullptr,
+      gcc_jit_context_new_call_through_ptr(context, nullptr, function_ptr,
+                                           args.size(), args.data()));
 }
 
 auto GCCJIT::print_register(gcc_jit_block *const block,
@@ -90,6 +113,9 @@ auto GCCJIT::print_reads(gcc_jit_block *const block) -> void {
     print_register(block, read_format, reg, gcc_jit_lvalue_as_rvalue(value));
   }
   traced_reads_.clear();
+  if (traces_memory_) {
+    print_recorded(block, MMU::traced_reads);
+  }
 }
 
 auto GCCJIT::print_write(gcc_jit_block *const block) -> void {
@@ -101,6 +127,10 @@ auto GCCJIT::print_write(gcc_jit_block *const block) -> void {
     print_register(block, write_format, traced_rd_, reg_rval(traced_rd_));
   }
   traced_rd_ = zero;
+  if (traces_memory_) {
+    print_recorded(block, MMU::traced_writes);
+  }
+  traces_memory_ = false;
 }
 
 } // namespace gccjit
