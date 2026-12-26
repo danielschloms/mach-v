@@ -145,6 +145,22 @@ def handler_name(insn: str) -> str:
     return f"handler_{insn}"
 
 
+def required_states(info: dict) -> list[str]:
+    """The states of mstatus (FS, VS) that must not be off, otherwise the
+    instruction is illegal: FS for F and D, VS for V, both for the
+    floating-point instructions of V."""
+    extension = info["extension"][0].split("_", 1)[1]
+    if extension in ("f", "d", "c_f", "c_d"):
+        return ["mstatus_fs_mask"]
+    if extension == "v":
+        opcode = info["match_int"] & 0x7F
+        funct3 = (info["match_int"] >> 12) & 0x7
+        # OP-V with OPFVV or OPFVF
+        is_fp = opcode == 0x57 and funct3 in (0b001, 0b101)
+        return ["mstatus_vs_mask"] + (["mstatus_fs_mask"] if is_fp else [])
+    return []
+
+
 class Node:
     def __init__(
         self,
@@ -318,12 +334,22 @@ class DecoderWriter:
         out = StringIO()
         for insn in self.handlers_:
             fields = operand_fields(self.instr_dict_[insn]["variable_fields"])
+            states = " | ".join(required_states(self.instr_dict_[insn]))
+            check = (
+                f"  if (is_state_off(cpu, {states})) [[unlikely]] {{\n"
+                f"    {ILLEGAL_HANDLER}(cpu, insn);\n"
+                f"    return;\n"
+                f"  }}\n"
+            )
+            require = f"  jit.require_states({states});\n"
             args = "".join(f", extract_{field}(insn)" for field in fields)
             out.write(
                 f"auto {handler_name(insn)}(CPU &cpu, [[maybe_unused]] Instruction const insn)\n"
                 f"    -> void {{\n"
-                f"  auto &jit = jit_of(cpu);\n"
-                f"  MACHV_PERF_HOOK({insn});\n"
+                + (check if states else "")
+                + "  auto &jit = jit_of(cpu);\n"
+                + (require if states else "")
+                + f"  MACHV_PERF_HOOK({insn});\n"
                 f"  insn_{insn}(cpu, jit{args});\n"
                 + ("" if insn in NO_CHAIN else "  MACHV_DISPATCH_NEXT();\n")
                 + "}\n\n"
