@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -156,6 +157,11 @@ constexpr auto extract_bimm12hilo(Instruction const instruction) -> reg_t {
 /// `rm`: bits [14:12]
 constexpr auto extract_rm(Instruction const instruction) -> reg_t {
   return extract_bits(instruction, 12, 3);
+}
+
+/// Whether @a rm is neither a rounding mode nor dynamic
+constexpr auto is_reserved_rm(reg_t const rm) -> bool {
+  return rm > rm_rmm && rm != rm_dyn;
 }
 
 // --- Vector fields ---

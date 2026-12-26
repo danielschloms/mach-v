@@ -86,6 +86,7 @@ add_regression_test(vector_illegal INSTRUCTIONS "(1505|1553)") # RV32|RV64
 add_regression_test(fetch_region_end LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(fetch_region_cross LINK_OPTIONS -Wl,--section-start=.romend=0xffffc)
 add_regression_test(illegal INSTRUCTIONS "(359|365)") # RV32|RV64
+add_regression_test(reserved_rounding_mode)
 add_regression_test(c_hints)
 add_regression_test(csr_rd_rs1)
 add_regression_test(csr_readonly)

@@ -50,8 +50,9 @@ inline auto read_frm(CPU const *cpu) -> reg_t {
 inline auto to_softfloat_rm(CPU const *cpu, reg_t const rm) -> uint_fast8_t {
   auto const resolved = rm == rm_dyn ? read_frm(cpu) : rm;
   if (resolved > rm_rmm) [[unlikely]] {
-    // Reserved, should raise an illegal instruction exception
-    // TODO: error handling
+    // frm is reserved (the decoder rejects a reserved rm), should raise an
+    // illegal instruction exception
+    // TODO(T5.1): illegal instruction trap
     return softfloat_round_near_even;
   }
   return static_cast<uint_fast8_t>(resolved);

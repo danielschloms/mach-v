@@ -239,6 +239,8 @@ class DecoderWriter:
             field = RESERVED_IF_ZERO[insn]
             assert field in operand_fields(info["variable_fields"]), f"{insn}: {field}"
             illegal.append(f"extract_{field}(insn) == 0")
+        if "rm" in info["variable_fields"]:
+            illegal.append("is_reserved_rm(extract_rm(insn))")
         if illegal:
             self.out_.write(f"{indent}if ({' || '.join(illegal)}) {{\n")
             self.out_.write(f"{indent}  return &{ILLEGAL_HANDLER};\n")
