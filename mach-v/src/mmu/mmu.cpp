@@ -77,12 +77,6 @@ DirectAccessRanges direct_ranges{};
 auto check_memory_access(reg_t address, AccessFlags required_flags,
                          unsigned required_bytes) -> bool;
 
-auto check_x_access(reg_t address) -> bool;
-
-auto check_r_access(reg_t address, reg_t n_bytes) -> bool;
-
-auto check_w_access(reg_t address, reg_t n_bytes) -> bool;
-
 auto compute_direct_access_ranges() -> DirectAccessRanges;
 
 // fetch() for a PC that is not in the cached executable region, or at its last
@@ -284,11 +278,6 @@ auto guest_span(reg_t const address, reg_t const n_bytes,
 }
 
 auto fetch(reg_t const pc, Instruction &out) -> bool {
-#ifdef NO_MMU
-  if (!check_x_access(pc)) [[unlikely]] {
-    return fetch_slow(pc, out);
-  }
-#else
   // The PC range of an executable region is cached, so we can skip access
   // checks. This works out nicely because there is usually just one contiguous
   // executable region.
@@ -296,7 +285,6 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
       [[unlikely]] {
     return fetch_slow(pc, out);
   }
-#endif
   // cppcheck-suppress bufferAccessOutOfBounds
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   std::memcpy(&out, main_memory.data() + pc, sizeof(out));
@@ -363,21 +351,13 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
 auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
                      bool const is_signed) -> bool {
   if ((address & mmio_low_address) == 0U) {
-// Regular memory access
-#ifdef NO_MMU
-    if (!check_r_access(address, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
-      return memory_access_fault(address, n_bytes, r_access_flag);
-    }
-#else
+    // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, r_access_flag);
     }
-#endif
 #ifdef PRINT_RW
     reg_t traced = 0;
     std::memcpy(&traced, main_memory.data() + address, n_bytes);
@@ -431,21 +411,13 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
 auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
     -> bool {
   if ((address & mmio_low_address) == 0U) {
-// Regular memory access
-#ifdef NO_MMU
-    if (!check_r_access(address, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
-      return memory_access_fault(address, n_bytes, r_access_flag);
-    }
-#else
+    // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
         !check_memory_access(address, r_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) load access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, r_access_flag);
     }
-#endif
 #ifdef PRINT_RW
     freg_t traced = 0;
     std::memcpy(&traced, main_memory.data() + address, n_bytes);
@@ -488,21 +460,13 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
 auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool {
   if ((address & mmio_low_address) == 0U) {
-// Regular memory access
-#ifdef NO_MMU
-    if (!check_w_access(address, n_bytes)) {
-      CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
-              static_cast<uint64_t>(address));
-      return memory_access_fault(address, n_bytes, w_access_flag);
-    }
-#else
+    // Regular memory access
     if (!is_direct_write(address, n_bytes) &&
         !check_memory_access(address, w_access_flag, n_bytes)) {
       CPRINTF("[MMU] Warning, (memory) store access fault @ 0x%lx\n",
               static_cast<uint64_t>(address));
       return memory_access_fault(address, n_bytes, w_access_flag);
     }
-#endif
 #ifdef PRINT_RW
     reg_t traced = 0;
     std::memcpy(&traced, src, n_bytes);
@@ -574,21 +538,6 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
   auto *const device = it->second;
   return device->write(address - device->get_base_address(), src, n_bytes) ||
          memory_access_fault(address, n_bytes, w_access_flag);
-}
-
-auto check_x_access(reg_t const address) -> bool {
-  return address >= rom_start && (address + 4) <= rom_start + rom_size;
-}
-
-auto check_r_access(reg_t const address, reg_t const n_bytes) -> bool {
-  return (address >= rom_start &&
-          ((address + n_bytes) <= rom_start + rom_size)) ||
-         (address >= ram_start &&
-          ((address + n_bytes) <= ram_start + ram_size));
-}
-
-auto check_w_access(reg_t const address, reg_t const n_bytes) -> bool {
-  return address >= ram_start && (address + n_bytes) <= ram_start + ram_size;
 }
 
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,

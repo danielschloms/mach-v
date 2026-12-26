@@ -48,7 +48,7 @@ jobs:
           - { name: Clang RV32, cc: clang-22, cxx: clang++-22, xlen: 32 }
           - { name: Clang RV64, cc: clang-22, cxx: clang++-22, xlen: 64 }
           # clang-tidy and cppcheck, warnings as errors. Code under
-          # PRINT_ASM, PRINT_RW and NO_MMU is only checked when they are on.
+          # PRINT_ASM and PRINT_RW is only checked when they are on.
           - name: clang-tidy + cppcheck RV32
             cc: clang-22
             cxx: clang++-22
@@ -59,20 +59,20 @@ jobs:
             cxx: clang++-22
             xlen: 64
             options: -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
-          - name: clang-tidy + cppcheck RV32 (PRINT_ASM, PRINT_RW, NO_MMU)
+          - name: clang-tidy + cppcheck RV32 (PRINT_ASM, PRINT_RW)
             cc: clang-22
             cxx: clang++-22
             xlen: 32
             options: >-
               -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
-              -DPRINT_ASM=ON -DPRINT_RW=ON -DNO_MMU=ON
-          - name: clang-tidy + cppcheck RV64 (PRINT_ASM, PRINT_RW, NO_MMU)
+              -DPRINT_ASM=ON -DPRINT_RW=ON
+          - name: clang-tidy + cppcheck RV64 (PRINT_ASM, PRINT_RW)
             cc: clang-22
             cxx: clang++-22
             xlen: 64
             options: >-
               -DENABLE_CLANG_TIDY=ON -DENABLE_CPPCHECK=ON
-              -DPRINT_ASM=ON -DPRINT_RW=ON -DNO_MMU=ON
+              -DPRINT_ASM=ON -DPRINT_RW=ON
 
     steps:
       - name: Install packages

@@ -14,7 +14,6 @@ CC="clang"
 CXX="clang++"
 PRINT_ASM="OFF"
 PRINT_RW="OFF"
-NO_MMU="OFF"
 VIDEO="OFF"
 # XLEN of the simulated hart: 32 (build/) or 64 (build-rv64/)
 XLEN="32"
@@ -40,7 +39,6 @@ Build options:
                         --xlen 64, build-perf with --perf)
   --xlen <bits>         XLEN: 32 (default, RV32) or 64 (RV64)
   --vlen <bits>         VLEN of the V extension
-  --no_mmu              No virtual addressing, simple access checking
   --video               Video and keyboard devices in a raylib window
 
 Performance estimation:
@@ -119,10 +117,6 @@ while [[ $# -gt 0 ]]; do
             VLEN="$2"
             shift 2
             ;;
-        --no_mmu)
-            NO_MMU="ON"
-            shift
-            ;;
         --video)
             VIDEO="ON"
             shift
@@ -186,7 +180,6 @@ CMAKE_ARGS=(
     -DCMAKE_CXX_COMPILER="$CXX"
     -DPRINT_ASM="$PRINT_ASM"
     -DPRINT_RW="$PRINT_RW"
-    -DNO_MMU="$NO_MMU"
     -DVIDEO="$VIDEO"
     -DXLEN="$XLEN"
     # Always passed, so a build directory never keeps a model from the cache

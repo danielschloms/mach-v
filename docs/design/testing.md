@@ -130,7 +130,7 @@ cmake --build build-analysis -- -k 0
 ```
 
 The tools only see code that is compiled, so each configuration has to be analyzed on its own.
-CI checks 4 of them, both XLENs with the default options, and both with `PRINT_ASM`, `PRINT_RW`, and `NO_MMU`.
+CI checks 4 of them, both XLENs with the default options, and both with `PRINT_ASM` and `PRINT_RW`.
 
 Since every file is compiled once for each binary, a finding can be right for one and wrong for the other, e.g. that a parameter could be `const`, while it is changed in the other binary.
 Such a finding is suppressed in the code, with a comment that gives the reason.
