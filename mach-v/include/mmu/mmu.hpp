@@ -81,14 +81,16 @@ extern DirectAccessRanges direct_ranges;
          (address - direct_ranges.write_begin) <= size - n_bytes;
 }
 
-/// Map @a device at its base address. False: not page aligned, below the
-/// MMIO range or overlapping another device.
-auto register_device(MemoryMappedDevice *device) -> bool;
+/// Map @a device at its base address, which must be page aligned and not below
+/// the MMIO range. It must not overlap another device. Else, this ends the
+/// process with a message.
+auto register_device(MemoryMappedDevice *device) -> void;
 
 /// Add a memory region with @a access_flags; @a base_address and @a size
-/// must be page aligned and the region must not overlap another (else exit)
+/// must be page aligned and the region must not overlap another. Else, this
+/// ends the process with a message.
 auto register_memory_region(reg_t base_address, unsigned size,
-                            AccessFlags access_flags) -> bool;
+                            AccessFlags access_flags) -> void;
 
 /// Copy @a src into memory at @a address, e.g. an ELF segment, without the
 /// write check. False (nothing copied): not inside one memory region that has

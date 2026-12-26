@@ -13,3 +13,4 @@ are loaded with `load_elf()`.
 - {doc}`mmu/mmu.hpp <../api/file_mach-v_include_mmu_mmu.hpp>`: memory regions, devices and guest accesses ({cpp:struct}`MMU::DirectAccessRanges`)
 - {doc}`elfloader/elfloader.hpp <../api/file_mach-v_include_elfloader_elfloader.hpp>`: ELF loading and access flags
 - {doc}`utility/utility.hpp <../api/file_mach-v_include_utility_utility.hpp>`: sign extension, bit masks, literals
+- {doc}`utility/message.hpp <../api/file_mach-v_include_utility_message.hpp>`: messages of the simulator itself

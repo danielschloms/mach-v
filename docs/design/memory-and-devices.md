@@ -8,6 +8,7 @@ As the ROM is not writable, decoded instructions from it can be cached, and as t
 
 Devices are *memory mapped*, i.e. a program accesses them with ordinary loads and stores to their addresses.
 A device derives from `MemoryMappedDevice` and implements `read()` and `write()`, and the MMU forwards every access in the device range (from 0x80000000) to the device registered at that page.
+If 2 devices overlap, or if the address of a device is outside of this range or not aligned to a page, the simulator stops at the start with a message, and the same applies to memory regions.
 
 + `tohost` (0x80000000) ends the simulation when the program writes `(exit_code << 1) | 1` to it, as the [riscv-tests](https://github.com/riscv-software-src/riscv-tests) do.
 + The CLINT (0x90000000) provides `mtime` and `mtimecmp`, but is currently disabled, as no run loop delivers timer interrupts yet.

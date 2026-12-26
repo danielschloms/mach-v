@@ -11,9 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
@@ -21,6 +19,7 @@
 #include <periphery/memory_mapped_device.hpp>
 #include <span>
 #include <unordered_map>
+#include <utility/message.hpp>
 #include <utility/utility.hpp>
 #include <vector>
 
@@ -166,61 +165,37 @@ auto compute_direct_access_ranges() -> DirectAccessRanges {
   return ranges;
 }
 
-auto register_device(MemoryMappedDevice *device) -> bool {
-
+auto register_device(MemoryMappedDevice *device) -> void {
   auto const base_address = device->get_base_address();
 
   if (base_address < mmio_low_address) {
-    CPRINTF("[MMU] Warning, base address of device '%s' "
-            "((0x%lx)) "
-            "is below MMIO region (0x%lx), skipping device\n",
-            device->get_name(), static_cast<uint64_t>(base_address),
-            static_cast<uint64_t>(mmio_low_address));
-    return false;
+    message::fatal("[MMU] Error, device '{}' at 0x{:x} is below the MMIO range "
+                   "(0x{:x})",
+                   device->get_name(), base_address, mmio_low_address);
   }
-
   if ((base_address & page_mask) != 0U) {
-    CPRINTF("[MMU] Warning, base address of device '%s' "
-            "is not page-aligned, skipping device\n",
-            device->get_name());
-    return false;
+    message::fatal(
+        "[MMU] Error, device '{}' at 0x{:x} is not aligned to 0x{:x}",
+        device->get_name(), base_address, page_size);
   }
 
-  CPRINTF("[MMU] Register memory mapped device '%s' at 0x%08x - 0x%08lx\n",
-          device->get_name(), base_address,
-          base_address + (device->get_n_pages() * page_size));
   for (size_t page = 0; page < device->get_n_pages(); ++page) {
-    auto const address = base_address + (page * page_size);
-    if (mmio_device_map.contains(address)) {
-      CPRINTF("[MMU] Warning, another device '%s' is already "
-              "registered at address 0x%lx, skipping device\n",
-              mmio_device_map[address]->get_name(),
-              static_cast<uint64_t>(address));
-
-      // Unregister device from previously assigned addresses
-      for (size_t unreg_page = 0; unreg_page < page; ++unreg_page) {
-        auto const unreg_address = base_address + (unreg_page * page_size);
-        mmio_device_map.erase(unreg_address);
-      }
-      return false;
+    auto const address = static_cast<reg_t>(base_address + (page * page_size));
+    auto const [it, inserted] = mmio_device_map.try_emplace(address, device);
+    if (!inserted) {
+      message::fatal("[MMU] Error, devices '{}' and '{}' overlap at 0x{:x}",
+                     it->second->get_name(), device->get_name(), address);
     }
-    mmio_device_map[address] = device;
   }
-
-  return true;
 }
 
 auto register_memory_region(reg_t const base_address, unsigned const size,
-                            AccessFlags const access_flags) -> bool {
+                            AccessFlags const access_flags) -> void {
 
-  if (size % page_size != 0) {
-    CPRINTF("[MMU] Error, memory region size must be a multiple of 0x%x",
-            page_size);
-    std::exit(EXIT_FAILURE);
-  }
-  if (base_address % page_size != 0) {
-    CPRINTF("[MMU] Error, memory region aligned to 0x%x", page_size);
-    std::exit(EXIT_FAILURE);
+  if (base_address % page_size != 0 || size % page_size != 0) {
+    message::fatal("[MMU] Error, memory region at 0x{:x} (0x{:x} B) is not "
+                   "aligned to 0x{:x}",
+                   base_address, size, page_size);
   }
 
   // Reject overlapping regions
@@ -228,14 +203,10 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
   for (auto const &seg : memory_regions) {
     auto const old_end = seg.base_address + seg.size;
     if (base_address < old_end && new_end > seg.base_address) {
-      CPRINTF("[MMU] Error, another memory region overlaps 0x%08lx\n",
-              static_cast<uint64_t>(base_address));
-      std::exit(EXIT_FAILURE);
+      message::fatal("[MMU] Error, memory regions at 0x{:x} and 0x{:x} overlap",
+                     seg.base_address, base_address);
     }
   }
-  CPRINTF("[MMU] Register 0x%08x - 0x%08x with access flags %s\n", base_address,
-          base_address + size,
-          ELFIO::dump::str_segment_flag(access_flags).c_str());
   memory_regions.push_back(SegmentInfo{
       .base_address = base_address,
       .size = size,
@@ -246,7 +217,6 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
   cached_region_index = static_cast<size_t>(-1);
   cached_code_valid = false;
   direct_ranges = compute_direct_access_ranges();
-  return true;
 }
 
 auto load(reg_t const address, void const *src, size_t const n_bytes,
