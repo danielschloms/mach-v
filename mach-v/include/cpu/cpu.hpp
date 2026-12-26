@@ -140,6 +140,14 @@ public:
   reg_t reservation_address = 0;
   ///@}
 
+  /// @name Counter CSRs
+  /// minstret and mcycle are the instruction count plus these offsets, which
+  /// change when a program writes them.
+  ///@{
+  uint64_t instret_offset = 0;
+  uint64_t cycle_offset = 0;
+  ///@}
+
   /// Traps end the simulation (--stop-on-trap)
   bool stop_on_trap = false;
 

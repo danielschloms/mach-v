@@ -92,3 +92,8 @@ Otherwise, the simulator exits with the exit code of the program (see [Ending th
 Compiled code keeps its instruction count in a local variable and only adds it to the total when it leaves the block.
 If a program ends inside a compiled block, the instructions since that block was entered are therefore missing, and the simulator prints a warning.
 This is rare: the store that ends a program is usually executed only once, so it is interpreted and the count is exact.
+
+Programs can read the number of executed instructions with the CSRs `instret` and `minstret`.
+As Mach-V has no notion of time, every instruction takes one cycle, so `cycle` and `mcycle` count instructions as well.
+A performance model estimates cycles, but does not change these CSRs.
+Both counters are exact in compiled code too, because a block adds its instructions to the total before it reads one of them.

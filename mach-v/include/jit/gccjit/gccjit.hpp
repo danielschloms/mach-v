@@ -235,6 +235,10 @@ public:
   auto write_freg(gcc_jit_block *block, unsigned reg, gcc_jit_rvalue *contents)
       -> void;
 
+  /// Bring CPU::instruction_count up to date for an instruction that reads it,
+  /// at the end of @a block. Otherwise, only the exits of a block do so.
+  auto publish_instruction_count(gcc_jit_block *block) -> void;
+
   /// Call @a call, which accesses @a used of the guest registers in memory, at
   /// the end of @a block: they are written back before and reloaded after it.
   /// Its result is assigned to @a result, if there is one.
@@ -410,6 +414,11 @@ public:
   template <auto F, typename... Args>
   auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
                       GuestRegisters registers, Args const... args) -> void;
+  /// The same for an F that reads CPU::instruction_count
+  template <auto F, typename... Args>
+  auto translate_counter_call(CPU &cpu, char const *name, reg_t pc_increment,
+                              GuestRegisters registers, Args const... args)
+      -> void;
   /// rd = F(&cpu, operands...), where F takes and returns the values of
   /// registers and does not access the ones in the CPU (wrapper.hpp)
   template <auto F, typename Rd, typename... Operands>

@@ -69,11 +69,7 @@ add_isa_suite(rv${XLEN}ud d ${UD_EXCLUDED})
 add_isa_suite(rv${XLEN}mi i breakpoint pmpaddr)
 # Open bugs (TASKS T5.2)
 #   csr: FP stores also work if mstatus.FS is off
-#   instret_overflow (RV32): minstret does not count
 set(MI_KNOWN_BUGS csr)
-if(XLEN EQUAL 32)
-    list(APPEND MI_KNOWN_BUGS instret_overflow)
-endif()
 foreach(NAME ${MI_KNOWN_BUGS})
     set_tests_properties(${NAME}_rv${XLEN}mi_jit ${NAME}_rv${XLEN}mi_int
         PROPERTIES LABELS known_bug TIMEOUT 10)

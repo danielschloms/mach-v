@@ -158,6 +158,19 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
 
 // --- Public function definitions ---
 
+auto GCCJIT::publish_instruction_count(gcc_jit_block *const block) -> void {
+  // Including this instruction, as in the interpreter. It is counted again at
+  // its end, so the local count continues at -1.
+  auto *const one = parent->const_1_rval;
+  gcc_jit_block_add_assignment_op(block, nullptr, icount,
+                                  GCC_JIT_BINARY_OP_PLUS, one);
+  tb_end_block(block);
+  gcc_jit_block_add_assignment(
+      block, nullptr, icount,
+      gcc_jit_context_new_unary_op(context, nullptr, GCC_JIT_UNARY_OP_MINUS,
+                                   parent->types.u64_type, one));
+}
+
 auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
                                      gcc_jit_rvalue *const call,
                                      GuestRegisters const used,

@@ -270,6 +270,24 @@ constexpr auto is_read_only_csr(reg_t const number) -> bool {
   return (number & read_only_bits) == read_only_bits;
 }
 
+/// Whether the CSR is one of the counters mcycle and minstret, their upper
+/// halves, or the unprivileged views of them
+constexpr auto is_counter_csr(reg_t const number) -> bool {
+  switch (number) {
+  case cycle:
+  case instret:
+  case cycleh:
+  case instreth:
+  case mcycle:
+  case minstret:
+  case mcycleh:
+  case minstreth:
+    return true;
+  default:
+    return false;
+  }
+}
+
 /// Whether the CSR exists only to read as 0, as nothing behind it is
 /// implemented: the performance counters 3 to 31 with their event selectors,
 /// which have to exist, and mstatush

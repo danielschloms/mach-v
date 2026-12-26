@@ -10,7 +10,8 @@
  * one instruction; lengths (len, not_taken_offset) are the PC increment, 4 or
  * 2. translate_call<F>(cpu, name, len, registers, args...) records a call of
  * F(&cpu, args...), which uses registers (exec_v(), CSRs of F, and atomic
- * instructions that access a device).
+ * instructions that access a device). translate_counter_call<F>() is the same
+ * for an F that reads CPU::instruction_count.
  *
  * Translator is gccjit::GCCJIT in the DBT build and NullTranslator in the
  * interpreter build. The instruction files use only Translator.
@@ -31,8 +32,9 @@
 #endif
 
 // What the instruction semantics need of a translator (see the file comment).
-// translate_call<F>() and translate_value_call<F>() are not checked, as F is
-// arbitrary. Not in the docs, as Exhale has no concept pages.
+// translate_call<F>(), translate_counter_call<F>() and
+// translate_value_call<F>() are not checked, as F is arbitrary. Not in the
+// docs, as Exhale has no concept pages.
 template <typename T>
 concept TranslatorBackend =
     requires(T &jit, CPU &cpu, reg_t const reg, Op const op, Cmp const cmp,
@@ -164,6 +166,10 @@ public:
   template <auto F, typename... Args>
   auto translate_call(CPU & /*cpu*/, char const * /*name*/, reg_t /*len*/,
                       GuestRegisters /*registers*/, Args... /*args*/) -> void {}
+  template <auto F, typename... Args>
+  auto translate_counter_call(CPU & /*cpu*/, char const * /*name*/,
+                              reg_t /*len*/, GuestRegisters /*registers*/,
+                              Args... /*args*/) -> void {}
   ///@}
 };
 // cppcheck-suppress-end functionStatic

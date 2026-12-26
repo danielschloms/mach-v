@@ -4,7 +4,8 @@
  * @brief Reading and writing CSRs as the Zicsr instructions see them.
  *
  * Most CSRs are plain: a Zicsr instruction accesses CPU::csrs directly. The
- * others are views of the state of another CSR, or do not take every value.
+ * others are views of the state of another CSR, do not take every value, or are
+ * counters.
  */
 
 #pragma once
@@ -29,21 +30,31 @@ constexpr auto is_plain_csr(reg_t const number) -> bool {
   case mstatus:
     return false;
   default:
-    return !is_zero_csr(number);
+    return !is_zero_csr(number) && !is_counter_csr(number);
   }
 }
 
-/// csr_exists() of all CSR numbers
-consteval auto find_existing_csrs() -> std::array<bool, n_csrs> {
-  auto exists = std::array<bool, n_csrs>{};
+/// How the interpreter accesses a CSR
+enum class CsrKind : uint8_t {
+  missing, ///< Illegal
+  plain,   ///< Directly, see is_plain_csr()
+  special, ///< With one of the cases of csr_read() and csr_write()
+};
+
+/// The kind of all CSR numbers
+consteval auto find_csr_kinds() -> std::array<CsrKind, n_csrs> {
+  auto kinds = std::array<CsrKind, n_csrs>{};
   for (reg_t number = 0; number < n_csrs; number++) {
-    exists.at(number) = csr_exists(number);
+    if (csr_exists(number)) {
+      kinds.at(number) =
+          is_plain_csr(number) ? CsrKind::plain : CsrKind::special;
+    }
   }
-  return exists;
+  return kinds;
 }
 
-/// A lookup is faster than csr_exists() for the interpreter
-inline constexpr auto existing_csrs = find_existing_csrs();
+/// A lookup is faster than csr_exists() and is_plain_csr()
+inline constexpr auto csr_kinds = find_csr_kinds();
 
 /// The value of mstatus after @a value was written. Machine mode is the only
 /// privilege level, so MPP always holds it, and the fields for the others
@@ -59,15 +70,45 @@ constexpr auto legal_mstatus(reg_t const value) -> reg_t {
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
+/// The value of a counter for the current instruction: the instructions before
+/// it, although it is counted itself already. There is no notion of time, so
+/// every instruction takes one cycle.
+inline auto read_counter(CPU const &cpu, uint64_t const offset) -> uint64_t {
+  return cpu.instruction_count - 1 + offset;
+}
+
+/// Set a counter, so that the next instruction reads @a value: the writing
+/// instruction does not increment it
+inline auto write_counter(CPU const &cpu, uint64_t &offset,
+                          uint64_t const value) -> void {
+  offset = value - cpu.instruction_count;
+}
+
+/// @a counter with @a value in the lower XLEN bits
+constexpr auto with_low_half(uint64_t const counter, reg_t const value)
+    -> uint64_t {
+  return (counter & ~uint64_t{~reg_t{0}}) | value;
+}
+
+/// @a counter with @a value in the upper 32 bits
+constexpr auto with_high_half(uint64_t const counter, reg_t const value)
+    -> uint64_t {
+  return (uint64_t{value} << 32U) | static_cast<uint32_t>(counter);
+}
+
 /// Whether an access is legal: the CSR exists, and is not a read-only one if
 /// the access writes
 inline auto is_legal_csr_access(reg_t const number, bool const writes) -> bool {
-  return existing_csrs[number] && !(writes && is_read_only_csr(number));
+  return csr_kinds[number] != CsrKind::missing &&
+         !(writes && is_read_only_csr(number));
 }
 
 /// The value of a CSR
 inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
   auto const &csrs = cpu.csrs;
+  if (csr_kinds[number] == CsrKind::plain) [[likely]] {
+    return csrs[number];
+  }
   switch (number) {
   // fcsr holds the state, fflags and frm are views of it
   case fflags:
@@ -77,6 +118,19 @@ inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
   // vxsat and vxrm hold the state, vcsr is a view of both
   case vcsr:
     return (csrs[vxrm] << vcsr_vxrm_shift) | csrs[vxsat];
+  case cycle:
+  case mcycle:
+    return static_cast<reg_t>(read_counter(cpu, cpu.cycle_offset));
+  case instret:
+  case minstret:
+    return static_cast<reg_t>(read_counter(cpu, cpu.instret_offset));
+  // The upper halves, RV32 only
+  case cycleh:
+  case mcycleh:
+    return static_cast<reg_t>(read_counter(cpu, cpu.cycle_offset) >> 32U);
+  case instreth:
+  case minstreth:
+    return static_cast<reg_t>(read_counter(cpu, cpu.instret_offset) >> 32U);
   default:
     return csrs[number];
   }
@@ -85,6 +139,10 @@ inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
 /// Write a CSR, which must not be a read-only one
 inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
   auto &csrs = cpu.csrs;
+  if (csr_kinds[number] == CsrKind::plain) [[likely]] {
+    csrs[number] = value;
+    return;
+  }
   switch (number) {
   case fflags:
     csrs[fcsr] = (csrs[fcsr] & ~fflags_mask) | (value & fflags_mask);
@@ -105,16 +163,28 @@ inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
     csrs[vxsat] = value & vxsat_mask;
     csrs[vxrm] = (value >> vcsr_vxrm_shift) & vxrm_mask;
     break;
+  case mcycle:
+    write_counter(cpu, cpu.cycle_offset,
+                  with_low_half(read_counter(cpu, cpu.cycle_offset), value));
+    break;
+  case minstret:
+    write_counter(cpu, cpu.instret_offset,
+                  with_low_half(read_counter(cpu, cpu.instret_offset), value));
+    break;
+  case mcycleh:
+    write_counter(cpu, cpu.cycle_offset,
+                  with_high_half(read_counter(cpu, cpu.cycle_offset), value));
+    break;
+  case minstreth:
+    write_counter(cpu, cpu.instret_offset,
+                  with_high_half(read_counter(cpu, cpu.instret_offset), value));
+    break;
   case mstatus:
     csrs[mstatus] = legal_mstatus(value);
     break;
-  case misa:
-    // Extensions can not be turned off, so writes have no effect
-    break;
   default:
-    if (!is_zero_csr(number)) {
-      csrs[number] = value;
-    }
+    // No effect: misa (extensions can not be turned off) and is_zero_csr()
+    break;
   }
 }
 

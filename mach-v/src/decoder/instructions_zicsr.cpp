@@ -81,8 +81,13 @@ auto exec_zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     } else {
       auto const registers =
           is_imm ? writes(XReg{rd}) : reads(XReg{src}) | writes(XReg{rd});
-      jit.translate_call<&access_csr<OpBits, true>>(cpu, "csr_call", len,
-                                                    registers, rd, src, csr);
+      if (is_counter_csr(csr)) {
+        jit.translate_counter_call<&access_csr<OpBits, true>>(
+            cpu, "csr_counter", len, registers, rd, src, csr);
+      } else {
+        jit.translate_call<&access_csr<OpBits, true>>(cpu, "csr_call", len,
+                                                      registers, rd, src, csr);
+      }
     }
   }
   cpu.write_pc_rel(len);

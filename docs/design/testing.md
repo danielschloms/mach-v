@@ -197,8 +197,7 @@ The tests for compressed instructions store to the code section, which is read-o
 
 The suites `rv32mi` and `rv64mi` test machine mode, i.e. traps and CSRs.
 `breakpoint` and `pmpaddr` are excluded, as they need debug triggers and physical memory protection, which are optional and not implemented, so accesses to their CSRs trap.
-A few of their programs are labeled as known bugs (2 on RV32, 1 on RV64).
-`minstret` does not count yet, and floating-point instructions do not trap if `mstatus.FS` is off.
+`csr` is labeled as a known bug, because floating-point instructions do not trap if `mstatus.FS` is off.
 
 ## Architecture Tests
 

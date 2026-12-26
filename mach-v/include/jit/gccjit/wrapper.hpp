@@ -71,8 +71,9 @@ template <auto F, typename Signature = decltype(F)> struct PointerCall;
  */
 template <auto F, typename R, typename... Args>
 struct PointerCall<F, R (*)(CPU *, Args...)> {
-  /// Record the call into @a jit (if enabled), with the PC increment
-  template <typename JIT, typename... CallArgs>
+  /// Record the call into @a jit (if enabled), with the PC increment.
+  /// ReadsCount: F reads CPU::instruction_count.
+  template <bool ReadsCount, typename JIT, typename... CallArgs>
   static auto jit_add(JIT &jit, CPU &cpu, char const *name,
                       unsigned const pc_increment,
                       GuestRegisters const registers, CallArgs const... args)
@@ -88,6 +89,9 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
 
     auto *const context = jit.context;
     auto *jit_block = jit.prelude(name);
+    if constexpr (ReadsCount) {
+      jit.publish_instruction_count(jit_block);
+    }
 
     // Function pointer type, created in the child context
     auto param_types = std::array<gcc_jit_type *, sizeof...(Args) + 1>{
@@ -193,7 +197,17 @@ auto GCCJIT::translate_call(CPU &cpu, char const *const name,
                             reg_t const pc_increment,
                             GuestRegisters const registers, Args const... args)
     -> void {
-  PointerCall<F>::jit_add(*this, cpu, name, pc_increment, registers, args...);
+  PointerCall<F>::template jit_add<false>(*this, cpu, name, pc_increment,
+                                          registers, args...);
+}
+
+template <auto F, typename... Args>
+auto GCCJIT::translate_counter_call(CPU &cpu, char const *const name,
+                                    reg_t const pc_increment,
+                                    GuestRegisters const registers,
+                                    Args const... args) -> void {
+  PointerCall<F>::template jit_add<true>(*this, cpu, name, pc_increment,
+                                         registers, args...);
 }
 
 } // namespace gccjit
