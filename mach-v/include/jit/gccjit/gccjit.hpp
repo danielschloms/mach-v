@@ -475,6 +475,10 @@ public:
   /// record_instruction() prints it, i.e. only if the instruction is completed.
   auto trace_registers(gcc_jit_block *block,
                        std::initializer_list<reg_t> sources, reg_t rd) -> void;
+
+  /// Trace the current instruction with what the function it calls adds to
+  /// CPU::reads and CPU::writes, instead of trace_registers()
+  auto trace_call() -> void { traced_call_ = true; }
 #endif
 
 private:
@@ -486,6 +490,7 @@ private:
   };
   std::vector<TracedRead> traced_reads_;
   reg_t traced_rd_ = zero;
+  auto print_recorded(gcc_jit_block *block, std::string &trace) const -> void;
   auto print_register(gcc_jit_block *block, char const *format, reg_t reg,
                       gcc_jit_rvalue *value) const -> void;
   auto print_reads(gcc_jit_block *block) -> void;
@@ -500,6 +505,9 @@ private:
   bool instrumented_ = false; // Instructions have hooks
   // See leave_block()
   bool leaves_ = false;
+#ifdef PRINT_RW
+  bool traced_call_ = false; // See trace_call()
+#endif
   // See require_states(). The masks fit into 32 bits.
   uint32_t required_states_ = 0;
   // Entry block of the instruction being translated if its hook code ended in

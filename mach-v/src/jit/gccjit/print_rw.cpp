@@ -13,6 +13,8 @@
 #include <initializer_list>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
+#include <print>
+#include <string>
 
 namespace gccjit {
 
@@ -25,6 +27,12 @@ constexpr auto const *write_format = "Write %s <- [ 0x%lx | %lu | %li ]\n";
 constexpr auto const *read_format = "Read %s -> [ 0x%x | %u | %i ]\n";
 constexpr auto const *write_format = "Write %s <- [ 0x%x | %u | %i ]\n";
 #endif
+
+/// Called by compiled code
+auto print_and_clear(std::string *const trace) -> void {
+  std::print("{}", *trace);
+  trace->clear();
+}
 } // namespace
 
 auto GCCJIT::trace_registers(gcc_jit_block *const block,
@@ -58,7 +66,26 @@ auto GCCJIT::print_register(gcc_jit_block *const block,
                                                   args.size(), args.data()));
 }
 
+auto GCCJIT::print_recorded(gcc_jit_block *const block,
+                            std::string &trace) const -> void {
+  auto const &types = parent->types;
+  auto *param = types.void_ptr_type;
+  auto *const type = gcc_jit_context_new_function_ptr_type(
+      context, nullptr, types.void_type, 1, &param, 0);
+  auto *const function_ptr = gcc_jit_context_new_rvalue_from_ptr(
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+      context, type, reinterpret_cast<void *>(print_and_clear));
+  auto *arg =
+      gcc_jit_context_new_rvalue_from_ptr(context, types.void_ptr_type, &trace);
+  gcc_jit_block_add_eval(block, nullptr,
+                         gcc_jit_context_new_call_through_ptr(
+                             context, nullptr, function_ptr, 1, &arg));
+}
+
 auto GCCJIT::print_reads(gcc_jit_block *const block) -> void {
+  if (traced_call_) {
+    print_recorded(block, cpu_->reads);
+  }
   for (auto const &[reg, value] : traced_reads_) {
     print_register(block, read_format, reg, gcc_jit_lvalue_as_rvalue(value));
   }
@@ -66,6 +93,10 @@ auto GCCJIT::print_reads(gcc_jit_block *const block) -> void {
 }
 
 auto GCCJIT::print_write(gcc_jit_block *const block) -> void {
+  if (traced_call_) {
+    print_recorded(block, cpu_->writes);
+  }
+  traced_call_ = false;
   if (traced_rd_ != zero) {
     print_register(block, write_format, traced_rd_, reg_rval(traced_rd_));
   }

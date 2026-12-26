@@ -90,6 +90,9 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
 
     auto *const context = jit.context;
     auto *jit_block = jit.prelude(name);
+#ifdef PRINT_RW
+    jit.trace_call();
+#endif
     if constexpr (ReadsCount) {
       jit.publish_instruction_count(jit_block);
     }
@@ -140,6 +143,15 @@ struct PointerCall<F, R (*)(CPU *, Args...)> {
   }
 };
 
+#ifdef PRINT_RW
+/// The x register of an operand or result, x0 if it is none
+constexpr auto traced_register(XReg const reg) -> reg_t { return reg.n; }
+/// Not traced
+constexpr auto traced_register(FReg /*reg*/) -> reg_t { return zero; }
+/// An immediate
+constexpr auto traced_register(reg_t /*value*/) -> reg_t { return zero; }
+#endif
+
 /// The value of an operand of GCCJIT::translate_value_call()
 inline auto operand_rval(GCCJIT &jit, FReg const reg) -> gcc_jit_rvalue * {
   return jit.freg_rval(static_cast<unsigned>(reg.n));
@@ -172,6 +184,10 @@ auto GCCJIT::translate_value_call(CPU &cpu, char const *const name,
     static_assert(sizeof...(Args) == sizeof...(Operands),
                   "Invalid number of operands");
     auto *const jit_block = prelude(name);
+#ifdef PRINT_RW
+    trace_registers(jit_block, {traced_register(operands)...},
+                    traced_register(rd));
+#endif
     auto param_types = std::array<gcc_jit_type *, sizeof...(Args) + 1>{
         gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID_PTR),
         JITType<Args>::get(context)...};

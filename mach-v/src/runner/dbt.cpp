@@ -201,6 +201,11 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
     return;
   }
   cpu.instruction_count++;
+#ifdef PRINT_RW
+  // A function called by compiled code may not have completed the instruction
+  cpu.reads.clear();
+  cpu.writes.clear();
+#endif
   decode(cpu, instruction);
 #ifdef PRINT_ASM
   // Without the decode cache path, exactly one instruction was executed, both
