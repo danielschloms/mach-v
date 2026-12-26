@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 #include <jit/gccjit/state_cache.hpp>
@@ -469,25 +470,28 @@ public:
                                      bool is_signed) const -> gcc_jit_lvalue *;
 
 #ifdef PRINT_RW
-  /// @name Register and memory access trace (print_rw.cpp)
-  ///@{
-  auto print_write(gcc_jit_block *block, unsigned rd) -> void;
-
-  auto print_read_two(gcc_jit_block *block, unsigned rs1, unsigned rs2) -> void;
-
-  auto print_read_one(gcc_jit_block *block, unsigned reg) -> void;
-
-  auto print_read_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
-                      gcc_jit_rvalue *mem_addr) const -> void;
-
-  auto print_write_mem(gcc_jit_block *block, gcc_jit_rvalue *mem_val,
-                       gcc_jit_rvalue *mem_addr) const -> void;
-
-  auto print_dash(gcc_jit_block *block) const -> void;
-  ///@}
+  /// Trace the instruction that starts with @a block: it reads @a sources,
+  /// whose values are saved here, and writes @a rd. x0 stands for no register.
+  /// record_instruction() prints it, i.e. only if the instruction is completed.
+  auto trace_registers(gcc_jit_block *block,
+                       std::initializer_list<reg_t> sources, reg_t rd) -> void;
 #endif
 
 private:
+#ifdef PRINT_RW
+  // The register trace of the current instruction (print_rw.cpp)
+  struct TracedRead {
+    reg_t reg;
+    gcc_jit_lvalue *value;
+  };
+  std::vector<TracedRead> traced_reads_;
+  reg_t traced_rd_ = zero;
+  auto print_register(gcc_jit_block *block, char const *format, reg_t reg,
+                      gcc_jit_rvalue *value) const -> void;
+  auto print_reads(gcc_jit_block *block) -> void;
+  auto print_write(gcc_jit_block *block) -> void;
+#endif
+
   // Armed instruction hook (arm_instruction_hook()), nullptr: none
   InstructionHook hook_ = nullptr;
   void *hook_context_ = nullptr;

@@ -297,6 +297,9 @@ auto GCCJIT::head_of(gcc_jit_block *const block) -> gcc_jit_block * {
 
 auto GCCJIT::record_instruction(CPU &cpu, BlockInfo info) -> void {
   auto *const tail = info.exit_block;
+#ifdef PRINT_RW
+  print_reads(tail);
+#endif
 #ifdef PRINT_ASM
   // Optionally print ASM
   auto args = std::array{
@@ -307,6 +310,16 @@ auto GCCJIT::record_instruction(CPU &cpu, BlockInfo info) -> void {
                          gcc_jit_context_new_call(context, nullptr,
                                                   parent->functions.jit_printf,
                                                   args.size(), args.data()));
+#endif
+#ifdef PRINT_RW
+  print_write(tail);
+  auto separator = std::array{
+      gcc_jit_context_new_string_literal(context, "==========\n"),
+  };
+  gcc_jit_block_add_eval(
+      tail, nullptr,
+      gcc_jit_context_new_call(context, nullptr, parent->functions.jit_printf,
+                               separator.size(), separator.data()));
 #endif
   // Increment instruction count
   gcc_jit_block_add_assignment_op(tail, nullptr, icount, GCC_JIT_BINARY_OP_PLUS,

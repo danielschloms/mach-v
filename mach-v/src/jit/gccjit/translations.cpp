@@ -78,7 +78,6 @@ constexpr auto comparison(Cmp const cmp) -> gcc_jit_comparison {
     std::unreachable();
   }
 }
-
 } // namespace
 
 // --- Public function definitions ---
@@ -117,6 +116,9 @@ auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
 
   // Create a new block
   auto *jit_block = prelude("csr");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {is_imm ? zero : src}, rd);
+#endif
 
   // An rvalue is evaluated by the statement that uses it, and rd may be the
   // same register as src: save the old CSR value, write the CSR (which reads
@@ -125,12 +127,6 @@ auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
       gcc_jit_function_new_local(function, nullptr, types.reg_type, "csr_old");
   gcc_jit_block_add_assignment(jit_block, nullptr, old_value, csr_rval(csr));
   auto *old_rval = gcc_jit_lvalue_as_rvalue(old_value);
-
-#ifdef PRINT_RW
-  if (!is_imm) {
-    print_read_one(jit_block, src);
-  }
-#endif
 
   // Set and clear do not write the CSR if src is x0 or 0
   if (kind == csr_op_rw || src != 0) {
@@ -155,10 +151,6 @@ auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
   }
 
   postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-#endif
 }
 
 auto GCCJIT::translate_nop(CPU &cpu, reg_t const pc_increment) -> void {
@@ -167,9 +159,6 @@ auto GCCJIT::translate_nop(CPU &cpu, reg_t const pc_increment) -> void {
   auto *jit_block = prelude("nop");
 
   postlude_rel(cpu, jit_block, pc_increment);
-#ifdef PRINT_RW
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
@@ -180,6 +169,9 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // Create a new block
   auto *jit_block = prelude("bin");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1, rs2}, rd);
+#endif
 
   // Calculate result
   auto *result_type =
@@ -207,20 +199,10 @@ auto GCCJIT::translate_binary(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                              parent->types.reg_type);
   }
 
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  print_read_one(jit_block, rs2);
-#endif
-
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_op_imm(CPU &cpu, Op const operation, uint32_t const rs1,
@@ -235,6 +217,9 @@ auto GCCJIT::translate_op_imm(CPU &cpu, Op const operation, uint32_t const rs1,
 
   // Create a new block
   auto *jit_block = prelude("imm_bin");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1}, rd);
+#endif
 
   // Calculate result
   auto *result_type =
@@ -251,19 +236,10 @@ auto GCCJIT::translate_op_imm(CPU &cpu, Op const operation, uint32_t const rs1,
                                              parent->types.reg_type);
   }
 
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
-
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_set(CPU &cpu, Cmp const cmp, uint32_t const rs1,
@@ -274,6 +250,9 @@ auto GCCJIT::translate_set(CPU &cpu, Cmp const cmp, uint32_t const rs1,
 
   // Create a new block
   auto *jit_block = prelude("bin_cmp");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1, rs2}, rd);
+#endif
 
   // Calculate result
   auto *rs1_rval = cond_signed_reg_rval(rs1, is_signed);
@@ -285,20 +264,10 @@ auto GCCJIT::translate_set(CPU &cpu, Cmp const cmp, uint32_t const rs1,
   jit_result = gcc_jit_context_new_cast(context, nullptr, jit_result,
                                         parent->types.reg_type);
 
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  print_read_one(jit_block, rs2);
-#endif
-
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_set_imm(CPU &cpu, Cmp const cmp, uint32_t const rs1,
@@ -309,6 +278,9 @@ auto GCCJIT::translate_set_imm(CPU &cpu, Cmp const cmp, uint32_t const rs1,
 
   // Create a new block
   auto *jit_block = prelude("imm_bin_cmp");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1}, rd);
+#endif
 
   // Calculate result
   auto *rs1_rval = cond_signed_reg_rval(rs1, is_signed);
@@ -319,19 +291,10 @@ auto GCCJIT::translate_set_imm(CPU &cpu, Cmp const cmp, uint32_t const rs1,
   jit_result = gcc_jit_context_new_cast(context, nullptr, jit_result,
                                         parent->types.reg_type);
 
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
-
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd), jit_result);
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 // At the same PC, lui & auicpu.pc will always assign the same value to rd
@@ -340,17 +303,15 @@ auto GCCJIT::translate_assign(CPU &cpu, uint32_t const rd, reg_t const value,
 
   // Create a new block
   auto *jit_block = prelude("assign");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {}, rd);
+#endif
 
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                imm_rval(value, false));
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::begin_memory_access(std::string const &name, uint32_t const rs1,
@@ -369,10 +330,6 @@ auto GCCJIT::begin_memory_access(std::string const &name, uint32_t const rs1,
       gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
                                     parent->types.reg_type, reg_rval(rs1),
                                     imm_rval(offset, false)));
-
-#ifdef PRINT_RW
-  print_read_one(block, rs1);
-#endif
 
   return {.block = block,
           .slow = slow,
@@ -445,6 +402,9 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
 
   auto const &types = parent->types;
   auto const access = begin_memory_access("load", rs1, offset);
+#ifdef PRINT_RW
+  trace_registers(access.block, {rs1}, rd);
+#endif
 
   // Fast path: plain memory, read directly (into x0: nothing to do)
   if (auto *const fast_block = direct_read_block(access, n_bytes);
@@ -490,11 +450,6 @@ auto GCCJIT::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
   }
 
   postlude_rel(cpu, access.block, pc_increment, access.join);
-
-#ifdef PRINT_RW
-  print_write(access.join, rd);
-  print_dash(access.join);
-#endif
 }
 
 auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
@@ -504,9 +459,8 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
 
   auto const &types = parent->types;
   auto const access = begin_memory_access("store", rs1, offset);
-
 #ifdef PRINT_RW
-  print_read_one(access.block, rs2);
+  trace_registers(access.block, {rs1, rs2}, zero);
 #endif
 
   // Fast path: plain writable memory, write directly
@@ -545,10 +499,6 @@ auto GCCJIT::translate_store(CPU &cpu, uint32_t const rs2, uint32_t const rs1,
   }
 
   postlude_rel(cpu, access.block, pc_increment, access.join);
-
-#ifdef PRINT_RW
-  print_dash(access.join);
-#endif
 }
 
 auto GCCJIT::check_alignment(MemoryAccess const &access,
@@ -648,7 +598,7 @@ auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
   }
   auto const access = begin_memory_access("amo", rs1, 0);
 #ifdef PRINT_RW
-  print_read_one(access.block, rs2);
+  trace_registers(access.block, {rs1, rs2}, rd);
 #endif
 
   // All writable plain memory can be read as well
@@ -677,10 +627,6 @@ auto GCCJIT::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
   leave_in_slow_path(access, cpu.pc, true);
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
-#ifdef PRINT_RW
-  print_write(access.join, rd);
-  print_dash(access.join);
-#endif
   return true;
 }
 
@@ -691,6 +637,9 @@ auto GCCJIT::translate_lr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
     return false;
   }
   auto const access = begin_memory_access("lr", rs1, 0);
+#ifdef PRINT_RW
+  trace_registers(access.block, {rs1}, rd);
+#endif
 
   if (auto *const fast_block =
           direct_read_block(check_alignment(access, n_bytes), n_bytes);
@@ -711,10 +660,6 @@ auto GCCJIT::translate_lr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   leave_in_slow_path(access, cpu.pc, true);
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
-#ifdef PRINT_RW
-  print_write(access.join, rd);
-  print_dash(access.join);
-#endif
   return true;
 }
 
@@ -726,7 +671,7 @@ auto GCCJIT::translate_sc(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   }
   auto const access = begin_memory_access("sc", rs1, 0);
 #ifdef PRINT_RW
-  print_read_one(access.block, rs2);
+  trace_registers(access.block, {rs1, rs2}, rd);
 #endif
 
   // Ends the reservation and the instruction. Not in the slow path: the
@@ -772,10 +717,6 @@ auto GCCJIT::translate_sc(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   leave_in_slow_path(access, cpu.pc, true);
   postlude_rel(cpu, access.block, pc_increment, access.join);
 
-#ifdef PRINT_RW
-  print_write(access.join, rd);
-  print_dash(access.join);
-#endif
   return true;
 }
 
@@ -889,6 +830,9 @@ auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
                                FpAccess const slow_path, bool const direct)
     -> void {
   auto const access = begin_memory_access("fp_load", rs1, offset);
+#ifdef PRINT_RW
+  trace_registers(access.block, {rs1}, zero);
+#endif
   if (auto *const fast_block = direct_read_block(access, n_bytes);
       fast_block != nullptr) {
     auto *const value = gcc_jit_lvalue_as_rvalue(
@@ -900,10 +844,6 @@ auto GCCJIT::translate_fp_load(CPU &cpu, uint32_t const rd, uint32_t const rs1,
     call_fp_access(access, cpu.pc, slow_path, rd, true);
   }
   postlude_rel(cpu, access.block, pc_increment, access.join);
-
-#ifdef PRINT_RW
-  print_dash(access.join);
-#endif
 }
 
 auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
@@ -912,6 +852,9 @@ auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
                                 FpAccess const slow_path, bool const direct)
     -> void {
   auto const access = begin_memory_access("fp_store", rs1, offset);
+#ifdef PRINT_RW
+  trace_registers(access.block, {rs1}, zero);
+#endif
   if (auto *const fast_block = direct_write_block(access, n_bytes);
       fast_block != nullptr) {
     auto *const value = gcc_jit_context_new_cast(
@@ -925,19 +868,14 @@ auto GCCJIT::translate_fp_store(CPU &cpu, uint32_t const rs2,
     call_fp_access(access, cpu.pc, slow_path, rs2, false);
   }
   postlude_rel(cpu, access.block, pc_increment, access.join);
-
-#ifdef PRINT_RW
-  print_dash(access.join);
-#endif
 }
 
 auto GCCJIT::translate_move_x_to_f(CPU &cpu, uint32_t const rd,
                                    uint32_t const rs1, size_t const n_bytes,
                                    reg_t const pc_increment) -> void {
   auto *const jit_block = prelude("move_x_to_f");
-
 #ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
+  trace_registers(jit_block, {rs1}, zero);
 #endif
 
   auto *const value = gcc_jit_context_new_cast(context, nullptr, reg_rval(rs1),
@@ -945,16 +883,15 @@ auto GCCJIT::translate_move_x_to_f(CPU &cpu, uint32_t const rd,
   write_freg(jit_block, rd, to_freg(value, n_bytes));
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_move_f_to_x(CPU &cpu, uint32_t const rd,
                                    uint32_t const rs1, size_t const n_bytes,
                                    reg_t const pc_increment) -> void {
   auto *const jit_block = prelude("move_f_to_x");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {}, rd);
+#endif
 
   auto *const value = gcc_jit_context_new_cast(
       context, nullptr, freg_contents(rs1), mem_type(n_bytes, true));
@@ -964,11 +901,6 @@ auto GCCJIT::translate_move_f_to_x(CPU &cpu, uint32_t const rd,
                                         parent->types.signed_reg_type)));
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_fp_sign(CPU &cpu, SignOp const op, uint32_t const rd,
@@ -1003,10 +935,6 @@ auto GCCJIT::translate_fp_sign(CPU &cpu, SignOp const op, uint32_t const rd,
   write_freg(jit_block, rd, to_freg(result, n_bytes));
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_dash(jit_block);
-#endif
 }
 
 // Doing the branch operation itself can also be JIT compiled
@@ -1017,6 +945,9 @@ auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
   auto const cmp_op = comparison(cmp);
   auto const signed_op = is_signed_cmp(cmp);
   auto *jit_block = prelude("branch");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1, rs2}, zero);
+#endif
 
   // The condition is kept in a local: finalize() ends the block with a
   // conditional jump on it (end_branch())
@@ -1027,11 +958,6 @@ auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
       gcc_jit_context_new_comparison(context, nullptr, cmp_op,
                                      cond_signed_reg_rval(rs1, signed_op),
                                      cond_signed_reg_rval(rs2, signed_op)));
-
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  print_read_one(jit_block, rs2);
-#endif
 
   // The recorded direction is the likely one: GCC lays out the trace as the
   // fall-through path
@@ -1051,10 +977,6 @@ auto GCCJIT::translate_branch(CPU &cpu, Cmp const cmp, uint32_t const rs1,
 
   postlude_branch(cpu, jit_block, likely_taken, cpu.pc + taken_offset,
                   cpu.pc + not_taken_offset);
-
-#ifdef PRINT_RW
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_jal(CPU &cpu, uint32_t const rd, reg_t const simm,
@@ -1062,6 +984,9 @@ auto GCCJIT::translate_jal(CPU &cpu, uint32_t const rd, reg_t const simm,
 
   // Create a new block
   auto *jit_block = prelude("jal");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {}, rd);
+#endif
 
   if (rd != zero) {
     // JAL, otherwise just J
@@ -1071,11 +996,6 @@ auto GCCJIT::translate_jal(CPU &cpu, uint32_t const rd, reg_t const simm,
   }
 
   postlude_rel(cpu, jit_block, simm);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
@@ -1084,6 +1004,9 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
 
   // Create a new block
   auto *jit_block = prelude("jalr");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1}, rd);
+#endif
 
   // (rs1 + simm) & ~1
   auto *target_pc_rval = gcc_jit_context_new_binary_op(
@@ -1092,10 +1015,6 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
                                     parent->types.reg_type, reg_rval(rs1),
                                     imm_rval(simm, false)),
       imm_rval(~reg_t{1}, false));
-
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-#endif
 
   // The target is kept in a local, as rd may be rs1: finalize() chains to it
   // through the entry table
@@ -1113,11 +1032,6 @@ auto GCCJIT::translate_jalr(CPU &cpu, uint32_t const rd, uint32_t const rs1,
   }
 
   postlude_abs(cpu, jit_block, gcc_jit_lvalue_as_rvalue(target));
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_word(CPU &cpu, Op const op, uint32_t const rs1,
@@ -1133,6 +1047,9 @@ auto GCCJIT::translate_word(CPU &cpu, Op const op, uint32_t const rs1,
 
   auto const &types = parent->types;
   auto *jit_block = prelude(use_imm ? "imm_word" : "word");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1, use_imm ? zero : rs2}, rd);
+#endif
 
   // On the low 32 bits of the operands. An arithmetic shift shifts rs1 as a
   // signed value.
@@ -1157,22 +1074,10 @@ auto GCCJIT::translate_word(CPU &cpu, Op const op, uint32_t const rs1,
   auto *result =
       gcc_jit_context_new_binary_op(context, nullptr, jit_op, type, lhs, rhs);
 
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  if (!use_imm) {
-    print_read_one(jit_block, rs2);
-  }
-#endif
-
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                sign_extend_word(result));
 
   postlude_rel(cpu, jit_block, pc_increment);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
@@ -1183,6 +1088,9 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // Create a new block
   auto *jit_block = prelude(word ? "divw" : "div");
+#ifdef PRINT_RW
+  trace_registers(jit_block, {rs1, rs2}, rd);
+#endif
 
   // Branchless solution:
   // Check if divisor is 0, increment by one if it is, multiply both the
@@ -1285,22 +1193,12 @@ auto GCCJIT::translate_div(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
       gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
                                     result_type, regular_result, zdiv_result);
 
-#ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  print_read_one(jit_block, rs2);
-#endif
-
   // Assign result to rd lvalue
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                word ? sign_extend_word(final_result)
                                     : to_reg_t(final_result));
 
   postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
@@ -1309,10 +1207,8 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
 
   // Create a new block
   auto *jit_block = prelude("mulh");
-
 #ifdef PRINT_RW
-  print_read_one(jit_block, rs1);
-  print_read_one(jit_block, rs2);
+  trace_registers(jit_block, {rs1, rs2}, rd);
 #endif
 
   // Sign or zero extend both operands to twice the register width. The exact
@@ -1341,11 +1237,6 @@ auto GCCJIT::translate_mulh(CPU &cpu, uint32_t const rs1, uint32_t const rs2,
                                to_reg_t(shifted_result));
 
   postlude_rel(cpu, jit_block, 4);
-
-#ifdef PRINT_RW
-  print_write(jit_block, rd);
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_trap(CPU &cpu, reg_t const cause, reg_t const tval)
@@ -1374,9 +1265,6 @@ auto GCCJIT::translate_trap(CPU &cpu, reg_t const cause, reg_t const tval)
                                            args.size(), args.data()));
 
   postlude_abs(cpu, jit_block);
-#ifdef PRINT_RW
-  print_dash(jit_block);
-#endif
 }
 
 auto GCCJIT::translate_mret(CPU &cpu) -> void {
@@ -1410,9 +1298,5 @@ auto GCCJIT::translate_mret(CPU &cpu) -> void {
                                csr_rval(mepc));
 
   postlude_abs(cpu, jit_block);
-#ifdef PRINT_RW
-  print_dash(jit_block);
-#endif
 }
-
 } // namespace gccjit
