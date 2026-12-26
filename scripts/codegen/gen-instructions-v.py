@@ -204,18 +204,18 @@ def gen_memory(name: str, fields: list[str]) -> list[str] | None:
         direction, nf, eew, ff = m.groups()
         nf = nf or "1"
         if ff:
-            return [f"return vext::load_fault_first(cpu, {reg}, rs1, {vm}, {eew}, {nf});"]
+            return [f"return vext::load_fault_first<{eew}, {nf}>(cpu, {reg}, rs1, {vm});"]
         d = load if direction == "l" else store
-        return [f"return vext::access_strided<{d}>(cpu, {reg}, rs1, 0, true, {vm}, {eew}, {nf});"]
+        return [f"return vext::access_strided<{d}, {eew}, {nf}>(cpu, {reg}, rs1, 0, true, {vm});"]
     if (m := STRIDED.match(name)) is not None:
         direction, nf, eew = m.groups()
         d = load if direction == "l" else store
         stride = "static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2)))"
-        return [f"return vext::access_strided<{d}>(cpu, {reg}, rs1, {stride}, false, {vm}, {eew}, {nf or '1'});"]
+        return [f"return vext::access_strided<{d}, {eew}, {nf or '1'}>(cpu, {reg}, rs1, {stride}, false, {vm});"]
     if (m := INDEXED.match(name)) is not None:
         direction, nf, eew = m.groups()
         d = load if direction == "l" else store
-        return [f"return vext::access_indexed<{d}>(cpu, {reg}, rs1, vs2, {vm}, {eew}, {nf or '1'});"]
+        return [f"return vext::access_indexed<{d}, {eew}, {nf or '1'}>(cpu, {reg}, rs1, vs2, {vm});"]
     if (m := WHOLE_LOAD.match(name)) is not None:
         nr, eew = m.groups()
         return [f"return vext::access_whole<{load}>(cpu, {reg}, rs1, {nr}, {eew});"]

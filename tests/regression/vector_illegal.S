@@ -1,4 +1,4 @@
-// Vector instructions with an illegal vtype (vill) or a reserved register group
+// Vector instructions with an illegal vtype (vill) or reserved registers
 // are illegal instructions, also in compiled code. They are not executed, so
 // they do not count (INSTRUCTIONS). Before that, they were ignored.
 
@@ -11,6 +11,7 @@
 #define E8_M4 0x02
 #define E8_M8 0x03
 #define E32_M1 0x10
+#define E32_M2 0x11
 #define E32_M4 0x12
 // SEW is reserved: vsetvl sets vill
 #define ILL 0x38
@@ -42,6 +43,17 @@
   CHECK(a3, 0x79, n);                                                          \
   CASE_END(n);                                                                 \
   CHECK(s4, 1, n)
+
+// The instruction is illegal with every vtype
+#define ALWAYS_ILLEGAL(n, ...)                                                 \
+  la s0, 1f;                                                                   \
+  li s4, 0;                                                                    \
+  vsetivli zero, 1, e32, m1, ta, ma;                                           \
+  CASE_BEGIN(n);                                                               \
+  li a3, 0x78;                                                                 \
+  1 : __VA_ARGS__;                                                             \
+  CASE_END(n);                                                                 \
+  CHECK(s4, 3, n)
 
 START
   la t0, .Lhandler
@@ -103,6 +115,38 @@ START
   1: .4byte 0x22856187
   CASE_END(22)
   CHECK(s4, 3, 22)
+
+  // Registers that are not a multiple of EMUL: data, fields and index
+  ILLEGAL(23, E32_M1, E32_M2, vle32.v v3, (a0))
+  ILLEGAL(24, E32_M1, E32_M2, vse32.v v3, (a0))
+  ILLEGAL(25, E32_M1, E32_M2, vlse32.v v3, (a0), zero)
+  ILLEGAL(26, E32_M1, E32_M2, vle32ff.v v3, (a0))
+  ILLEGAL(27, E32_M1, E32_M2, vlseg2e32.v v3, (a0))
+  ILLEGAL(28, E32_M1, E32_M2, vluxei32.v v4, (a0), v3)
+
+  // The data overlap the index (v6-v7, v9) in a reserved way
+  ILLEGAL(29, E32_M1, E32_M2, vluxseg2ei32.v v4, (a0), v6)
+  ILLEGAL(30, E32_M1, E32_M4, vluxei8.v v8, (a0), v9)
+
+  // v0 is the destination and the mask: vle32.v v0, (a0), v0.t
+  ALWAYS_ILLEGAL(31, .4byte 0x00056007)
+#if __riscv_xlen == 32
+  // An index with more bits than an address: vluxei64.v v4, (a0), v2
+  ALWAYS_ILLEGAL(32, .4byte 0x06257207)
+#endif
+
+  // Legal: the index is the highest part of the data, the same registers for
+  // data and index, and a masked store of v0. A trap fails with code 50.
+  la s0, buffer
+  CASE_BEGIN(33)
+  vsetivli zero, 1, e32, m4, ta, ma
+  vmv.v.i v8, 0
+  vluxei8.v v8, (a0), v11
+  vsetivli zero, 1, e32, m1, ta, ma
+  vmv.v.i v4, 0
+  vluxei32.v v4, (a0), v4
+  vse32.v v0, (a0), v0.t
+  CASE_END(33)
 
   PASS
 

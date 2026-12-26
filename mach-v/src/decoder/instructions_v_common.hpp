@@ -7,8 +7,8 @@
  * softvector executes the instructions. Each has an inner function of the CPU
  * and the operands, called directly by the interpreter and through a function
  * pointer by translated code (GCCJIT::translate_call()). Instructions with an
- * illegal configuration (vill set, reserved EMUL or frm) are illegal
- * instructions.
+ * illegal configuration (vill set, reserved frm or registers, see
+ * vector_constraints.hpp) are illegal instructions.
  */
 
 #pragma once
@@ -18,9 +18,8 @@ extern "C" {
 }
 #include "lsu/lsu.hpp"
 #include "softvector.h"
-#include <algorithm>
+#include "vector_constraints.hpp"
 #include <architecture/riscv.hpp>
-#include <bit>
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <cstddef>
@@ -223,27 +222,6 @@ struct Memory {
   // NOLINTEND(readability-convert-member-functions-to-static)
 };
 
-/// Registers per field for EEW, or 0 if EMUL = (EEW / SEW) * LMUL is not in
-/// [1/8, 8], the group (nf fields) has more than 8 registers or exceeds v31.
-/// vtype must be legal.
-inline auto field_registers(reg_t const vtype_value, uint32_t const eew,
-                            uint32_t const nf, reg_t const vd) -> uint8_t {
-  // All of them are powers of 2: add the exponents instead of dividing
-  auto const vlmul = static_cast<int>(vtype_value & 0x7U);
-  auto const log2_lmul = vlmul < 4 ? vlmul : vlmul - 8;
-  auto const log2_sew = static_cast<int>(3 + ((vtype_value >> 3) & 0x7U));
-  auto const log2_emul = std::countr_zero(eew) - log2_sew + log2_lmul;
-  if (log2_emul < -3 || log2_emul > 3) {
-    return 0;
-  }
-  auto const regs = 1U << static_cast<unsigned>(std::max(log2_emul, 0));
-  if (nf * regs > 8 ||
-      vd + static_cast<reg_t>(nf * regs) > n_vector_registers) {
-    return 0;
-  }
-  return static_cast<uint8_t>(regs);
-}
-
 /// The softvector access description of the operands
 inline auto make_access(CPU *cpu, uint32_t const evl, reg_t const vm,
                         reg_t const vd, uint32_t const nf,
@@ -279,20 +257,37 @@ constexpr auto access_fault(VLSU::Direction const direction) -> Outcome {
   return Outcome::Completed;
 }
 
+/// The constraints of a unit-stride or strided access
+constexpr auto strided_constraints(VLSU::Direction const direction,
+                                   uint32_t const eew, uint32_t const nf)
+    -> vector_constraints::Constraints {
+  return direction == VLSU::Direction::Load
+             ? vector_constraints::load(eew, nf)
+             : vector_constraints::store(eew, nf);
+}
+
+/// The constraints of an indexed access
+constexpr auto indexed_constraints(VLSU::Direction const direction,
+                                   uint32_t const index_eew, uint32_t const nf)
+    -> vector_constraints::Constraints {
+  return direction == VLSU::Direction::Load
+             ? vector_constraints::indexed_load(index_eew, nf)
+             : vector_constraints::indexed_store(index_eew, nf);
+}
+
 /// Unit-stride (stride = 0 means unit-stride, i.e. nf * EEW) and strided
 /// accesses, including segments
-template <VLSU::Direction Dir>
+template <VLSU::Direction Dir, uint32_t eew, uint32_t nf>
 inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
                            int64_t const stride, bool const unit,
-                           reg_t const vm, uint32_t const eew,
-                           uint32_t const nf) -> Outcome {
-  if (!legal(cpu)) {
+                           reg_t const vm) -> Outcome {
+  constexpr auto constraints = strided_constraints(Dir, eew, nf);
+  auto const vtype_value = cpu->csrs[vtype];
+  if (!legal(cpu) ||
+      !vector_constraints::is_legal<constraints>(vtype_value, vm, vd)) {
     return Outcome::IllegalInstruction;
   }
-  auto const regs = field_registers(cpu->csrs[vtype], eew, nf, vd);
-  if (regs == 0) {
-    return Outcome::IllegalInstruction;
-  }
+  auto const regs = vector_constraints::entry<constraints>(vtype_value).vd;
   auto memory = Memory{};
   auto const eew_bytes = eew / 8;
   auto const result = VLSU::strided<Dir>(
@@ -304,16 +299,16 @@ inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
 }
 
 /// Fault-only-first unit-stride loads, including segments
+template <uint32_t eew, uint32_t nf>
 inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
-                             reg_t const vm, uint32_t const eew,
-                             uint32_t const nf) -> Outcome {
-  if (!legal(cpu)) {
+                             reg_t const vm) -> Outcome {
+  constexpr auto constraints = vector_constraints::load(eew, nf);
+  auto const vtype_value = cpu->csrs[vtype];
+  if (!legal(cpu) ||
+      !vector_constraints::is_legal<constraints>(vtype_value, vm, vd)) {
     return Outcome::IllegalInstruction;
   }
-  auto const regs = field_registers(cpu->csrs[vtype], eew, nf, vd);
-  if (regs == 0) {
-    return Outcome::IllegalInstruction;
-  }
+  auto const regs = vector_constraints::entry<constraints>(vtype_value).vd;
   auto memory = Memory{};
   auto const eew_bytes = eew / 8;
   auto const result = VLSU::strided<VLSU::Direction::Load>(
@@ -330,24 +325,18 @@ inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
 }
 
 /// Indexed (ordered and unordered) accesses, including segments
-template <VLSU::Direction Dir>
+template <VLSU::Direction Dir, uint32_t index_eew, uint32_t nf>
 inline auto access_indexed(CPU *cpu, reg_t const vd, reg_t const rs1,
-                           reg_t const vs2, reg_t const vm,
-                           uint32_t const index_eew, uint32_t const nf)
-    -> Outcome {
-  if (!legal(cpu)) {
-    return Outcome::IllegalInstruction;
-  }
+                           reg_t const vs2, reg_t const vm) -> Outcome {
+  constexpr auto constraints = indexed_constraints(Dir, index_eew, nf);
   auto const vtype_value = cpu->csrs[vtype];
+  // Indices with more bits than an address are reserved
+  if (index_eew > machine::xlen || !legal(cpu) ||
+      !vector_constraints::is_legal<constraints>(vtype_value, vm, vd, vs2)) {
+    return Outcome::IllegalInstruction;
+  }
   auto const sew = sew_of(vtype_value);
-  // Index EMUL must be legal, data EMUL = LMUL
-  if (field_registers(vtype_value, index_eew, 1, vs2) == 0) {
-    return Outcome::IllegalInstruction;
-  }
-  auto const regs = field_registers(vtype_value, sew, nf, vd);
-  if (regs == 0) {
-    return Outcome::IllegalInstruction;
-  }
+  auto const regs = vector_constraints::entry<constraints>(vtype_value).vd;
   auto memory = Memory{};
   auto const result = VLSU::indexed<Dir>(
       memory,
