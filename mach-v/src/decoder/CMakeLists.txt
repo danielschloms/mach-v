@@ -9,7 +9,6 @@ set(DECODER_SOURCES
     instructions_f.cpp
     instructions_d.cpp
     instructions_v.cpp
-    instructions_v_csr.cpp
     instructions_zicsr.cpp
     instructions_zifencei.cpp
 )

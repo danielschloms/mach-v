@@ -2,7 +2,7 @@
  * @file
  * @author Daniel Schloms
  * @brief Execution, translation and tracing of the integer instructions (I, M,
- * C, Zicsr) by instruction shape.
+ * C) by instruction shape.
  *
  * Every insn_<name> of these extensions calls one helper of this file with its
  * operands. The interpreter semantics, the JIT translation (skipped for writes
@@ -21,8 +21,6 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
-#include <decoder/f_lib.hpp>
-#include <decoder/v_lib.hpp>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>
@@ -274,56 +272,6 @@ template <reg_t Len = 4>
     jit.translate_nop(cpu, Len);
   }
   cpu.write_pc_rel(Len);
-}
-
-/**
- * @brief Zicsr: rd = csr, then csr = src (csr_op_rw), csr |= src (csr_op_rs)
- * or csr &= ~src (csr_op_rc). src is a register index, or with csr_op_imm the
- * immediate itself. Set and clear do not write the CSR if src is x0 or 0.
- * Writes to read-only CSRs are ignored. TODO(T5.2): illegal instruction trap
- */
-template <reg_t OpBits>
-[[gnu::always_inline]] inline auto
-zicsr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
-      reg_t const rd, reg_t const src, reg_t const csr) -> void {
-  constexpr reg_t len = 4;
-  constexpr auto is_imm = (OpBits & csr_op_imm) != 0;
-  constexpr auto kind = OpBits & ~csr_op_imm;
-  // fflags, frm and fcsr are views of the same register
-  if (is_float_csr(csr)) [[unlikely]] {
-    insn_csr_float(cpu, jit, rd, src, csr, OpBits);
-    return;
-  }
-  // vxsat, vxrm and vcsr are views of the same state
-  if (is_vector_csr(csr)) [[unlikely]] {
-    insn_csr_vector(cpu, jit, rd, src, csr, OpBits);
-    return;
-  }
-  auto const old = cpu.csrs[csr];
-  if constexpr (kind == csr_op_rw) {
-    if (!is_read_only_csr(csr)) [[likely]] {
-      cpu.csrs[csr] = is_imm ? src : cpu.read_reg(src);
-    }
-  } else if (src != 0 && !is_read_only_csr(csr)) {
-    auto const value = is_imm ? src : cpu.read_reg(src);
-    if constexpr (kind == csr_op_rs) {
-      cpu.csrs[csr] |= value;
-    } else {
-      cpu.csrs[csr] &= ~value;
-    }
-  }
-  cpu.write_reg(rd, old);
-#ifdef PRINT_ASM
-  if constexpr (is_imm) {
-    trace(cpu, "{} {}, {}, {}", name, abi(rd), src, csr_name(csr));
-  } else {
-    trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(src), csr_name(csr));
-  }
-#endif
-  if (jit.enabled) {
-    jit.translate_csr(cpu, OpBits, src, csr, rd);
-  }
-  cpu.write_pc_rel(len);
 }
 
 } // namespace shape

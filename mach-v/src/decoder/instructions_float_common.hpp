@@ -30,15 +30,6 @@ namespace fpu {
 inline constexpr reg_t pc_increment = 4;   ///< Of 32-bit instructions
 inline constexpr reg_t c_pc_increment = 2; ///< Of compressed instructions
 
-/// @name fcsr layout
-/// fflags in bits 0-4, frm in bits 5-7. fflags and frm are views of fcsr, so
-/// only csrs[fcsr] holds state.
-///@{
-inline constexpr reg_t fflags_mask = 0x1fU;
-inline constexpr reg_t frm_shift = 5;
-inline constexpr reg_t frm_mask = 0x7U;
-///@}
-
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 /// The dynamic rounding mode (frm)
 inline auto read_frm(CPU const *cpu) -> reg_t {

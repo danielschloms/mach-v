@@ -17,6 +17,10 @@ inline constexpr unsigned fflags = 0x001; ///< Floating-Point Accrued Exceptions
 inline constexpr unsigned frm = 0x002; ///< Floating-Point Dynamic Rounding Mode
 /// Floating-Point Control and Status Register (frm + fflags)
 inline constexpr unsigned fcsr = 0x003;
+inline constexpr reg_t fcsr_mask = 0xFF;   ///< Implemented bits of fcsr
+inline constexpr reg_t fflags_mask = 0x1F; ///< fflags, in bits 0-4 of fcsr
+inline constexpr reg_t frm_mask = 0x7;     ///< Bits of frm
+inline constexpr unsigned frm_shift = 5;   ///< Lowest bit of frm in fcsr
 ///@}
 
 /// @name CSRs: Unprivileged Vector CSRs
@@ -26,8 +30,11 @@ inline constexpr unsigned vstart = 0x008; ///< Vector start position
 inline constexpr unsigned vxsat = 0x009;
 inline constexpr unsigned vxrm = 0x00A;  ///< Fixed-point rounding mode
 inline constexpr unsigned vcsr = 0x00F;  ///< Vector control and status register
-inline constexpr unsigned vl = 0xC20;    ///< Vector length
-inline constexpr unsigned vtype = 0xC21; ///< Vector data type register
+inline constexpr reg_t vxsat_mask = 0x1; ///< vxsat, in bit 0 of vcsr
+inline constexpr reg_t vxrm_mask = 0x3;  ///< Bits of vxrm
+inline constexpr unsigned vcsr_vxrm_shift = 1; ///< Lowest bit of vxrm in vcsr
+inline constexpr unsigned vl = 0xC20;          ///< Vector length
+inline constexpr unsigned vtype = 0xC21;       ///< Vector data type register
 inline constexpr unsigned vlenb = 0xC22; ///< Vector register length in bytes
 ///@}
 

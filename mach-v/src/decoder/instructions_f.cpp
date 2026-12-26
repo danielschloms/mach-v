@@ -3,10 +3,9 @@
  * @author Daniel Schloms
  * @brief This file implements the RISC-V F extension.
  *
- * The instructions are implemented once, in the functions of
- * decoder/f_lib.hpp. insn_* execute them directly and, in DBT mode, translate
- * them into a call of the same function through a constant function pointer
- * (see GCCJIT::translate_call()).
+ * The instructions are implemented once, in functions on values. insn_* execute
+ * them directly and, in DBT mode, translate them into a call of the same
+ * function through a constant function pointer (see GCCJIT::translate_call()).
  */
 
 extern "C" {
@@ -19,7 +18,6 @@ extern "C" {
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
-#include <decoder/f_lib.hpp>
 #include <decoder/instructions.hpp>
 #include <functional>
 #include <jit/translator.hpp>
@@ -43,10 +41,6 @@ namespace {
 using namespace fpu; // NOLINT(google-build-using-namespace): helpers of F and D
 
 constexpr uint32_t f32_sign_mask = 0x80000000U;
-
-// fcsr layout: fflags in bits 0-4, frm in bits 5-7. fflags and frm are only
-// views of fcsr, so only csrs[fcsr] holds state.
-constexpr reg_t fcsr_mask = 0xffU;
 
 // --- Private function definitions ---
 
@@ -181,28 +175,6 @@ auto fcvt_wu_s(CPU *cpu, float32_t const value, reg_t const rm) -> reg_t {
 } // namespace
 
 // --- Public function definitions ---
-
-auto insn_csr_float(CPU &cpu, Translator &jit, reg_t const rd, reg_t const src,
-                    reg_t const csr, reg_t const op) -> void {
-#ifdef PRINT_ASM
-  constexpr auto mnemonics = std::to_array<char const *>(
-      {"csrrw", "csrrs", "csrrc", "", "csrrwi", "csrrsi", "csrrci", ""});
-  auto const src_str = (op & csr_op_imm) != 0
-                           ? std::format("{}", src)
-                           : std::string(abi_name_table[src]);
-  cpu.asm_string += std::format("    {} {}, {}, {}", mnemonics.at(op),
-                                abi_name_table[rd], csr_name(csr), src_str);
-#endif
-  csr_float(&cpu, rd, src, csr, op);
-  if (jit.enabled) {
-    auto const registers = (op & csr_op_imm) != 0
-                               ? writes(XReg{rd})
-                               : reads(XReg{src}) | writes(XReg{rd});
-    jit.translate_call<csr_float_compiled>(cpu, "csr_float", pc_increment,
-                                           registers, rd, src, csr, op);
-  }
-  cpu.write_pc_rel(pc_increment);
-}
 
 // Opcode LOAD-FP
 
@@ -485,66 +457,6 @@ auto insn_fclass_s(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
   asm_r(cpu, "fclass.s", abi_name_table[rd], f_name(rs1));
 #endif
   exec_f<fclass_s>(cpu, jit, "fclass_s", XReg{rd}, FReg{rs1});
-}
-
-// --- Inner F instructions, used in interpreted & JIT mode ---
-
-auto csr_float(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr,
-               reg_t const op) -> void {
-  auto const value = cpu->csrs[fcsr];
-  reg_t old_value = 0;
-  reg_t view_mask = 0;
-  reg_t view_shift = 0;
-  switch (csr) {
-  case fflags:
-    view_mask = fflags_mask;
-    break;
-  case frm:
-    view_mask = frm_mask;
-    view_shift = frm_shift;
-    break;
-  default:
-    view_mask = fcsr_mask;
-    break;
-  }
-  old_value = (value >> view_shift) & view_mask;
-
-  auto const is_imm = (op & csr_op_imm) != 0;
-  auto const src_value = is_imm ? src : cpu->read_reg(src);
-  reg_t new_value = 0;
-  // csrrs/csrrc with x0 or zimm 0 as source don't write
-  auto do_write = true;
-  switch (op & ~csr_op_imm) {
-  case csr_op_rw:
-    new_value = src_value;
-    break;
-  case csr_op_rs:
-    new_value = old_value | src_value;
-    do_write = src != 0;
-    break;
-  default:
-    new_value = old_value & ~src_value;
-    do_write = src != 0;
-    break;
-  }
-  if (do_write) {
-    cpu->csrs[fcsr] = (value & ~(view_mask << view_shift)) |
-                      ((new_value & view_mask) << view_shift);
-  }
-  cpu->write_reg(rd, old_value);
-}
-
-auto csr_float_compiled(CPU *cpu, reg_t const rd, reg_t const src,
-                        reg_t const csr, reg_t const op) -> bool {
-  auto const old_fcsr = cpu->csrs[fcsr];
-  auto const old_rd = cpu->read_reg(rd);
-  csr_float(cpu, rd, src, csr, op);
-  if (is_frm_reserved(cpu)) [[unlikely]] {
-    cpu->csrs[fcsr] = old_fcsr;
-    cpu->write_reg(rd, old_rd);
-    return false;
-  }
-  return true;
 }
 
 #if MACHV_XLEN == 64

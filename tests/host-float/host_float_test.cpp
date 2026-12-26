@@ -211,7 +211,7 @@ private:
     softfloat_exceptionFlags = 0;
     // With a static mode, frm is another one, which must not be used
     auto const frm_value = rm == rm_dyn ? mode : (mode + 1) % 5;
-    cpu_.csrs[fcsr] = (frm_value << fpu::frm_shift) | old_flags;
+    cpu_.csrs[fcsr] = (frm_value << frm_shift) | old_flags;
     auto const result =
         call(
             [&](auto const... values) -> Soft {
@@ -219,7 +219,7 @@ private:
             },
             operands)
             .v;
-    auto const flags = cpu_.csrs[fcsr] & fpu::fflags_mask;
+    auto const flags = cpu_.csrs[fcsr] & fflags_mask;
 
     ++n_operations_;
     // compute() may have changed it

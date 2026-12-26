@@ -111,8 +111,8 @@ constexpr auto is_signed_cmp(Cmp const cmp) -> bool {
 }
 
 /// @name Zicsr operations
-/// op_bits of shape::zicsr(), insn_csr_float() and translate_csr(): the
-/// operation in bits 0-1, csr_op_imm if the source is zimm5, not a register.
+/// op_bits of the Zicsr instructions and translate_csr(): the operation in bits
+/// 0-1, csr_op_imm if the source is zimm5, not a register.
 ///@{
 inline constexpr reg_t csr_op_rw = 0;
 inline constexpr reg_t csr_op_rs = 1;

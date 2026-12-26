@@ -342,7 +342,7 @@ public:
   /// The block contains an instruction that is illegal if frm is reserved. It
   /// is then interpreted: the block function checks frm once, when it is
   /// entered, and compiled code never writes a reserved frm
-  /// (csr_float_compiled()).
+  /// (access_csr()).
   auto require_legal_frm() -> void { requires_legal_frm_ = true; }
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,

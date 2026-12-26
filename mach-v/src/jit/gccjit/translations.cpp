@@ -133,7 +133,7 @@ auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
 #endif
 
   // Set and clear do not write the CSR if src is x0 or 0, and writes to
-  // read-only CSRs are ignored (as shape::zicsr())
+  // read-only CSRs are ignored (as csr_write())
   if (!is_read_only_csr(csr) && (kind == csr_op_rw || src != 0)) {
     auto *new_rval = is_imm ? imm_rval(src, false) : reg_rval(src);
     if (kind == csr_op_rs) {

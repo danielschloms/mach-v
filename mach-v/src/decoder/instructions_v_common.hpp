@@ -25,7 +25,6 @@ extern "C" {
 #include <cpu/trap.hpp>
 #include <cstddef>
 #include <cstdint>
-#include <decoder/v_lib.hpp>
 #include <jit/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <type_traits>
@@ -99,8 +98,6 @@ struct State {
 
 /// Dynamic FP rounding mode (frm)
 [[gnu::always_inline]] inline auto frm_of(CPU const *cpu) -> uint8_t {
-  constexpr auto frm_shift = 5U;
-  constexpr auto frm_mask = 0x7U;
   return static_cast<uint8_t>((cpu->csrs[fcsr] >> frm_shift) & frm_mask);
 }
 
@@ -122,7 +119,6 @@ struct State {
 
 /// Accrue the exception flags of a FP instruction into fflags (in fcsr)
 [[gnu::always_inline]] inline auto end_fp(CPU *cpu) -> void {
-  constexpr auto fflags_mask = 0x1fU;
   cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
   softfloat_exceptionFlags = 0;
 }
