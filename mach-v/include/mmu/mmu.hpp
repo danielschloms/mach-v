@@ -2,7 +2,7 @@
  * @file
  * @author Daniel Schloms
  * @brief Guest memory: the memory array, memory regions with access rights,
- * memory mapped devices and access-checked reads and writes.
+ * and access-checked reads and writes, also of memory mapped devices.
  */
 
 #pragma once
@@ -16,7 +16,6 @@
 #include <elfloader/elfloader.hpp>
 #include <machine/config.hpp>
 #include <optional>
-#include <periphery/memory_mapped_device.hpp>
 #include <span>
 #include <type_traits>
 
@@ -80,11 +79,6 @@ extern DirectAccessRanges direct_ranges;
   return n_bytes <= size &&
          (address - direct_ranges.write_begin) <= size - n_bytes;
 }
-
-/// Map @a device at its base address, which must be page aligned and not below
-/// the MMIO range. It must not overlap another device. Else, this ends the
-/// process with a message.
-auto register_device(MemoryMappedDevice *device) -> void;
 
 /// Add a memory region with @a access_flags; @a base_address and @a size
 /// must be page aligned and the region must not overlap another. Else, this

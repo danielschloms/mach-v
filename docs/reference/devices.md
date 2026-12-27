@@ -1,7 +1,7 @@
 # Devices and host interface
 
-Devices derive from {cpp:class}`MemoryMappedDevice` and are registered with
-the MMU at the addresses in `machine/config.hpp`. Programs exit through
+Devices derive from {cpp:class}`MemoryMappedDevice` and are added to the
+{cpp:class}`machine::DeviceMap` at the addresses in `machine/config.hpp`. Programs exit through
 {cpp:class}`ToHostExit`, or through semihosting.
 
 ## Headers

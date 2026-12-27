@@ -1,0 +1,23 @@
+/**
+ * @file
+ * @author Daniel Schloms
+ * @brief Machine: the state of the simulated machine outside of its hart.
+ */
+
+#pragma once
+
+#include <machine/device_map.hpp>
+
+namespace machine {
+
+/// The state of the simulated machine outside of its hart (CPU)
+struct Machine {
+  DeviceMap devices; ///< Memory mapped devices
+};
+
+/// The simulated machine. A static object, as its parts need constant
+/// addresses: compiled code and the instruction handlers contain them.
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+extern Machine instance;
+
+} // namespace machine

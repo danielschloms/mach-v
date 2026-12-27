@@ -18,6 +18,7 @@
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
 #include <machine/config.hpp>
+#include <machine/machine.hpp>
 #include <memory>
 #include <mmu/mmu.hpp>
 #include <optional>
@@ -97,25 +98,24 @@ auto main(int argc, char **argv) -> int {
   cpu.stop_on_trap = options.stop_on_trap;
 
   // Devices (machine/config.hpp), alive until the end of main
+  auto &devices = machine::instance.devices;
   auto tohost = ToHostExit(machine::tohost_address, "tohost");
-  MMU::register_device(&tohost);
+  devices.add(tohost);
   // Unused if the machine has no CLINT
   [[maybe_unused]] auto clint = std::optional<Clint<1>>{};
   if constexpr (machine::clint.enabled) {
     auto cpus = std::to_array({&cpu});
-    MMU::register_device(
-        &clint.emplace(machine::clint.base_address, "clint", cpus));
+    devices.add(clint.emplace(machine::clint.base_address, "clint", cpus));
   }
 #ifdef MACHV_VIDEO
   auto video =
       std::optional<SimpleVideo<machine::video_width, machine::video_height>>{};
   if constexpr (machine::video.enabled) {
-    MMU::register_device(&video.emplace(machine::video.base_address, "video"));
+    devices.add(video.emplace(machine::video.base_address, "video"));
   }
   auto keyboard = std::optional<Keyboard>{};
   if constexpr (machine::keyboard.enabled) {
-    MMU::register_device(
-        &keyboard.emplace(machine::keyboard.base_address, "keyboard"));
+    devices.add(keyboard.emplace(machine::keyboard.base_address, "keyboard"));
   }
 #endif
 

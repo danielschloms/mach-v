@@ -8,6 +8,8 @@ numbers, interrupt and exception causes.
 ## Headers
 
 - {doc}`machine/config.hpp <../api/file_mach-v_include_machine_config.hpp>`: register widths, memory layout and devices ({cpp:struct}`machine::Device`)
+- {doc}`machine/machine.hpp <../api/file_mach-v_include_machine_machine.hpp>`: {cpp:struct}`machine::Machine`, the state of the machine outside of its hart
+- {doc}`machine/device_map.hpp <../api/file_mach-v_include_machine_device_map.hpp>`: {cpp:class}`machine::DeviceMap`, finds the device at an address
 - {doc}`machine/clock.hpp <../api/file_mach-v_include_machine_clock.hpp>`: the real-time clock (`read_clock()`), read by the CSR `time`
 - {doc}`architecture/riscv.hpp <../api/file_mach-v_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
 - {doc}`architecture/float.hpp <../api/file_mach-v_include_architecture_float.hpp>`: floating-point register type, rounding modes, canonical NaNs

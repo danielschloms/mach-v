@@ -1,6 +1,7 @@
 add_subdirectory(decoder)
 add_subdirectory(elfloader)
 add_subdirectory(jit)
+add_subdirectory(machine)
 add_subdirectory(mmu)
 add_subdirectory(semihosting)
 

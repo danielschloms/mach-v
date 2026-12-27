@@ -14,12 +14,11 @@
 #include <elfloader/elfloader.hpp>
 #include <format>
 #include <machine/config.hpp>
+#include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
-#include <periphery/memory_mapped_device.hpp>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <utility/message.hpp>
 #include <utility/utility.hpp>
 #include <vector>
@@ -40,14 +39,11 @@ using machine::ram_start;
 using machine::rom_size;
 using machine::rom_start;
 constexpr auto page_size = static_cast<unsigned>(machine::guest_page_size);
-// reg_t, so that ~page_mask keeps the upper bits of RV64 addresses
-constexpr auto page_mask = reg_t{page_size} - 1;
 
 // --- Private globals ---
 
 namespace {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
-auto mmio_device_map = std::unordered_map<reg_t, MemoryMappedDevice *>{};
 auto memory_regions = std::vector<SegmentInfo>{};
 // Cache of the last matched memory region index, to speed up the (very hot)
 // access-check fast path. Invalidated whenever a region is registered.
@@ -198,30 +194,6 @@ auto compute_direct_access_ranges() -> DirectAccessRanges {
   ranges.exec_end = std::min(ranges.exec_end, limit);
   ranges.exec_begin = std::min(ranges.exec_begin, ranges.exec_end);
   return ranges;
-}
-
-auto register_device(MemoryMappedDevice *device) -> void {
-  auto const base_address = device->get_base_address();
-
-  if (base_address < mmio_low_address) {
-    message::fatal("[MMU] Error, device '{}' at 0x{:x} is below the MMIO range "
-                   "(0x{:x})",
-                   device->get_name(), base_address, mmio_low_address);
-  }
-  if ((base_address & page_mask) != 0U) {
-    message::fatal(
-        "[MMU] Error, device '{}' at 0x{:x} is not aligned to 0x{:x}",
-        device->get_name(), base_address, page_size);
-  }
-
-  for (size_t page = 0; page < device->get_n_pages(); ++page) {
-    auto const address = static_cast<reg_t>(base_address + (page * page_size));
-    auto const [it, inserted] = mmio_device_map.try_emplace(address, device);
-    if (!inserted) {
-      message::fatal("[MMU] Error, devices '{}' and '{}' overlap at 0x{:x}",
-                     it->second->get_name(), device->get_name(), address);
-    }
-  }
 }
 
 auto register_memory_region(reg_t const base_address, unsigned const size,
@@ -484,12 +456,10 @@ auto memory_access_fault(reg_t const address, uint32_t const n_bytes,
 
 auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
     -> bool {
-  auto const base_address = address & ~page_mask;
-  auto const it = mmio_device_map.find(base_address);
-  if (it == mmio_device_map.end()) {
+  auto *const device = machine::instance.devices.find(address);
+  if (device == nullptr) {
     return memory_access_fault(address, n_bytes, r_access_flag);
   }
-  auto *const device = it->second;
   if (!device->read(address - device->get_base_address(), dest, n_bytes)) {
     return memory_access_fault(address, n_bytes, r_access_flag);
   }
@@ -501,12 +471,10 @@ auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
 
 auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
     -> bool {
-  auto const base_address = address & ~page_mask;
-  auto const it = mmio_device_map.find(base_address);
-  if (it == mmio_device_map.end()) {
+  auto *const device = machine::instance.devices.find(address);
+  if (device == nullptr) {
     return memory_access_fault(address, n_bytes, w_access_flag);
   }
-  auto *const device = it->second;
   if (!device->write(address - device->get_base_address(), src, n_bytes)) {
     return memory_access_fault(address, n_bytes, w_access_flag);
   }
