@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <libgccjit.h>
 #include <machine/config.hpp>
+#include <memory>
 
 namespace gccjit {
 
@@ -40,9 +41,16 @@ struct EntryTable {
   }
 };
 
-/// The entry table of all compiled blocks
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-extern EntryTable entry_table;
+/// Frees a table of make_entry_table()
+struct EntryTableDeleter {
+  auto operator()(EntryTable *table) const -> void; ///< std::free()
+};
+/// Owns an entry table
+using EntryTablePtr = std::unique_ptr<EntryTable, EntryTableDeleter>;
+
+/// An empty entry table. Its pages are only backed once they are used, which
+/// std::make_unique() would do for the whole table by clearing it.
+auto make_entry_table() -> EntryTablePtr;
 
 /// A translation block known to the DBT, compiled or not
 struct alignas(64) InstructionBlock {

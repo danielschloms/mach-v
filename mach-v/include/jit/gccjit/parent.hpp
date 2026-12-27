@@ -52,9 +52,14 @@ public:
   JITTypes types;                 ///< Types
   JITImportedFunctions functions; ///< Imported functions
 
+  /// The compiled blocks, filled by the DBT. Translated code contains its
+  /// address.
+  EntryTable *entry_table;
+
   JITParent() = delete;
-  /// Create and compile the parent context for @a cpu
-  explicit JITParent(CPU &cpu, int opt_level = 2);
+  /// Create and compile the parent context for @a cpu. @a table has to live as
+  /// long as translated code runs.
+  JITParent(CPU &cpu, EntryTable &table, int opt_level = 2);
 };
 #endif
 } // namespace gccjit

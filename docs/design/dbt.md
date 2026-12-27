@@ -255,7 +255,7 @@ Therefore, block functions call the next block directly whenever possible, which
 
 + A target that is an entry of a block in the same batch is called directly, as both are compiled together.
 + A target that is an entry of an already compiled block is called through its constant address.
-+ For all other targets, e.g. blocks that were compiled later, or computed targets of `jalr`, the block function looks up the *entry table* (`gccjit::EntryTable`), a global array that maps every entry PC to its compiled block function, and calls the function if there is one.
++ For all other targets, e.g. blocks that were compiled later, or computed targets of `jalr`, the block function looks up the *entry table* (`gccjit::EntryTable`), an array of the DBT that maps every entry PC to its compiled block function, and calls the function if there is one.
 
 Only if there is no compiled function for the target does the block function return to the run loop.
 All calls are tail calls, so a chain of blocks does not grow the stack.

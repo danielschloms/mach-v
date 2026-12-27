@@ -94,7 +94,8 @@ private:
   static constexpr size_t max_dispatch_budget = 1024;
 
   CPU &cpu_;
-  gccjit::JITParent parent_;
+  gccjit::EntryTablePtr entry_table_ = gccjit::make_entry_table();
+  gccjit::JITParent parent_; // Uses entry_table_
   size_t compile_threshold_;
   // Compiles batches off the execution thread. If null (option -s), batches
   // are compiled synchronously on the execution thread.
@@ -154,7 +155,7 @@ private:
   auto rerecord_block(size_t id) -> void;
 
   auto install_compiled_blocks() -> void;
-  // Install a compiled block: run loop and entry table (gccjit::EntryTable)
+  // Install a compiled block: run loop and entry table
   auto install_block(gccjit::InstructionBlock const &block) -> void;
 };
 

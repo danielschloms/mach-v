@@ -9,6 +9,7 @@
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cstdint>
+#include <cstdlib>
 #include <jit/gccjit/gccjit.hpp>
 #include <jit/gccjit/names.hpp>
 #include <libgccjit.h>
@@ -20,8 +21,21 @@
 
 namespace gccjit {
 
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-EntryTable entry_table{};
+// calloc() instead of new: fresh pages of the host are not cleared again
+// NOLINTBEGIN(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
+auto EntryTableDeleter::operator()(EntryTable *const table) const -> void {
+  std::free(table);
+}
+
+auto make_entry_table() -> EntryTablePtr {
+  auto *const table =
+      static_cast<EntryTable *>(std::calloc(1, sizeof(EntryTable)));
+  if (table == nullptr) {
+    message::fatal("[JIT] Error, no memory for the entry table");
+  }
+  return EntryTablePtr{table};
+}
+// NOLINTEND(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
 
 GCCJIT::GCCJIT(size_t const index, JITParent const *parent, CPU *cpu,
                gcc_jit_context *batch_context)

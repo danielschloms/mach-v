@@ -88,7 +88,8 @@ auto GCCJIT::exit_target(reg_t const pc) -> gcc_jit_block * {
   }
   // An entry of a compiled block: call through its constant address
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-  if (auto const target = entry_table.functions[pc >> 1U]; target != nullptr) {
+  if (auto const target = parent->entry_table->functions[pc >> 1U];
+      target != nullptr) {
     auto *const fun_ptr = gcc_jit_context_new_rvalue_from_ptr(
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         context, block_fn_type(), reinterpret_cast<void *>(target));
@@ -132,7 +133,7 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
         function, nullptr, block_fn_type(), "chain_target");
     auto *const table = gcc_jit_context_new_rvalue_from_ptr(
         context, gcc_jit_type_get_pointer(block_fn_type()),
-        static_cast<void *>(entry_table.functions.data()));
+        static_cast<void *>(parent->entry_table->functions.data()));
     auto *const entry_index = gcc_jit_context_new_binary_op(
         context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, types.reg_type, chain_pc,
         imm_rval(1, false));

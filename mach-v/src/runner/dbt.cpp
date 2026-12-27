@@ -23,7 +23,7 @@
 #include <utility>
 
 Dbt::Dbt(CPU &cpu, JitOptions const &options)
-    : cpu_(cpu), parent_(cpu, options.opt_level),
+    : cpu_(cpu), parent_(cpu, *entry_table_, options.opt_level),
       compile_threshold_(options.compile_threshold) {
   if (!options.sync_compile) {
     background_compiler_ = std::make_unique<gccjit::BackgroundCompiler>();
@@ -355,7 +355,7 @@ auto Dbt::install_block(gccjit::InstructionBlock const &block) -> void {
   // Compiled code chains to the block's entries from now on
   for (auto const pc : records_[block.id].entries) {
     if (cpu_.pc_target_map.find(pc) == block.id) {
-      gccjit::entry_table.set(pc, block.f);
+      entry_table_->set(pc, block.f);
     }
   }
 }
