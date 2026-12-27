@@ -568,6 +568,7 @@ Comparing the output of `_jit` and `_int` then shows where they start to differ,
 On every push to `main` and every pull request, GitHub Actions (`.github/workflows/ci.yml`) runs the following jobs:
 
 + *Formatting*, with a fixed version of clang-format, as the output differs between versions.
++ *Generated sources*: `scripts/codegen/gen-all.sh` runs again, and the job fails if the result differs from the files in the repository, i.e. if one was edited by hand or not regenerated.
 + *Builds* with GCC and Clang, for both XLENs.
 + *Static analysis* in the 4 configurations mentioned above.
 + *Guest tests*, i.e. the comparison of the host's FPU with SoftFloat, the regression tests, riscv-tests, the architecture tests without V, and embench-iot on both binaries, for both XLENs.

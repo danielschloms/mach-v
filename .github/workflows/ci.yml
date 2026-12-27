@@ -34,6 +34,40 @@ jobs:
           find mach-v/src mach-v/include -name '*.[ch]pp' -print0 |
           xargs -0 clang-format-21 --dry-run --Werror
 
+  # The generated sources must be what the generators produce: fails if one was
+  # edited by hand, or not regenerated after a change to a generator or submodule
+  generated:
+    name: Generated sources
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      # The generators call clang-format, in the version of the format job
+      - name: Install packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git python3 g++ clang-format-21
+          ln -s /usr/bin/clang-format-21 /usr/local/bin/clang-format
+
+      - uses: actions/checkout@v4
+
+      # As in the build job, those that the generators read
+      - name: Check out submodules
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init --depth 1 \
+            mach-v/thirdparty/softvector \
+            tools/riscv-opcodes
+
+      # To fix a difference, run gen-all.sh and commit the result
+      - name: Regenerate and compare
+        run: |
+          scripts/codegen/gen-all.sh
+          git diff --exit-code
+
   build:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
