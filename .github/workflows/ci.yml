@@ -306,3 +306,21 @@ jobs:
             ${{ matrix.programs }}/Testing/Temporary/LastTest.log
             ${{ matrix.build }}/random
           if-no-files-found: ignore
+
+  # The only job of this workflow that main requires (ruleset on GitHub), so
+  # that new or renamed jobs need no change there. Every other job has to be in
+  # its needs. It always runs, as a skipped job counts as passed.
+  passed:
+    name: All CI jobs passed
+    needs: [format, generated, build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [[ "$result" == success ]] || exit 1
+          done

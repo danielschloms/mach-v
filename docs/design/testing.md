@@ -575,6 +575,9 @@ On every push to `main` and every pull request, GitHub Actions (`.github/workflo
 + *Register traces*, in the same job, with an additional build of the simulator.
 + *Random programs*, also in the same job: 20 seeds of each configuration, and 4 with background compilation. Spike is built from a fixed commit, and the result is cached.
 
+A last job, *All CI jobs passed*, only succeeds if all others did.
+It is the one that a pull request requires, together with the build of the documentation.
+
 The seeds in CI are always the same.
 With new ones, a push could fail at random, for a bug that it did not cause.
 New seeds are therefore left to local runs, which use other seeds by default.
