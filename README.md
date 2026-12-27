@@ -249,6 +249,10 @@ assembly) into `<dir>`.
 + Zicsr
 + Zifencei (`fence.i` is a NOP, as code in RAM can not be executed)
 
+## Contributing
+
+The rules for commits and the checks they have to pass are described in [CONTRIBUTING.md](https://github.com/danielschloms/mach-v/blob/main/CONTRIBUTING.md).
+
 ## AI Usage Disclosure
 
 The base version, i.e. everything before commit [928074d](https://github.com/danielschloms/mach-v/commit/928074d389bed0910ce4cc8ce42b9a26e88392b2), was written by hand, except for a few commits that were later almost fully rewritten by hand.
