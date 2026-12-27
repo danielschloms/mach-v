@@ -11,8 +11,6 @@
 #include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
-#include <mmu/mmu.hpp>
-#include <semihosting/semihosting.hpp>
 #include <utility/utility.hpp>
 
 // Opcodes
@@ -75,21 +73,13 @@ auto insn_c_bnez(CPU &cpu, Translator &jit, reg_t const rs1_p,
 }
 
 auto insn_c_ebreak(CPU &cpu, Translator &jit) -> void {
-  // TODO: now we just naively check PC - 4, but this does not consider a
-  // jump to EBREAK that skips the entry NOP
 #ifdef PRINT_ASM
   cpu.asm_string += "    c.ebreak";
 #endif
   // Not translated: ends the block before it, so it is always interpreted
   jit.end_block();
-  if (Instruction entry_nop{}, exit_nop{};
-      MMU::fetch(cpu.pc - 4, entry_nop) && entry_nop == semihosting_entry_nop &&
-      MMU::fetch(cpu.pc + 2, exit_nop) && exit_nop == semihosting_exit_nop) {
-    semihosting_call(cpu);
-    cpu.write_pc_rel(pc_increment);
-  } else {
-    take_instruction_trap(&cpu, m_breakpoint, cpu.pc);
-  }
+  // Never a semihosting call, which consists of 3 instructions of 32 bits
+  take_instruction_trap(&cpu, m_breakpoint, cpu.pc);
 }
 
 auto insn_c_j(CPU &cpu, Translator &jit, reg_t const c_imm12) -> void {

@@ -1,7 +1,8 @@
 // ebreak and c.ebreak without both semihosting NOPs around them are breakpoint
 // traps, with the address of the instruction in mepc and mtval. They were
 // ignored, and before that, compiled code skipped them, so its instruction
-// count was too low (_jit, checked with INSTRUCTIONS).
+// count was too low (_jit, checked with INSTRUCTIONS). A c.ebreak between both
+// NOPs was a semihosting call, which needs 3 instructions of 32 bits.
 
 #include "test.h"
 
@@ -40,7 +41,22 @@ START
 .Lexit_only:
   ebreak
   srai x0, x0, 7
-  CHECK(s2, 4, 2)
+
+  // Both, but compressed. As a semihosting call, SYS_ERRNO: no parameters
+  la s0, .Lcompressed_call
+  li s1, 2
+  li a0, 0x13
+  slli x0, x0, 0x1f
+  .option push
+  .option rvc
+.Lcompressed_call:
+  c.ebreak
+  .option norvc
+  srai x0, x0, 7
+  .option rvc
+  c.nop
+  .option pop
+  CHECK(s2, 5, 2)
   CASE_END(1)
 
   PASS
