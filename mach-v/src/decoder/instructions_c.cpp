@@ -134,7 +134,7 @@ auto insn_c_mv(CPU &cpu, Translator &jit, reg_t const rd_n0,
 
 auto insn_c_nop(CPU &cpu, Translator &jit,
                 [[maybe_unused]] reg_t const c_nzimm6) -> void {
-  // TODO: encodes HINTS
+  // A HINT if the immediate is not 0, which may be ignored
   shape::nop<pc_increment>(cpu, jit, "c.nop");
 }
 

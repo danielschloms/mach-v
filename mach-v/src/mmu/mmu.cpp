@@ -478,10 +478,11 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
 
 auto check_memory_access(reg_t const address, AccessFlags const required_flags,
                          unsigned const required_bytes) -> bool {
-  // TODO: What about reads that cross memory region boundaries?
-  // Fast path: the vast majority of accesses hit the same region. Check the
-  // cached region first, then fall back to a linear scan over the (very few)
-  // registered segments. This avoids an unordered_map lookup on the hot path.
+  // All bytes have to be in the same region. Reads from one readable region
+  // into the next are covered by the direct access range. Fast path: the vast
+  // majority of accesses hit the same region. Check the cached region first,
+  // then fall back to a linear scan over the (very few) registered segments.
+  // This avoids an unordered_map lookup on the hot path.
   if (cached_region_index < memory_regions.size()) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
     auto const &seg = memory_regions[cached_region_index];

@@ -301,13 +301,13 @@ auto insn_jalr(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1,
 // Opcode SYSTEM
 
 auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
-// TODO: now we just naively check PC - 4, but this does not consider a
-// jump to EBREAK that skips the entry NOP
 #ifdef PRINT_ASM
   cpu.asm_string += "    ebreak";
 #endif
   // Not translated: ends the block before it, so it is always interpreted
   jit.end_block();
+  // Only the instructions in memory count, not if the entry NOP was executed:
+  // the specification does not distinguish a jump to the ebreak
   if (Instruction entry_nop{}, exit_nop{};
       MMU::fetch(cpu.pc - pc_increment, entry_nop) &&
       entry_nop == semihosting_entry_nop &&
@@ -353,7 +353,7 @@ auto insn_mret(CPU &cpu, Translator &jit) -> void {
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
 auto insn_wfi(CPU &cpu, Translator &jit) -> void {
-  // TODO: For now implemented as NOP
+  // TODO(T5.4): wait for an interrupt. A NOP is allowed as well.
   shape::nop(cpu, jit, "wfi");
 }
 
@@ -364,6 +364,7 @@ auto insn_fence(CPU &cpu, Translator &jit, [[maybe_unused]] reg_t const fm,
                 [[maybe_unused]] reg_t const succ,
                 [[maybe_unused]] reg_t const rs1,
                 [[maybe_unused]] reg_t const rd) -> void {
-  // TODO: For now implemented as NOP
+  // TODO(T10): order the accesses of several harts. A single one always sees
+  // its own accesses in order.
   shape::nop(cpu, jit, "fence");
 }

@@ -21,7 +21,7 @@
 auto insn_fence_i(CPU &cpu, Translator &jit, [[maybe_unused]] reg_t const imm12,
                   [[maybe_unused]] reg_t const rs1,
                   [[maybe_unused]] reg_t const rd) -> void {
-  // TODO: For now implemented as NOP. Fine while instructions are only cached
-  // for immutable code (see DecodeCache).
+  // TODO(T5.5): drop cached and compiled code. A NOP is enough while
+  // instructions are only cached for immutable code (see DecodeCache).
   shape::nop(cpu, jit, "fence.i");
 }
