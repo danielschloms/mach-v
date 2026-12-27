@@ -1,23 +1,20 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief The decoder: instruction handlers, the decode cache and jit_of().
+ * @brief The decoder: instruction handlers, access to the decode cache and
+ * jit_of().
  */
 
 #pragma once
 
 #include <architecture/riscv.hpp>
-#include <array>
 #include <cpu/cpu.hpp>
+#include <decoder/decode_cache.hpp>
 #include <jit/translator.hpp>
-#include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 
 /// Decode and execute one instruction (and translate it, if recording)
 auto decode(CPU &cpu, Instruction insn) -> void;
-/// Handler of a decoded instruction: extracts the operands from @a insn and
-/// executes (and translates) it
-using DecodeHandler = auto (*)(CPU &cpu, Instruction insn) -> void;
 
 #ifdef INTERPRETED
 /// The translator of the interpreter (records nothing)
@@ -40,28 +37,6 @@ inline NullTranslator no_jit;
 /// The handler of @a insn, without executing it. Depends only on @a insn, so
 /// it can be cached per PC while the code does not change.
 auto decode_lookup(Instruction insn) -> DecodeHandler;
-
-/**
- * @brief Decoded instructions, indexed by PC / 2.
- *
- * Covers the whole memory, but only instructions of immutable code
- * (MMU::DirectAccessRanges) are filled in, by cached_entry(). Used by the
- * interpreter, and by the DBT while it interprets.
- */
-struct DecodeCache {
-  /// A decoded instruction
-  struct Entry {
-    DecodeHandler handler = nullptr; ///< nullptr: not decoded yet
-    Instruction insn = 0;            ///< The instruction word
-  };
-
-  /// PCs below limit have an entry
-  static constexpr reg_t limit = machine::memory_size;
-  reg_t exec_begin = 0; ///< Start of immutable code
-  reg_t exec_end = 0;   ///< End of immutable code
-  /// Zero initialized, so only pages of executed code get backed
-  std::array<Entry, limit / 2> entries{};
-};
 
 /// The decode cache
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
