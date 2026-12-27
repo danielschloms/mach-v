@@ -52,10 +52,6 @@ auto memory_regions = std::vector<SegmentInfo>{};
 // Cache of the last matched memory region index, to speed up the (very hot)
 // access-check fast path. Invalidated whenever a region is registered.
 auto cached_region_index = static_cast<size_t>(-1);
-auto cached_code_valid = false;
-// Base and upper bound of the cached executable region
-auto cached_code_base = reg_t{0};
-auto cached_code_end = reg_t{0};
 // See memory_access_fault_address()
 auto fault_address = reg_t{0};
 } // namespace
@@ -77,9 +73,9 @@ auto check_memory_access(reg_t address, AccessFlags required_flags,
 
 auto compute_direct_access_ranges() -> DirectAccessRanges;
 
-// fetch() for a PC that is not in the cached executable region, or at its last
-// 2 bytes
-[[gnu::noinline, gnu::cold]] auto fetch_slow(reg_t pc, Instruction &out)
+// fetch() of an instruction at the end of an executable region, or outside of
+// all of them
+[[gnu::noinline, gnu::cold]] auto fetch_halves(reg_t pc, Instruction &out)
     -> bool;
 
 // MMIO accesses are rare, so they are kept out of line to keep the (inlined)
@@ -254,7 +250,6 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
 
   // Invalidate any cached lookup
   cached_region_index = static_cast<size_t>(-1);
-  cached_code_valid = false;
   direct_ranges = compute_direct_access_ranges();
 }
 
@@ -287,12 +282,8 @@ auto guest_span(reg_t const address, reg_t const n_bytes,
 }
 
 auto fetch(reg_t const pc, Instruction &out) -> bool {
-  // The PC range of an executable region is cached, so we can skip access
-  // checks. This works out nicely because there is usually just one contiguous
-  // executable region.
-  if (!cached_code_valid || pc < cached_code_base || pc > cached_code_end - 4)
-      [[unlikely]] {
-    return fetch_slow(pc, out);
+  if (!check_memory_access(pc, x_access_flag, sizeof(out))) [[unlikely]] {
+    return fetch_halves(pc, out);
   }
   // cppcheck-suppress bufferAccessOutOfBounds
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
@@ -300,18 +291,12 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   return true;
 }
 
-auto fetch_slow(reg_t const pc, Instruction &out) -> bool {
-  // In halves, as a compressed instruction may be the last one of a region,
-  // with nothing executable after it
+auto fetch_halves(reg_t const pc, Instruction &out) -> bool {
+  // A compressed instruction may be the last one of a region, with nothing
+  // executable after it
   if (!check_memory_access(pc, x_access_flag, 2)) {
     return false;
   }
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
-  auto const &seg = memory_regions[cached_region_index];
-  cached_code_base = seg.base_address;
-  cached_code_end = seg.base_address + seg.size;
-  cached_code_valid = true;
-
   uint16_t low = 0;
   uint16_t high = 0;
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
