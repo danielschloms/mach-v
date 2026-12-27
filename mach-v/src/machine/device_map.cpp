@@ -4,6 +4,7 @@
  * @brief This file implements the map of the memory mapped devices.
  */
 
+#include <algorithm>
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <machine/config.hpp>
@@ -13,10 +14,6 @@
 
 namespace machine {
 
-namespace {
-constexpr auto page_mask = guest_page_size - 1;
-} // namespace
-
 auto DeviceMap::add(MemoryMappedDevice &device) -> void {
   auto const base_address = device.get_base_address();
 
@@ -25,7 +22,7 @@ auto DeviceMap::add(MemoryMappedDevice &device) -> void {
                    "(0x{:x})",
                    device.get_name(), base_address, mmio_low_address);
   }
-  if ((base_address & page_mask) != 0U) {
+  if (base_address % guest_page_size != 0) {
     message::fatal(
         "[MMU] Error, device '{}' at 0x{:x} is not aligned to 0x{:x}",
         device.get_name(), base_address, guest_page_size);
@@ -34,17 +31,23 @@ auto DeviceMap::add(MemoryMappedDevice &device) -> void {
   for (size_t page = 0; page < device.get_n_pages(); ++page) {
     auto const address =
         static_cast<reg_t>(base_address + (page * guest_page_size));
-    auto const [it, inserted] = pages_.try_emplace(address, &device);
-    if (!inserted) {
+    if (auto const *const other = find(address); other != nullptr) {
       message::fatal("[MMU] Error, devices '{}' and '{}' overlap at 0x{:x}",
-                     it->second->get_name(), device.get_name(), address);
+                     other->get_name(), device.get_name(), address);
     }
   }
+  devices_.push_back(&device);
 }
 
 auto DeviceMap::find(reg_t const address) const -> MemoryMappedDevice * {
-  auto const it = pages_.find(address & ~page_mask);
-  return it == pages_.end() ? nullptr : it->second;
+  auto const it = std::ranges::find_if(
+      devices_, [address](auto const *const device) -> bool {
+        // Whole pages. Huge if address is below the device.
+        auto const offset =
+            static_cast<reg_t>(address - device->get_base_address());
+        return offset / guest_page_size < device->get_n_pages();
+      });
+  return it == devices_.end() ? nullptr : *it;
 }
 
 } // namespace machine

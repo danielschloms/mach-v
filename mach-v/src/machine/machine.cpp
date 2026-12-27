@@ -8,7 +8,9 @@
 
 namespace machine {
 
+// constinit: large zero-initialized parts must not be cleared at startup, which
+// would touch all of their pages
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-Machine instance;
+constinit Machine instance;
 
 } // namespace machine

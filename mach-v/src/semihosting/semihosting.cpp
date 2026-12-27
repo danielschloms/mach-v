@@ -13,11 +13,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
 #include <print>
 #include <runner/exit.hpp>
 #include <semihosting/semihosting.hpp>
+#include <semihosting/state.hpp>
 #include <span>
 #include <string>
 #include <utility>
@@ -191,34 +193,24 @@ constexpr auto sh_failed = ~reg_t{0};
 constexpr char const *sh_tty_path = ":tt";
 constexpr char const *sh_feature_bits_path = ":semihosting-features";
 
-struct HostFile {
-  FILE *host_stream = nullptr;
-  bool is_open = false;
-  bool is_tty = false;
-  bool is_features = false;
-  bool dont_close_host_stream = false;
-  /// Position in :semihosting-features, at most feature_bytes.size()
-  size_t features_pos = 0;
-};
+using semihosting::HostFile;
 
 constexpr auto opening_mode_map = std::to_array(
     {"r", "rb", "r+", "r+b", "w", "wb", "w+", "w+b", "a", "ab", "a+", "a+b"});
 
-// --- Private globals ---
+// --- The state in the machine ---
 
 namespace {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
-int sh_errno = 0;
-// TODO: allow more (with map or growing vector?)
-constexpr auto max_files = 4096;
-auto file_map = std::array<HostFile, max_files>{HostFile{}};
+constexpr auto &sh_errno = machine::instance.semihosting.error_number;
+constexpr auto &file_map = machine::instance.semihosting.files;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 } // namespace
 
 // --- Private function declarations ---
 
 /**
- * @brief Find the lowest available file descriptor in global file map
+ * @brief Find the lowest available file descriptor in the file map
  * @returns The lowest fd whose HostFile is closed
  */
 auto find_lowest_available_fd() -> int;

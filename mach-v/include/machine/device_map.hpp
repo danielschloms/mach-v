@@ -8,7 +8,7 @@
 
 #include <architecture/riscv.hpp>
 #include <periphery/memory_mapped_device.hpp>
-#include <unordered_map>
+#include <vector>
 
 namespace machine {
 
@@ -26,8 +26,9 @@ public:
   [[nodiscard]] auto find(reg_t address) const -> MemoryMappedDevice *;
 
 private:
-  // By the address of each page
-  std::unordered_map<reg_t, MemoryMappedDevice *> pages_;
+  // Only a few, so a search is as good as a map. A vector can be initialized at
+  // compile time (machine::instance).
+  std::vector<MemoryMappedDevice *> devices_;
 };
 
 } // namespace machine

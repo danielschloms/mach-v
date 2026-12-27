@@ -7,12 +7,14 @@
 #pragma once
 
 #include <machine/device_map.hpp>
+#include <semihosting/state.hpp>
 
 namespace machine {
 
 /// The state of the simulated machine outside of its hart (CPU)
 struct Machine {
-  DeviceMap devices; ///< Memory mapped devices
+  DeviceMap devices;              ///< Memory mapped devices
+  semihosting::State semihosting; ///< Files opened by the guest
 };
 
 /// The simulated machine. A static object, as its parts need constant
