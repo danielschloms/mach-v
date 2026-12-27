@@ -319,11 +319,6 @@ auto semihosting_call(CPU &cpu) -> void {
 
 // --- Private function definitions ---
 
-// TODO: can be improved:
-// Track some int lowest_fd. When a file is opened it's assigned lowest_fd, if
-// lowest_fd != -1. After opening, the new lowest fd is searched linearly
-// starting from the old lowest_fd. When closing a file, if that file's fd is
-// lower than lowest_fd, set lowest_fd to that file's fd.
 auto find_lowest_available_fd() -> int {
   auto const *const file = std::ranges::find_if(
       file_map, [](auto const &entry) -> bool { return !entry.is_open; });

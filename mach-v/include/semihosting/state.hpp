@@ -24,7 +24,6 @@ struct HostFile {
 };
 
 /// Files the guest can have open at the same time
-// TODO: allow more (with map or growing vector?)
 inline constexpr size_t max_files = 4096;
 
 /// The state of semihosting, kept between calls
