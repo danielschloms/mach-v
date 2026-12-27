@@ -58,3 +58,4 @@ The decoder (`src/decoder/decoder_rv{32,64}.cpp`) is generated from the instruct
 riscv-opcodes only lists the fixed bits of an instruction, but some encodings of the C extension are reserved because an operand is 0, e.g. `c.jr` with `x0`.
 The generator has a table of these, and the decoder treats them, like all encodings that match no instruction and floating-point instructions with a reserved rounding mode, as illegal.
 The V extension has several hundred instructions, whose handlers are generated on top of softvector by `scripts/codegen/gen-instructions-v.py`.
+`scripts/codegen/gen-all.sh` regenerates all of these files, and gives the same output for the same input.
