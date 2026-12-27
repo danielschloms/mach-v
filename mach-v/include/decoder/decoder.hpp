@@ -11,6 +11,7 @@
 #include <cpu/cpu.hpp>
 #include <decoder/decode_cache.hpp>
 #include <jit/translator.hpp>
+#include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 
 /// Decode and execute one instruction (and translate it, if recording)
@@ -38,10 +39,6 @@ inline NullTranslator no_jit;
 /// it can be cached per PC while the code does not change.
 auto decode_lookup(Instruction insn) -> DecodeHandler;
 
-/// The decode cache
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-extern DecodeCache decode_cache;
-
 /// Set up the decode cache for the immutable code, after the memory regions
 /// are registered
 auto decode_cache_init() -> void;
@@ -51,6 +48,7 @@ auto decode_cache_init() -> void;
 /// then decode without the cache.
 [[gnu::always_inline]] inline auto cached_entry(reg_t const pc)
     -> DecodeCache::Entry * {
+  auto &decode_cache = machine::instance.decode_cache;
   if (pc - decode_cache.exec_begin >=
           decode_cache.exec_end - decode_cache.exec_begin ||
       (pc & 1U) != 0U) [[unlikely]] {

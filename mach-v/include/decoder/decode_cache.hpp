@@ -35,6 +35,7 @@ struct DecodeCache {
   static constexpr reg_t limit = machine::memory_size;
   reg_t exec_begin = 0; ///< Start of immutable code
   reg_t exec_end = 0;   ///< End of immutable code
-  /// Zero initialized, so only pages of executed code get backed
-  std::array<Entry, limit / 2> entries{};
+  /// Zero initialized, so only pages of executed code get backed. Aligned, so
+  /// that no entry crosses a cache line of the host.
+  alignas(64) std::array<Entry, limit / 2> entries{};
 };

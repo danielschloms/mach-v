@@ -371,6 +371,7 @@ DECODER_PREAMBLE = f"""\
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
 #include <jit/translator.hpp>
+#include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>
@@ -381,10 +382,8 @@ DECODER_PREAMBLE = f"""\
 
 // --- Decode cache & threaded dispatch ---
 
-// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-DecodeCache decode_cache{{}};
-
 auto decode_cache_init() -> void {{
+  auto &decode_cache = machine::instance.decode_cache;
   auto const ranges = MMU::get_direct_access_ranges();
   decode_cache.exec_begin = ranges.exec_begin;
   decode_cache.exec_end = std::min(ranges.exec_end, DecodeCache::limit);
@@ -429,7 +428,7 @@ dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
   }}
   // pc < limit
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-  auto const &entry = decode_cache.entries[cpu.pc >> 1U];
+  auto const &entry = machine::instance.decode_cache.entries[cpu.pc >> 1U];
   if (entry.handler == nullptr) {{
     return;
   }}

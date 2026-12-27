@@ -16,7 +16,7 @@ The tail call is guaranteed by the `musttail` attribute, so the stack does not g
 auto handler_add(CPU &cpu, Instruction insn) -> void {
   insn_add(cpu, jit_of(cpu), extract_rd(insn), extract_rs1(insn), extract_rs2(insn));
   // Dispatch the next instruction
-  auto const &entry = decode_cache.entries[cpu.pc >> 1];
+  auto const &entry = machine::instance.decode_cache.entries[cpu.pc >> 1];
   if (entry.handler == nullptr) {
     return; // Not decoded yet, back to the run loop
   }
