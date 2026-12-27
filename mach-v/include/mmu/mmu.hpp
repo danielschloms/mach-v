@@ -9,12 +9,13 @@
 
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <elfloader/elfloader.hpp>
 #include <machine/config.hpp>
+#include <machine/machine.hpp>
+#include <mmu/memory.hpp>
 #include <optional>
 #include <span>
 #include <type_traits>
@@ -32,42 +33,16 @@ auto get_memory_pointer() -> uint8_t *;
 /// Size of the memory array in bytes
 auto get_memory_size() -> size_t;
 
-/**
- * @brief Address ranges that may be accessed through the memory pointer
- * without access checks.
- *
- * Reads of n bytes at a are allowed if a + n <= read_end, writes if
- * write_begin <= a and a + n <= write_end.
- */
-struct DirectAccessRanges {
-  reg_t read_end = 0;    ///< End of readable memory
-  reg_t write_begin = 0; ///< Start of writable memory
-  reg_t write_end = 0;   ///< End of writable memory
-  /// @name Immutable code
-  /// Executable, not writable: decoded instructions in [exec_begin, exec_end)
-  /// may be cached.
-  ///@{
-  reg_t exec_begin = 0;
-  reg_t exec_end = 0;
-  ///@}
-};
-
 /// The directly accessible ranges, valid until the next
 /// register_memory_region()
 auto get_direct_access_ranges() -> DirectAccessRanges;
-
-// Only visible for the inline functions below
-// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
-extern std::array<uint8_t, machine::memory_size> main_memory;
-extern DirectAccessRanges direct_ranges;
-// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 /// Whether plain memory at @a address can be read without a full access check
 [[gnu::always_inline]] inline auto is_direct_read(reg_t const address,
                                                   uint32_t const n_bytes)
     -> bool {
-  return n_bytes <= direct_ranges.read_end &&
-         address <= direct_ranges.read_end - n_bytes;
+  auto const &ranges = machine::instance.memory.direct_ranges;
+  return n_bytes <= ranges.read_end && address <= ranges.read_end - n_bytes;
 }
 
 /// Whether plain memory at @a address can be written without a full access
@@ -75,9 +50,9 @@ extern DirectAccessRanges direct_ranges;
 [[gnu::always_inline]] inline auto is_direct_write(reg_t const address,
                                                    uint32_t const n_bytes)
     -> bool {
-  auto const size = direct_ranges.write_end - direct_ranges.write_begin;
-  return n_bytes <= size &&
-         (address - direct_ranges.write_begin) <= size - n_bytes;
+  auto const &ranges = machine::instance.memory.direct_ranges;
+  auto const size = ranges.write_end - ranges.write_begin;
+  return n_bytes <= size && (address - ranges.write_begin) <= size - n_bytes;
 }
 
 /// Add a memory region with @a access_flags; @a base_address and @a size
@@ -162,7 +137,7 @@ template <unsigned Bytes, bool Signed>
                            std::conditional_t<Bytes == 4, uint32_t, uint64_t>>>;
     Value value = 0;
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    std::memcpy(&value, main_memory.data() + address, Bytes);
+    std::memcpy(&value, machine::instance.memory.bytes.data() + address, Bytes);
     if constexpr (Signed && Bytes < sizeof(reg_t)) {
       *dest = static_cast<reg_t>(static_cast<signed_reg_t>(
           static_cast<std::make_signed_t<Value>>(value)));
@@ -182,7 +157,7 @@ template <unsigned Bytes>
 #ifndef PRINT_RW // traced by mmu_write()
   if (is_direct_write(address, Bytes)) [[likely]] {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    std::memcpy(main_memory.data() + address, src, Bytes);
+    std::memcpy(machine::instance.memory.bytes.data() + address, src, Bytes);
     return true;
   }
 #endif

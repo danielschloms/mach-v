@@ -15,6 +15,7 @@
 #include <format>
 #include <machine/config.hpp>
 #include <machine/machine.hpp>
+#include <mmu/memory.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
 #include <span>
@@ -27,12 +28,6 @@ namespace MMU {
 
 // --- Private constants & structs ---
 
-struct SegmentInfo {
-  reg_t base_address = 0;
-  unsigned size = 0;
-  AccessFlags flags = 0;
-};
-
 using machine::memory_size;
 using machine::ram_size;
 using machine::ram_start;
@@ -40,27 +35,26 @@ using machine::rom_size;
 using machine::rom_start;
 constexpr auto page_size = static_cast<unsigned>(machine::guest_page_size);
 
-// --- Private globals ---
+// --- Globals ---
 
+// The memory of the machine
 namespace {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
-auto memory_regions = std::vector<SegmentInfo>{};
-// Cache of the last matched memory region index, to speed up the (very hot)
-// access-check fast path. Invalidated whenever a region is registered.
-auto cached_region_index = static_cast<size_t>(-1);
-// See memory_access_fault_address()
-auto fault_address = reg_t{0};
+constexpr auto &main_memory = machine::instance.memory.bytes;
+constexpr auto &direct_ranges = machine::instance.memory.direct_ranges;
+constexpr auto &memory_regions = machine::instance.memory.regions;
+constexpr auto &cached_region_index =
+    machine::instance.memory.cached_region_index;
+constexpr auto &fault_address = machine::instance.memory.fault_address;
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 } // namespace
 
-std::array<uint8_t, memory_size> main_memory{0};
-// Ranges that can be accessed without a full access check, recomputed whenever
-// a memory region is registered
-DirectAccessRanges direct_ranges{};
 #ifdef PRINT_RW
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 std::string traced_reads;
 std::string traced_writes;
-#endif
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
+#endif
 
 // --- Private function declarations ---
 
@@ -214,14 +208,12 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
                      seg.base_address, base_address);
     }
   }
-  memory_regions.push_back(SegmentInfo{
+  memory_regions.push_back(MemoryRegion{
       .base_address = base_address,
       .size = size,
       .flags = access_flags,
   });
 
-  // Invalidate any cached lookup
-  cached_region_index = static_cast<size_t>(-1);
   direct_ranges = compute_direct_access_ranges();
 }
 
