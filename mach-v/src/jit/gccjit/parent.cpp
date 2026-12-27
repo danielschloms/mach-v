@@ -61,10 +61,6 @@ JITParent::JITParent(CPU &cpu, EntryTable &table, int const level)
   mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u8_ptr_type, MMU::get_memory_pointer());
 
-  // TODO: this should probably be uintptr_type
-  mem_base_reg_t_rval = gcc_jit_context_new_bitcast(
-      context, nullptr, mem_base_ptr_rval, types.u64_type);
-
   // Registers are cached in locals of each block function (StateCache), the
   // child contexts create their pointers
 

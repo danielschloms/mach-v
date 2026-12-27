@@ -328,10 +328,12 @@ public:
     return is_signed ? parent->types.signed_reg_type : parent->types.reg_type;
   }
 
+  /// A constant with the type of a guest register, like most values in
+  /// translated code. libgccjit does not mix types, so an operand of another
+  /// type is an error there and needs its own constant.
   [[nodiscard]] constexpr auto imm_rval(reg_t const imm,
                                         bool const is_signed) const
       -> gcc_jit_rvalue * {
-    // TODO: not all rvals are reg_t, could do with more specialization
     auto *rval = gcc_jit_context_new_rvalue_from_long(
         context, parent->types.reg_type, static_cast<long>(imm));
     return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
