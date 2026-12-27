@@ -581,7 +581,8 @@ New seeds are therefore left to local runs, which use other seeds by default.
 
 If a test fails, the job uploads the log and the directories of the failed random programs, which contain everything described in [Reading a Failure](#reading-a-failure).
 
-The documentation is built and published by a separate workflow, in which warnings are errors, so a broken link is noticed as well.
+The documentation is built by a separate workflow (`.github/workflows/docs.yml`), in which warnings are errors, so a broken link is noticed as well.
+Pull requests only build it, and a push to `main` also publishes it.
 
 ## What Is Not Covered
 
