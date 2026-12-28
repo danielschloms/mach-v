@@ -1,4 +1,3 @@
-add_subdirectory(decoder)
 add_subdirectory(elfloader)
 add_subdirectory(jit)
 add_subdirectory(machine)

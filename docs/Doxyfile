@@ -8,12 +8,12 @@ XML_OUTPUT             = xml
 GENERATE_HTML          = NO
 GENERATE_LATEX         = NO
 
-INPUT                  = ../mach-v/include ../mach-v/src
+INPUT                  = ../mach-v/include ../mach-v/src ../mach-v/isa
 RECURSIVE              = YES
 # Headers: the .cpp files would repeat their declarations
 FILE_PATTERNS          = *.hpp *.h
 # Generated: the declarations of all instruction functions
-EXCLUDE                = ../mach-v/include/decoder/instructions.hpp
+EXCLUDE                = ../mach-v/isa/riscv/include/decoder/instructions.hpp
 STRIP_FROM_PATH        = ..
 # Exhale (0.3.7) has no pages for concepts, its links to them would be broken
 EXCLUDE_SYMBOLS        = TranslatorBackend RET_STR

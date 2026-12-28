@@ -11,6 +11,6 @@ numbers, interrupt and exception causes.
 - {doc}`machine/machine.hpp <../api/file_mach-v_include_machine_machine.hpp>`: {cpp:struct}`machine::Machine`, the state of the machine outside of its hart
 - {doc}`machine/device_map.hpp <../api/file_mach-v_include_machine_device_map.hpp>`: {cpp:class}`machine::DeviceMap`, finds the device at an address
 - {doc}`machine/clock.hpp <../api/file_mach-v_include_machine_clock.hpp>`: the real-time clock (`read_clock()`), read by the CSR `time`
-- {doc}`architecture/riscv.hpp <../api/file_mach-v_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
-- {doc}`architecture/float.hpp <../api/file_mach-v_include_architecture_float.hpp>`: floating-point register type, rounding modes, canonical NaNs
-- {doc}`architecture/operations.hpp <../api/file_mach-v_include_architecture_operations.hpp>`: integer operations and comparisons (`Op`, `Cmp`) shared by the interpreter and the translator
+- {doc}`architecture/riscv.hpp <../api/file_mach-v_isa_riscv_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
+- {doc}`architecture/float.hpp <../api/file_mach-v_isa_riscv_include_architecture_float.hpp>`: floating-point register type, rounding modes, canonical NaNs
+- {doc}`architecture/operations.hpp <../api/file_mach-v_isa_riscv_include_architecture_operations.hpp>`: integer operations and comparisons (`Op`, `Cmp`) shared by the interpreter and the translator

@@ -1,11 +1,11 @@
 # Instruction Semantics: One Definition, Two Uses
 
-Every instruction is implemented exactly once, in a function `insn_<name>` in `src/decoder/instructions_<ext>.cpp`.
+Every instruction is implemented exactly once, in a function `insn_<name>` in `isa/riscv/src/decoder/instructions_<ext>.cpp`.
 This function executes the instruction on the CPU state and, in `mach-v`, additionally translates it for the JIT if a block is currently being recorded.
 Keeping both in one place means that the interpreted and the compiled behavior are written next to each other, which makes it easier to keep them consistent.
 
 Most instructions of the I, M, C, and Zicsr extensions follow one of a few patterns, e.g. a register-register operation, a load, a store, or a branch.
-These patterns are implemented once as *shape helpers* in `src/decoder/instructions_common.hpp`, so most instructions are a single line.
+These patterns are implemented once as *shape helpers* in `isa/riscv/src/decoder/instructions_common.hpp`, so most instructions are a single line.
 
 ```c++
 auto insn_add(CPU &cpu, Translator &jit, reg_t rd, reg_t rs1, reg_t rs2) -> void {
@@ -47,14 +47,14 @@ What prevents its use is not the result, but the exception flags of RISC-V (`ffl
 However, these instructions only set flags and never clear them, which a program has to do explicitly, and the most frequent flag, *inexact*, is usually set after the first few operations.
 If it is already set, and the result is a finite number above the smallest normal one, the operation can not have changed any flag.
 
-For additions, subtractions, multiplications, divisions, square roots, and the fused multiply-add, `compute()` (`src/decoder/host_float.hpp`) therefore uses the FPU of the host if *inexact* is set and the rounding mode is the default one.
+For additions, subtractions, multiplications, divisions, square roots, and the fused multiply-add, `compute()` (`isa/riscv/src/decoder/host_float.hpp`) therefore uses the FPU of the host if *inexact* is set and the rounding mode is the default one.
 If the result turns out to be outside of this range, it is discarded, and SoftFloat computes the operation again.
 Comparisons only set a flag if an operand is NaN, so `compare()` uses the host for all other operands.
 The conversion of a 32-bit integer to double precision is always exact, and is done on the host as well.
 [QEMU](https://www.qemu.org/) uses the same idea.
 
 Some parts are generated instead of written by hand.
-The decoder (`src/decoder/decoder_rv{32,64}.cpp`) is generated from the instruction encodings of [riscv-opcodes](https://github.com/riscv/riscv-opcodes) by `scripts/codegen/gen-decoder.py`, and consists of a decision tree over the opcode bits as well as one small handler per instruction, which extracts the operands and calls `insn_<name>`.
+The decoder (`isa/riscv/src/decoder/decoder_rv{32,64}.cpp`) is generated from the instruction encodings of [riscv-opcodes](https://github.com/riscv/riscv-opcodes) by `scripts/codegen/gen-decoder.py`, and consists of a decision tree over the opcode bits as well as one small handler per instruction, which extracts the operands and calls `insn_<name>`.
 riscv-opcodes only lists the fixed bits of an instruction, but some encodings of the C extension are reserved because an operand is 0, e.g. `c.jr` with `x0`.
 The generator has a table of these, and the decoder treats them, like all encodings that match no instruction and floating-point instructions with a reserved rounding mode, as illegal.
 The V extension has several hundred instructions, whose handlers are generated on top of softvector by `scripts/codegen/gen-instructions-v.py`.

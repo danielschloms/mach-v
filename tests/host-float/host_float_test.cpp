@@ -10,7 +10,7 @@
 extern "C" {
 #include "softfloat.h"
 }
-#include "../../mach-v/src/decoder/host_float.hpp"
+#include "../../mach-v/isa/riscv/src/decoder/host_float.hpp"
 #include <array>
 #include <cstdint>
 #include <cstdlib>
