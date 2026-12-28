@@ -11,5 +11,5 @@ Devices derive from {cpp:class}`MemoryMappedDevice` and are added to the
 - {doc}`periphery/video/simplevideo.hpp <../api/file_mach-v_include_periphery_video_simplevideo.hpp>`: framebuffer in a raylib window (VIDEO builds)
 - {doc}`periphery/serial/keyboard.hpp <../api/file_mach-v_include_periphery_serial_keyboard.hpp>`: keys of the video window (VIDEO builds)
 - {doc}`periphery/clint/clint.hpp <../api/file_mach-v_include_periphery_clint_clint.hpp>`: mtime and mtimecmp (not enabled yet)
-- {doc}`semihosting/semihosting.hpp <../api/file_mach-v_include_semihosting_semihosting.hpp>`: RISC-V semihosting
+- {doc}`semihosting/semihosting.hpp <../api/file_mach-v_include_semihosting_semihosting.hpp>`: `semihosting::call()`, the semihosting operations
 - {doc}`semihosting/state.hpp <../api/file_mach-v_include_semihosting_state.hpp>`: {cpp:struct}`semihosting::State`, the files the guest has opened

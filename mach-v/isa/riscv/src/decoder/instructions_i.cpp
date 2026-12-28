@@ -24,6 +24,11 @@
 
 constexpr auto pc_increment = 4;
 
+// An ebreak between these NOPs is a semihosting call:
+// slli x0, x0, 0x1f; ebreak; srai x0, x0, 7
+constexpr Instruction semihosting_entry_nop = 0x01f01013;
+constexpr Instruction semihosting_exit_nop = 0x40705013;
+
 // --- Public function definitions ---
 
 // Opcode OP
@@ -313,7 +318,8 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
       entry_nop == semihosting_entry_nop &&
       MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
       exit_nop == semihosting_exit_nop) {
-    semihosting_call(cpu);
+    // a0: operation number and result, a1: parameter
+    cpu.write_reg(a0, semihosting::call(cpu.registers[a0], cpu.registers[a1]));
     cpu.write_pc_rel(pc_increment);
   } else {
     take_instruction_trap(&cpu, m_breakpoint, cpu.pc);
