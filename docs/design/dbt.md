@@ -244,6 +244,11 @@ The same applies to the fields `FS` and `VS` of `mstatus`, which turn the floati
 The interpreter checks them for every such instruction or CSR access, and a block function once, when it is entered.
 An instruction that writes `mstatus` always ends its block, so the next block function checks the new value.
 
+These checks do not use a branch, as one before the `switch` made floating-point loops 3 % slower.
+Instead, they set the lowest bit of the PC if the block must not be entered.
+Instructions start at even addresses on RISC-V, so no case of the `switch` has an odd PC, and the function returns.
+This is a [limitation](limitations.md) for other ISAs.
+
 Guest memory is accessed with different widths, e.g. a 32 bit store followed by an 8 bit load of the same address.
 By C rules, this would be undefined behavior (strict aliasing), and GCC would be allowed to reorder these accesses.
 All contexts are therefore compiled with `-fno-strict-aliasing`, as without it, wikisort produced wrong results at `-O2`.
