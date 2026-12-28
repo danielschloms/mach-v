@@ -20,7 +20,7 @@ Checks: >
 
 WarningsAsErrors: ''
 # Absolute paths: the headers of mach-v/, not of the third party libraries
-HeaderFilterRegex: '.*/mach-v/(src|include)/'
+HeaderFilterRegex: '.*/mach-v/(isa/[^/]+/)?(src|include)/'
 FormatStyle: file
 CheckOptions:
   # Case style
