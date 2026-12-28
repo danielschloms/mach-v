@@ -10,6 +10,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/decode_cache.hpp>
+#include <isa/traits.hpp>
 #include <jit/translator.hpp>
 #include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
@@ -51,12 +52,12 @@ auto decode_cache_init() -> void;
   auto &decode_cache = machine::instance.decode_cache;
   if (pc - decode_cache.exec_begin >=
           decode_cache.exec_end - decode_cache.exec_begin ||
-      (pc & 1U) != 0U) [[unlikely]] {
+      pc % isa::insn_alignment != 0) [[unlikely]] {
     return nullptr;
   }
   // pc < exec_end <= limit
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-  auto &entry = decode_cache.entries[pc >> 1U];
+  auto &entry = decode_cache.entries[pc / isa::insn_alignment];
   if (entry.handler == nullptr) [[unlikely]] {
     if (!MMU::fetch(pc, entry.insn)) {
       return nullptr;

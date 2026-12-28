@@ -11,6 +11,7 @@
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
+#include <isa/traits.hpp>
 #include <libgccjit.h>
 #include <machine/config.hpp>
 #include <memory>
@@ -21,7 +22,7 @@ namespace gccjit {
 using BlockFunction = void (*)(reg_t const);
 
 /**
- * @brief The compiled block function to enter at a PC, indexed by PC / 2
+ * @brief The compiled block function to enter at a PC
  * (nullptr: none).
  *
  * The DBT fills it when it installs compiled blocks. Translated code chains
@@ -30,13 +31,14 @@ using BlockFunction = void (*)(reg_t const);
 struct EntryTable {
   /// PCs below limit have an entry
   static constexpr reg_t limit = machine::memory_size;
-  std::array<BlockFunction, limit / 2> functions{}; ///< By PC / 2
+  std::array<BlockFunction, limit / isa::insn_alignment>
+      functions{}; ///< By PC / isa::insn_alignment
 
   /// Set the entry of @a pc (ignored above limit)
   auto set(reg_t const pc, BlockFunction const function) -> void {
     if (pc < limit) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-      functions[pc >> 1U] = function;
+      functions[pc / isa::insn_alignment] = function;
     }
   }
 };
