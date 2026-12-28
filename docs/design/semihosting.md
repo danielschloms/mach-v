@@ -18,7 +18,9 @@ srai x0, x0, 7    // Exit NOP
 // a0: return value
 ```
 
-When the `ebreak` handler finds the 2 NOPs around its own PC, it calls `semihosting_call()` (`src/semihosting/semihosting.cpp`), which performs the operation, writes the return value to `a0`, and continues after the `ebreak`.
+When the `ebreak` handler finds the 2 NOPs around its own PC, it calls `semihosting::call()` (`src/semihosting/semihosting.cpp`), which performs the operation.
+The handler then writes the return value to `a0`, and continues after the `ebreak`.
+Only the handler knows the call sequence and the registers, the operations themselves do not depend on RISC-V.
 For most operations, `a1` holds the address of a *parameter block* in guest memory, whose fields are XLEN bits wide each.
 `SYS_WRITEC` and `SYS_WRITE0` have no parameter block, there `a1` is the address of the character or string itself.
 

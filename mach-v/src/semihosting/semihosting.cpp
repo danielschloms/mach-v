@@ -1,14 +1,13 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief This file implements RISC-V semihosting functionality.
+ * @brief This file implements the semihosting operations.
  */
 
 #include <algorithm>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cerrno>
-#include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -245,11 +244,7 @@ auto handle_SYS_WRITE0(reg_t param) -> reg_t;
 
 // --- Public function definitions ---
 
-auto semihosting_call(CPU &cpu) -> void {
-  // Operation number is stored in a0
-  auto const op_number = cpu.registers[a0];
-  // Parameter is stored in a1
-  auto const param = cpu.registers[a1];
+auto semihosting::call(reg_t const op_number, reg_t const param) -> reg_t {
   reg_t retval = -1;
   switch (op_number) {
   case sys_close:
@@ -313,8 +308,7 @@ auto semihosting_call(CPU &cpu) -> void {
     break;
   }
 
-  // Return value shall be stored in a0
-  cpu.write_reg(a0, retval);
+  return retval;
 }
 
 // --- Private function definitions ---
