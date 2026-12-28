@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Generates the decoders (src/decoder/decoder_rv32.cpp, decoder_rv64.cpp) and the
-instruction declarations (include/decoder/instructions.hpp) from the riscv-opcodes
+Generates the decoders (isa/riscv/src/decoder/decoder_rv32.cpp, decoder_rv64.cpp) and the
+instruction declarations (isa/riscv/include/decoder/instructions.hpp) from the riscv-opcodes
 dictionaries instr_dict_rv32.json and instr_dict_rv64.json (see
 scripts/codegen/gen-encoding.sh).
 
@@ -30,8 +30,8 @@ from io import StringIO
 
 SCRIPT_DIR = pathlib.Path(__file__).parent
 MACHV_DIR = SCRIPT_DIR.parent.parent / "mach-v"
-DECODER_SRC = MACHV_DIR / "src" / "decoder"
-DECODER_INCL = MACHV_DIR / "include" / "decoder"
+DECODER_SRC = MACHV_DIR / "isa" / "riscv" / "src" / "decoder"
+DECODER_INCL = MACHV_DIR / "isa" / "riscv" / "include" / "decoder"
 ONES = 0xFFFFFFFF
 JIT_TYPE = "Translator"
 ILLEGAL_HANDLER = "handler_illegal"

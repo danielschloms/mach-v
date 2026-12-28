@@ -82,7 +82,7 @@ python3 -m venv docs/_build/venv && docs/_build/venv/bin/pip install -r docs/req
 *For every change to the simulator.*
 
 ```sh
-find mach-v/src mach-v/include -name '*.[ch]pp' -print0 | xargs -0 clang-format-21 --dry-run --Werror
+find mach-v/src mach-v/include mach-v/isa -name '*.[ch]pp' -print0 | xargs -0 clang-format-21 --dry-run --Werror
 ```
 
 With `-i` instead of `--dry-run --Werror`, the files are formatted.
@@ -93,7 +93,7 @@ With `-i` instead of `--dry-run --Werror`, the files are formatted.
 
 ```sh
 scripts/codegen/gen-all.sh
-git diff --exit-code -- mach-v/src mach-v/include
+git diff --exit-code -- mach-v/isa
 ```
 
 The second command fails if the committed files are not the ones that the generators produce.

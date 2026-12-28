@@ -31,7 +31,7 @@ jobs:
       # instead of --dry-run --Werror.
       - name: Check formatting
         run: >-
-          find mach-v/src mach-v/include -name '*.[ch]pp' -print0 |
+          find mach-v/src mach-v/include mach-v/isa -name '*.[ch]pp' -print0 |
           xargs -0 clang-format-21 --dry-run --Werror
 
   # The generated sources must be what the generators produce: fails if one was

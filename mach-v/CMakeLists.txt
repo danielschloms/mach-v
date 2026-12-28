@@ -31,9 +31,11 @@ find_path(LIBGCCJIT_INCLUDE libgccjit.h
 )
 include_directories(
   include
+  isa/riscv/include
   thirdparty/ELFIO
   thirdparty/softfloat/berkeley-softfloat-3/source/include
   ${LIBGCCJIT_INCLUDE}
 )
 
+add_subdirectory(isa/riscv)
 add_subdirectory(src)

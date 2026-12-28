@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates src/decoder/instructions_v.cpp, the RISC-V V extension, which is
+Generates isa/riscv/src/decoder/instructions_v.cpp, the RISC-V V extension, which is
 executed by softvector.
 
 For every V instruction of instr_dict_rv32.json (see gen-encoding.sh; V is the
@@ -351,7 +351,7 @@ def main():
         type=pathlib.Path,
         default=ROOT_DIR / "mach-v" / "thirdparty" / "softvector" / "include" / "target" / "riscv" / "softvector.h",
     )
-    parser.add_argument("--out", type=pathlib.Path, default=ROOT_DIR / "mach-v" / "src" / "decoder" / "instructions_v.cpp")
+    parser.add_argument("--out", type=pathlib.Path, default=ROOT_DIR / "mach-v" / "isa" / "riscv" / "src" / "decoder" / "instructions_v.cpp")
     parser.add_argument("--cxx", default=shutil.which("clang++") or "c++")
     parser.add_argument("--no-format", action="store_true", help="Don't run clang-format")
     args = parser.parse_args()

@@ -11,10 +11,10 @@ softvector (namespace `vext`).
 
 ## Headers
 
-- {doc}`decoder/decoder.hpp <../api/file_mach-v_include_decoder_decoder.hpp>`: decode(), access to the decode cache, jit_of()
-- {doc}`decoder/decode_cache.hpp <../api/file_mach-v_include_decoder_decode_cache.hpp>`: {cpp:struct}`DecodeCache`, the storage of decoded instructions
-- {doc}`decoder/decoder_util.hpp <../api/file_mach-v_include_decoder_decoder_util.hpp>`: operand field extraction
-- {doc}`src/decoder/instructions_common.hpp <../api/file_mach-v_src_decoder_instructions_common.hpp>`: shape helpers of the integer instructions
-- {doc}`src/decoder/instructions_float_common.hpp <../api/file_mach-v_src_decoder_instructions_float_common.hpp>`: rounding modes, flags and exec_f() of F and D
-- {doc}`src/decoder/instructions_v_common.hpp <../api/file_mach-v_src_decoder_instructions_v_common.hpp>`: V extension state, memory accesses and exec_v()
-- {doc}`src/decoder/vector_constraints.hpp <../api/file_mach-v_src_decoder_vector_constraints.hpp>`: reserved SEW and registers of the V instructions
+- {doc}`decoder/decoder.hpp <../api/file_mach-v_isa_riscv_include_decoder_decoder.hpp>`: decode(), access to the decode cache, jit_of()
+- {doc}`decoder/decode_cache.hpp <../api/file_mach-v_isa_riscv_include_decoder_decode_cache.hpp>`: {cpp:struct}`DecodeCache`, the storage of decoded instructions
+- {doc}`decoder/decoder_util.hpp <../api/file_mach-v_isa_riscv_include_decoder_decoder_util.hpp>`: operand field extraction
+- {doc}`isa/riscv/src/decoder/instructions_common.hpp <../api/file_mach-v_isa_riscv_src_decoder_instructions_common.hpp>`: shape helpers of the integer instructions
+- {doc}`isa/riscv/src/decoder/instructions_float_common.hpp <../api/file_mach-v_isa_riscv_src_decoder_instructions_float_common.hpp>`: rounding modes, flags and exec_f() of F and D
+- {doc}`isa/riscv/src/decoder/instructions_v_common.hpp <../api/file_mach-v_isa_riscv_src_decoder_instructions_v_common.hpp>`: V extension state, memory accesses and exec_v()
+- {doc}`isa/riscv/src/decoder/vector_constraints.hpp <../api/file_mach-v_isa_riscv_src_decoder_vector_constraints.hpp>`: reserved SEW and registers of the V instructions
