@@ -426,7 +426,7 @@ dispatch_next(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {{
   }}
   // pc < limit
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-  auto const &entry = machine::instance.decode_cache.entries[cpu.pc >> 1U];
+  auto const &entry = machine::instance.decode_cache.entries[cpu.pc / isa::insn_alignment];
   if (entry.handler == nullptr) {{
     return;
   }}

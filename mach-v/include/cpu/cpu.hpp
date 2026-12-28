@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <isa/traits.hpp>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 #include <string>
@@ -47,7 +48,7 @@ using VectorField = std::array<uint8_t, n_vector_field_bytes>;
  * @brief Maps guest PCs to translation block ids.
  *
  * A hot lookup of the DBT, so PCs in memory use a flat table indexed by
- * PC / 2; other PCs fall back to a hash map.
+ * the PC; other PCs fall back to a hash map.
  */
 class PcTargetMap {
 public:
@@ -57,9 +58,9 @@ public:
 
   /// The block id of @a pc, or npos
   [[nodiscard]] auto find(reg_t const pc) const -> size_t {
-    if (pc < flat_limit && (pc & 1U) == 0U) [[likely]] {
+    if (pc < flat_limit && pc % isa::insn_alignment == 0) [[likely]] {
       // Entries store id + 1, so that 0 means "no block"
-      return static_cast<size_t>(flat_[pc >> 1U]) - 1;
+      return static_cast<size_t>(flat_[pc / isa::insn_alignment]) - 1;
     }
     auto const it = overflow_.find(pc);
     return it == overflow_.end() ? npos : it->second;
@@ -67,8 +68,9 @@ public:
 
   /// Map @a pc to block @a id
   auto set(reg_t const pc, size_t const id) -> void {
-    if (pc < flat_limit && (pc & 1U) == 0U && id < flat_max_id) [[likely]] {
-      flat_[pc >> 1U] = static_cast<uint32_t>(id + 1);
+    if (pc < flat_limit && pc % isa::insn_alignment == 0 && id < flat_max_id)
+        [[likely]] {
+      flat_[pc / isa::insn_alignment] = static_cast<uint32_t>(id + 1);
       return;
     }
     overflow_[pc] = id;
@@ -76,18 +78,18 @@ public:
 
   /// Remove the block of @a pc
   auto erase(reg_t const pc) -> void {
-    if (pc < flat_limit && (pc & 1U) == 0U) [[likely]] {
-      flat_[pc >> 1U] = 0;
+    if (pc < flat_limit && pc % isa::insn_alignment == 0) [[likely]] {
+      flat_[pc / isa::insn_alignment] = 0;
       return;
     }
     overflow_.erase(pc);
   }
 
 private:
-  // Covers the memory (machine/config.hpp). Instructions are at least 2 byte
-  // aligned, so one entry per halfword.
+  // Covers the memory (machine/config.hpp), with one entry for each address an
+  // instruction can start at
   static constexpr reg_t flat_limit = machine::memory_size;
-  static constexpr size_t flat_entries = flat_limit >> 1U;
+  static constexpr size_t flat_entries = flat_limit / isa::insn_alignment;
   static constexpr size_t flat_max_id = UINT32_MAX - 1;
 
   std::vector<uint32_t> flat_;

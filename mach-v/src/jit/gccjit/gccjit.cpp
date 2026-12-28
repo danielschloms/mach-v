@@ -10,6 +10,7 @@
 #include <architecture/riscv.hpp>
 #include <cstdint>
 #include <cstdlib>
+#include <isa/traits.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <jit/gccjit/names.hpp>
 #include <libgccjit.h>
@@ -96,6 +97,7 @@ auto GCCJIT::end_branch(BlockInfo const &block_info) -> void {
 
 auto GCCJIT::entry_pc() const -> gcc_jit_rvalue * {
   auto *pc = gcc_jit_param_as_rvalue(pc_param);
+  static_assert(isa::insn_alignment % 2 == 0);
   // No entry has an odd address. Not a branch: with one before the switch, GCC
   // allocates the registers worse (3 % slower floating-point loops).
   auto const make_odd_if = [&](gcc_jit_rvalue *const condition) -> void {

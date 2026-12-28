@@ -9,6 +9,7 @@
 
 #include <architecture/riscv.hpp>
 #include <array>
+#include <isa/traits.hpp>
 #include <machine/config.hpp>
 
 class CPU;
@@ -18,7 +19,7 @@ class CPU;
 using DecodeHandler = auto (*)(CPU &cpu, Instruction insn) -> void;
 
 /**
- * @brief Decoded instructions, indexed by PC / 2.
+ * @brief Decoded instructions, indexed by PC / isa::insn_alignment.
  *
  * Covers the whole memory, but only instructions of immutable code
  * (MMU::DirectAccessRanges) are filled in, by cached_entry(). Used by the
@@ -37,5 +38,5 @@ struct DecodeCache {
   reg_t exec_end = 0;   ///< End of immutable code
   /// Zero initialized, so only pages of executed code get backed. Aligned, so
   /// that no entry crosses a cache line of the host.
-  alignas(64) std::array<Entry, limit / 2> entries{};
+  alignas(64) std::array<Entry, limit / isa::insn_alignment> entries{};
 };

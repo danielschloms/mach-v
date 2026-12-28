@@ -9,6 +9,7 @@
 #include <array>
 #include <bit>
 #include <cpu/cpu.hpp>
+#include <isa/traits.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 
@@ -88,7 +89,8 @@ auto GCCJIT::exit_target(reg_t const pc) -> gcc_jit_block * {
   }
   // An entry of a compiled block: call through its constant address
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
-  if (auto const target = parent->entry_table->functions[pc >> 1U];
+  if (auto const target =
+          parent->entry_table->functions[pc / isa::insn_alignment];
       target != nullptr) {
     auto *const fun_ptr = gcc_jit_context_new_rvalue_from_ptr(
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
@@ -128,7 +130,8 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
                                        imm_rval(EntryTable::limit, false)),
         lookup, get_return_block());
 
-    // target = entry_table.functions[chain_pc >> 1]; if (target) target(pc)
+    // target = entry_table.functions[chain_pc / isa::insn_alignment];
+    // if (target) target(pc)
     auto *const target = gcc_jit_function_new_local(
         function, nullptr, block_fn_type(), "chain_target");
     auto *const table = gcc_jit_context_new_rvalue_from_ptr(
@@ -136,7 +139,7 @@ auto GCCJIT::get_table_exit(gcc_jit_rvalue *const pc) -> gcc_jit_block * {
         static_cast<void *>(parent->entry_table->functions.data()));
     auto *const entry_index = gcc_jit_context_new_binary_op(
         context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, types.reg_type, chain_pc,
-        imm_rval(1, false));
+        imm_rval(std::countr_zero(isa::insn_alignment), false));
     gcc_jit_block_add_assignment(
         lookup, nullptr, target,
         gcc_jit_lvalue_as_rvalue(gcc_jit_context_new_array_access(
