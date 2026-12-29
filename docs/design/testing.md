@@ -478,6 +478,7 @@ tests/trace/tracetest.py -B build-trace-rv64 -P programs/build-rv64
 The comparison alone would not notice an access that is missing in both traces.
 The script therefore also checks that every value read from a register or a byte in memory is the last one that was read or written there, which fails if a write in between was not printed.
 A read that is missing in both traces is not found in this way.
+It also checks that the printed encoding of an instruction is as long as the instruction, i.e. 4 digits for a compressed one and 8 for the others.
 
 5 regression tests are left out.
 `csr_time` reads the real time, which is different in every run, and `c_hints` contains instructions that write to `x0`, whose translation does nothing and therefore does not print the registers they read.
