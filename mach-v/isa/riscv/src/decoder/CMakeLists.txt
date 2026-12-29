@@ -15,7 +15,7 @@ set(DECODER_SOURCES
 
 # Decoder & instructions for the JIT simulator, which also translate
 add_library(decoder STATIC ${DECODER_SOURCES})
-target_link_libraries(decoder PRIVATE jit semihosting mmu softfloat softvector)
+target_link_libraries(decoder PRIVATE translator semihosting mmu softfloat softvector)
 
 # Decoder & instructions for the interpreting simulator
 add_library(decoder-interpreted STATIC ${DECODER_SOURCES})

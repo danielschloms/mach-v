@@ -12,12 +12,12 @@
 #include <cpu/trap.hpp>
 #include <cstdio>
 #include <decoder/decoder.hpp>
+#include <isa/block_translator.hpp>
 #include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/batch.hpp>
-#include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <memory>
 #include <print>
@@ -40,8 +40,8 @@ auto Dbt::run() -> void {
   auto &cpu = cpu_;
   new_batch();
   auto current_jit =
-      gccjit::GCCJIT(blocks_.size(), &parent_, &cpu, batch_.context);
-  auto disabled_jit = gccjit::GCCJIT(gccjit::GCCJIT::DisabledTag{});
+      isa::BlockTranslator(blocks_.size(), &parent_, &cpu, batch_.context);
+  auto disabled_jit = isa::BlockTranslator(isa::BlockTranslator::DisabledTag{});
 
   while (true) {
     run_known_blocks(current_jit, disabled_jit);
@@ -53,8 +53,8 @@ auto Dbt::run() -> void {
   }
 }
 
-auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
-                           gccjit::GCCJIT &disabled_jit) -> void {
+auto Dbt::run_known_blocks(isa::BlockTranslator &current_jit,
+                           isa::BlockTranslator &disabled_jit) -> void {
   auto &cpu = cpu_;
   while (true) {
     auto const id = cpu.pc_target_map.find(cpu.pc);
@@ -97,8 +97,8 @@ auto Dbt::run_known_blocks(gccjit::GCCJIT &current_jit,
   }
 }
 
-auto Dbt::run_compiled_block(size_t const id, gccjit::GCCJIT &disabled_jit)
-    -> void {
+auto Dbt::run_compiled_block(size_t const id,
+                             isa::BlockTranslator &disabled_jit) -> void {
   auto &record = records_[id];
   auto const pc = cpu_.pc;
   auto const before = cpu_.instruction_count;
@@ -186,7 +186,7 @@ auto Dbt::print_stats(double const elapsed) -> void {
   std::println("[Main] Compiled blocks: {} of {}", n_compiled, blocks_.size());
 }
 
-auto Dbt::step(gccjit::GCCJIT &jit) -> void {
+auto Dbt::step(isa::BlockTranslator &jit) -> void {
   auto &cpu = cpu_;
   cpu.jit = &jit;
 #ifndef PRINT_ASM
@@ -224,7 +224,7 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
 #endif
 }
 
-auto Dbt::interpret_block(size_t const id, gccjit::GCCJIT &disabled_jit)
+auto Dbt::interpret_block(size_t const id, isa::BlockTranslator &disabled_jit)
     -> void {
   // Interpret with threaded dispatch, but stop once the block may become hot,
   // so the state change is not delayed
@@ -250,7 +250,7 @@ auto Dbt::interpret_block(size_t const id, gccjit::GCCJIT &disabled_jit)
   }
 }
 
-auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {
+auto Dbt::finish_block(isa::BlockTranslator &jit) -> void {
   // The block is finished, but compilation is deferred until it is hot. It
   // stays in the current batch until the batch is compiled. Block ids are
   // assigned in order, so the block's id is the size of blocks_.
@@ -277,10 +277,10 @@ auto Dbt::finish_block(gccjit::GCCJIT &jit) -> void {
     record.entries.push_back(record.pcs.front());
   }
   records_.push_back(std::move(record));
-  batch_.jits.push_back(std::make_unique<gccjit::GCCJIT>(std::move(jit)));
+  batch_.jits.push_back(std::make_unique<isa::BlockTranslator>(std::move(jit)));
 
   // The next block is recorded into the same batch
-  jit = gccjit::GCCJIT(id + 1, &parent_, &cpu_, batch_.context);
+  jit = isa::BlockTranslator(id + 1, &parent_, &cpu_, batch_.context);
 }
 
 auto Dbt::new_batch() -> void {
@@ -291,7 +291,7 @@ auto Dbt::new_batch() -> void {
   };
 }
 
-auto Dbt::maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
+auto Dbt::maybe_submit_batch(isa::BlockTranslator &current_jit) -> void {
   if (batch_.n_hot == 0 ||
       (background_compiler_ && !background_compiler_->idle())) {
     return;
@@ -312,7 +312,7 @@ auto Dbt::maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void {
   }
   auto job = gccjit::CompileJob{.context = batch_.context, .blocks = {}};
   for (auto const &jit : batch_.jits) {
-    jit->finalize(targets, records_[jit->index].entries);
+    jit->finalize(targets, records_[jit->index].entries, jit->refusals());
     auto &state = records_[jit->index].state;
     if (state == BlockState::hot) {
       jit->make_wrapper();

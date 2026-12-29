@@ -11,9 +11,9 @@
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <isa/block_translator.hpp>
 #include <isa/traits.hpp>
 #include <jit/gccjit/background_compiler.hpp>
-#include <jit/gccjit/gccjit.hpp>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 #include <libgccjit.h>
@@ -86,7 +86,7 @@ private:
 
   struct Batch {
     gcc_jit_context *context = nullptr;
-    std::vector<std::unique_ptr<gccjit::GCCJIT>> jits;
+    std::vector<std::unique_ptr<isa::BlockTranslator>> jits;
     size_t n_hot = 0;
   };
 
@@ -120,37 +120,38 @@ private:
    * instruction at the PC. Instructions of immutable code are decoded only
    * once, through the decode cache.
    */
-  auto step(gccjit::GCCJIT &jit) -> void;
+  auto step(isa::BlockTranslator &jit) -> void;
 
   /**
    * @brief Execute known blocks, compiled ones natively and the others
    * interpreted, until the PC is outside of them. Finishes the block
    * @a current_jit records first.
    */
-  auto run_known_blocks(gccjit::GCCJIT &current_jit,
-                        gccjit::GCCJIT &disabled_jit) -> void;
+  auto run_known_blocks(isa::BlockTranslator &current_jit,
+                        isa::BlockTranslator &disabled_jit) -> void;
 
   /**
    * @brief Interpret the known block @a id, without recording it, and count
    * its instructions towards the compile threshold (if it is not compiled).
    */
-  auto interpret_block(size_t id, gccjit::GCCJIT &disabled_jit) -> void;
+  auto interpret_block(size_t id, isa::BlockTranslator &disabled_jit) -> void;
 
   /**
    * @brief Run the compiled block @a id at cpu.pc. If its function has no
    * entry there, interpret it instead (and record cpu.pc as an entry for
    * when it is recorded again).
    */
-  auto run_compiled_block(size_t id, gccjit::GCCJIT &disabled_jit) -> void;
+  auto run_compiled_block(size_t id, isa::BlockTranslator &disabled_jit)
+      -> void;
 
   /// Add the block recorded by @a jit to the batch and start the next one
-  auto finish_block(gccjit::GCCJIT &jit) -> void;
+  auto finish_block(isa::BlockTranslator &jit) -> void;
 
   auto new_batch() -> void;
 
   /// Compile the current batch if it has hot blocks and the background
   /// compiler (if any) is idle. current_jit must not have recorded anything.
-  auto maybe_submit_batch(gccjit::GCCJIT &current_jit) -> void;
+  auto maybe_submit_batch(isa::BlockTranslator &current_jit) -> void;
 
   /// A dropped block became hot: forget it, so it is recorded again
   auto rerecord_block(size_t id) -> void;
