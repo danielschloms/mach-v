@@ -128,17 +128,22 @@ private:
   }
 
 public:
-  reg_t pc = 0;                          ///< Program counter
-  uint64_t instruction_count = 0;        ///< Retired instructions
-  RegisterFile registers{};              ///< x0-x31
-  FloatRegisterFile f_registers{};       ///< f0-f31
-  alignas(64) VectorField v_registers{}; ///< v0-v31, each VLEN bits
-  PcTargetMap pc_target_map;             ///< Translation blocks by PC
+  reg_t pc = 0;                   ///< Program counter
+  uint64_t instruction_count = 0; ///< Retired instructions
 #ifndef INTERPRETED
   /// The translator the instruction handlers record into (or a disabled one),
   /// set by the DBT before it runs them
   gccjit::GCCJIT *jit = nullptr;
 #endif
+  /// Traps end the simulation (--stop-on-trap)
+  bool stop_on_trap = false;
+
+  // The architectural state. Near the start, because the offset of the
+  // registers is part of most instructions of the host: up to 127, it takes 1
+  // byte, else 4.
+  alignas(64) RegisterFile registers{};  ///< x0-x31
+  FloatRegisterFile f_registers{};       ///< f0-f31
+  alignas(64) VectorField v_registers{}; ///< v0-v31, each VLEN bits
 
   /// @name LR/SC reservation (A extension)
   /// The address of the last lr, until the next sc.
@@ -155,8 +160,9 @@ public:
   uint64_t cycle_offset = 0;
   ///@}
 
-  /// Traps end the simulation (--stop-on-trap)
-  bool stop_on_trap = false;
+  CSRFile csrs = initial_csrs(); ///< All CSRs, by number
+
+  PcTargetMap pc_target_map; ///< Translation blocks by PC
 
 #ifdef PRINT_ASM
   /// @name Trace of the current instruction (PRINT_ASM)
@@ -166,10 +172,6 @@ public:
   std::string writes;
   ///@}
 #endif
-
-  /// All CSRs, by number. The last member, because it is large: the offsets of
-  /// the members behind it would need longer instructions.
-  CSRFile csrs = initial_csrs();
 
   /// A CPU that starts at @a entry
   explicit CPU(reg_t const entry) : pc(entry) {}
