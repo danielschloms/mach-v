@@ -17,8 +17,11 @@
 /// Starts the trace line of @a insn at cpu.pc: address and encoding. The
 /// handler adds the disassembly.
 inline auto start_trace(CPU &cpu, isa::Insn const insn) -> void {
-  auto const n_digits = 2 * isa::insn_size(insn);
-  cpu.asm_string = std::format("{:08x}    {:0{}x}", cpu.pc, insn, n_digits);
+  // Only the bytes of the instruction: the others are undefined (isa::fetch())
+  auto const size = isa::insn_size(insn);
+  auto const unused_bits = 8 * (sizeof(insn) - size);
+  auto const encoding = (insn << unused_bits) >> unused_bits;
+  cpu.asm_string = std::format("{:08x}    {:0{}x}", cpu.pc, encoding, 2 * size);
 }
 
 /// Prints the trace of the last executed instruction
