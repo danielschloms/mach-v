@@ -356,17 +356,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  /// @name Atomic instructions that accessed plain memory this time
-  /// For all other addresses, they leave the block. False: not translated, as
-  /// the interpreter would run the code of the instruction hook again.
-  ///@{
-  auto translate_amo(CPU &cpu, AmoOp op, uint32_t rd, uint32_t rs1,
-                     uint32_t rs2, size_t n_bytes, reg_t pc_increment) -> bool;
-  auto translate_lr(CPU &cpu, uint32_t rd, uint32_t rs1, size_t n_bytes,
-                    reg_t pc_increment) -> bool;
-  auto translate_sc(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t rs2,
-                    size_t n_bytes, reg_t pc_increment) -> bool;
-  ///@}
   /// Load or store of a floating-point register. @a slow_path executes it
   /// through the MMU (memory mapped devices, access faults). @a direct: this
   /// time, it accessed plain memory.
@@ -459,6 +448,10 @@ public:
 #endif
 
 protected:
+  // Instructions have hooks (arm_instruction_hook()). An instruction that
+  // leaves the block runs its hook again in the interpreter.
+  [[nodiscard]] auto is_instrumented() const -> bool { return instrumented_; }
+
   // The blocks of a load or store. block continues in the fast path (direct
   // access to plain memory) or in slow (through the MMU), both end in join.
   struct MemoryAccess {
@@ -532,15 +525,6 @@ private:
   // Common part of postlude_*(): the instruction count increment (and trace)
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
-
-  // rd = value of n_bytes, sign extended (nothing for x0)
-  auto assign_sign_extended(gcc_jit_block *block, uint32_t rd,
-                            gcc_jit_rvalue *value, size_t n_bytes) -> void;
-  // The operation of an AMO on values of n_bytes, at the end of block, which
-  // becomes the block after it
-  auto amo_result(gcc_jit_block *&block, AmoOp op, size_t n_bytes,
-                  gcc_jit_rvalue *old, gcc_jit_rvalue *src) const
-      -> gcc_jit_rvalue *;
 
   // The value of n_bytes (unsigned) in f register reg: the canonical NaN if it
   // is not NaN-boxed
