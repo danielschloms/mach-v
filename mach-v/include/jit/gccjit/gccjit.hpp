@@ -234,11 +234,6 @@ public:
   [[nodiscard]] auto freg_lval(unsigned reg) -> gcc_jit_lvalue *;
   /// Value of guest register f@a reg, as double
   [[nodiscard]] auto freg_rval(unsigned reg) -> gcc_jit_rvalue *;
-  /// Contents of guest register f@a reg, as integer (freg_t)
-  [[nodiscard]] auto freg_contents(unsigned reg) -> gcc_jit_rvalue *;
-  /// Assign @a contents (freg_t) to guest register f@a reg
-  auto write_freg(gcc_jit_block *block, unsigned reg, gcc_jit_rvalue *contents)
-      -> void;
 
   /// Bring CPU::instruction_count up to date for an instruction that reads it,
   /// at the end of @a block. Otherwise, only the exits of a block do so.
@@ -356,27 +351,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  /// Load or store of a floating-point register. @a slow_path executes it
-  /// through the MMU (memory mapped devices, access faults). @a direct: this
-  /// time, it accessed plain memory.
-  auto translate_fp_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
-                         size_t n_bytes, reg_t pc_increment, FpAccess slow_path,
-                         bool direct) -> void;
-  auto translate_fp_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
-                          size_t n_bytes, reg_t pc_increment,
-                          FpAccess slow_path, bool direct) -> void;
-  /// Copy the low @a n_bytes of x register @a rs1 to f register @a rd,
-  /// NaN-boxed
-  auto translate_move_x_to_f(CPU &cpu, uint32_t rd, uint32_t rs1,
-                             size_t n_bytes, reg_t pc_increment) -> void;
-  /// Copy the low @a n_bytes of f register @a rs1 to x register @a rd, sign
-  /// extended
-  auto translate_move_f_to_x(CPU &cpu, uint32_t rd, uint32_t rs1,
-                             size_t n_bytes, reg_t pc_increment) -> void;
-  /// fsgnj, fsgnjn or fsgnjx of f registers with @a n_bytes wide values
-  auto translate_fp_sign(CPU &cpu, SignOp op, uint32_t rd, uint32_t rs1,
-                         uint32_t rs2, size_t n_bytes, reg_t pc_increment)
-      -> void;
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
       -> void;
   /// A call of F(&cpu, args...) through a constant function pointer
@@ -525,17 +499,6 @@ private:
   // Common part of postlude_*(): the instruction count increment (and trace)
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
-
-  // The value of n_bytes (unsigned) in f register reg: the canonical NaN if it
-  // is not NaN-boxed
-  [[nodiscard]] auto freg_value(unsigned reg, size_t n_bytes)
-      -> gcc_jit_rvalue *;
-  // A value of n_bytes (unsigned) as f register contents, i.e. NaN-boxed
-  [[nodiscard]] auto to_freg(gcc_jit_rvalue *value, size_t n_bytes) const
-      -> gcc_jit_rvalue *;
-  // The slow path of an FP load or store at pc: call slow_path, then join
-  auto call_fp_access(MemoryAccess const &access, reg_t pc, FpAccess slow_path,
-                      uint32_t freg, bool is_load) -> void;
 };
 #endif
 } // namespace gccjit
