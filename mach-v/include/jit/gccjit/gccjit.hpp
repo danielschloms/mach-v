@@ -51,8 +51,9 @@ using GCCJIT = NullTranslator;
  * @brief Records one translation block: the guest instructions executed from
  * its first PC become one libgccjit function of a batch context.
  *
- * The instruction handlers call translate_*() (the TranslatorBackend interface,
- * jit/translator.hpp) while they execute. finalize() then links the
+ * The instruction handlers call translate_*() (of the derived class
+ * isa::BlockTranslator) while they execute, which build the code of an
+ * instruction between prelude() and postlude_*(). finalize() then links the
  * instructions and the exits, and make_wrapper() exports the function.
  */
 class GCCJIT {
@@ -326,9 +327,7 @@ public:
   }
   ///@}
 
-  /// @name Instruction translation
-  /// The TranslatorBackend interface (jit/translator.hpp): each translate_*()
-  /// records one instruction. Call them only if enabled is true.
+  /// @name Ending the block
   ///@{
   auto end_block() -> void { done = true; } ///< End the block after this one
   /// End the block after this one, and leave it even if the next instruction is
@@ -337,22 +336,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  /// A call of F(&cpu, args...) through a constant function pointer
-  /// (wrapper.hpp), which uses @a registers. If F returns false, the
-  /// instruction traps (see PointerCall).
-  template <auto F, typename... Args>
-  auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
-                      GuestRegisters registers, Args const... args) -> void;
-  /// The same for an F that reads CPU::instruction_count
-  template <auto F, typename... Args>
-  auto translate_counter_call(CPU &cpu, char const *name, reg_t pc_increment,
-                              GuestRegisters registers, Args const... args)
-      -> void;
-  /// rd = F(&cpu, operands...), where F takes and returns the values of
-  /// registers and does not access the ones in the CPU (wrapper.hpp)
-  template <auto F, typename Rd, typename... Operands>
-  auto translate_value_call(CPU &cpu, char const *name, reg_t pc_increment,
-                            Rd rd, Operands... operands) -> void;
   ///@}
 
   /// Start an instruction: a new block (after the armed hook's code, if any)

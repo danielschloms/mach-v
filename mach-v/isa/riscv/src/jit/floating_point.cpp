@@ -2,7 +2,8 @@
  * @file
  * @author Daniel Schloms
  * @brief Translation of floating-point loads, stores, moves and sign operations
- * (F and D extensions). The other instructions are calls (wrapper.hpp).
+ * (F and D extensions). The other instructions are calls
+ * (translate_call(), translate_value_call()).
  */
 
 #include <architecture/float.hpp>

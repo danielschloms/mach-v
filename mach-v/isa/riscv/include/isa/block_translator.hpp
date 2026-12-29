@@ -11,10 +11,13 @@
 
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
+#include <array>
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
+#include <jit/gccjit/wrapper.hpp>
+#include <jit/guest_registers.hpp>
 #include <libgccjit.h>
 #include <vector>
 
@@ -112,6 +115,22 @@ public:
   /// An instruction that always traps: a call of take_instruction_trap()
   auto translate_trap(CPU &cpu, reg_t cause, reg_t tval) -> void;
   auto translate_mret(CPU &cpu) -> void;
+  /// A call of F(&cpu, args...) through a constant function pointer
+  /// (wrapper.hpp), which uses @a registers. If F returns false, the
+  /// instruction traps (see gccjit::PointerCall).
+  template <auto F, typename... Args>
+  auto translate_call(CPU &cpu, char const *name, reg_t pc_increment,
+                      GuestRegisters registers, Args const... args) -> void;
+  /// The same for an F that reads CPU::instruction_count
+  template <auto F, typename... Args>
+  auto translate_counter_call(CPU &cpu, char const *name, reg_t pc_increment,
+                              GuestRegisters registers, Args const... args)
+      -> void;
+  /// rd = F(&cpu, operands...), where F takes and returns the values of
+  /// registers and does not access the ones in the CPU
+  template <auto F, typename Rd, typename... Operands>
+  auto translate_value_call(CPU &cpu, char const *name, reg_t pc_increment,
+                            Rd rd, Operands... operands) -> void;
   ///@}
 
 private:
@@ -165,6 +184,94 @@ private:
   uint32_t required_states_ = 0;
   bool requires_legal_frm_ = false; // See require_legal_frm()
 };
+
+#ifdef PRINT_RW
+/// The x register of an operand or result, x0 if it is none
+constexpr auto traced_register(XReg const reg) -> reg_t { return reg.n; }
+/// Not traced
+constexpr auto traced_register(FReg /*reg*/) -> reg_t { return zero; }
+/// An immediate
+constexpr auto traced_register(reg_t /*value*/) -> reg_t { return zero; }
+#endif
+
+/// The value of an operand of translate_value_call()
+inline auto operand_rval(BlockTranslator &jit, FReg const reg)
+    -> gcc_jit_rvalue * {
+  return jit.freg_rval(static_cast<unsigned>(reg.n));
+}
+/// The value of an operand of translate_value_call()
+inline auto operand_rval(BlockTranslator &jit, XReg const reg)
+    -> gcc_jit_rvalue * {
+  return jit.reg_rval(static_cast<unsigned>(reg.n));
+}
+/// The value of an operand of translate_value_call()
+inline auto operand_rval(BlockTranslator const &jit, reg_t const value)
+    -> gcc_jit_rvalue * {
+  return jit.imm_rval(value, false);
+}
+/// The register for its result
+inline auto result_lval(BlockTranslator &jit, FReg const reg)
+    -> gcc_jit_lvalue * {
+  return jit.freg_lval(static_cast<unsigned>(reg.n));
+}
+/// The register for its result
+inline auto result_lval(BlockTranslator &jit, XReg const reg)
+    -> gcc_jit_lvalue * {
+  return jit.reg_lval(static_cast<unsigned>(reg.n));
+}
+
+template <auto F, typename Rd, typename... Operands>
+auto BlockTranslator::translate_value_call(CPU &cpu, char const *const name,
+                                           reg_t const pc_increment, Rd rd,
+                                           Operands... operands) -> void {
+  [this, &cpu, name, pc_increment, rd,
+   operands...]<typename Result, typename... Args>(
+      Result (*const callee)(CPU *, Args...)) -> void {
+    static_assert(sizeof...(Args) == sizeof...(Operands),
+                  "Invalid number of operands");
+    auto *const jit_block = prelude(name);
+#ifdef PRINT_RW
+    trace_registers(jit_block, {traced_register(operands)...},
+                    traced_register(rd));
+#endif
+    auto param_types = std::array<gcc_jit_type *, sizeof...(Args) + 1>{
+        gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID_PTR),
+        gccjit::JITType<Args>::get(context)...};
+    auto *const function_type = gcc_jit_context_new_function_ptr_type(
+        context, nullptr, gccjit::JITType<Result>::get(context),
+        param_types.size(), param_types.data(), 0);
+    auto *const function_ptr = gcc_jit_context_new_rvalue_from_ptr(
+        context, function_type,
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        reinterpret_cast<void *>(callee));
+    auto args = std::array<gcc_jit_rvalue *, sizeof...(Args) + 1>{
+        gcc_jit_context_new_rvalue_from_ptr(context, param_types[0], &cpu),
+        operand_rval(*this, operands)...};
+    gcc_jit_block_add_assignment(
+        jit_block, nullptr, result_lval(*this, rd),
+        gcc_jit_context_new_call_through_ptr(context, nullptr, function_ptr,
+                                             args.size(), args.data()));
+    postlude_rel(cpu, jit_block, pc_increment);
+  }(F);
+}
+
+template <auto F, typename... Args>
+auto BlockTranslator::translate_call(CPU &cpu, char const *const name,
+                                     reg_t const pc_increment,
+                                     GuestRegisters const registers,
+                                     Args const... args) -> void {
+  gccjit::PointerCall<F>::template jit_add<false>(
+      *this, cpu, name, pc_increment, registers, args...);
+}
+
+template <auto F, typename... Args>
+auto BlockTranslator::translate_counter_call(CPU &cpu, char const *const name,
+                                             reg_t const pc_increment,
+                                             GuestRegisters const registers,
+                                             Args const... args) -> void {
+  gccjit::PointerCall<F>::template jit_add<true>(*this, cpu, name, pc_increment,
+                                                 registers, args...);
+}
 
 } // namespace isa
 

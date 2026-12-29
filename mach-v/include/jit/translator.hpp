@@ -28,7 +28,6 @@
 #include <type_traits>
 #ifndef INTERPRETED
 #include <isa/block_translator.hpp>
-#include <jit/gccjit/wrapper.hpp>
 #endif
 
 // What the instruction semantics need of a translator (see the file comment).
