@@ -118,7 +118,8 @@ public:
   bool enabled = true;
   /// While a disabled JIT interprets a known block: how many following
   /// instructions of block dispatch_block a handler may still execute directly
-  /// (threaded dispatch, see decoder.cpp) instead of returning to the run loop
+  /// (threaded dispatch, see decoder/dispatch.hpp) instead of returning to the
+  /// run loop
   size_t dispatch_budget = 0;
   size_t dispatch_block = 0; ///< See dispatch_budget
   bool initialized = false;  ///< The block function exists (first prelude())

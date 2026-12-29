@@ -20,7 +20,7 @@ auto Interpreter::run() -> void {
 #ifndef PRINT_ASM
     // Fast path: instructions from immutable code are decoded only once. The
     // handlers chain to the following instructions themselves (threaded
-    // dispatch, see decoder.cpp).
+    // dispatch, see decoder/dispatch.hpp).
     if (auto *const entry = cached_entry(cpu.pc); entry != nullptr) [[likely]] {
       cpu.instruction_count++;
       entry->handler(cpu, entry->insn);
