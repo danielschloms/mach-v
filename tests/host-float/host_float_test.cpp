@@ -211,7 +211,7 @@ private:
     softfloat_exceptionFlags = 0;
     // With a static mode, frm is another one, which must not be used
     auto const frm_value = rm == rm_dyn ? mode : (mode + 1) % 5;
-    cpu_.csrs[fcsr] = (frm_value << frm_shift) | old_flags;
+    cpu_.state.csrs[fcsr] = (frm_value << frm_shift) | old_flags;
     auto const result =
         call(
             [&](auto const... values) -> Soft {
@@ -219,7 +219,7 @@ private:
             },
             operands)
             .v;
-    auto const flags = cpu_.csrs[fcsr] & fflags_mask;
+    auto const flags = cpu_.state.csrs[fcsr] & fflags_mask;
 
     ++n_operations_;
     // compute() may have changed it
@@ -267,11 +267,11 @@ auto test_comparison(char const *name, uint64_t const count,
     reg_t const expected = SoftOp(Soft{lhs}, Soft{rhs}) ? 1 : 0;
     reg_t const expected_flags = softfloat_exceptionFlags;
     softfloat_exceptionFlags = 0;
-    cpu.csrs[fcsr] = 0;
+    cpu.state.csrs[fcsr] = 0;
     auto const result =
         fpu::compare<SoftOp, HostOp>(&cpu, Soft{lhs}, Soft{rhs});
     ++n_operations;
-    if (result != expected || cpu.csrs[fcsr] != expected_flags) {
+    if (result != expected || cpu.state.csrs[fcsr] != expected_flags) {
       ++n_wrong;
     }
   };

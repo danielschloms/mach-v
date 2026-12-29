@@ -540,7 +540,7 @@ auto handler_wfi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fadd_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -553,7 +553,7 @@ auto handler_fadd_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -567,7 +567,7 @@ auto handler_fadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_fclass_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -580,7 +580,7 @@ auto handler_fclass_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_d_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -594,7 +594,7 @@ auto handler_fcvt_d_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_s_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -607,7 +607,7 @@ auto handler_fcvt_s_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_fdiv_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -620,7 +620,7 @@ auto handler_fdiv_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fdiv_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -633,7 +633,7 @@ auto handler_fdiv_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fmul_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -646,7 +646,7 @@ auto handler_fmul_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fmul_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -660,7 +660,7 @@ auto handler_fmul_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_fmv_w_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -673,7 +673,7 @@ auto handler_fmv_w_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsqrt_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -686,7 +686,7 @@ auto handler_fsqrt_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsqrt_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -698,7 +698,7 @@ auto handler_fsqrt_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_fsub_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -711,7 +711,7 @@ auto handler_fsub_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -725,7 +725,7 @@ auto handler_fsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_fclass_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -738,7 +738,7 @@ auto handler_fclass_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fmv_x_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -751,7 +751,7 @@ auto handler_fmv_x_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_d_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -765,7 +765,7 @@ auto handler_fcvt_d_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_d_wu(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -779,7 +779,7 @@ auto handler_fcvt_d_wu(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_s_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -793,7 +793,7 @@ auto handler_fcvt_s_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_s_wu(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -807,7 +807,7 @@ auto handler_fcvt_s_wu(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_w_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -821,7 +821,7 @@ auto handler_fcvt_w_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_wu_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -835,7 +835,7 @@ auto handler_fcvt_wu_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_w_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -849,7 +849,7 @@ auto handler_fcvt_w_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fcvt_wu_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -862,7 +862,7 @@ auto handler_fcvt_wu_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_feq_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -874,7 +874,7 @@ auto handler_feq_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fle_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -886,7 +886,7 @@ auto handler_fle_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_flt_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -898,7 +898,7 @@ auto handler_flt_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_feq_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -910,7 +910,7 @@ auto handler_feq_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fle_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -922,7 +922,7 @@ auto handler_fle_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_flt_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -934,7 +934,7 @@ auto handler_flt_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fmax_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -946,7 +946,7 @@ auto handler_fmax_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fmin_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -958,7 +958,7 @@ auto handler_fmin_d(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fmax_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -970,7 +970,7 @@ auto handler_fmax_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fmin_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -983,7 +983,7 @@ auto handler_fmin_s(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_fsgnj_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -997,7 +997,7 @@ auto handler_fsgnj_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsgnjn_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1011,7 +1011,7 @@ auto handler_fsgnjn_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsgnjx_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1025,7 +1025,7 @@ auto handler_fsgnjx_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsgnj_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1039,7 +1039,7 @@ auto handler_fsgnj_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsgnjn_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1053,7 +1053,7 @@ auto handler_fsgnjn_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fsgnjx_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1083,7 +1083,7 @@ auto handler_fence_i(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_fld(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1095,7 +1095,7 @@ auto handler_fld(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_flw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1108,7 +1108,7 @@ auto handler_flw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vloxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1122,7 +1122,7 @@ auto handler_vloxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1136,7 +1136,7 @@ auto handler_vloxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1150,7 +1150,7 @@ auto handler_vloxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1164,7 +1164,7 @@ auto handler_vloxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1178,7 +1178,7 @@ auto handler_vloxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1192,7 +1192,7 @@ auto handler_vloxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1206,7 +1206,7 @@ auto handler_vloxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1220,7 +1220,7 @@ auto handler_vloxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1234,7 +1234,7 @@ auto handler_vlse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1248,7 +1248,7 @@ auto handler_vlsseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1262,7 +1262,7 @@ auto handler_vlsseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1276,7 +1276,7 @@ auto handler_vlsseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1290,7 +1290,7 @@ auto handler_vlsseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1304,7 +1304,7 @@ auto handler_vlsseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1318,7 +1318,7 @@ auto handler_vlsseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1332,7 +1332,7 @@ auto handler_vlsseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1346,7 +1346,7 @@ auto handler_vluxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1360,7 +1360,7 @@ auto handler_vluxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1374,7 +1374,7 @@ auto handler_vluxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1388,7 +1388,7 @@ auto handler_vluxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1402,7 +1402,7 @@ auto handler_vluxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1416,7 +1416,7 @@ auto handler_vluxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1430,7 +1430,7 @@ auto handler_vluxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1444,7 +1444,7 @@ auto handler_vluxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl1re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1457,7 +1457,7 @@ auto handler_vl1re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vle16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1470,7 +1470,7 @@ auto handler_vle16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vle16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1484,7 +1484,7 @@ auto handler_vle16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl2re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1497,7 +1497,7 @@ auto handler_vl2re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1511,7 +1511,7 @@ auto handler_vlseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1525,7 +1525,7 @@ auto handler_vlseg2e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl4re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1538,7 +1538,7 @@ auto handler_vl4re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1552,7 +1552,7 @@ auto handler_vlseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1566,7 +1566,7 @@ auto handler_vlseg4e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl8re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1579,7 +1579,7 @@ auto handler_vl8re16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1593,7 +1593,7 @@ auto handler_vlseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1607,7 +1607,7 @@ auto handler_vlseg8e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1621,7 +1621,7 @@ auto handler_vlseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1635,7 +1635,7 @@ auto handler_vlseg3e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1649,7 +1649,7 @@ auto handler_vlseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1663,7 +1663,7 @@ auto handler_vlseg5e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1677,7 +1677,7 @@ auto handler_vlseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1691,7 +1691,7 @@ auto handler_vlseg6e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1705,7 +1705,7 @@ auto handler_vlseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1719,7 +1719,7 @@ auto handler_vlseg7e16ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1733,7 +1733,7 @@ auto handler_vloxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1747,7 +1747,7 @@ auto handler_vloxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1761,7 +1761,7 @@ auto handler_vloxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1775,7 +1775,7 @@ auto handler_vloxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1789,7 +1789,7 @@ auto handler_vloxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1803,7 +1803,7 @@ auto handler_vloxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1817,7 +1817,7 @@ auto handler_vloxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1831,7 +1831,7 @@ auto handler_vloxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1845,7 +1845,7 @@ auto handler_vlse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1859,7 +1859,7 @@ auto handler_vlsseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1873,7 +1873,7 @@ auto handler_vlsseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1887,7 +1887,7 @@ auto handler_vlsseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1901,7 +1901,7 @@ auto handler_vlsseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1915,7 +1915,7 @@ auto handler_vlsseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1929,7 +1929,7 @@ auto handler_vlsseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1943,7 +1943,7 @@ auto handler_vlsseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1957,7 +1957,7 @@ auto handler_vluxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1971,7 +1971,7 @@ auto handler_vluxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1985,7 +1985,7 @@ auto handler_vluxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -1999,7 +1999,7 @@ auto handler_vluxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2013,7 +2013,7 @@ auto handler_vluxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2027,7 +2027,7 @@ auto handler_vluxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2041,7 +2041,7 @@ auto handler_vluxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2055,7 +2055,7 @@ auto handler_vluxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl1re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2068,7 +2068,7 @@ auto handler_vl1re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vle32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2081,7 +2081,7 @@ auto handler_vle32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vle32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2095,7 +2095,7 @@ auto handler_vle32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl2re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2108,7 +2108,7 @@ auto handler_vl2re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2122,7 +2122,7 @@ auto handler_vlseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2136,7 +2136,7 @@ auto handler_vlseg2e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl4re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2149,7 +2149,7 @@ auto handler_vl4re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2163,7 +2163,7 @@ auto handler_vlseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2177,7 +2177,7 @@ auto handler_vlseg4e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl8re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2190,7 +2190,7 @@ auto handler_vl8re32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2204,7 +2204,7 @@ auto handler_vlseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2218,7 +2218,7 @@ auto handler_vlseg8e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2232,7 +2232,7 @@ auto handler_vlseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2246,7 +2246,7 @@ auto handler_vlseg3e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2260,7 +2260,7 @@ auto handler_vlseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2274,7 +2274,7 @@ auto handler_vlseg5e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2288,7 +2288,7 @@ auto handler_vlseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2302,7 +2302,7 @@ auto handler_vlseg6e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2316,7 +2316,7 @@ auto handler_vlseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2330,7 +2330,7 @@ auto handler_vlseg7e32ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2344,7 +2344,7 @@ auto handler_vloxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2358,7 +2358,7 @@ auto handler_vloxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2372,7 +2372,7 @@ auto handler_vloxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2386,7 +2386,7 @@ auto handler_vloxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2400,7 +2400,7 @@ auto handler_vloxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2414,7 +2414,7 @@ auto handler_vloxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2428,7 +2428,7 @@ auto handler_vloxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2442,7 +2442,7 @@ auto handler_vloxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2456,7 +2456,7 @@ auto handler_vlse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2470,7 +2470,7 @@ auto handler_vlsseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2484,7 +2484,7 @@ auto handler_vlsseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2498,7 +2498,7 @@ auto handler_vlsseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2512,7 +2512,7 @@ auto handler_vlsseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2526,7 +2526,7 @@ auto handler_vlsseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2540,7 +2540,7 @@ auto handler_vlsseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2554,7 +2554,7 @@ auto handler_vlsseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2568,7 +2568,7 @@ auto handler_vluxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2582,7 +2582,7 @@ auto handler_vluxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2596,7 +2596,7 @@ auto handler_vluxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2610,7 +2610,7 @@ auto handler_vluxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2624,7 +2624,7 @@ auto handler_vluxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2638,7 +2638,7 @@ auto handler_vluxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2652,7 +2652,7 @@ auto handler_vluxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2666,7 +2666,7 @@ auto handler_vluxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl1re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2679,7 +2679,7 @@ auto handler_vl1re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vle64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2692,7 +2692,7 @@ auto handler_vle64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vle64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2706,7 +2706,7 @@ auto handler_vle64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl2re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2719,7 +2719,7 @@ auto handler_vl2re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2733,7 +2733,7 @@ auto handler_vlseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2747,7 +2747,7 @@ auto handler_vlseg2e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl4re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2760,7 +2760,7 @@ auto handler_vl4re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2774,7 +2774,7 @@ auto handler_vlseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2788,7 +2788,7 @@ auto handler_vlseg4e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl8re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2801,7 +2801,7 @@ auto handler_vl8re64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2815,7 +2815,7 @@ auto handler_vlseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2829,7 +2829,7 @@ auto handler_vlseg8e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2843,7 +2843,7 @@ auto handler_vlseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2857,7 +2857,7 @@ auto handler_vlseg3e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2871,7 +2871,7 @@ auto handler_vlseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2885,7 +2885,7 @@ auto handler_vlseg5e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2899,7 +2899,7 @@ auto handler_vlseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2913,7 +2913,7 @@ auto handler_vlseg6e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2927,7 +2927,7 @@ auto handler_vlseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2941,7 +2941,7 @@ auto handler_vlseg7e64ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2955,7 +2955,7 @@ auto handler_vloxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2969,7 +2969,7 @@ auto handler_vloxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2983,7 +2983,7 @@ auto handler_vloxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -2997,7 +2997,7 @@ auto handler_vloxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3011,7 +3011,7 @@ auto handler_vloxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3025,7 +3025,7 @@ auto handler_vloxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3039,7 +3039,7 @@ auto handler_vloxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3053,7 +3053,7 @@ auto handler_vloxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3067,7 +3067,7 @@ auto handler_vlse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3081,7 +3081,7 @@ auto handler_vlsseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3095,7 +3095,7 @@ auto handler_vlsseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3109,7 +3109,7 @@ auto handler_vlsseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3123,7 +3123,7 @@ auto handler_vlsseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3137,7 +3137,7 @@ auto handler_vlsseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3151,7 +3151,7 @@ auto handler_vlsseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3165,7 +3165,7 @@ auto handler_vlsseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3179,7 +3179,7 @@ auto handler_vluxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3193,7 +3193,7 @@ auto handler_vluxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3207,7 +3207,7 @@ auto handler_vluxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3221,7 +3221,7 @@ auto handler_vluxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3235,7 +3235,7 @@ auto handler_vluxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3249,7 +3249,7 @@ auto handler_vluxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3263,7 +3263,7 @@ auto handler_vluxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3277,7 +3277,7 @@ auto handler_vluxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl1re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3289,7 +3289,7 @@ auto handler_vl1re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vle8_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3302,7 +3302,7 @@ auto handler_vle8_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vle8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3315,7 +3315,7 @@ auto handler_vle8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vlm_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3328,7 +3328,7 @@ auto handler_vlm_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vl2re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3341,7 +3341,7 @@ auto handler_vl2re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3355,7 +3355,7 @@ auto handler_vlseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3369,7 +3369,7 @@ auto handler_vlseg2e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl4re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3382,7 +3382,7 @@ auto handler_vl4re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3396,7 +3396,7 @@ auto handler_vlseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3410,7 +3410,7 @@ auto handler_vlseg4e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vl8re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3423,7 +3423,7 @@ auto handler_vl8re8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3437,7 +3437,7 @@ auto handler_vlseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3451,7 +3451,7 @@ auto handler_vlseg8e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3465,7 +3465,7 @@ auto handler_vlseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3479,7 +3479,7 @@ auto handler_vlseg3e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3493,7 +3493,7 @@ auto handler_vlseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3507,7 +3507,7 @@ auto handler_vlseg5e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3521,7 +3521,7 @@ auto handler_vlseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3535,7 +3535,7 @@ auto handler_vlseg6e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3549,7 +3549,7 @@ auto handler_vlseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3563,7 +3563,7 @@ auto handler_vlseg7e8ff_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fmadd_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3577,7 +3577,7 @@ auto handler_fmadd_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fmadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3591,7 +3591,7 @@ auto handler_fmadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fmsub_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3605,7 +3605,7 @@ auto handler_fmsub_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fmsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3619,7 +3619,7 @@ auto handler_fmsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fnmadd_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3633,7 +3633,7 @@ auto handler_fnmadd_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fnmadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3647,7 +3647,7 @@ auto handler_fnmadd_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fnmsub_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3661,7 +3661,7 @@ auto handler_fnmsub_d(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_fnmsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3674,7 +3674,7 @@ auto handler_fnmsub_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_fsd(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3687,7 +3687,7 @@ auto handler_fsd(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_fsw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3701,7 +3701,7 @@ auto handler_fsw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vsseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3715,7 +3715,7 @@ auto handler_vsseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3729,7 +3729,7 @@ auto handler_vsseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3743,7 +3743,7 @@ auto handler_vsseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3757,7 +3757,7 @@ auto handler_vsseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3771,7 +3771,7 @@ auto handler_vsoxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3785,7 +3785,7 @@ auto handler_vsoxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3799,7 +3799,7 @@ auto handler_vsoxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3813,7 +3813,7 @@ auto handler_vsoxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3827,7 +3827,7 @@ auto handler_vsoxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3841,7 +3841,7 @@ auto handler_vsoxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3855,7 +3855,7 @@ auto handler_vsoxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3869,7 +3869,7 @@ auto handler_vsoxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3883,7 +3883,7 @@ auto handler_vsse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3897,7 +3897,7 @@ auto handler_vssseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3911,7 +3911,7 @@ auto handler_vssseg3e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3925,7 +3925,7 @@ auto handler_vssseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3939,7 +3939,7 @@ auto handler_vssseg5e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3953,7 +3953,7 @@ auto handler_vssseg6e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3967,7 +3967,7 @@ auto handler_vssseg7e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3981,7 +3981,7 @@ auto handler_vssseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -3995,7 +3995,7 @@ auto handler_vsuxei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4009,7 +4009,7 @@ auto handler_vsuxseg2ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4023,7 +4023,7 @@ auto handler_vsuxseg3ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4037,7 +4037,7 @@ auto handler_vsuxseg4ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4051,7 +4051,7 @@ auto handler_vsuxseg5ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4065,7 +4065,7 @@ auto handler_vsuxseg6ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4079,7 +4079,7 @@ auto handler_vsuxseg7ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4092,7 +4092,7 @@ auto handler_vsuxseg8ei8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vs1r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4104,7 +4104,7 @@ auto handler_vs1r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_vse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4116,7 +4116,7 @@ auto handler_vse8_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_vsm_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4128,7 +4128,7 @@ auto handler_vsm_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_vs2r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4141,7 +4141,7 @@ auto handler_vs2r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vsseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4154,7 +4154,7 @@ auto handler_vsseg2e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vs4r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4167,7 +4167,7 @@ auto handler_vs4r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vsseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4180,7 +4180,7 @@ auto handler_vsseg4e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vs8r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4193,7 +4193,7 @@ auto handler_vs8r_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vsseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4207,7 +4207,7 @@ auto handler_vsseg8e8_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4221,7 +4221,7 @@ auto handler_vse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4235,7 +4235,7 @@ auto handler_vsseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4249,7 +4249,7 @@ auto handler_vsseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4263,7 +4263,7 @@ auto handler_vsseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4277,7 +4277,7 @@ auto handler_vsseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4291,7 +4291,7 @@ auto handler_vsseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4305,7 +4305,7 @@ auto handler_vsseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4319,7 +4319,7 @@ auto handler_vsseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4333,7 +4333,7 @@ auto handler_vsoxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4347,7 +4347,7 @@ auto handler_vsoxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4361,7 +4361,7 @@ auto handler_vsoxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4375,7 +4375,7 @@ auto handler_vsoxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4389,7 +4389,7 @@ auto handler_vsoxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4403,7 +4403,7 @@ auto handler_vsoxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4417,7 +4417,7 @@ auto handler_vsoxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4431,7 +4431,7 @@ auto handler_vsoxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4445,7 +4445,7 @@ auto handler_vsse16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4459,7 +4459,7 @@ auto handler_vssseg2e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4473,7 +4473,7 @@ auto handler_vssseg3e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4487,7 +4487,7 @@ auto handler_vssseg4e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4501,7 +4501,7 @@ auto handler_vssseg5e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4515,7 +4515,7 @@ auto handler_vssseg6e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4529,7 +4529,7 @@ auto handler_vssseg7e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4543,7 +4543,7 @@ auto handler_vssseg8e16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4557,7 +4557,7 @@ auto handler_vsuxei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4571,7 +4571,7 @@ auto handler_vsuxseg2ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4585,7 +4585,7 @@ auto handler_vsuxseg3ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4599,7 +4599,7 @@ auto handler_vsuxseg4ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4613,7 +4613,7 @@ auto handler_vsuxseg5ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4627,7 +4627,7 @@ auto handler_vsuxseg6ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4641,7 +4641,7 @@ auto handler_vsuxseg7ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4655,7 +4655,7 @@ auto handler_vsuxseg8ei16_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4669,7 +4669,7 @@ auto handler_vse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4683,7 +4683,7 @@ auto handler_vsseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4697,7 +4697,7 @@ auto handler_vsseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4711,7 +4711,7 @@ auto handler_vsseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4725,7 +4725,7 @@ auto handler_vsseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4739,7 +4739,7 @@ auto handler_vsseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4753,7 +4753,7 @@ auto handler_vsseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4767,7 +4767,7 @@ auto handler_vsseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4781,7 +4781,7 @@ auto handler_vsoxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4795,7 +4795,7 @@ auto handler_vsoxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4809,7 +4809,7 @@ auto handler_vsoxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4823,7 +4823,7 @@ auto handler_vsoxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4837,7 +4837,7 @@ auto handler_vsoxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4851,7 +4851,7 @@ auto handler_vsoxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4865,7 +4865,7 @@ auto handler_vsoxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4879,7 +4879,7 @@ auto handler_vsoxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4893,7 +4893,7 @@ auto handler_vsse32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4907,7 +4907,7 @@ auto handler_vssseg2e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4921,7 +4921,7 @@ auto handler_vssseg3e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4935,7 +4935,7 @@ auto handler_vssseg4e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4949,7 +4949,7 @@ auto handler_vssseg5e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4963,7 +4963,7 @@ auto handler_vssseg6e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4977,7 +4977,7 @@ auto handler_vssseg7e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -4991,7 +4991,7 @@ auto handler_vssseg8e32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5005,7 +5005,7 @@ auto handler_vsuxei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5019,7 +5019,7 @@ auto handler_vsuxseg2ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5033,7 +5033,7 @@ auto handler_vsuxseg3ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5047,7 +5047,7 @@ auto handler_vsuxseg4ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5061,7 +5061,7 @@ auto handler_vsuxseg5ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5075,7 +5075,7 @@ auto handler_vsuxseg6ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5089,7 +5089,7 @@ auto handler_vsuxseg7ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5103,7 +5103,7 @@ auto handler_vsuxseg8ei32_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5117,7 +5117,7 @@ auto handler_vse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5131,7 +5131,7 @@ auto handler_vsseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5145,7 +5145,7 @@ auto handler_vsseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5159,7 +5159,7 @@ auto handler_vsseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5173,7 +5173,7 @@ auto handler_vsseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5187,7 +5187,7 @@ auto handler_vsseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5201,7 +5201,7 @@ auto handler_vsseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5215,7 +5215,7 @@ auto handler_vsseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5229,7 +5229,7 @@ auto handler_vsoxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5243,7 +5243,7 @@ auto handler_vsoxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5257,7 +5257,7 @@ auto handler_vsoxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5271,7 +5271,7 @@ auto handler_vsoxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5285,7 +5285,7 @@ auto handler_vsoxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5299,7 +5299,7 @@ auto handler_vsoxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5313,7 +5313,7 @@ auto handler_vsoxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5327,7 +5327,7 @@ auto handler_vsoxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5341,7 +5341,7 @@ auto handler_vsse64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5355,7 +5355,7 @@ auto handler_vssseg2e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5369,7 +5369,7 @@ auto handler_vssseg3e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5383,7 +5383,7 @@ auto handler_vssseg4e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5397,7 +5397,7 @@ auto handler_vssseg5e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5411,7 +5411,7 @@ auto handler_vssseg6e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5425,7 +5425,7 @@ auto handler_vssseg7e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5439,7 +5439,7 @@ auto handler_vssseg8e64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5453,7 +5453,7 @@ auto handler_vsuxei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5467,7 +5467,7 @@ auto handler_vsuxseg2ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5481,7 +5481,7 @@ auto handler_vsuxseg3ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5495,7 +5495,7 @@ auto handler_vsuxseg4ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5509,7 +5509,7 @@ auto handler_vsuxseg5ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5523,7 +5523,7 @@ auto handler_vsuxseg6ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5537,7 +5537,7 @@ auto handler_vsuxseg7ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsuxseg8ei64_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5610,7 +5610,7 @@ auto handler_sw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vsetvli(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5624,7 +5624,7 @@ auto handler_vsetvli(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vaadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5638,7 +5638,7 @@ auto handler_vaadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vaaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5652,7 +5652,7 @@ auto handler_vaaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vasub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5666,7 +5666,7 @@ auto handler_vasub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vasubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5680,7 +5680,7 @@ auto handler_vasubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vcompress_vm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5694,7 +5694,7 @@ auto handler_vcompress_vm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmand_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5708,7 +5708,7 @@ auto handler_vmand_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmandn_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5722,7 +5722,7 @@ auto handler_vmandn_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmnand_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5736,7 +5736,7 @@ auto handler_vmnand_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmnor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5750,7 +5750,7 @@ auto handler_vmnor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5764,7 +5764,7 @@ auto handler_vmor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmorn_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5778,7 +5778,7 @@ auto handler_vmorn_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmxnor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5792,7 +5792,7 @@ auto handler_vmxnor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmxor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5806,7 +5806,7 @@ auto handler_vmxor_mm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredand_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5820,7 +5820,7 @@ auto handler_vredand_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredmax_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5834,7 +5834,7 @@ auto handler_vredmax_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredmaxu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5848,7 +5848,7 @@ auto handler_vredmaxu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredmin_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5862,7 +5862,7 @@ auto handler_vredmin_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredminu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5876,7 +5876,7 @@ auto handler_vredminu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredor_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5890,7 +5890,7 @@ auto handler_vredor_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredsum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5904,7 +5904,7 @@ auto handler_vredsum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vredxor_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5918,7 +5918,7 @@ auto handler_vredxor_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vcpop_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5931,7 +5931,7 @@ auto handler_vcpop_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfirst_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5945,7 +5945,7 @@ auto handler_vfirst_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv_x_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5957,7 +5957,7 @@ auto handler_vmv_x_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vid_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5970,7 +5970,7 @@ auto handler_vid_v(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_viota_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5983,7 +5983,7 @@ auto handler_viota_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsbf_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -5996,7 +5996,7 @@ auto handler_vmsbf_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsif_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6009,7 +6009,7 @@ auto handler_vmsif_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsof_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6022,7 +6022,7 @@ auto handler_vmsof_m(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsext_vf2(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6036,7 +6036,7 @@ auto handler_vsext_vf2(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsext_vf4(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6050,7 +6050,7 @@ auto handler_vsext_vf4(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsext_vf8(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6064,7 +6064,7 @@ auto handler_vsext_vf8(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vzext_vf2(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6078,7 +6078,7 @@ auto handler_vzext_vf2(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vzext_vf4(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6092,7 +6092,7 @@ auto handler_vzext_vf4(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vzext_vf8(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6106,7 +6106,7 @@ auto handler_vzext_vf8(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vaadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6120,7 +6120,7 @@ auto handler_vaadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vaaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6134,7 +6134,7 @@ auto handler_vaaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vasub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6148,7 +6148,7 @@ auto handler_vasub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vasubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6162,7 +6162,7 @@ auto handler_vasubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv_s_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6175,7 +6175,7 @@ auto handler_vmv_s_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vslide1down_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6189,7 +6189,7 @@ auto handler_vslide1down_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vslide1up_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6203,7 +6203,7 @@ auto handler_vslide1up_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vadc_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6217,7 +6217,7 @@ auto handler_vadc_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vadd_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6231,7 +6231,7 @@ auto handler_vadd_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vand_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6245,7 +6245,7 @@ auto handler_vand_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmseq_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6259,7 +6259,7 @@ auto handler_vmseq_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsgt_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6273,7 +6273,7 @@ auto handler_vmsgt_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsgtu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6287,7 +6287,7 @@ auto handler_vmsgtu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsle_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6301,7 +6301,7 @@ auto handler_vmsle_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsleu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6315,7 +6315,7 @@ auto handler_vmsleu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsne_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6328,7 +6328,7 @@ auto handler_vmsne_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vor_vi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6342,7 +6342,7 @@ auto handler_vor_vi(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vrgather_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6356,7 +6356,7 @@ auto handler_vrgather_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vrsub_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6370,7 +6370,7 @@ auto handler_vrsub_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vslidedown_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6384,7 +6384,7 @@ auto handler_vslidedown_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vslideup_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6398,7 +6398,7 @@ auto handler_vslideup_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vxor_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6412,7 +6412,7 @@ auto handler_vxor_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadc_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6426,7 +6426,7 @@ auto handler_vmadc_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadc_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6440,7 +6440,7 @@ auto handler_vmadc_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmerge_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6454,7 +6454,7 @@ auto handler_vmerge_vim(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv_v_i(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6467,7 +6467,7 @@ auto handler_vmv_v_i(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vadc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6481,7 +6481,7 @@ auto handler_vadc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6495,7 +6495,7 @@ auto handler_vadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vand_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6509,7 +6509,7 @@ auto handler_vand_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmax_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6523,7 +6523,7 @@ auto handler_vmax_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmaxu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6537,7 +6537,7 @@ auto handler_vmaxu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmin_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6551,7 +6551,7 @@ auto handler_vmin_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vminu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6565,7 +6565,7 @@ auto handler_vminu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmseq_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6579,7 +6579,7 @@ auto handler_vmseq_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsle_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6593,7 +6593,7 @@ auto handler_vmsle_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsleu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6607,7 +6607,7 @@ auto handler_vmsleu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmslt_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6621,7 +6621,7 @@ auto handler_vmslt_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsltu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6635,7 +6635,7 @@ auto handler_vmsltu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsne_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6648,7 +6648,7 @@ auto handler_vmsne_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vor_vv(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6662,7 +6662,7 @@ auto handler_vor_vv(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vrgather_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6676,7 +6676,7 @@ auto handler_vrgather_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6690,7 +6690,7 @@ auto handler_vrgatherei16_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsbc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6704,7 +6704,7 @@ auto handler_vsbc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6718,7 +6718,7 @@ auto handler_vsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vxor_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6732,7 +6732,7 @@ auto handler_vxor_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6746,7 +6746,7 @@ auto handler_vmadc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6760,7 +6760,7 @@ auto handler_vmadc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmerge_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6774,7 +6774,7 @@ auto handler_vmerge_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv_v_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6787,7 +6787,7 @@ auto handler_vmv_v_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsbc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6801,7 +6801,7 @@ auto handler_vmsbc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsbc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6815,7 +6815,7 @@ auto handler_vmsbc_vvm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vadc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6829,7 +6829,7 @@ auto handler_vadc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6843,7 +6843,7 @@ auto handler_vadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vand_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6857,7 +6857,7 @@ auto handler_vand_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmax_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6871,7 +6871,7 @@ auto handler_vmax_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmaxu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6885,7 +6885,7 @@ auto handler_vmaxu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmin_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6899,7 +6899,7 @@ auto handler_vmin_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vminu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6913,7 +6913,7 @@ auto handler_vminu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmseq_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6927,7 +6927,7 @@ auto handler_vmseq_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsgt_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6941,7 +6941,7 @@ auto handler_vmsgt_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsgtu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6955,7 +6955,7 @@ auto handler_vmsgtu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsle_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6969,7 +6969,7 @@ auto handler_vmsle_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsleu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6983,7 +6983,7 @@ auto handler_vmsleu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmslt_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -6997,7 +6997,7 @@ auto handler_vmslt_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsltu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7011,7 +7011,7 @@ auto handler_vmsltu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsne_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7024,7 +7024,7 @@ auto handler_vmsne_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vor_vx(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7038,7 +7038,7 @@ auto handler_vor_vx(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_vrgather_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7052,7 +7052,7 @@ auto handler_vrgather_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vrsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7066,7 +7066,7 @@ auto handler_vrsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsbc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7080,7 +7080,7 @@ auto handler_vsbc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vslidedown_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7094,7 +7094,7 @@ auto handler_vslidedown_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vslideup_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7108,7 +7108,7 @@ auto handler_vslideup_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7122,7 +7122,7 @@ auto handler_vsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vxor_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7136,7 +7136,7 @@ auto handler_vxor_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7150,7 +7150,7 @@ auto handler_vmadc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7164,7 +7164,7 @@ auto handler_vmadc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmerge_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7178,7 +7178,7 @@ auto handler_vmerge_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv_v_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7191,7 +7191,7 @@ auto handler_vmv_v_x(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsbc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7205,7 +7205,7 @@ auto handler_vmsbc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmsbc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7219,7 +7219,7 @@ auto handler_vmsbc_vxm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vdiv_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7233,7 +7233,7 @@ auto handler_vdiv_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vdivu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7247,7 +7247,7 @@ auto handler_vdivu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7261,7 +7261,7 @@ auto handler_vmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7275,7 +7275,7 @@ auto handler_vmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7289,7 +7289,7 @@ auto handler_vmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmulh_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7303,7 +7303,7 @@ auto handler_vmulh_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmulhsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7317,7 +7317,7 @@ auto handler_vmulhsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmulhu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7331,7 +7331,7 @@ auto handler_vmulhu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7345,7 +7345,7 @@ auto handler_vnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7359,7 +7359,7 @@ auto handler_vnmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vrem_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7373,7 +7373,7 @@ auto handler_vrem_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vremu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7387,7 +7387,7 @@ auto handler_vremu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7401,7 +7401,7 @@ auto handler_vwadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwadd_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7415,7 +7415,7 @@ auto handler_vwadd_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7429,7 +7429,7 @@ auto handler_vwaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwaddu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7443,7 +7443,7 @@ auto handler_vwaddu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7457,7 +7457,7 @@ auto handler_vwmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7471,7 +7471,7 @@ auto handler_vwmaccsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmaccu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7485,7 +7485,7 @@ auto handler_vwmaccu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7499,7 +7499,7 @@ auto handler_vwmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmulsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7513,7 +7513,7 @@ auto handler_vwmulsu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmulu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7527,7 +7527,7 @@ auto handler_vwmulu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7541,7 +7541,7 @@ auto handler_vwsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsub_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7555,7 +7555,7 @@ auto handler_vwsub_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7569,7 +7569,7 @@ auto handler_vwsubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsubu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7583,7 +7583,7 @@ auto handler_vwsubu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vdiv_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7597,7 +7597,7 @@ auto handler_vdiv_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vdivu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7611,7 +7611,7 @@ auto handler_vdivu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmacc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7625,7 +7625,7 @@ auto handler_vmacc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7639,7 +7639,7 @@ auto handler_vmadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7653,7 +7653,7 @@ auto handler_vmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmulh_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7667,7 +7667,7 @@ auto handler_vmulh_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmulhsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7681,7 +7681,7 @@ auto handler_vmulhsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmulhu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7695,7 +7695,7 @@ auto handler_vmulhu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnmsac_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7709,7 +7709,7 @@ auto handler_vnmsac_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnmsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7723,7 +7723,7 @@ auto handler_vnmsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vrem_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7737,7 +7737,7 @@ auto handler_vrem_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vremu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7751,7 +7751,7 @@ auto handler_vremu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7765,7 +7765,7 @@ auto handler_vwadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwadd_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7779,7 +7779,7 @@ auto handler_vwadd_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7793,7 +7793,7 @@ auto handler_vwaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwaddu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7807,7 +7807,7 @@ auto handler_vwaddu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmacc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7821,7 +7821,7 @@ auto handler_vwmacc_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7835,7 +7835,7 @@ auto handler_vwmaccsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmaccu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7849,7 +7849,7 @@ auto handler_vwmaccu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmaccus_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7863,7 +7863,7 @@ auto handler_vwmaccus_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7877,7 +7877,7 @@ auto handler_vwmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmulsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7891,7 +7891,7 @@ auto handler_vwmulsu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwmulu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7905,7 +7905,7 @@ auto handler_vwmulu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7919,7 +7919,7 @@ auto handler_vwsub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsub_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7933,7 +7933,7 @@ auto handler_vwsub_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7947,7 +7947,7 @@ auto handler_vwsubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwsubu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7961,7 +7961,7 @@ auto handler_vwsubu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7975,7 +7975,7 @@ auto handler_vfadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmax_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -7989,7 +7989,7 @@ auto handler_vfmax_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmin_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8003,7 +8003,7 @@ auto handler_vfmin_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmv_s_f(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8016,7 +8016,7 @@ auto handler_vfmv_s_f(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsgnj_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8030,7 +8030,7 @@ auto handler_vfsgnj_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8044,7 +8044,7 @@ auto handler_vfsgnjn_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8058,7 +8058,7 @@ auto handler_vfsgnjx_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfslide1down_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8072,7 +8072,7 @@ auto handler_vfslide1down_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfslide1up_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8086,7 +8086,7 @@ auto handler_vfslide1up_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8100,7 +8100,7 @@ auto handler_vfsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfeq_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8114,7 +8114,7 @@ auto handler_vmfeq_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfge_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8128,7 +8128,7 @@ auto handler_vmfge_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfgt_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8142,7 +8142,7 @@ auto handler_vmfgt_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfle_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8156,7 +8156,7 @@ auto handler_vmfle_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmflt_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8170,7 +8170,7 @@ auto handler_vmflt_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfne_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8184,7 +8184,7 @@ auto handler_vmfne_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmerge_vfm(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8198,7 +8198,7 @@ auto handler_vfmerge_vfm(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmv_v_f(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8211,7 +8211,7 @@ auto handler_vfmv_v_f(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8225,7 +8225,7 @@ auto handler_vfadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmax_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8239,7 +8239,7 @@ auto handler_vfmax_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmin_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8253,7 +8253,7 @@ auto handler_vfmin_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmv_f_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8266,7 +8266,7 @@ auto handler_vfmv_f_s(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfredmax_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8280,7 +8280,7 @@ auto handler_vfredmax_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfredmin_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8294,7 +8294,7 @@ auto handler_vfredmin_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfredosum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8308,7 +8308,7 @@ auto handler_vfredosum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfredusum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8322,7 +8322,7 @@ auto handler_vfredusum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsgnj_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8336,7 +8336,7 @@ auto handler_vfsgnj_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8350,7 +8350,7 @@ auto handler_vfsgnjn_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8364,7 +8364,7 @@ auto handler_vfsgnjx_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8378,7 +8378,7 @@ auto handler_vfsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfeq_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8392,7 +8392,7 @@ auto handler_vmfeq_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfle_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8406,7 +8406,7 @@ auto handler_vmfle_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmflt_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8420,7 +8420,7 @@ auto handler_vmflt_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmfne_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8434,7 +8434,7 @@ auto handler_vmfne_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfclass_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8448,7 +8448,7 @@ auto handler_vfclass_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfrec7_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8462,7 +8462,7 @@ auto handler_vfrec7_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8476,7 +8476,7 @@ auto handler_vfrsqrt7_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfsqrt_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8490,7 +8490,7 @@ auto handler_vfsqrt_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8504,7 +8504,7 @@ auto handler_vfcvt_f_x_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8518,7 +8518,7 @@ auto handler_vfcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8532,7 +8532,7 @@ auto handler_vfcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8546,7 +8546,7 @@ auto handler_vfcvt_rtz_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8560,7 +8560,7 @@ auto handler_vfcvt_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8574,7 +8574,7 @@ auto handler_vfcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8588,7 +8588,7 @@ auto handler_vfncvt_f_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8602,7 +8602,7 @@ auto handler_vfncvt_f_x_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8616,7 +8616,7 @@ auto handler_vfncvt_f_xu_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8630,7 +8630,7 @@ auto handler_vfncvt_rod_f_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8645,7 +8645,7 @@ auto handler_vfncvt_rtz_x_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 auto handler_vfncvt_rtz_xu_f_w(CPU &cpu,
                                [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8659,7 +8659,7 @@ auto handler_vfncvt_rtz_xu_f_w(CPU &cpu,
 
 auto handler_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8673,7 +8673,7 @@ auto handler_vfncvt_x_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8687,7 +8687,7 @@ auto handler_vfncvt_xu_f_w(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8701,7 +8701,7 @@ auto handler_vfwcvt_f_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8715,7 +8715,7 @@ auto handler_vfwcvt_f_x_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8729,7 +8729,7 @@ auto handler_vfwcvt_f_xu_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8744,7 +8744,7 @@ auto handler_vfwcvt_rtz_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 auto handler_vfwcvt_rtz_xu_f_v(CPU &cpu,
                                [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8758,7 +8758,7 @@ auto handler_vfwcvt_rtz_xu_f_v(CPU &cpu,
 
 auto handler_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8772,7 +8772,7 @@ auto handler_vfwcvt_x_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8786,7 +8786,7 @@ auto handler_vfwcvt_xu_f_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfdiv_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8800,7 +8800,7 @@ auto handler_vfdiv_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8814,7 +8814,7 @@ auto handler_vfmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8828,7 +8828,7 @@ auto handler_vfmadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8842,7 +8842,7 @@ auto handler_vfmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8856,7 +8856,7 @@ auto handler_vfmsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmul_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8870,7 +8870,7 @@ auto handler_vfmul_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8884,7 +8884,7 @@ auto handler_vfnmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8898,7 +8898,7 @@ auto handler_vfnmadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8912,7 +8912,7 @@ auto handler_vfnmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8926,7 +8926,7 @@ auto handler_vfnmsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfrdiv_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8940,7 +8940,7 @@ auto handler_vfrdiv_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfrsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8954,7 +8954,7 @@ auto handler_vfrsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8968,7 +8968,7 @@ auto handler_vfwadd_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwadd_wf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8982,7 +8982,7 @@ auto handler_vfwadd_wf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -8996,7 +8996,7 @@ auto handler_vfwmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9010,7 +9010,7 @@ auto handler_vfwmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwmul_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9024,7 +9024,7 @@ auto handler_vfwmul_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9038,7 +9038,7 @@ auto handler_vfwnmacc_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9052,7 +9052,7 @@ auto handler_vfwnmsac_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9066,7 +9066,7 @@ auto handler_vfwsub_vf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwsub_wf(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9080,7 +9080,7 @@ auto handler_vfwsub_wf(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfdiv_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9094,7 +9094,7 @@ auto handler_vfdiv_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9108,7 +9108,7 @@ auto handler_vfmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9122,7 +9122,7 @@ auto handler_vfmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9136,7 +9136,7 @@ auto handler_vfmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9150,7 +9150,7 @@ auto handler_vfmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9164,7 +9164,7 @@ auto handler_vfmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9178,7 +9178,7 @@ auto handler_vfnmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9192,7 +9192,7 @@ auto handler_vfnmadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9206,7 +9206,7 @@ auto handler_vfnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfnmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9220,7 +9220,7 @@ auto handler_vfnmsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9234,7 +9234,7 @@ auto handler_vfwadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwadd_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9248,7 +9248,7 @@ auto handler_vfwadd_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9262,7 +9262,7 @@ auto handler_vfwmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9276,7 +9276,7 @@ auto handler_vfwmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9290,7 +9290,7 @@ auto handler_vfwmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9304,7 +9304,7 @@ auto handler_vfwnmacc_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9318,7 +9318,7 @@ auto handler_vfwnmsac_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwredosum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9332,7 +9332,7 @@ auto handler_vfwredosum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwredusum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9346,7 +9346,7 @@ auto handler_vfwredusum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9360,7 +9360,7 @@ auto handler_vfwsub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vfwsub_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask | mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9374,7 +9374,7 @@ auto handler_vfwsub_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnclip_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9388,7 +9388,7 @@ auto handler_vnclip_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnclipu_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9402,7 +9402,7 @@ auto handler_vnclipu_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnsra_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9416,7 +9416,7 @@ auto handler_vnsra_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnsrl_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9430,7 +9430,7 @@ auto handler_vnsrl_wi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsadd_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9444,7 +9444,7 @@ auto handler_vsadd_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsaddu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9458,7 +9458,7 @@ auto handler_vsaddu_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsll_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9472,7 +9472,7 @@ auto handler_vsll_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsra_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9486,7 +9486,7 @@ auto handler_vsra_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsrl_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9500,7 +9500,7 @@ auto handler_vsrl_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssra_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9514,7 +9514,7 @@ auto handler_vssra_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssrl_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9528,7 +9528,7 @@ auto handler_vssrl_vi(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv1r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9541,7 +9541,7 @@ auto handler_vmv1r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv2r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9554,7 +9554,7 @@ auto handler_vmv2r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv4r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9567,7 +9567,7 @@ auto handler_vmv4r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vmv8r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9580,7 +9580,7 @@ auto handler_vmv8r_v(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnclip_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9594,7 +9594,7 @@ auto handler_vnclip_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnclipu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9608,7 +9608,7 @@ auto handler_vnclipu_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnsra_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9622,7 +9622,7 @@ auto handler_vnsra_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnsrl_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9636,7 +9636,7 @@ auto handler_vnsrl_wv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9650,7 +9650,7 @@ auto handler_vsadd_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9664,7 +9664,7 @@ auto handler_vsaddu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsll_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9678,7 +9678,7 @@ auto handler_vsll_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9692,7 +9692,7 @@ auto handler_vsmul_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsra_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9706,7 +9706,7 @@ auto handler_vsra_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsrl_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9720,7 +9720,7 @@ auto handler_vsrl_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssra_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9734,7 +9734,7 @@ auto handler_vssra_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssrl_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9748,7 +9748,7 @@ auto handler_vssrl_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9762,7 +9762,7 @@ auto handler_vssub_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9776,7 +9776,7 @@ auto handler_vssubu_vv(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwredsum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9790,7 +9790,7 @@ auto handler_vwredsum_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vwredsumu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9804,7 +9804,7 @@ auto handler_vwredsumu_vs(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnclip_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9818,7 +9818,7 @@ auto handler_vnclip_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnclipu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9832,7 +9832,7 @@ auto handler_vnclipu_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnsra_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9846,7 +9846,7 @@ auto handler_vnsra_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vnsrl_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9860,7 +9860,7 @@ auto handler_vnsrl_wx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9874,7 +9874,7 @@ auto handler_vsadd_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9888,7 +9888,7 @@ auto handler_vsaddu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsll_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9902,7 +9902,7 @@ auto handler_vsll_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9916,7 +9916,7 @@ auto handler_vsmul_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsra_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9930,7 +9930,7 @@ auto handler_vsra_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsrl_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9944,7 +9944,7 @@ auto handler_vsrl_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssra_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9958,7 +9958,7 @@ auto handler_vssra_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssrl_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9972,7 +9972,7 @@ auto handler_vssrl_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -9986,7 +9986,7 @@ auto handler_vssub_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vssubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10000,7 +10000,7 @@ auto handler_vssubu_vx(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_vsetivli(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10013,7 +10013,7 @@ auto handler_vsetivli(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_vsetvl(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_vs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_vs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10026,7 +10026,7 @@ auto handler_vsetvl(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 auto handler_c_fldsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10039,7 +10039,7 @@ auto handler_c_fldsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_c_flwsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10052,7 +10052,7 @@ auto handler_c_flwsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_c_fsdsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10065,7 +10065,7 @@ auto handler_c_fsdsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
 
 auto handler_c_fswsp(CPU &cpu, [[maybe_unused]] Instruction const insn)
     -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10254,7 +10254,7 @@ auto handler_c_addi4spn(CPU &cpu, [[maybe_unused]] Instruction const insn)
 }
 
 auto handler_c_fld(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10267,7 +10267,7 @@ auto handler_c_fld(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_c_flw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10280,7 +10280,7 @@ auto handler_c_flw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_c_fsd(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }
@@ -10293,7 +10293,7 @@ auto handler_c_fsd(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 }
 
 auto handler_c_fsw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
-  if (is_state_off(cpu, mstatus_fs_mask)) [[unlikely]] {
+  if (is_state_off(cpu.state, mstatus_fs_mask)) [[unlikely]] {
     handler_illegal(cpu, insn);
     return;
   }

@@ -26,7 +26,7 @@ inline constexpr bool host_is_ieee = std::numeric_limits<float>::is_iec559 &&
 /// inexact, which most operations raise, has to be set already.
 inline auto can_use_host(CPU const *cpu, reg_t const rm) -> bool {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
-  auto const inexact = (cpu->csrs[fcsr] & softfloat_flag_inexact) != 0;
+  auto const inexact = (cpu->state.csrs[fcsr] & softfloat_flag_inexact) != 0;
   return host_is_ieee && inexact &&
          to_softfloat_rm(cpu, rm) == softfloat_round_near_even;
 }

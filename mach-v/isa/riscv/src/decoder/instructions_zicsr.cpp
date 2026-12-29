@@ -38,7 +38,7 @@ auto access_csr(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr)
   constexpr auto kind = OpBits & ~csr_op_imm;
   auto const old = csr_read(*cpu, csr);
   if (writes_csr(OpBits, src)) {
-    auto value = is_imm ? src : cpu->read_reg(src);
+    auto value = is_imm ? src : cpu->state.read_reg(src);
     if constexpr (kind == csr_op_rs) {
       value = old | value;
     } else if constexpr (kind == csr_op_rc) {
@@ -50,7 +50,7 @@ auto access_csr(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr)
       return false;
     }
   }
-  cpu->write_reg(rd, old);
+  cpu->state.write_reg(rd, old);
   return true;
 }
 

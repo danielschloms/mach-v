@@ -3,9 +3,9 @@
  * @author Daniel Schloms
  * @brief Reading and writing CSRs as the Zicsr instructions see them.
  *
- * Most CSRs are plain: a Zicsr instruction accesses CPU::csrs directly. The
- * others are views of the state of another CSR, do not take every value, or are
- * counters.
+ * Most CSRs are plain: a Zicsr instruction accesses isa::State::csrs directly.
+ * The others are views of the state of another CSR, do not take every value, or
+ * are counters.
  */
 
 #pragma once
@@ -16,9 +16,9 @@
 #include <cpu/cpu.hpp>
 #include <machine/clock.hpp>
 
-/// Whether Zicsr instructions access CPU::csrs[number] without any conversion.
-/// Compiled code does so inline, and calls csr_read() and csr_write() for the
-/// other CSRs.
+/// Whether Zicsr instructions access isa::State::csrs[number] without any
+/// conversion. Compiled code does so inline, and calls csr_read() and
+/// csr_write() for the other CSRs.
 constexpr auto is_plain_csr(reg_t const number) -> bool {
   switch (number) {
   case fflags:
@@ -117,13 +117,13 @@ inline auto is_legal_csr_access(CPU const &cpu, reg_t const number,
                                 bool const writes) -> bool {
   auto const state = csr_states[number];
   return csr_kinds[number] != CsrKind::missing &&
-         (cpu.csrs[mstatus] & state) == state &&
+         (cpu.state.csrs[mstatus] & state) == state &&
          !(writes && is_read_only_csr(number));
 }
 
 /// The value of a CSR
 inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
-  auto const &csrs = cpu.csrs;
+  auto const &csrs = cpu.state.csrs;
   if (csr_kinds[number] == CsrKind::plain) [[likely]] {
     return csrs[number];
   }
@@ -138,10 +138,10 @@ inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
     return (csrs[vxrm] << vcsr_vxrm_shift) | csrs[vxsat];
   case cycle:
   case mcycle:
-    return static_cast<reg_t>(read_counter(cpu, cpu.cycle_offset));
+    return static_cast<reg_t>(read_counter(cpu, cpu.state.cycle_offset));
   case instret:
   case minstret:
-    return static_cast<reg_t>(read_counter(cpu, cpu.instret_offset));
+    return static_cast<reg_t>(read_counter(cpu, cpu.state.instret_offset));
   case time_csr:
     return static_cast<reg_t>(machine::read_clock());
   // The upper halves, RV32 only
@@ -149,10 +149,11 @@ inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
     return static_cast<reg_t>(machine::read_clock() >> 32U);
   case cycleh:
   case mcycleh:
-    return static_cast<reg_t>(read_counter(cpu, cpu.cycle_offset) >> 32U);
+    return static_cast<reg_t>(read_counter(cpu, cpu.state.cycle_offset) >> 32U);
   case instreth:
   case minstreth:
-    return static_cast<reg_t>(read_counter(cpu, cpu.instret_offset) >> 32U);
+    return static_cast<reg_t>(read_counter(cpu, cpu.state.instret_offset) >>
+                              32U);
   default:
     return csrs[number];
   }
@@ -160,7 +161,7 @@ inline auto csr_read(CPU const &cpu, reg_t const number) -> reg_t {
 
 /// Write a CSR, which must not be a read-only one
 inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
-  auto &csrs = cpu.csrs;
+  auto &csrs = cpu.state.csrs;
   if (csr_kinds[number] == CsrKind::plain) [[likely]] {
     csrs[number] = value;
     return;
@@ -186,20 +187,24 @@ inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
     csrs[vxrm] = (value >> vcsr_vxrm_shift) & vxrm_mask;
     break;
   case mcycle:
-    write_counter(cpu, cpu.cycle_offset,
-                  with_low_half(read_counter(cpu, cpu.cycle_offset), value));
+    write_counter(
+        cpu, cpu.state.cycle_offset,
+        with_low_half(read_counter(cpu, cpu.state.cycle_offset), value));
     break;
   case minstret:
-    write_counter(cpu, cpu.instret_offset,
-                  with_low_half(read_counter(cpu, cpu.instret_offset), value));
+    write_counter(
+        cpu, cpu.state.instret_offset,
+        with_low_half(read_counter(cpu, cpu.state.instret_offset), value));
     break;
   case mcycleh:
-    write_counter(cpu, cpu.cycle_offset,
-                  with_high_half(read_counter(cpu, cpu.cycle_offset), value));
+    write_counter(
+        cpu, cpu.state.cycle_offset,
+        with_high_half(read_counter(cpu, cpu.state.cycle_offset), value));
     break;
   case minstreth:
-    write_counter(cpu, cpu.instret_offset,
-                  with_high_half(read_counter(cpu, cpu.instret_offset), value));
+    write_counter(
+        cpu, cpu.state.instret_offset,
+        with_high_half(read_counter(cpu, cpu.state.instret_offset), value));
     break;
   case mstatus:
     csrs[mstatus] = legal_mstatus(value);

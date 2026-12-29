@@ -127,7 +127,7 @@ auto Emitter::reg(unsigned const reg) const -> Rv {
 }
 
 auto Emitter::sync_registers(CPU &cpu) -> void {
-  auto const &registers = cpu.registers;
+  auto const &registers = cpu.state.registers;
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto const begin = reinterpret_cast<uintptr_t>(registers.data());
   auto *const next = gcc_jit_function_new_block(jit_.function, "synced");

@@ -107,7 +107,7 @@ auto GCCJIT::print_recorded(gcc_jit_block *const block,
 
 auto GCCJIT::print_reads(gcc_jit_block *const block) -> void {
   if (traced_call_) {
-    print_recorded(block, cpu_->reads);
+    print_recorded(block, cpu_->state.reads);
   }
   for (auto const &[reg, value] : traced_reads_) {
     print_register(block, read_format, reg, gcc_jit_lvalue_as_rvalue(value));
@@ -120,7 +120,7 @@ auto GCCJIT::print_reads(gcc_jit_block *const block) -> void {
 
 auto GCCJIT::print_write(gcc_jit_block *const block) -> void {
   if (traced_call_) {
-    print_recorded(block, cpu_->writes);
+    print_recorded(block, cpu_->state.writes);
   }
   traced_call_ = false;
   if (traced_rd_ != zero) {

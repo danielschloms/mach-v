@@ -334,7 +334,7 @@ class DecoderWriter:
             fields = operand_fields(self.instr_dict_[insn]["variable_fields"])
             states = " | ".join(required_states(self.instr_dict_[insn]))
             check = (
-                f"  if (is_state_off(cpu, {states})) [[unlikely]] {{\n"
+                f"  if (is_state_off(cpu.state, {states})) [[unlikely]] {{\n"
                 f"    {ILLEGAL_HANDLER}(cpu, insn);\n"
                 f"    return;\n"
                 f"  }}\n"

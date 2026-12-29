@@ -37,8 +37,8 @@ public:
       : MemoryMappedDevice(base_address, sizeof(uint64_t) * (nHarts + 1),
                            name) {
     for (size_t i = 0; i < nHarts; ++i) {
-      mie_ptr_[i] = &cpus[i]->csrs[mie];
-      mip_ptr_[i] = &cpus[i]->csrs[mip];
+      mie_ptr_[i] = &cpus[i]->state.csrs[mie];
+      mip_ptr_[i] = &cpus[i]->state.csrs[mip];
     }
   }
 

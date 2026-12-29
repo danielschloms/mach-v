@@ -56,13 +56,13 @@ auto load_f32(CPU *cpu, reg_t const rd, reg_t const address) -> bool {
   if (!MMU::mmu_read(address, &value, single_bytes)) {
     return false;
   }
-  cpu->write_freg_f32(rd, float32_t{value});
+  cpu->state.write_freg_f32(rd, float32_t{value});
   return true;
 }
 
 // Stores the low bits, whether they are NaN-boxed or not
 auto store_f32(CPU *cpu, reg_t const rs2, reg_t const address) -> bool {
-  return MMU::mmu_write(address, cpu->freg_ptr(rs2), single_bytes);
+  return MMU::mmu_write(address, cpu->state.freg_ptr(rs2), single_bytes);
 }
 
 auto f32_is_nan(float32_t const value) -> bool {
@@ -403,7 +403,8 @@ auto insn_fmv_w_x(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.w.x", f_name(rd), abi_name_table[rs1]);
 #endif
-  cpu.write_freg_f32(rd, float32_t{static_cast<uint32_t>(cpu.read_reg(rs1))});
+  cpu.state.write_freg_f32(
+      rd, float32_t{static_cast<uint32_t>(cpu.state.read_reg(rs1))});
   if (jit.enabled) {
     jit.translate_move_x_to_f(cpu, rd, rs1, single_bytes, pc_increment);
   }
@@ -416,8 +417,8 @@ auto insn_fmv_x_w(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
   asm_r(cpu, "fmv.x.w", abi_name_table[rd], f_name(rs1));
 #endif
   // The low 32 bits, whether NaN-boxed or not
-  cpu.write_sreg_i32(
-      rd, static_cast<int32_t>(static_cast<uint32_t>(*cpu.freg_ptr(rs1))));
+  cpu.state.write_sreg_i32(rd, static_cast<int32_t>(static_cast<uint32_t>(
+                                   *cpu.state.freg_ptr(rs1))));
   if (jit.enabled) {
     jit.translate_move_f_to_x(cpu, rd, rs1, single_bytes, pc_increment);
   }

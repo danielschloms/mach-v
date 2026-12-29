@@ -211,8 +211,9 @@ public:
       return gcc_jit_function_new_temp(function, nullptr,
                                        parent->types.reg_type);
     }
-    return state_cache.local(&cpu_->registers[reg], parent->types.reg_type,
-                             parent->types.reg_ptr_type, true);
+    return state_cache.local(&cpu_->state.registers[reg],
+                             parent->types.reg_type, parent->types.reg_ptr_type,
+                             true);
   }
 
   /// Value of guest register @a reg; x0 is the constant 0
@@ -221,7 +222,7 @@ public:
       return imm_rval(0, false);
     }
     return gcc_jit_lvalue_as_rvalue(
-        state_cache.local(&cpu_->registers[reg], parent->types.reg_type,
+        state_cache.local(&cpu_->state.registers[reg], parent->types.reg_type,
                           parent->types.reg_ptr_type, false));
   }
 
@@ -480,7 +481,7 @@ public:
                        std::initializer_list<reg_t> sources, reg_t rd) -> void;
 
   /// Trace the current instruction with what the function it calls adds to
-  /// CPU::reads and CPU::writes, instead of trace_registers()
+  /// isa::State::reads and isa::State::writes, instead of trace_registers()
   auto trace_call() -> void {
     traced_call_ = true;
     traces_memory_ = true;

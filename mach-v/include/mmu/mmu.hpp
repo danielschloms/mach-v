@@ -113,9 +113,9 @@ memory_access_fault(isa::addr_t address, uint32_t n_bytes,
 
 #ifdef PRINT_RW
 /// @name Trace of the memory accesses of the current instruction
-/// Printed with its registers (CPU::reads, CPU::writes). All functions above
-/// add their accesses; code that accesses plain memory directly has to call
-/// trace_memory_read() or, after the write, trace_memory_write().
+/// Printed with its registers (isa::State::reads, isa::State::writes). All
+/// functions above add their accesses; code that accesses plain memory directly
+/// has to call trace_memory_read() or, after the write, trace_memory_write().
 ///@{
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 extern std::string traced_reads;

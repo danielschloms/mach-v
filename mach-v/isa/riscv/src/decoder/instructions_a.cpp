@@ -65,7 +65,7 @@ constexpr auto is_aligned(reg_t const address) -> bool {
 /// rd = M[rs1], M[rs1] = M[rs1] op rs2, Bytes wide (words sign extended)
 template <AmoOp Op, unsigned Bytes>
 auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
-  auto const address = cpu->read_reg(rs1);
+  auto const address = cpu->state.read_reg(rs1);
   if (!is_aligned<Bytes>(address)) [[unlikely]] {
     return MMU::memory_access_fault(address, Bytes, w_access_flag);
   }
@@ -73,48 +73,48 @@ auto amo(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
   if (!MMU::load<Bytes, true>(address, &old)) {
     return false;
   }
-  auto const result = eval(Op, old, operand<Bytes>(cpu->read_reg(rs2)));
+  auto const result = eval(Op, old, operand<Bytes>(cpu->state.read_reg(rs2)));
   if (!MMU::store<Bytes>(address, &result)) {
     return false;
   }
-  cpu->write_reg(rd, old);
+  cpu->state.write_reg(rd, old);
   return true;
 }
 
 /// rd = M[rs1], reserve M[rs1]
 template <unsigned Bytes>
 auto lr(CPU *cpu, reg_t const rd, reg_t const rs1) -> bool {
-  auto const address = cpu->read_reg(rs1);
+  auto const address = cpu->state.read_reg(rs1);
   if (!is_aligned<Bytes>(address)) [[unlikely]] {
     return MMU::memory_access_fault(address, Bytes, r_access_flag);
   }
   reg_t value = 0;
-  cpu->reservation_valid = MMU::load<Bytes, true>(address, &value);
-  cpu->reservation_address = address;
-  if (cpu->reservation_valid) {
-    cpu->write_reg(rd, value);
+  cpu->state.reservation_valid = MMU::load<Bytes, true>(address, &value);
+  cpu->state.reservation_address = address;
+  if (cpu->state.reservation_valid) {
+    cpu->state.write_reg(rd, value);
   }
-  return cpu->reservation_valid;
+  return cpu->state.reservation_valid;
 }
 
 /// M[rs1] = rs2 if M[rs1] is reserved; rd = 0 on success, else 1. Without a
 /// reservation, only the alignment is checked (the specification allows both)
 template <unsigned Bytes>
 auto sc(CPU *cpu, reg_t const rd, reg_t const rs1, reg_t const rs2) -> bool {
-  auto const address = cpu->read_reg(rs1);
+  auto const address = cpu->state.read_reg(rs1);
   if (!is_aligned<Bytes>(address)) [[unlikely]] {
     return MMU::memory_access_fault(address, Bytes, w_access_flag);
   }
 #ifdef PRINT_RW
-  cpu->trace_read(rs2);
+  cpu->state.trace_read(rs2);
 #endif
   auto const reserved =
-      cpu->reservation_valid && cpu->reservation_address == address;
-  if (reserved && !MMU::store<Bytes>(address, cpu->reg_ptr(rs2))) {
+      cpu->state.reservation_valid && cpu->state.reservation_address == address;
+  if (reserved && !MMU::store<Bytes>(address, cpu->state.reg_ptr(rs2))) {
     return false; // Keeps the reservation, else it would not fail again
   }
-  cpu->reservation_valid = false;
-  cpu->write_reg(rd, reserved ? 0 : 1);
+  cpu->state.reservation_valid = false;
+  cpu->state.write_reg(rd, reserved ? 0 : 1);
   return true;
 }
 
@@ -174,7 +174,7 @@ insn_amo(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
 #endif
   // Before the execution, as rd may be the same register as rs1
   auto const direct =
-      jit.enabled && MMU::is_direct_write(*cpu.reg_ptr(rs1), Bytes);
+      jit.enabled && MMU::is_direct_write(*cpu.state.reg_ptr(rs1), Bytes);
   if (!execute<amo<Op, Bytes>>(cpu, jit, rd, rs1, rs2)) [[unlikely]] {
     return;
   }
@@ -194,7 +194,7 @@ template <unsigned Bytes>
     -> void {
   // Before the execution, as rd may be the same register as rs1
   auto const direct =
-      jit.enabled && MMU::is_direct_read(*cpu.reg_ptr(rs1), Bytes);
+      jit.enabled && MMU::is_direct_read(*cpu.state.reg_ptr(rs1), Bytes);
   if (!execute<lr<Bytes>, take_load_access_fault>(cpu, jit, rd, rs1))
       [[unlikely]] {
     return;
@@ -214,7 +214,7 @@ template <unsigned Bytes>
                                            reg_t const rs2) -> void {
   // Before the execution, as rd may be the same register as rs1
   auto const direct =
-      jit.enabled && MMU::is_direct_write(*cpu.reg_ptr(rs1), Bytes);
+      jit.enabled && MMU::is_direct_write(*cpu.state.reg_ptr(rs1), Bytes);
   if (!execute<sc<Bytes>>(cpu, jit, rd, rs1, rs2)) [[unlikely]] {
     return;
   }

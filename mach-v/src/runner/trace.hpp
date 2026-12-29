@@ -15,14 +15,14 @@
 /// Prints the trace of the last executed instruction
 inline auto print_trace(CPU &cpu) -> void {
 #ifdef PRINT_RW
-  std::print("{}{}", cpu.reads, MMU::traced_reads);
+  std::print("{}{}", cpu.state.reads, MMU::traced_reads);
 #endif
   std::println("{}", cpu.asm_string);
 #ifdef PRINT_RW
-  std::print("{}{}", cpu.writes, MMU::traced_writes);
+  std::print("{}{}", cpu.state.writes, MMU::traced_writes);
   std::println("==========");
-  cpu.reads.clear();
-  cpu.writes.clear();
+  cpu.state.reads.clear();
+  cpu.state.writes.clear();
   MMU::traced_reads.clear();
   MMU::traced_writes.clear();
 #endif
