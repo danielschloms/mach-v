@@ -44,6 +44,14 @@ auto load_elf(std::filesystem::path const &elf_path)
                  reader.get_class() == ELFIO::ELFCLASS64 ? "ELF64" : "ELF32");
     return {};
   }
+  auto const entry = reader.get_entry();
+  if (entry % isa::insn_alignment != 0) {
+    std::println(stderr,
+                 "[ELF Loader] Error, the entry address 0x{:08x} is not "
+                 "aligned to {} bytes",
+                 entry, isa::insn_alignment);
+    return {};
+  }
   std::println("[ELF Loader] Loading program {}", elf_path.c_str());
 
   // Load segments
@@ -88,7 +96,6 @@ auto load_elf(std::filesystem::path const &elf_path)
     }
   }
 
-  auto const entry = reader.get_entry();
   std::println("[ELF Loader] Entry at 0x{:08x}", static_cast<uint64_t>(entry));
   return entry;
 }

@@ -479,9 +479,10 @@ The comparison alone would not notice an access that is missing in both traces.
 The script therefore also checks that every value read from a register or a byte in memory is the last one that was read or written there, which fails if a write in between was not printed.
 A read that is missing in both traces is not found in this way.
 
-4 regression tests are left out.
+5 regression tests are left out.
 `csr_time` reads the real time, which is different in every run, and `c_hints` contains instructions that write to `x0`, whose translation does nothing and therefore does not print the registers they read.
 In `semihosting_read`, the host writes to the memory, which the trace does not show.
+`elf_entry` is rejected by the ELF loader, so it has no trace.
 In `vector_access_fault`, compiled code repeats a vector load after an access fault, and reads the first fields of the segment that failed again.
 The floating-point and vector registers are not part of the trace.
 

@@ -35,6 +35,7 @@ PROGRAMS = ("tests/regression/*_regression", "tests/riscv-tests/*_rv*", "src/emb
 EXCLUDED = {
     "csr_time_regression": "reads the time",
     "c_hints_regression": "hints with rd = x0 are translated as nop, without their reads",
+    "elf_entry_regression": "the ELF loader rejects it",
     "semihosting_read_regression": "the host writes to the memory, which is not traced",
     "vector_access_fault_regression": "after a fault in compiled code, the first fields of a segment are read again",
 }

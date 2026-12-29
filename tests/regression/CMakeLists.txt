@@ -112,15 +112,20 @@ add_regression_test(semihosting_reopen)
 add_regression_test(semihosting_read)
 
 # The ELF loader: segments aligned to other page sizes (it only accepted the
-# page size of the host), and a program for another machine: the simulator
-# itself (on an x86-64 or AArch64 host)
+# page size of the host), an odd entry address, and a program for another
+# machine: the simulator itself (on an x86-64 or AArch64 host)
 add_regression_test(elf_alignment LINK_OPTIONS -Wl,-z,max-page-size=0x10000)
+add_regression_test(elf_entry LINK_OPTIONS -Wl,--entry=1)
 foreach(MODE jit int)
     if(MODE STREQUAL "jit")
         set(SIMULATOR ${SIMULATOR_JIT})
     else()
         set(SIMULATOR ${SIMULATOR_INTERPRETED})
     endif()
+    # Must be rejected, not run
+    set_tests_properties(elf_entry_regression_${MODE} PROPERTIES
+        PASS_REGULAR_EXPRESSION "entry address 0x00000001 is not aligned"
+        FAIL_REGULAR_EXPRESSION "Writing to host")
     add_test(NAME elf_machine_regression_${MODE} COMMAND ${SIMULATOR} ${SIMULATOR})
     set_tests_properties(elf_machine_regression_${MODE} PROPERTIES
         TIMEOUT 10 PASS_REGULAR_EXPRESSION "is not a RISC-V program")
