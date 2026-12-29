@@ -4,18 +4,19 @@
  * @brief Loads the segments of an ELF program into the simulated memory.
  */
 
-#include <architecture/riscv.hpp>
 #include <cstdio>
 #include <elfio/elf_types.hpp>
 #include <elfio/elfio.hpp>
 #include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
+#include <isa/traits.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
 #include <print>
 
-auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t> {
+auto load_elf(std::filesystem::path const &elf_path)
+    -> std::optional<isa::addr_t> {
   // Create an elfio reader
   ELFIO::elfio reader;
 

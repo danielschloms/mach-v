@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <isa/traits.hpp>
 #include <periphery/memory_mapped_device.hpp>
 #include <raylib.h>
 #include <stdint.h>
@@ -33,12 +34,12 @@ private:
 
 public:
   /// A keyboard at @a base_address
-  Keyboard(reg_t const base_address, char const *name)
+  Keyboard(isa::addr_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {}
 
   /// Reports one key whose state changed: code, down, 1. Or 0, 0, 0 if none
   /// did.
-  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+  auto read(isa::addr_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
     if (offset != 0 || n_bytes != 4) {
       return false;
@@ -62,7 +63,7 @@ public:
     return true;
   }
 
-  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+  auto write(isa::addr_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     (void)offset;
     (void)src;

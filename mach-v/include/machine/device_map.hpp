@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
+#include <isa/traits.hpp>
 #include <periphery/memory_mapped_device.hpp>
 #include <vector>
 
@@ -23,7 +23,7 @@ public:
   auto add(MemoryMappedDevice &device) -> void;
 
   /// The device whose pages contain @a address, or nullptr
-  [[nodiscard]] auto find(reg_t address) const -> MemoryMappedDevice *;
+  [[nodiscard]] auto find(isa::addr_t address) const -> MemoryMappedDevice *;
 
 private:
   // Only a few, so a search is as good as a map. A vector can be initialized at

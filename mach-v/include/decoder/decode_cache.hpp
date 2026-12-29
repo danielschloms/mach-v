@@ -7,7 +7,6 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
 #include <array>
 #include <isa/traits.hpp>
 #include <machine/config.hpp>
@@ -33,9 +32,9 @@ struct DecodeCache {
   };
 
   /// PCs below limit have an entry
-  static constexpr reg_t limit = machine::memory_size;
-  reg_t exec_begin = 0; ///< Start of immutable code
-  reg_t exec_end = 0;   ///< End of immutable code
+  static constexpr isa::addr_t limit = machine::memory_size;
+  isa::addr_t exec_begin = 0; ///< Start of immutable code
+  isa::addr_t exec_end = 0;   ///< End of immutable code
   /// Zero initialized, so only pages of executed code get backed. Aligned, so
   /// that no entry crosses a cache line of the host.
   alignas(64) std::array<Entry, limit / isa::insn_alignment> entries{};

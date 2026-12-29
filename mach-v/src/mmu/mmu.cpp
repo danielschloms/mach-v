@@ -59,23 +59,24 @@ std::string traced_writes;
 
 // --- Private function declarations ---
 
-auto check_memory_access(reg_t address, AccessFlags required_flags,
+auto check_memory_access(isa::addr_t address, AccessFlags required_flags,
                          unsigned required_bytes) -> bool;
 
 auto compute_direct_access_ranges() -> DirectAccessRanges;
 
 // fetch() of an instruction at the end of an executable region, or outside of
 // all of them
-[[gnu::noinline, gnu::cold]] auto fetch_halves(reg_t pc, isa::Insn &out)
+[[gnu::noinline, gnu::cold]] auto fetch_halves(isa::addr_t pc, isa::Insn &out)
     -> bool;
 
 // MMIO accesses are rare, so they are kept out of line to keep the (inlined)
 // regular memory access paths small.
-[[gnu::noinline, gnu::cold]] auto mmio_read(reg_t address, void *dest,
+[[gnu::noinline, gnu::cold]] auto mmio_read(isa::addr_t address, void *dest,
                                             uint32_t n_bytes) -> bool;
 
-[[gnu::noinline, gnu::cold]] auto mmio_write(reg_t address, void const *src,
-                                             uint32_t n_bytes) -> bool;
+[[gnu::noinline, gnu::cold]] auto mmio_write(isa::addr_t address,
+                                             void const *src, uint32_t n_bytes)
+    -> bool;
 
 // memcpy(), but inline for a whole vector register at VLEN, a usual size
 // of a vector load or store. With a size only known at run time, the compiler
@@ -96,7 +97,7 @@ namespace {
 // An access of up to 8 bytes as a number (hexadecimal with all digits, which
 // show the size; unsigned; signed), a larger one (vectors) as its bytes
 auto format_access(char const *const kind, char const *const arrow,
-                   reg_t const address, void const *const data,
+                   isa::addr_t const address, void const *const data,
                    uint32_t const n_bytes) -> std::string {
   auto text = std::format("{} M[0x{:x}] {} [ ", kind, address, arrow);
   auto value = uint64_t{0};
@@ -118,13 +119,15 @@ auto format_access(char const *const kind, char const *const arrow,
 }
 } // namespace
 
-auto trace_memory_read(reg_t const address, uint32_t const n_bytes) -> void {
+auto trace_memory_read(isa::addr_t const address, uint32_t const n_bytes)
+    -> void {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   auto const *const data = main_memory.data() + address;
   traced_reads += format_access("Read", "->", address, data, n_bytes);
 }
 
-auto trace_memory_write(reg_t const address, uint32_t const n_bytes) -> void {
+auto trace_memory_write(isa::addr_t const address, uint32_t const n_bytes)
+    -> void {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
   auto const *const data = main_memory.data() + address;
   traced_writes += format_access("Write", "<-", address, data, n_bytes);
@@ -182,7 +185,7 @@ auto compute_direct_access_ranges() -> DirectAccessRanges {
   }
 
   // Never allow direct accesses outside of main memory or into MMIO space
-  auto const limit = std::min<reg_t>(memory_size, mmio_low_address);
+  auto const limit = std::min<isa::addr_t>(memory_size, mmio_low_address);
   ranges.read_end = std::min(ranges.read_end, limit);
   ranges.write_end = std::min(ranges.write_end, limit);
   ranges.write_begin = std::min(ranges.write_begin, ranges.write_end);
@@ -191,7 +194,7 @@ auto compute_direct_access_ranges() -> DirectAccessRanges {
   return ranges;
 }
 
-auto register_memory_region(reg_t const base_address, unsigned const size,
+auto register_memory_region(isa::addr_t const base_address, unsigned const size,
                             AccessFlags const access_flags) -> void {
 
   if (base_address % page_size != 0 || size % page_size != 0) {
@@ -218,7 +221,7 @@ auto register_memory_region(reg_t const base_address, unsigned const size,
   direct_ranges = compute_direct_access_ranges();
 }
 
-auto load(reg_t const address, void const *src, size_t const n_bytes,
+auto load(isa::addr_t const address, void const *src, size_t const n_bytes,
           AccessFlags const access_flags) -> bool {
   auto const dest = guest_span(address, n_bytes, access_flags);
   if (!dest) {
@@ -230,7 +233,7 @@ auto load(reg_t const address, void const *src, size_t const n_bytes,
   return true;
 }
 
-auto guest_span(reg_t const address, reg_t const n_bytes,
+auto guest_span(isa::addr_t const address, isa::addr_t const n_bytes,
                 AccessFlags const access_flags)
     -> std::optional<std::span<uint8_t>> {
   auto const contains_range = [=](auto const &seg) -> bool {
@@ -246,7 +249,7 @@ auto guest_span(reg_t const address, reg_t const n_bytes,
   return std::span{main_memory}.subspan(address, n_bytes);
 }
 
-auto fetch(reg_t const pc, isa::Insn &out) -> bool {
+auto fetch(isa::addr_t const pc, isa::Insn &out) -> bool {
   if (!check_memory_access(pc, x_access_flag, sizeof(out))) [[unlikely]] {
     return fetch_halves(pc, out);
   }
@@ -256,7 +259,7 @@ auto fetch(reg_t const pc, isa::Insn &out) -> bool {
   return true;
 }
 
-auto fetch_halves(reg_t const pc, isa::Insn &out) -> bool {
+auto fetch_halves(isa::addr_t const pc, isa::Insn &out) -> bool {
   // A compressed instruction may be the last one of a region, with nothing
   // executable after it
   if (!check_memory_access(pc, x_access_flag, 2)) {
@@ -278,11 +281,12 @@ auto fetch_halves(reg_t const pc, isa::Insn &out) -> bool {
   return true;
 }
 
-auto instruction_access_fault_address(reg_t const pc) -> reg_t {
+auto instruction_access_fault_address(isa::addr_t const pc) -> isa::addr_t {
   return check_memory_access(pc, x_access_flag, 2) ? pc + 2 : pc;
 }
 
-auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
+auto mmu_read(isa::addr_t const address, void *dest, uint32_t const n_bytes)
+    -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
@@ -299,8 +303,8 @@ auto mmu_read(reg_t const address, void *dest, uint32_t const n_bytes) -> bool {
   return mmio_read(address, dest, n_bytes);
 }
 
-auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
-                     bool const is_signed) -> bool {
+auto mmu_read_to_reg(isa::addr_t const address, reg_t *dest,
+                     uint32_t const n_bytes, bool const is_signed) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
@@ -353,8 +357,8 @@ auto mmu_read_to_reg(reg_t const address, reg_t *dest, uint32_t const n_bytes,
   return true;
 }
 
-auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
-    -> bool {
+auto mmu_read_to_freg(isa::addr_t const address, freg_t *dest,
+                      uint32_t const n_bytes) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
     if (!is_direct_read(address, n_bytes) &&
@@ -396,8 +400,8 @@ auto mmu_read_to_freg(reg_t const address, freg_t *dest, uint32_t const n_bytes)
   return mmio_read(address, dest, n_bytes);
 }
 
-auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
-    -> bool {
+auto mmu_write(isa::addr_t const address, void const *src,
+               uint32_t const n_bytes) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
     if (!is_direct_write(address, n_bytes) &&
@@ -431,14 +435,14 @@ auto mmu_write(reg_t const address, void const *src, uint32_t const n_bytes)
   return mmio_write(address, src, n_bytes);
 }
 
-auto memory_access_fault_address() -> reg_t { return fault_address; }
+auto memory_access_fault_address() -> isa::addr_t { return fault_address; }
 
 // --- Private function definitions ---
 
-auto memory_access_fault(reg_t const address, uint32_t const n_bytes,
+auto memory_access_fault(isa::addr_t const address, uint32_t const n_bytes,
                          AccessFlags const required_flags) -> bool {
   fault_address = address;
-  for (reg_t i = 0; i < n_bytes; ++i) {
+  for (isa::addr_t i = 0; i < n_bytes; ++i) {
     if (!check_memory_access(address + i, required_flags, 1)) {
       fault_address = address + i;
       break;
@@ -447,7 +451,7 @@ auto memory_access_fault(reg_t const address, uint32_t const n_bytes,
   return false;
 }
 
-auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
+auto mmio_read(isa::addr_t const address, void *dest, uint32_t const n_bytes)
     -> bool {
   auto *const device = machine::instance.devices.find(address);
   if (device == nullptr) {
@@ -462,8 +466,8 @@ auto mmio_read(reg_t const address, void *dest, uint32_t const n_bytes)
   return true;
 }
 
-auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
-    -> bool {
+auto mmio_write(isa::addr_t const address, void const *src,
+                uint32_t const n_bytes) -> bool {
   auto *const device = machine::instance.devices.find(address);
   if (device == nullptr) {
     return memory_access_fault(address, n_bytes, w_access_flag);
@@ -477,7 +481,8 @@ auto mmio_write(reg_t const address, void const *src, uint32_t const n_bytes)
   return true;
 }
 
-auto check_memory_access(reg_t const address, AccessFlags const required_flags,
+auto check_memory_access(isa::addr_t const address,
+                         AccessFlags const required_flags,
                          unsigned const required_bytes) -> bool {
   // All bytes have to be in the same region. Reads from one readable region
   // into the next are covered by the direct access range. Fast path: the vast

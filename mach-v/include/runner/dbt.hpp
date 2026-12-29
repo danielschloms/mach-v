@@ -11,6 +11,7 @@
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <isa/traits.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <jit/gccjit/names.hpp>
@@ -69,11 +70,11 @@ private:
   struct BlockRecord {
     BlockState state = BlockState::recorded;
     // PCs of the block's instructions
-    std::vector<reg_t> pcs;
+    std::vector<isa::addr_t> pcs;
     // PCs at which the run loop entered the block (or the block it replaces),
     // and its first instruction. Only they are entries of the compiled block
     // function.
-    std::vector<reg_t> entries;
+    std::vector<isa::addr_t> entries;
     // Instructions interpreted inside the block (including missed)
     size_t interpreted = 0;
     // Instructions interpreted because the compiled block has no entry at the
@@ -109,7 +110,7 @@ private:
   // The next finished block is a dropped block that became hot
   bool next_block_hot_ = false;
   // Entries of the block it replaces (rerecord_block())
-  std::vector<reg_t> next_block_entries_;
+  std::vector<isa::addr_t> next_block_entries_;
   double compile_time_ = 0.0;
   // A compiled block is running (chained blocks included)
   bool in_compiled_code_ = false;

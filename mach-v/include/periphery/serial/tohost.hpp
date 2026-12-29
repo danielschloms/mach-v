@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <isa/traits.hpp>
 #include <periphery/memory_mapped_device.hpp>
 #include <print>
 #include <runner/exit.hpp>
@@ -22,10 +23,10 @@
 class ToHostExit : public MemoryMappedDevice {
 public:
   /// A tohost device at @a base_address
-  ToHostExit(reg_t const base_address, const char *name)
+  ToHostExit(isa::addr_t const base_address, const char *name)
       : MemoryMappedDevice(base_address, 8, name) {}
 
-  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+  auto read(isa::addr_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
     std::println(stderr,
                  "[ToHostExit] Warning, ToHostExit only supports write");
@@ -35,7 +36,7 @@ public:
     return false;
   }
 
-  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+  auto write(isa::addr_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     if (n_bytes > sizeof(signed_reg_t)) {
       std::println(stderr,
