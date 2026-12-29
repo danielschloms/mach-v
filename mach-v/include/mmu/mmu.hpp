@@ -74,14 +74,9 @@ auto load(isa::addr_t address, void const *src, size_t n_bytes,
 auto guest_span(isa::addr_t address, isa::addr_t n_bytes,
                 AccessFlags access_flags) -> std::optional<std::span<uint8_t>>;
 
-/// Fetch the instruction at @a pc into @a out. The upper 16 bits of a
-/// compressed instruction are undefined. False (out untouched): access fault.
-auto fetch(isa::addr_t pc, isa::Insn &out) -> bool;
-
-/// The address that caused the instruction access fault of a failed fetch() at
-/// @a pc: @a pc, or @a pc + 2 if only the upper half of the instruction is not
-/// executable
-auto instruction_access_fault_address(isa::addr_t pc) -> isa::addr_t;
+/// The @a n_bytes of code at @a address, to fetch an instruction
+/// (isa::fetch()). nullptr: not all of them are executable.
+auto executable_bytes(isa::addr_t address, uint32_t n_bytes) -> uint8_t const *;
 
 /// Guest read of @a n_bytes at @a address into @a dest, through the access
 /// checks or from a memory mapped device. False: access fault.
