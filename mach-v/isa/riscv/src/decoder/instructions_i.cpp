@@ -11,8 +11,8 @@
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
+#include <isa/fetch.hpp>
 #include <jit/translator.hpp>
-#include <mmu/mmu.hpp>
 #include <semihosting/semihosting.hpp>
 #include <utility/utility.hpp>
 
@@ -314,9 +314,9 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
   // Only the instructions in memory count, not if the entry NOP was executed:
   // the specification does not distinguish a jump to the ebreak
   if (Instruction entry_nop{}, exit_nop{};
-      MMU::fetch(cpu.pc - pc_increment, entry_nop) &&
+      isa::fetch(cpu.pc - pc_increment, entry_nop) &&
       entry_nop == semihosting_entry_nop &&
-      MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
+      isa::fetch(cpu.pc + pc_increment, exit_nop) &&
       exit_nop == semihosting_exit_nop) {
     // a0: operation number and result, a1: parameter
     cpu.state.write_reg(a0, semihosting::call(cpu.state.registers[a0],

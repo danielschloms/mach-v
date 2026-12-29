@@ -46,7 +46,7 @@ inline auto take_instruction_trap(CPU *const cpu, reg_t const cause,
   take_trap(cpu, cause, tval);
 }
 
-/// Take the instruction access fault of a failed MMU::fetch() at cpu.pc
+/// Take the instruction access fault of a failed isa::fetch() at cpu.pc
 [[gnu::cold]] auto take_instruction_access_fault(CPU &cpu) -> void;
 
 /// Take the illegal instruction exception of the (32 bit) instruction at

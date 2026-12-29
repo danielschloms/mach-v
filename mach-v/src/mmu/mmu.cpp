@@ -64,11 +64,6 @@ auto check_memory_access(isa::addr_t address, AccessFlags required_flags,
 
 auto compute_direct_access_ranges() -> DirectAccessRanges;
 
-// fetch() of an instruction at the end of an executable region, or outside of
-// all of them
-[[gnu::noinline, gnu::cold]] auto fetch_halves(isa::addr_t pc, isa::Insn &out)
-    -> bool;
-
 // MMIO accesses are rare, so they are kept out of line to keep the (inlined)
 // regular memory access paths small.
 [[gnu::noinline, gnu::cold]] auto mmio_read(isa::addr_t address, void *dest,
@@ -249,40 +244,13 @@ auto guest_span(isa::addr_t const address, isa::addr_t const n_bytes,
   return std::span{main_memory}.subspan(address, n_bytes);
 }
 
-auto fetch(isa::addr_t const pc, isa::Insn &out) -> bool {
-  if (!check_memory_access(pc, x_access_flag, sizeof(out))) [[unlikely]] {
-    return fetch_halves(pc, out);
+auto executable_bytes(isa::addr_t const address, uint32_t const n_bytes)
+    -> uint8_t const * {
+  if (!check_memory_access(address, x_access_flag, n_bytes)) [[unlikely]] {
+    return nullptr;
   }
-  // cppcheck-suppress bufferAccessOutOfBounds
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-  std::memcpy(&out, main_memory.data() + pc, sizeof(out));
-  return true;
-}
-
-auto fetch_halves(isa::addr_t const pc, isa::Insn &out) -> bool {
-  // A compressed instruction may be the last one of a region, with nothing
-  // executable after it
-  if (!check_memory_access(pc, x_access_flag, 2)) {
-    return false;
-  }
-  uint16_t low = 0;
-  uint16_t high = 0;
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-  std::memcpy(&low, main_memory.data() + pc, sizeof(low));
-  if ((low & 3U) == 3U) {
-    // 32 bits wide
-    if (!check_memory_access(pc + 2, x_access_flag, 2)) {
-      return false;
-    }
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    std::memcpy(&high, main_memory.data() + pc + 2, sizeof(high));
-  }
-  out = low | (static_cast<isa::Insn>(high) << 16U);
-  return true;
-}
-
-auto instruction_access_fault_address(isa::addr_t const pc) -> isa::addr_t {
-  return check_memory_access(pc, x_access_flag, 2) ? pc + 2 : pc;
+  return main_memory.data() + address;
 }
 
 auto mmu_read(isa::addr_t const address, void *dest, uint32_t const n_bytes)

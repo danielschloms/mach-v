@@ -10,10 +10,10 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/decode_cache.hpp>
+#include <isa/fetch.hpp>
 #include <isa/traits.hpp>
 #include <jit/translator.hpp>
 #include <machine/machine.hpp>
-#include <mmu/mmu.hpp>
 
 /// Decode and execute one instruction (and translate it, if recording)
 auto decode(CPU &cpu, Instruction insn) -> void;
@@ -59,7 +59,7 @@ auto decode_cache_init() -> void;
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
   auto &entry = decode_cache.entries[pc / isa::insn_alignment];
   if (entry.handler == nullptr) [[unlikely]] {
-    if (!MMU::fetch(pc, entry.insn)) {
+    if (!isa::fetch(pc, entry.insn)) {
       return nullptr;
     }
     entry.handler = decode_lookup(entry.insn);
