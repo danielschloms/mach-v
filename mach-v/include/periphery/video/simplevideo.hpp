@@ -6,11 +6,11 @@
 
 #pragma once
 
-#include "architecture/riscv.hpp"
 #include "mmu/mmu.hpp"
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <isa/traits.hpp>
 #include <periphery/memory_mapped_device.hpp>
 #include <raylib.h>
 
@@ -30,15 +30,15 @@ private:
   size_t buffer_position_ = 0;
   Texture2D tex_{};
   Image img_{};
-  reg_t dma_wr_bytes_ = 0;
-  reg_t dma_buffer_src_ = 0;
+  isa::addr_t dma_wr_bytes_ = 0;
+  isa::addr_t dma_buffer_src_ = 0;
   uint8_t *memory_ = MMU::get_memory_pointer();
   std::array<RGBA8Pixel, static_cast<std::size_t>(width) * height>
       framebuffer_{};
 
 public:
   /// Open the window, titled @a name
-  SimpleVideo(reg_t const base_address, char const *name)
+  SimpleVideo(isa::addr_t const base_address, char const *name)
       : MemoryMappedDevice(base_address, 0x1000, name) {
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(width * 2, height * 2, name);
@@ -52,7 +52,7 @@ public:
     tex_ = LoadTextureFromImage(img_);
   }
 
-  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+  auto read(isa::addr_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
     (void)offset;
     (void)dest;
@@ -60,7 +60,7 @@ public:
     return true;
   }
 
-  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+  auto write(isa::addr_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     switch (offset) {
     case 0: {

@@ -5,8 +5,8 @@
  */
 
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <cstddef>
+#include <isa/traits.hpp>
 #include <machine/config.hpp>
 #include <machine/device_map.hpp>
 #include <periphery/memory_mapped_device.hpp>
@@ -30,7 +30,7 @@ auto DeviceMap::add(MemoryMappedDevice &device) -> void {
 
   for (size_t page = 0; page < device.get_n_pages(); ++page) {
     auto const address =
-        static_cast<reg_t>(base_address + (page * guest_page_size));
+        static_cast<isa::addr_t>(base_address + (page * guest_page_size));
     if (auto const *const other = find(address); other != nullptr) {
       message::fatal("[MMU] Error, devices '{}' and '{}' overlap at 0x{:x}",
                      other->get_name(), device.get_name(), address);
@@ -39,12 +39,12 @@ auto DeviceMap::add(MemoryMappedDevice &device) -> void {
   devices_.push_back(&device);
 }
 
-auto DeviceMap::find(reg_t const address) const -> MemoryMappedDevice * {
+auto DeviceMap::find(isa::addr_t const address) const -> MemoryMappedDevice * {
   auto const it = std::ranges::find_if(
       devices_, [address](auto const *const device) -> bool {
         // Whole pages. Huge if address is below the device.
         auto const offset =
-            static_cast<reg_t>(address - device->get_base_address());
+            static_cast<isa::addr_t>(address - device->get_base_address());
         return offset / guest_page_size < device->get_n_pages();
       });
   return it == devices_.end() ? nullptr : *it;

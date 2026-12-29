@@ -57,7 +57,7 @@ public:
   PcTargetMap() : flat_(flat_entries, 0) {}
 
   /// The block id of @a pc, or npos
-  [[nodiscard]] auto find(reg_t const pc) const -> size_t {
+  [[nodiscard]] auto find(isa::addr_t const pc) const -> size_t {
     if (pc < flat_limit && pc % isa::insn_alignment == 0) [[likely]] {
       // Entries store id + 1, so that 0 means "no block"
       return static_cast<size_t>(flat_[pc / isa::insn_alignment]) - 1;
@@ -67,7 +67,7 @@ public:
   }
 
   /// Map @a pc to block @a id
-  auto set(reg_t const pc, size_t const id) -> void {
+  auto set(isa::addr_t const pc, size_t const id) -> void {
     if (pc < flat_limit && pc % isa::insn_alignment == 0 && id < flat_max_id)
         [[likely]] {
       flat_[pc / isa::insn_alignment] = static_cast<uint32_t>(id + 1);
@@ -77,7 +77,7 @@ public:
   }
 
   /// Remove the block of @a pc
-  auto erase(reg_t const pc) -> void {
+  auto erase(isa::addr_t const pc) -> void {
     if (pc < flat_limit && pc % isa::insn_alignment == 0) [[likely]] {
       flat_[pc / isa::insn_alignment] = 0;
       return;
@@ -88,12 +88,12 @@ public:
 private:
   // Covers the memory (machine/config.hpp), with one entry for each address an
   // instruction can start at
-  static constexpr reg_t flat_limit = machine::memory_size;
+  static constexpr isa::addr_t flat_limit = machine::memory_size;
   static constexpr size_t flat_entries = flat_limit / isa::insn_alignment;
   static constexpr size_t flat_max_id = UINT32_MAX - 1;
 
   std::vector<uint32_t> flat_;
-  std::unordered_map<reg_t, size_t> overflow_;
+  std::unordered_map<isa::addr_t, size_t> overflow_;
 };
 
 /// The value of misa: XLEN and the extensions, one bit per letter

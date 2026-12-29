@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <isa/traits.hpp>
 #include <periphery/memory_mapped_device.hpp>
 
 /**
@@ -31,7 +32,7 @@ private:
 
 public:
   /// A CLINT for @a cpus
-  Clint(reg_t const base_address, char const *name,
+  Clint(isa::addr_t const base_address, char const *name,
         std::array<CPU *, nHarts> &cpus)
       : MemoryMappedDevice(base_address, sizeof(uint64_t) * (nHarts + 1),
                            name) {
@@ -57,7 +58,7 @@ public:
     }
   }
 
-  auto read(reg_t const offset, void *dest, size_t const n_bytes)
+  auto read(isa::addr_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
     if ((offset % sizeof(reg_t)) != 0U) {
       return false;
@@ -98,7 +99,7 @@ public:
     return true;
   }
 
-  auto write(reg_t const offset, void const *src, size_t const n_bytes)
+  auto write(isa::addr_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
     if ((offset % sizeof(reg_t)) != 0U) {
       return false;

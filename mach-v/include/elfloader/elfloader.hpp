@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
 #include <cstdint>
 #include <filesystem>
+#include <isa/traits.hpp>
 #include <optional>
 
 /// Access rights of a memory region or segment, a combination of *_access_flag
@@ -20,4 +20,5 @@ inline constexpr uint8_t r_access_flag = 0b100U; ///< Readable
 
 /// Load the segments of @a elf_path into memory. Returns the entry point, or
 /// nothing on failure.
-auto load_elf(std::filesystem::path const &elf_path) -> std::optional<reg_t>;
+auto load_elf(std::filesystem::path const &elf_path)
+    -> std::optional<isa::addr_t>;

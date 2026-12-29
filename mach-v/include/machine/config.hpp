@@ -4,8 +4,8 @@
  * @brief The simulated machine, fixed at build time: register widths, memory
  * layout and memory mapped devices.
  *
- * Only depends on the standard library, as architecture/riscv.hpp derives
- * reg_t from it.
+ * Only depends on the standard library, as isa/traits.hpp and
+ * architecture/riscv.hpp derive isa::addr_t and reg_t from it.
  */
 
 #pragma once
@@ -48,7 +48,8 @@ static_assert(flen == 64, "The decoder has D, which needs FLEN 64");
 static_assert(vlen >= 64 && vlen <= (1U << 16) && std::has_single_bit(vlen),
               "VLEN must be a power of 2 from 64 to 65536");
 
-/// Unsigned integer of XLEN bits: the type of registers (reg_t) and addresses
+/// Unsigned integer of XLEN bits: the type of registers (reg_t) and
+/// addresses (isa::addr_t)
 using xlen_uint = std::conditional_t<xlen == 64, uint64_t, uint32_t>;
 
 /// @name Memory
