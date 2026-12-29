@@ -62,6 +62,17 @@ public:
                       bool direct) -> void;
   auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
                        size_t n_bytes, reg_t pc_increment, bool direct) -> void;
+  /// @name Atomic instructions that accessed plain memory this time
+  /// For all other addresses, they leave the block. False: not translated, as
+  /// the interpreter would run the code of the instruction hook again.
+  ///@{
+  auto translate_amo(CPU &cpu, AmoOp op, uint32_t rd, uint32_t rs1,
+                     uint32_t rs2, size_t n_bytes, reg_t pc_increment) -> bool;
+  auto translate_lr(CPU &cpu, uint32_t rd, uint32_t rs1, size_t n_bytes,
+                    reg_t pc_increment) -> bool;
+  auto translate_sc(CPU &cpu, uint32_t rd, uint32_t rs1, uint32_t rs2,
+                    size_t n_bytes, reg_t pc_increment) -> bool;
+  ///@}
   auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         bool recorded_taken) -> void;
@@ -86,6 +97,15 @@ private:
                      gcc_jit_binary_op op, bool is_signed, bool word) -> void;
   auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                       bool signed_rs1, bool signed_rs2) -> void;
+
+  // rd = value of n_bytes, sign extended (nothing for x0)
+  auto assign_sign_extended(gcc_jit_block *block, uint32_t rd,
+                            gcc_jit_rvalue *value, size_t n_bytes) -> void;
+  // The operation of an AMO on values of n_bytes, at the end of block, which
+  // becomes the block after it
+  auto amo_result(gcc_jit_block *&block, AmoOp op, size_t n_bytes,
+                  gcc_jit_rvalue *old, gcc_jit_rvalue *src) const
+      -> gcc_jit_rvalue *;
 
   // See require_states(). The masks fit into 32 bits.
   uint32_t required_states_ = 0;

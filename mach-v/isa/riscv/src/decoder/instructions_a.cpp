@@ -7,8 +7,8 @@
  * As in the F extension, each instruction is implemented once (amo(), lr(),
  * sc()): insn_* execute it directly and, in DBT mode, translate it into a
  * call of the same function (GCCJIT::translate_call()). Those that access
- * plain memory are translated themselves instead (GCCJIT::translate_amo(),
- * translate_lr(), translate_sc()).
+ * plain memory are translated themselves instead
+ * (isa::BlockTranslator::translate_amo(), translate_lr(), translate_sc()).
  *
  * With a single hart, a read and a write through the MMU are atomic, and aq/rl
  * need no ordering. The reservation of lr.w (CPU::reservation_*) holds until
