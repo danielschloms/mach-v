@@ -356,11 +356,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
-                      size_t n_bytes, reg_t pc_increment, bool is_signed,
-                      bool direct) -> void;
-  auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
-                       size_t n_bytes, reg_t pc_increment, bool direct) -> void;
   /// @name Atomic instructions that accessed plain memory this time
   /// For all other addresses, they leave the block. False: not translated, as
   /// the interpreter would run the code of the instruction hook again.
@@ -463,6 +458,42 @@ public:
                     size_t n_bytes, bool is_write) const -> void;
 #endif
 
+protected:
+  // The blocks of a load or store. block continues in the fast path (direct
+  // access to plain memory) or in slow (through the MMU), both end in join.
+  struct MemoryAccess {
+    gcc_jit_block *block;
+    gcc_jit_block *slow;
+    gcc_jit_block *join;
+    gcc_jit_rvalue *address;
+  };
+
+  // End access.block with the check that the address is aligned, else the slow
+  // path (an access fault). Returns the access with the block after it.
+  [[nodiscard]] auto check_alignment(MemoryAccess const &access,
+                                     size_t n_bytes) const -> MemoryAccess;
+
+  // Start a load or store at rs1 + offset, up to the choice of the path
+  auto begin_memory_access(std::string const &name, uint32_t rs1, reg_t offset)
+      -> MemoryAccess;
+  // End access.block with that choice. Returns the block of the fast path,
+  // nullptr if there is none (no such memory).
+  auto direct_read_block(MemoryAccess const &access, size_t n_bytes) const
+      -> gcc_jit_block *;
+  auto direct_write_block(MemoryAccess const &access, size_t n_bytes) const
+      -> gcc_jit_block *;
+
+  // The slow path of a load or store at pc that accessed plain memory when it
+  // was recorded (direct): leave the block, instead of a call of the MMU, which
+  // costs compile time and host registers. False: not possible.
+  auto leave_in_slow_path(MemoryAccess const &access, reg_t pc, bool direct)
+      -> bool;
+  // End the slow path of a load or store at pc with success, the result of the
+  // MMU: if false, leave the block, and the interpreter repeats the access and
+  // takes the trap. Returns the block after a successful access.
+  auto end_slow_path(MemoryAccess const &access, reg_t pc,
+                     gcc_jit_rvalue *success) -> gcc_jit_block *;
+
 private:
 #ifdef PRINT_RW
   // The register trace of the current instruction (print_rw.cpp)
@@ -502,19 +533,6 @@ private:
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
 
-  // The blocks of a load or store. block continues in the fast path (direct
-  // access to plain memory) or in slow (through the MMU), both end in join.
-  struct MemoryAccess {
-    gcc_jit_block *block;
-    gcc_jit_block *slow;
-    gcc_jit_block *join;
-    gcc_jit_rvalue *address;
-  };
-
-  // End access.block with the check that the address is aligned, else the slow
-  // path (an access fault). Returns the access with the block after it.
-  [[nodiscard]] auto check_alignment(MemoryAccess const &access,
-                                     size_t n_bytes) const -> MemoryAccess;
   // rd = value of n_bytes, sign extended (nothing for x0)
   auto assign_sign_extended(gcc_jit_block *block, uint32_t rd,
                             gcc_jit_rvalue *value, size_t n_bytes) -> void;
@@ -523,26 +541,6 @@ private:
   auto amo_result(gcc_jit_block *&block, AmoOp op, size_t n_bytes,
                   gcc_jit_rvalue *old, gcc_jit_rvalue *src) const
       -> gcc_jit_rvalue *;
-  // Start a load or store at rs1 + offset, up to the choice of the path
-  auto begin_memory_access(std::string const &name, uint32_t rs1, reg_t offset)
-      -> MemoryAccess;
-  // End access.block with that choice. Returns the block of the fast path,
-  // nullptr if there is none (no such memory).
-  auto direct_read_block(MemoryAccess const &access, size_t n_bytes) const
-      -> gcc_jit_block *;
-  auto direct_write_block(MemoryAccess const &access, size_t n_bytes) const
-      -> gcc_jit_block *;
-
-  // The slow path of a load or store at pc that accessed plain memory when it
-  // was recorded (direct): leave the block, instead of a call of the MMU, which
-  // costs compile time and host registers. False: not possible.
-  auto leave_in_slow_path(MemoryAccess const &access, reg_t pc, bool direct)
-      -> bool;
-  // End the slow path of a load or store at pc with success, the result of the
-  // MMU: if false, leave the block, and the interpreter repeats the access and
-  // takes the trap. Returns the block after a successful access.
-  auto end_slow_path(MemoryAccess const &access, reg_t pc,
-                     gcc_jit_rvalue *success) -> gcc_jit_block *;
 
   // The value of n_bytes (unsigned) in f register reg: the canonical NaN if it
   // is not NaN-boxed

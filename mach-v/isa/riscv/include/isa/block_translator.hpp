@@ -12,6 +12,7 @@
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
@@ -56,6 +57,11 @@ public:
                          uint32_t rd, reg_t pc_increment) -> void;
   auto translate_assign(CPU &cpu, uint32_t rd, reg_t value, reg_t pc_increment)
       -> void;
+  auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
+                      size_t n_bytes, reg_t pc_increment, bool is_signed,
+                      bool direct) -> void;
+  auto translate_store(CPU &cpu, uint32_t rs2, uint32_t rs1, reg_t offset,
+                       size_t n_bytes, reg_t pc_increment, bool direct) -> void;
   auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         bool recorded_taken) -> void;
