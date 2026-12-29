@@ -94,6 +94,8 @@ public:
   auto translate_fp_sign(CPU &cpu, SignOp op, uint32_t rd, uint32_t rs1,
                          uint32_t rs2, size_t n_bytes, reg_t pc_increment)
       -> void;
+  auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
+      -> void;
   auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
                         reg_t taken_offset, reg_t not_taken_offset,
                         bool recorded_taken) -> void;

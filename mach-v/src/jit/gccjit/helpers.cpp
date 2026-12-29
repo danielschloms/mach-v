@@ -175,6 +175,17 @@ auto GCCJIT::publish_instruction_count(gcc_jit_block *const block) -> void {
                                    parent->types.u64_type, one));
 }
 
+auto GCCJIT::freg_lval(unsigned const reg) -> gcc_jit_lvalue * {
+  return state_cache.local(cpu_->state.freg_ptr(reg), parent->types.double_type,
+                           parent->types.double_ptr_type, true);
+}
+
+auto GCCJIT::freg_rval(unsigned const reg) -> gcc_jit_rvalue * {
+  return gcc_jit_lvalue_as_rvalue(
+      state_cache.local(cpu_->state.freg_ptr(reg), parent->types.double_type,
+                        parent->types.double_ptr_type, false));
+}
+
 auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
                                      gcc_jit_rvalue *const call,
                                      GuestRegisters const used,

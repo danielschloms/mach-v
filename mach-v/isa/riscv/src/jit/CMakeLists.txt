@@ -3,6 +3,7 @@ add_library(translator STATIC
     arithmetic.cpp
     atomics.cpp
     block_translator.cpp
+    csr.cpp
     floating_point.cpp
     jumps.cpp
     loads_stores.cpp
