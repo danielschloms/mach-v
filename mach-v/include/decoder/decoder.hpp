@@ -1,12 +1,12 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief The decoder: access to the decode cache and jit_of().
+ * @brief Access to the decode cache, and jit_of().
  */
 
 #pragma once
 
-#include <architecture/riscv.hpp>
+#include <algorithm>
 #include <cpu/cpu.hpp>
 #include <decoder/decode_cache.hpp>
 #include <isa/decode.hpp>
@@ -14,6 +14,7 @@
 #include <isa/traits.hpp>
 #include <jit/translator.hpp>
 #include <machine/machine.hpp>
+#include <mmu/mmu.hpp>
 
 #ifdef INTERPRETED
 /// The translator of the interpreter (records nothing)
@@ -35,12 +36,17 @@ inline NullTranslator no_jit;
 
 /// Set up the decode cache for the immutable code, after the memory regions
 /// are registered
-auto decode_cache_init() -> void;
+inline auto decode_cache_init() -> void {
+  auto &decode_cache = machine::instance.decode_cache;
+  auto const ranges = MMU::get_direct_access_ranges();
+  decode_cache.exec_begin = ranges.exec_begin;
+  decode_cache.exec_end = std::min(ranges.exec_end, DecodeCache::limit);
+}
 
 /// The decode cache entry of the instruction at @a pc, decoded on first use.
 /// nullptr if @a pc is not in immutable code, misaligned or not fetchable:
 /// then decode without the cache.
-[[gnu::always_inline]] inline auto cached_entry(reg_t const pc)
+[[gnu::always_inline]] inline auto cached_entry(isa::addr_t const pc)
     -> DecodeCache::Entry * {
   auto &decode_cache = machine::instance.decode_cache;
   if (pc - decode_cache.exec_begin >=

@@ -11,7 +11,7 @@ softvector (namespace `vext`).
 
 ## Headers
 
-- {doc}`decoder/decoder.hpp <../api/file_mach-v_isa_riscv_include_decoder_decoder.hpp>`: access to the decode cache, jit_of()
+- {doc}`decoder/decoder.hpp <../api/file_mach-v_include_decoder_decoder.hpp>`: access to the decode cache, jit_of()
 - {doc}`decoder/decode_cache.hpp <../api/file_mach-v_include_decoder_decode_cache.hpp>`: {cpp:struct}`DecodeCache`, the storage of decoded instructions
 - {doc}`decoder/decoder_util.hpp <../api/file_mach-v_isa_riscv_include_decoder_decoder_util.hpp>`: operand field extraction
 - {doc}`isa/riscv/src/decoder/instructions_common.hpp <../api/file_mach-v_isa_riscv_src_decoder_instructions_common.hpp>`: shape helpers of the integer instructions
