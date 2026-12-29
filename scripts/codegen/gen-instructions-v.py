@@ -203,7 +203,7 @@ def gen_reserved(name: str, fields: list[str], fp: bool) -> str | None:
         constraints = f"vector_constraints::fp({constraints})"
     if constraints.endswith("::scalar_move()"):
         return None
-    args = ["cpu->csrs[vtype]"]
+    args = ["cpu->state.csrs[vtype]"]
     if "scalar_move" not in constraints:
         args += [sv_argument("mask_bit", name, name, fields), *(f for f in ("vd", "vs2", "vs1") if f in fields)]
     return f"!vector_constraints::is_legal<{constraints}>({', '.join(args)})"
@@ -226,7 +226,7 @@ def gen_arithmetic(name: str, fields: list[str], prototypes: dict) -> list[str]:
     if fp:
         illegal.append("!vext::legal_frm(cpu)")
     if NOT_RESTARTABLE.match(name):
-        illegal.append("cpu->csrs[vstart] != 0")
+        illegal.append("cpu->state.csrs[vstart] != 0")
     if (reserved := gen_reserved(name, fields, fp)) is not None:
         illegal.append(reserved)
     body = [f"if ({' || '.join(illegal)}) {{", "  return vext::Outcome::IllegalInstruction;", "}"]
@@ -262,7 +262,7 @@ def gen_memory(name: str, fields: list[str]) -> list[str] | None:
     if (m := STRIDED.match(name)) is not None:
         direction, nf, eew = m.groups()
         d = load if direction == "l" else store
-        stride = "static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2)))"
+        stride = "static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2)))"
         return [f"return vext::access_strided<{d}, {eew}, {nf or '1'}>(cpu, {reg}, rs1, {stride}, false, {vm});"]
     if (m := INDEXED.match(name)) is not None:
         direction, nf, eew = m.groups()
@@ -281,13 +281,13 @@ def gen_memory(name: str, fields: list[str]) -> list[str] | None:
 
 def gen_vsetvl(name: str) -> list[str] | None:
     keep = "rd == zero && rs1 == zero"
-    avl = "rs1 != zero ? cpu->read_reg(rs1) : ~reg_t{0}"
+    avl = "rs1 != zero ? cpu->state.read_reg(rs1) : ~reg_t{0}"
     if name == "vsetvli":
         return [f"vext::set_vl(cpu, rd, zimm11, {avl}, {keep});"]
     if name == "vsetivli":
         return ["vext::set_vl(cpu, rd, zimm10, zimm5, false);"]
     if name == "vsetvl":
-        return [f"vext::set_vl(cpu, rd, cpu->read_reg(rs2), {avl}, {keep});"]
+        return [f"vext::set_vl(cpu, rd, cpu->state.read_reg(rs2), {avl}, {keep});"]
     return None
 
 

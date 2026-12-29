@@ -54,12 +54,12 @@ auto load_f64(CPU *cpu, reg_t const rd, reg_t const address) -> bool {
   if (!MMU::mmu_read(address, &value, double_bytes)) {
     return false;
   }
-  cpu->write_freg_f64(rd, float64_t{.v = value});
+  cpu->state.write_freg_f64(rd, float64_t{.v = value});
   return true;
 }
 
 auto store_f64(CPU *cpu, reg_t const rs2, reg_t const address) -> bool {
-  auto const value = cpu->read_freg_f64(rs2).v;
+  auto const value = cpu->state.read_freg_f64(rs2).v;
   return MMU::mmu_write(address, &value, double_bytes);
 }
 
@@ -502,7 +502,7 @@ auto insn_fmv_x_d(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.x.d", abi_name_table[rd], f_name(rs1));
 #endif
-  cpu.write_reg(rd, cpu.read_freg_f64(rs1).v);
+  cpu.state.write_reg(rd, cpu.state.read_freg_f64(rs1).v);
   if (jit.enabled) {
     jit.translate_move_f_to_x(cpu, rd, rs1, double_bytes, pc_increment);
   }
@@ -514,7 +514,7 @@ auto insn_fmv_d_x(CPU &cpu, Translator &jit, reg_t const rd, reg_t const rs1)
 #ifdef PRINT_ASM
   asm_r(cpu, "fmv.d.x", f_name(rd), abi_name_table[rs1]);
 #endif
-  cpu.write_freg_f64(rd, float64_t{.v = cpu.read_reg(rs1)});
+  cpu.state.write_freg_f64(rd, float64_t{.v = cpu.state.read_reg(rs1)});
   if (jit.enabled) {
     jit.translate_move_x_to_f(cpu, rd, rs1, double_bytes, pc_increment);
   }

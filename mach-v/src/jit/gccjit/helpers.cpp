@@ -191,10 +191,10 @@ auto GCCJIT::add_call_with_registers(gcc_jit_block *const block,
         nullptr);
   };
   auto const x_memory = [&](unsigned const reg) -> gcc_jit_lvalue * {
-    return memory(parent->types.reg_ptr_type, cpu_->reg_ptr(reg));
+    return memory(parent->types.reg_ptr_type, cpu_->state.reg_ptr(reg));
   };
   auto const f_memory = [&](unsigned const reg) -> gcc_jit_lvalue * {
-    return memory(parent->types.double_ptr_type, cpu_->freg_ptr(reg));
+    return memory(parent->types.double_ptr_type, cpu_->state.freg_ptr(reg));
   };
   auto constexpr x0 = uint32_t{1} << zero;
 

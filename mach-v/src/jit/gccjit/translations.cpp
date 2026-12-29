@@ -733,13 +733,13 @@ auto GCCJIT::translate_sc(CPU &cpu, uint32_t const rd, uint32_t const rs1,
 }
 
 auto GCCJIT::freg_lval(unsigned const reg) -> gcc_jit_lvalue * {
-  return state_cache.local(cpu_->freg_ptr(reg), parent->types.double_type,
+  return state_cache.local(cpu_->state.freg_ptr(reg), parent->types.double_type,
                            parent->types.double_ptr_type, true);
 }
 
 auto GCCJIT::freg_rval(unsigned const reg) -> gcc_jit_rvalue * {
   return gcc_jit_lvalue_as_rvalue(
-      state_cache.local(cpu_->freg_ptr(reg), parent->types.double_type,
+      state_cache.local(cpu_->state.freg_ptr(reg), parent->types.double_type,
                         parent->types.double_ptr_type, false));
 }
 
@@ -822,7 +822,7 @@ auto GCCJIT::call_fp_access(MemoryAccess const &access, reg_t const pc,
   // The function accesses the register in memory
   auto *const memory = gcc_jit_rvalue_dereference(
       gcc_jit_context_new_rvalue_from_ptr(context, types.double_ptr_type,
-                                          cpu_->freg_ptr(freg)),
+                                          cpu_->state.freg_ptr(freg)),
       nullptr);
   gcc_jit_block_add_assignment(access.slow, nullptr, memory, freg_rval(freg));
   auto *const done = end_slow_path(

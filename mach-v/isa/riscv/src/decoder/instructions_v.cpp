@@ -26,7 +26,7 @@ auto v_vaadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -42,7 +42,7 @@ auto v_vaadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -59,7 +59,7 @@ auto v_vaaddu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -75,7 +75,7 @@ auto v_vaaddu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -91,7 +91,7 @@ auto v_vadc_vim(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -106,7 +106,7 @@ auto v_vadc_vvm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 0, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -121,7 +121,7 @@ auto v_vadc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -137,7 +137,7 @@ auto v_vadd_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -153,7 +153,7 @@ auto v_vadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -169,7 +169,7 @@ auto v_vadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -185,7 +185,7 @@ auto v_vand_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -201,7 +201,7 @@ auto v_vand_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -217,7 +217,7 @@ auto v_vand_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -233,7 +233,7 @@ auto v_vasub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -249,7 +249,7 @@ auto v_vasub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -266,7 +266,7 @@ auto v_vasubu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -282,7 +282,7 @@ auto v_vasubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -296,9 +296,9 @@ auto v_vasubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
 auto v_vcompress_vm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                     [[maybe_unused]] reg_t const vs1,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::compress()>(
-          cpu->csrs[vtype], 1, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 1, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -311,7 +311,7 @@ auto v_vcompress_vm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
 auto v_vcpop_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vs2,
                [[maybe_unused]] reg_t const rd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0) {
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -328,7 +328,7 @@ auto v_vdiv_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -344,7 +344,7 @@ auto v_vdiv_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -360,7 +360,7 @@ auto v_vdivu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -376,7 +376,7 @@ auto v_vdivu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -392,7 +392,7 @@ auto v_vfadd_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -410,7 +410,8 @@ auto v_vfadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -427,7 +428,7 @@ auto v_vfclass_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -444,7 +445,7 @@ auto v_vfcvt_f_x_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -461,7 +462,7 @@ auto v_vfcvt_f_xu_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -478,7 +479,7 @@ auto v_vfcvt_rtz_x_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                        [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -495,7 +496,7 @@ auto v_vfcvt_rtz_xu_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                         [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -512,7 +513,7 @@ auto v_vfcvt_x_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -529,7 +530,7 @@ auto v_vfcvt_xu_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -547,7 +548,7 @@ auto v_vfdiv_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -565,7 +566,8 @@ auto v_vfdiv_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -580,7 +582,7 @@ auto v_vfdiv_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
 auto v_vfirst_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const rd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0) {
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -597,7 +599,7 @@ auto v_vfmacc_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -615,7 +617,8 @@ auto v_vfmacc_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -633,7 +636,7 @@ auto v_vfmadd_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -651,7 +654,8 @@ auto v_vfmadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -669,7 +673,7 @@ auto v_vfmax_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -687,7 +691,8 @@ auto v_vfmax_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -704,7 +709,7 @@ auto v_vfmerge_vfm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], 0, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -722,7 +727,7 @@ auto v_vfmin_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -740,7 +745,8 @@ auto v_vfmin_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -758,7 +764,7 @@ auto v_vfmsac_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -776,7 +782,8 @@ auto v_vfmsac_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -794,7 +801,7 @@ auto v_vfmsub_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -812,7 +819,8 @@ auto v_vfmsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -830,7 +838,7 @@ auto v_vfmul_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -848,7 +856,8 @@ auto v_vfmul_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -864,7 +873,7 @@ auto v_vfmv_f_s(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const rd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::scalar_move())>(cpu->csrs[vtype])) {
+          vector_constraints::scalar_move())>(cpu->state.csrs[vtype])) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -880,7 +889,7 @@ auto v_vfmv_s_f(CPU *cpu, [[maybe_unused]] reg_t const rs1,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::scalar_move())>(cpu->csrs[vtype])) {
+          vector_constraints::scalar_move())>(cpu->state.csrs[vtype])) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -896,7 +905,7 @@ auto v_vfmv_v_f(CPU *cpu, [[maybe_unused]] reg_t const rs1,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], 1, vd)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], 1, vd)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -913,7 +922,8 @@ auto v_vfncvt_f_f_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -930,7 +940,8 @@ auto v_vfncvt_f_x_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -947,7 +958,8 @@ auto v_vfncvt_f_xu_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -964,7 +976,8 @@ auto v_vfncvt_rod_f_f_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                         [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -981,7 +994,8 @@ auto v_vfncvt_rtz_x_f_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                         [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -998,7 +1012,8 @@ auto v_vfncvt_rtz_xu_f_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                          [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1015,7 +1030,8 @@ auto v_vfncvt_x_f_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1032,7 +1048,8 @@ auto v_vfncvt_xu_f_w(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::narrowing())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::narrowing())>(cpu->state.csrs[vtype], vm, vd,
+                                            vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1050,7 +1067,7 @@ auto v_vfnmacc_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1069,7 +1086,8 @@ auto v_vfnmacc_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1087,7 +1105,7 @@ auto v_vfnmadd_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1106,7 +1124,8 @@ auto v_vfnmadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1124,7 +1143,7 @@ auto v_vfnmsac_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1143,7 +1162,8 @@ auto v_vfnmsac_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1161,7 +1181,7 @@ auto v_vfnmsub_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1180,7 +1200,8 @@ auto v_vfnmsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1198,7 +1219,7 @@ auto v_vfrdiv_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1215,7 +1236,7 @@ auto v_vfrec7_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1231,9 +1252,10 @@ auto v_vfredmax_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs2,
                    [[maybe_unused]] reg_t const vs1,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || !vext::legal_frm(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
+      cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::reduction())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::reduction())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                             vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1250,9 +1272,10 @@ auto v_vfredmin_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs2,
                    [[maybe_unused]] reg_t const vs1,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || !vext::legal_frm(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
+      cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::reduction())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::reduction())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                             vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1269,9 +1292,10 @@ auto v_vfredosum_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs2,
                     [[maybe_unused]] reg_t const vs1,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || !vext::legal_frm(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
+      cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::reduction())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::reduction())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                             vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1288,9 +1312,10 @@ auto v_vfredusum_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs2,
                     [[maybe_unused]] reg_t const vs1,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || !vext::legal_frm(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
+      cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::reduction())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::reduction())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                             vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1308,7 +1333,7 @@ auto v_vfrsqrt7_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1326,7 +1351,7 @@ auto v_vfrsub_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1344,7 +1369,7 @@ auto v_vfsgnj_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1362,7 +1387,8 @@ auto v_vfsgnj_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1380,7 +1406,7 @@ auto v_vfsgnjn_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1399,7 +1425,8 @@ auto v_vfsgnjn_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1417,7 +1444,7 @@ auto v_vfsgnjx_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1436,7 +1463,8 @@ auto v_vfsgnjx_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1454,7 +1482,7 @@ auto v_vfslide1down_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                        [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1472,7 +1500,8 @@ auto v_vfslide1up_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::no_overlap())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::no_overlap())>(cpu->state.csrs[vtype], vm, vd,
+                                             vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1489,7 +1518,7 @@ auto v_vfsqrt_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1507,7 +1536,7 @@ auto v_vfsub_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1525,7 +1554,8 @@ auto v_vfsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::single())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::single())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                         vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1543,7 +1573,8 @@ auto v_vfwadd_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1561,7 +1592,7 @@ auto v_vfwadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1580,7 +1611,7 @@ auto v_vfwadd_wf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening_wide())>(cpu->csrs[vtype], vm, vd,
+          vector_constraints::widening_wide())>(cpu->state.csrs[vtype], vm, vd,
                                                 vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1599,8 +1630,8 @@ auto v_vfwadd_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening_wide())>(cpu->csrs[vtype], vm, vd, vs2,
-                                                vs1)) {
+          vector_constraints::widening_wide())>(cpu->state.csrs[vtype], vm, vd,
+                                                vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1617,7 +1648,8 @@ auto v_vfwcvt_f_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1634,7 +1666,8 @@ auto v_vfwcvt_f_x_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1651,7 +1684,8 @@ auto v_vfwcvt_f_xu_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1668,7 +1702,8 @@ auto v_vfwcvt_rtz_x_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                         [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1685,7 +1720,8 @@ auto v_vfwcvt_rtz_xu_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                          [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1702,7 +1738,8 @@ auto v_vfwcvt_x_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1719,7 +1756,8 @@ auto v_vfwcvt_xu_f_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1737,7 +1775,8 @@ auto v_vfwmacc_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1756,7 +1795,7 @@ auto v_vfwmacc_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1775,7 +1814,8 @@ auto v_vfwmsac_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1794,7 +1834,7 @@ auto v_vfwmsac_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1813,7 +1853,8 @@ auto v_vfwmul_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1831,7 +1872,7 @@ auto v_vfwmul_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1850,7 +1891,8 @@ auto v_vfwnmacc_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1869,7 +1911,7 @@ auto v_vfwnmacc_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1888,7 +1930,8 @@ auto v_vfwnmsac_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1907,7 +1950,7 @@ auto v_vfwnmsac_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -1924,10 +1967,11 @@ auto v_vfwredosum_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vs2,
                      [[maybe_unused]] reg_t const vs1,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || !vext::legal_frm(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
+      cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening_reduction())>(cpu->csrs[vtype], vm, vd,
-                                                     vs2, vs1)) {
+          vector_constraints::widening_reduction())>(cpu->state.csrs[vtype], vm,
+                                                     vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1943,10 +1987,11 @@ auto v_vfwredusum_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vs2,
                      [[maybe_unused]] reg_t const vs1,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || !vext::legal_frm(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
+      cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening_reduction())>(cpu->csrs[vtype], vm, vd,
-                                                     vs2, vs1)) {
+          vector_constraints::widening_reduction())>(cpu->state.csrs[vtype], vm,
+                                                     vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1964,7 +2009,8 @@ auto v_vfwsub_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd,
+                                           vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -1982,7 +2028,7 @@ auto v_vfwsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening())>(cpu->csrs[vtype], vm, vd, vs2,
+          vector_constraints::widening())>(cpu->state.csrs[vtype], vm, vd, vs2,
                                            vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -2001,7 +2047,7 @@ auto v_vfwsub_wf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening_wide())>(cpu->csrs[vtype], vm, vd,
+          vector_constraints::widening_wide())>(cpu->state.csrs[vtype], vm, vd,
                                                 vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
@@ -2020,8 +2066,8 @@ auto v_vfwsub_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::widening_wide())>(cpu->csrs[vtype], vm, vd, vs2,
-                                                vs1)) {
+          vector_constraints::widening_wide())>(cpu->state.csrs[vtype], vm, vd,
+                                                vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -2037,7 +2083,7 @@ auto v_vid_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
              [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd)) {
+          cpu->state.csrs[vtype], vm, vd)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -2049,9 +2095,9 @@ auto v_vid_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
 auto v_viota_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vs2,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::iota()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -2460,7 +2506,7 @@ auto v_vlse16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 1>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2470,7 +2516,7 @@ auto v_vlse32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 1>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2480,7 +2526,7 @@ auto v_vlse64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 1>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2490,7 +2536,7 @@ auto v_vlse8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 1>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2864,7 +2910,7 @@ auto v_vlsseg2e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 2>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2874,7 +2920,7 @@ auto v_vlsseg2e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 2>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2884,7 +2930,7 @@ auto v_vlsseg2e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 2>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2894,7 +2940,7 @@ auto v_vlsseg2e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 2>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2904,7 +2950,7 @@ auto v_vlsseg3e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 3>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2914,7 +2960,7 @@ auto v_vlsseg3e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 3>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2924,7 +2970,7 @@ auto v_vlsseg3e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 3>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2934,7 +2980,7 @@ auto v_vlsseg3e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 3>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2944,7 +2990,7 @@ auto v_vlsseg4e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 4>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2954,7 +3000,7 @@ auto v_vlsseg4e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 4>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2964,7 +3010,7 @@ auto v_vlsseg4e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 4>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2974,7 +3020,7 @@ auto v_vlsseg4e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 4>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2984,7 +3030,7 @@ auto v_vlsseg5e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 5>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -2994,7 +3040,7 @@ auto v_vlsseg5e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 5>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3004,7 +3050,7 @@ auto v_vlsseg5e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 5>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3014,7 +3060,7 @@ auto v_vlsseg5e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 5>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3024,7 +3070,7 @@ auto v_vlsseg6e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 6>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3034,7 +3080,7 @@ auto v_vlsseg6e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 6>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3044,7 +3090,7 @@ auto v_vlsseg6e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 6>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3054,7 +3100,7 @@ auto v_vlsseg6e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 6>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3064,7 +3110,7 @@ auto v_vlsseg7e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 7>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3074,7 +3120,7 @@ auto v_vlsseg7e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 7>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3084,7 +3130,7 @@ auto v_vlsseg7e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 7>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3094,7 +3140,7 @@ auto v_vlsseg7e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 7>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3104,7 +3150,7 @@ auto v_vlsseg8e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 16, 8>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3114,7 +3160,7 @@ auto v_vlsseg8e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 32, 8>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3124,7 +3170,7 @@ auto v_vlsseg8e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 64, 8>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3134,7 +3180,7 @@ auto v_vlsseg8e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Load, 8, 8>(
       cpu, vd, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -3400,7 +3446,7 @@ auto v_vmacc_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3416,7 +3462,7 @@ auto v_vmacc_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3431,7 +3477,7 @@ auto v_vmadc_vi(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 1, vd, vs2)) {
+          cpu->state.csrs[vtype], 1, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3446,7 +3492,7 @@ auto v_vmadc_vim(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3461,7 +3507,7 @@ auto v_vmadc_vv(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 1, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 1, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3476,7 +3522,7 @@ auto v_vmadc_vvm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 0, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 0, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3491,7 +3537,7 @@ auto v_vmadc_vx(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 1, vd, vs2)) {
+          cpu->state.csrs[vtype], 1, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3506,7 +3552,7 @@ auto v_vmadc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3522,7 +3568,7 @@ auto v_vmadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3538,7 +3584,7 @@ auto v_vmadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3580,7 +3626,7 @@ auto v_vmax_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3596,7 +3642,7 @@ auto v_vmax_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3612,7 +3658,7 @@ auto v_vmaxu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3628,7 +3674,7 @@ auto v_vmaxu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3643,7 +3689,7 @@ auto v_vmerge_vim(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3658,7 +3704,7 @@ auto v_vmerge_vvm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 0, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3673,7 +3719,7 @@ auto v_vmerge_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3689,7 +3735,8 @@ auto v_vmfeq_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd,
+                                          vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3707,7 +3754,8 @@ auto v_vmfeq_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                          vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3725,7 +3773,8 @@ auto v_vmfge_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd,
+                                          vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3743,7 +3792,8 @@ auto v_vmfgt_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd,
+                                          vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3761,7 +3811,8 @@ auto v_vmfle_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd,
+                                          vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3779,7 +3830,8 @@ auto v_vmfle_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                          vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3797,7 +3849,8 @@ auto v_vmflt_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd,
+                                          vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3815,7 +3868,8 @@ auto v_vmflt_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                          vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3833,7 +3887,8 @@ auto v_vmfne_vf(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd,
+                                          vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3851,7 +3906,8 @@ auto v_vmfne_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) || !vext::legal_frm(cpu) ||
       !vector_constraints::is_legal<vector_constraints::fp(
-          vector_constraints::compare())>(cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          vector_constraints::compare())>(cpu->state.csrs[vtype], vm, vd, vs2,
+                                          vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3869,7 +3925,7 @@ auto v_vmin_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3885,7 +3941,7 @@ auto v_vmin_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3901,7 +3957,7 @@ auto v_vminu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3917,7 +3973,7 @@ auto v_vminu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3984,7 +4040,7 @@ auto v_vmsbc_vv(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 1, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 1, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -3999,7 +4055,7 @@ auto v_vmsbc_vvm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 0, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 0, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4014,7 +4070,7 @@ auto v_vmsbc_vx(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 1, vd, vs2)) {
+          cpu->state.csrs[vtype], 1, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4029,7 +4085,7 @@ auto v_vmsbc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4042,9 +4098,9 @@ auto v_vmsbc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
 auto v_vmsbf_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vs2,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::mask_set()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4060,7 +4116,7 @@ auto v_vmseq_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4076,7 +4132,7 @@ auto v_vmseq_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4092,7 +4148,7 @@ auto v_vmseq_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4108,7 +4164,7 @@ auto v_vmsgt_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4124,7 +4180,7 @@ auto v_vmsgt_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4140,7 +4196,7 @@ auto v_vmsgtu_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4156,7 +4212,7 @@ auto v_vmsgtu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4169,9 +4225,9 @@ auto v_vmsgtu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
 auto v_vmsif_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vs2,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::mask_set()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4187,7 +4243,7 @@ auto v_vmsle_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4203,7 +4259,7 @@ auto v_vmsle_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4219,7 +4275,7 @@ auto v_vmsle_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4235,7 +4291,7 @@ auto v_vmsleu_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4251,7 +4307,7 @@ auto v_vmsleu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4267,7 +4323,7 @@ auto v_vmsleu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4283,7 +4339,7 @@ auto v_vmslt_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4299,7 +4355,7 @@ auto v_vmslt_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4315,7 +4371,7 @@ auto v_vmsltu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4331,7 +4387,7 @@ auto v_vmsltu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4347,7 +4403,7 @@ auto v_vmsne_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4363,7 +4419,7 @@ auto v_vmsne_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4379,7 +4435,7 @@ auto v_vmsne_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::compare()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4392,9 +4448,9 @@ auto v_vmsne_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
 auto v_vmsof_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vs2,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::mask_set()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4410,7 +4466,7 @@ auto v_vmul_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4426,7 +4482,7 @@ auto v_vmul_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4442,7 +4498,7 @@ auto v_vmulh_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4458,7 +4514,7 @@ auto v_vmulh_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4474,7 +4530,7 @@ auto v_vmulhsu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4490,7 +4546,7 @@ auto v_vmulhsu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4506,7 +4562,7 @@ auto v_vmulhu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4522,7 +4578,7 @@ auto v_vmulhu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4596,7 +4652,7 @@ auto v_vmv_v_i(CPU *cpu, [[maybe_unused]] reg_t const simm5,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 1, vd)) {
+          cpu->state.csrs[vtype], 1, vd)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4610,7 +4666,7 @@ auto v_vmv_v_v(CPU *cpu, [[maybe_unused]] reg_t const vs1,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 1, vd, vs1)) {
+          cpu->state.csrs[vtype], 1, vd, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4624,7 +4680,7 @@ auto v_vmv_v_x(CPU *cpu, [[maybe_unused]] reg_t const rs1,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 1, vd)) {
+          cpu->state.csrs[vtype], 1, vd)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4679,7 +4735,7 @@ auto v_vnclip_wi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4697,7 +4753,7 @@ auto v_vnclip_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4715,7 +4771,7 @@ auto v_vnclip_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4733,7 +4789,7 @@ auto v_vnclipu_wi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4751,7 +4807,7 @@ auto v_vnclipu_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4769,7 +4825,7 @@ auto v_vnclipu_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4787,7 +4843,7 @@ auto v_vnmsac_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4803,7 +4859,7 @@ auto v_vnmsac_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4819,7 +4875,7 @@ auto v_vnmsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4835,7 +4891,7 @@ auto v_vnmsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4851,7 +4907,7 @@ auto v_vnsra_wi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4867,7 +4923,7 @@ auto v_vnsra_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4883,7 +4939,7 @@ auto v_vnsra_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4899,7 +4955,7 @@ auto v_vnsrl_wi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4915,7 +4971,7 @@ auto v_vnsrl_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4931,7 +4987,7 @@ auto v_vnsrl_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::narrowing()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4947,7 +5003,7 @@ auto v_vor_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
               [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4963,7 +5019,7 @@ auto v_vor_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
     -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4979,7 +5035,7 @@ auto v_vor_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
     -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -4993,9 +5049,9 @@ auto v_vredand_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vs1,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5009,9 +5065,9 @@ auto v_vredmax_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vs1,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5025,9 +5081,9 @@ auto v_vredmaxu_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs2,
                    [[maybe_unused]] reg_t const vs1,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5041,9 +5097,9 @@ auto v_vredmin_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vs1,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5057,9 +5113,9 @@ auto v_vredminu_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs2,
                    [[maybe_unused]] reg_t const vs1,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5073,9 +5129,9 @@ auto v_vredor_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vs2,
                  [[maybe_unused]] reg_t const vs1,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5089,9 +5145,9 @@ auto v_vredsum_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vs1,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5105,9 +5161,9 @@ auto v_vredxor_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vs2,
                   [[maybe_unused]] reg_t const vs1,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5123,7 +5179,7 @@ auto v_vrem_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5139,7 +5195,7 @@ auto v_vrem_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5155,7 +5211,7 @@ auto v_vremu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5171,7 +5227,7 @@ auto v_vremu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5187,7 +5243,7 @@ auto v_vrgather_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::no_overlap()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5203,7 +5259,7 @@ auto v_vrgather_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::no_overlap()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5219,7 +5275,7 @@ auto v_vrgather_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::no_overlap()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5235,7 +5291,7 @@ auto v_vrgatherei16_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                        [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::gather_16()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5251,7 +5307,7 @@ auto v_vrsub_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5267,7 +5323,7 @@ auto v_vrsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5303,7 +5359,7 @@ auto v_vsadd_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5320,7 +5376,7 @@ auto v_vsadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5337,7 +5393,7 @@ auto v_vsadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5355,7 +5411,7 @@ auto v_vsaddu_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5372,7 +5428,7 @@ auto v_vsaddu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5389,7 +5445,7 @@ auto v_vsaddu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5406,7 +5462,7 @@ auto v_vsbc_vvm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], 0, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5421,7 +5477,7 @@ auto v_vsbc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], 0, vd, vs2)) {
+          cpu->state.csrs[vtype], 0, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5468,15 +5524,16 @@ auto v_vsetivli(CPU *cpu, [[maybe_unused]] reg_t const zimm10,
 auto v_vsetvl(CPU *cpu, [[maybe_unused]] reg_t const rs2,
               [[maybe_unused]] reg_t const rs1, [[maybe_unused]] reg_t const rd)
     -> void {
-  vext::set_vl(cpu, rd, cpu->read_reg(rs2),
-               rs1 != zero ? cpu->read_reg(rs1) : ~reg_t{0},
+  vext::set_vl(cpu, rd, cpu->state.read_reg(rs2),
+               rs1 != zero ? cpu->state.read_reg(rs1) : ~reg_t{0},
                rd == zero && rs1 == zero);
 }
 
 auto v_vsetvli(CPU *cpu, [[maybe_unused]] reg_t const zimm11,
                [[maybe_unused]] reg_t const rs1,
                [[maybe_unused]] reg_t const rd) -> void {
-  vext::set_vl(cpu, rd, zimm11, rs1 != zero ? cpu->read_reg(rs1) : ~reg_t{0},
+  vext::set_vl(cpu, rd, zimm11,
+               rs1 != zero ? cpu->state.read_reg(rs1) : ~reg_t{0},
                rd == zero && rs1 == zero);
 }
 
@@ -5485,7 +5542,7 @@ auto v_vsext_vf2(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::extension(1)>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5500,7 +5557,7 @@ auto v_vsext_vf4(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::extension(2)>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5515,7 +5572,7 @@ auto v_vsext_vf8(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::extension(3)>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5531,7 +5588,7 @@ auto v_vslide1down_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                       [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5547,7 +5604,7 @@ auto v_vslide1up_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::no_overlap()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5563,7 +5620,7 @@ auto v_vslidedown_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5579,7 +5636,7 @@ auto v_vslidedown_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                      [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5595,7 +5652,7 @@ auto v_vslideup_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::no_overlap()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5611,7 +5668,7 @@ auto v_vslideup_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::no_overlap()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5627,7 +5684,7 @@ auto v_vsll_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5643,7 +5700,7 @@ auto v_vsll_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5659,7 +5716,7 @@ auto v_vsll_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5680,7 +5737,7 @@ auto v_vsmul_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5698,7 +5755,7 @@ auto v_vsmul_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5972,7 +6029,7 @@ auto v_vsra_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -5988,7 +6045,7 @@ auto v_vsra_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6004,7 +6061,7 @@ auto v_vsra_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6020,7 +6077,7 @@ auto v_vsrl_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6036,7 +6093,7 @@ auto v_vsrl_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6052,7 +6109,7 @@ auto v_vsrl_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6068,7 +6125,7 @@ auto v_vsse16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 1>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6078,7 +6135,7 @@ auto v_vsse32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 1>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6088,7 +6145,7 @@ auto v_vsse64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 1>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6098,7 +6155,7 @@ auto v_vsse8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 1>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6304,7 +6361,7 @@ auto v_vssra_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6320,7 +6377,7 @@ auto v_vssra_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6336,7 +6393,7 @@ auto v_vssra_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6353,7 +6410,7 @@ auto v_vssrl_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6369,7 +6426,7 @@ auto v_vssrl_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6385,7 +6442,7 @@ auto v_vssrl_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6402,7 +6459,7 @@ auto v_vssseg2e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 2>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6412,7 +6469,7 @@ auto v_vssseg2e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 2>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6422,7 +6479,7 @@ auto v_vssseg2e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 2>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6432,7 +6489,7 @@ auto v_vssseg2e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 2>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6442,7 +6499,7 @@ auto v_vssseg3e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 3>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6452,7 +6509,7 @@ auto v_vssseg3e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 3>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6462,7 +6519,7 @@ auto v_vssseg3e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 3>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6472,7 +6529,7 @@ auto v_vssseg3e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 3>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6482,7 +6539,7 @@ auto v_vssseg4e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 4>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6492,7 +6549,7 @@ auto v_vssseg4e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 4>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6502,7 +6559,7 @@ auto v_vssseg4e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 4>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6512,7 +6569,7 @@ auto v_vssseg4e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 4>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6522,7 +6579,7 @@ auto v_vssseg5e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 5>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6532,7 +6589,7 @@ auto v_vssseg5e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 5>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6542,7 +6599,7 @@ auto v_vssseg5e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 5>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6552,7 +6609,7 @@ auto v_vssseg5e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 5>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6562,7 +6619,7 @@ auto v_vssseg6e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 6>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6572,7 +6629,7 @@ auto v_vssseg6e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 6>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6582,7 +6639,7 @@ auto v_vssseg6e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 6>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6592,7 +6649,7 @@ auto v_vssseg6e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 6>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6602,7 +6659,7 @@ auto v_vssseg7e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 7>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6612,7 +6669,7 @@ auto v_vssseg7e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 7>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6622,7 +6679,7 @@ auto v_vssseg7e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 7>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6632,7 +6689,7 @@ auto v_vssseg7e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 7>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6642,7 +6699,7 @@ auto v_vssseg8e16_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 16, 8>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6652,7 +6709,7 @@ auto v_vssseg8e32_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 32, 8>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6662,7 +6719,7 @@ auto v_vssseg8e64_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 64, 8>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6672,7 +6729,7 @@ auto v_vssseg8e8_v(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs3) -> vext::Outcome {
   return vext::access_strided<VLSU::Direction::Store, 8, 8>(
       cpu, vs3, rs1,
-      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->read_reg(rs2))),
+      static_cast<int64_t>(static_cast<signed_reg_t>(cpu->state.read_reg(rs2))),
       false, vm);
 }
 
@@ -6682,7 +6739,7 @@ auto v_vssub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6699,7 +6756,7 @@ auto v_vssub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6717,7 +6774,7 @@ auto v_vssubu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6734,7 +6791,7 @@ auto v_vssubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6752,7 +6809,7 @@ auto v_vsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -6768,7 +6825,7 @@ auto v_vsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7040,7 +7097,7 @@ auto v_vwadd_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7056,7 +7113,7 @@ auto v_vwadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7072,7 +7129,7 @@ auto v_vwadd_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7088,7 +7145,7 @@ auto v_vwadd_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7104,7 +7161,7 @@ auto v_vwaddu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7120,7 +7177,7 @@ auto v_vwaddu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7136,7 +7193,7 @@ auto v_vwaddu_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7152,7 +7209,7 @@ auto v_vwaddu_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7168,7 +7225,7 @@ auto v_vwmacc_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7184,7 +7241,7 @@ auto v_vwmacc_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7200,7 +7257,7 @@ auto v_vwmaccsu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7216,7 +7273,7 @@ auto v_vwmaccsu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7232,7 +7289,7 @@ auto v_vwmaccu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7248,7 +7305,7 @@ auto v_vwmaccu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7264,7 +7321,7 @@ auto v_vwmaccus_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7280,7 +7337,7 @@ auto v_vwmul_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7296,7 +7353,7 @@ auto v_vwmul_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7312,7 +7369,7 @@ auto v_vwmulsu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7328,7 +7385,7 @@ auto v_vwmulsu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                   [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7344,7 +7401,7 @@ auto v_vwmulu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7360,7 +7417,7 @@ auto v_vwmulu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7374,9 +7431,9 @@ auto v_vwredsum_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                    [[maybe_unused]] reg_t const vs2,
                    [[maybe_unused]] reg_t const vs1,
                    [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::widening_reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7390,9 +7447,9 @@ auto v_vwredsumu_vs(CPU *cpu, [[maybe_unused]] reg_t const vm,
                     [[maybe_unused]] reg_t const vs2,
                     [[maybe_unused]] reg_t const vs1,
                     [[maybe_unused]] reg_t const vd) -> vext::Outcome {
-  if (!vext::legal(cpu) || cpu->csrs[vstart] != 0 ||
+  if (!vext::legal(cpu) || cpu->state.csrs[vstart] != 0 ||
       !vector_constraints::is_legal<vector_constraints::widening_reduction()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7408,7 +7465,7 @@ auto v_vwsub_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7424,7 +7481,7 @@ auto v_vwsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7440,7 +7497,7 @@ auto v_vwsub_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7456,7 +7513,7 @@ auto v_vwsub_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                 [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7472,7 +7529,7 @@ auto v_vwsubu_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7488,7 +7545,7 @@ auto v_vwsubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7504,7 +7561,7 @@ auto v_vwsubu_wv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7520,7 +7577,7 @@ auto v_vwsubu_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::widening_wide()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7536,7 +7593,7 @@ auto v_vxor_vi(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7552,7 +7609,7 @@ auto v_vxor_vv(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2, vs1)) {
+          cpu->state.csrs[vtype], vm, vd, vs2, vs1)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7568,7 +7625,7 @@ auto v_vxor_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
                [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::single()>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7583,7 +7640,7 @@ auto v_vzext_vf2(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::extension(1)>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7598,7 +7655,7 @@ auto v_vzext_vf4(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::extension(2)>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
@@ -7613,7 +7670,7 @@ auto v_vzext_vf8(CPU *cpu, [[maybe_unused]] reg_t const vm,
                  [[maybe_unused]] reg_t const vd) -> vext::Outcome {
   if (!vext::legal(cpu) ||
       !vector_constraints::is_legal<vector_constraints::extension(3)>(
-          cpu->csrs[vtype], vm, vd, vs2)) {
+          cpu->state.csrs[vtype], vm, vd, vs2)) {
     return vext::Outcome::IllegalInstruction;
   }
   [[maybe_unused]] auto const state = vext::state(cpu);

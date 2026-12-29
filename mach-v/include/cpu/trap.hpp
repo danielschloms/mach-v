@@ -23,7 +23,7 @@ inline auto take_trap(CPU *const cpu, reg_t const cause, reg_t const tval)
   if (cpu->stop_on_trap) [[unlikely]] {
     stop_at_trap(cpu->pc, cause, tval);
   }
-  auto &csrs = cpu->csrs;
+  auto &csrs = cpu->state.csrs;
   csrs[mepc] = cpu->pc;
   csrs[mcause] = cause;
   csrs[mtval] = tval;

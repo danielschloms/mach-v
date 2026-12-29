@@ -208,8 +208,8 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
   // A function called by compiled code may not have completed the instruction,
   // which is repeated here. A vector load or store continues after the elements
   // it has already accessed, so the memory accesses are kept.
-  cpu.reads.clear();
-  cpu.writes.clear();
+  cpu.state.reads.clear();
+  cpu.state.writes.clear();
 #endif
   decode(cpu, instruction);
 #ifdef PRINT_ASM

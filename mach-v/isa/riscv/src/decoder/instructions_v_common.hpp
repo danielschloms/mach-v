@@ -59,25 +59,25 @@ struct State {
 /// The current State
 [[gnu::always_inline]] inline auto state(CPU const *cpu) -> State {
   return State{
-      .vtype = static_cast<uint16_t>(cpu->csrs[vtype]),
-      .vstart = static_cast<uint16_t>(cpu->csrs[vstart]),
-      .vl = static_cast<uint32_t>(cpu->csrs[vl]),
+      .vtype = static_cast<uint16_t>(cpu->state.csrs[vtype]),
+      .vstart = static_cast<uint16_t>(cpu->state.csrs[vstart]),
+      .vl = static_cast<uint32_t>(cpu->state.csrs[vl]),
   };
 }
 
 /// False if vtype is illegal (vill), which makes most V instructions illegal
 [[gnu::always_inline]] inline auto legal(CPU const *cpu) -> bool {
-  return (cpu->csrs[vtype] & vill_bit) == 0;
+  return (cpu->state.csrs[vtype] & vill_bit) == 0;
 }
 
 /// The vector registers, for softvector
 [[gnu::always_inline]] inline auto field(CPU *cpu) -> void * {
-  return cpu->v_registers.data();
+  return cpu->state.v_registers.data();
 }
 
 /// The integer registers, for softvector
 [[gnu::always_inline]] inline auto xregs(CPU *cpu) -> void * {
-  return cpu->registers.data();
+  return cpu->state.registers.data();
 }
 
 /// The integer registers, for a softvector function that reads @a reg
@@ -85,34 +85,34 @@ struct State {
                                             [[maybe_unused]] reg_t const reg)
     -> void * {
 #ifdef PRINT_RW
-  cpu->trace_read(reg);
+  cpu->state.trace_read(reg);
 #endif
   return xregs(cpu);
 }
 
 /// The floating-point registers, for softvector
 [[gnu::always_inline]] inline auto fregs(CPU *cpu) -> void * {
-  return cpu->f_registers.data();
+  return cpu->state.f_registers.data();
 }
 
 /// Instructions end with vstart = 0
 [[gnu::always_inline]] inline auto finish(CPU *cpu) -> void {
-  cpu->csrs[vstart] = 0;
+  cpu->state.csrs[vstart] = 0;
 }
 
 /// softvector has written a scalar result to register @a rd, also if it is x0
 [[gnu::always_inline]] inline auto end_x_result(CPU *cpu,
                                                 [[maybe_unused]] reg_t const rd)
     -> void {
-  cpu->registers[zero] = 0;
+  cpu->state.registers[zero] = 0;
 #ifdef PRINT_RW
-  cpu->trace_write(rd);
+  cpu->state.trace_write(rd);
 #endif
 }
 
 /// Dynamic FP rounding mode (frm)
 [[gnu::always_inline]] inline auto frm_of(CPU const *cpu) -> uint8_t {
-  return static_cast<uint8_t>((cpu->csrs[fcsr] >> frm_shift) & frm_mask);
+  return static_cast<uint8_t>((cpu->state.csrs[fcsr] >> frm_shift) & frm_mask);
 }
 
 /// False if frm is reserved, which makes all FP instructions of V illegal, also
@@ -123,7 +123,7 @@ struct State {
 
 /// Fixed-point rounding mode (vxrm)
 [[gnu::always_inline]] inline auto vxrm_of(CPU const *cpu) -> uint8_t {
-  return static_cast<uint8_t>(cpu->csrs[vxrm] & 0x3U);
+  return static_cast<uint8_t>(cpu->state.csrs[vxrm] & 0x3U);
 }
 
 /// Clear the softfloat exception flags before a FP instruction
@@ -133,7 +133,7 @@ struct State {
 
 /// Accrue the exception flags of a FP instruction into fflags (in fcsr)
 [[gnu::always_inline]] inline auto end_fp(CPU *cpu) -> void {
-  cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
+  cpu->state.csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
   softfloat_exceptionFlags = 0;
 }
 
@@ -141,7 +141,7 @@ struct State {
 [[gnu::always_inline]] inline auto saturate(CPU *cpu, uint8_t const saturated)
     -> void {
   if (saturated != 0) {
-    cpu->csrs[vxsat] = 1;
+    cpu->state.csrs[vxsat] = 1;
   }
 }
 
@@ -205,14 +205,14 @@ inline auto set_vl(CPU *cpu, reg_t const rd, reg_t const new_vtype,
   auto const vlmax = vlmax_of(new_vtype);
   reg_t new_vl = 0;
   if (vlmax == 0) {
-    cpu->csrs[vtype] = vill_bit;
+    cpu->state.csrs[vtype] = vill_bit;
   } else {
-    cpu->csrs[vtype] = new_vtype;
-    auto const requested = keep_vl ? cpu->csrs[vl] : avl;
+    cpu->state.csrs[vtype] = new_vtype;
+    auto const requested = keep_vl ? cpu->state.csrs[vl] : avl;
     new_vl = requested < vlmax ? requested : vlmax;
   }
-  cpu->csrs[vl] = new_vl;
-  cpu->write_reg(rd, new_vl);
+  cpu->state.csrs[vl] = new_vl;
+  cpu->state.write_reg(rd, new_vl);
   finish(cpu);
 }
 
@@ -242,10 +242,10 @@ inline auto make_access(CPU *cpu, uint32_t const evl, reg_t const vm,
                         reg_t const vd, uint32_t const nf,
                         uint8_t const field_regs) -> VLSU::Access {
   return VLSU::Access{
-      .vector_field = cpu->v_registers.data(),
+      .vector_field = cpu->state.v_registers.data(),
       .vlen_bytes = vlen_bytes,
       .vl = evl,
-      .vstart = static_cast<uint32_t>(cpu->csrs[vstart]),
+      .vstart = static_cast<uint32_t>(cpu->state.csrs[vstart]),
       .masked = vm == 0,
       .vd = static_cast<uint8_t>(vd),
       .nf = static_cast<uint8_t>(nf),
@@ -265,7 +265,7 @@ constexpr auto access_fault(VLSU::Direction const direction) -> Outcome {
                                         VLSU::Direction const direction)
     -> Outcome {
   if (!result.ok) [[unlikely]] {
-    cpu->csrs[vstart] = result.element;
+    cpu->state.csrs[vstart] = result.element;
     return access_fault(direction);
   }
   finish(cpu);
@@ -297,7 +297,7 @@ inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
                            int64_t const stride, bool const unit,
                            reg_t const vm) -> Outcome {
   constexpr auto constraints = strided_constraints(Dir, eew, nf);
-  auto const vtype_value = cpu->csrs[vtype];
+  auto const vtype_value = cpu->state.csrs[vtype];
   if (!legal(cpu) ||
       !vector_constraints::is_legal<constraints>(vtype_value, vm, vd)) {
     return Outcome::IllegalInstruction;
@@ -307,8 +307,9 @@ inline auto access_strided(CPU *cpu, reg_t const vd, reg_t const rs1,
   auto const eew_bytes = eew / 8;
   auto const result = VLSU::strided<Dir>(
       memory,
-      make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
-      eew_bytes, cpu->read_reg(rs1),
+      make_access(cpu, static_cast<uint32_t>(cpu->state.csrs[vl]), vm, vd, nf,
+                  regs),
+      eew_bytes, cpu->state.read_reg(rs1),
       unit ? static_cast<int64_t>(nf) * eew_bytes : stride);
   return finish_access(cpu, result, Dir);
 }
@@ -318,7 +319,7 @@ template <uint32_t eew, uint32_t nf>
 inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
                              reg_t const vm) -> Outcome {
   constexpr auto constraints = vector_constraints::load(eew, nf);
-  auto const vtype_value = cpu->csrs[vtype];
+  auto const vtype_value = cpu->state.csrs[vtype];
   if (!legal(cpu) ||
       !vector_constraints::is_legal<constraints>(vtype_value, vm, vd)) {
     return Outcome::IllegalInstruction;
@@ -328,11 +329,13 @@ inline auto load_fault_first(CPU *cpu, reg_t const vd, reg_t const rs1,
   auto const eew_bytes = eew / 8;
   auto const result = VLSU::strided<VLSU::Direction::Load>(
       memory,
-      make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
-      eew_bytes, cpu->read_reg(rs1), static_cast<int64_t>(nf) * eew_bytes);
+      make_access(cpu, static_cast<uint32_t>(cpu->state.csrs[vl]), vm, vd, nf,
+                  regs),
+      eew_bytes, cpu->state.read_reg(rs1),
+      static_cast<int64_t>(nf) * eew_bytes);
   // A fault after the first element shrinks vl instead of trapping
   if (!result.ok && result.element > 0) {
-    cpu->csrs[vl] = result.element;
+    cpu->state.csrs[vl] = result.element;
     finish(cpu);
     return Outcome::Completed;
   }
@@ -344,7 +347,7 @@ template <VLSU::Direction Dir, uint32_t index_eew, uint32_t nf>
 inline auto access_indexed(CPU *cpu, reg_t const vd, reg_t const rs1,
                            reg_t const vs2, reg_t const vm) -> Outcome {
   constexpr auto constraints = indexed_constraints(Dir, index_eew, nf);
-  auto const vtype_value = cpu->csrs[vtype];
+  auto const vtype_value = cpu->state.csrs[vtype];
   // Indices with more bits than an address are reserved
   if (index_eew > machine::xlen || !legal(cpu) ||
       !vector_constraints::is_legal<constraints>(vtype_value, vm, vd, vs2)) {
@@ -355,8 +358,10 @@ inline auto access_indexed(CPU *cpu, reg_t const vd, reg_t const rs1,
   auto memory = Memory{};
   auto const result = VLSU::indexed<Dir>(
       memory,
-      make_access(cpu, static_cast<uint32_t>(cpu->csrs[vl]), vm, vd, nf, regs),
-      sew / 8, static_cast<uint8_t>(vs2), index_eew / 8, cpu->read_reg(rs1));
+      make_access(cpu, static_cast<uint32_t>(cpu->state.csrs[vl]), vm, vd, nf,
+                  regs),
+      sew / 8, static_cast<uint8_t>(vs2), index_eew / 8,
+      cpu->state.read_reg(rs1));
   return finish_access(cpu, result, Dir);
 }
 
@@ -367,9 +372,10 @@ inline auto access_mask(CPU *cpu, reg_t const vd, reg_t const rs1) -> Outcome {
     return Outcome::IllegalInstruction;
   }
   auto memory = Memory{};
-  auto const evl = static_cast<uint32_t>((cpu->csrs[vl] + 7) / 8);
-  auto const result = VLSU::strided<Dir>(
-      memory, make_access(cpu, evl, 1, vd, 1, 1), 1, cpu->read_reg(rs1), 1);
+  auto const evl = static_cast<uint32_t>((cpu->state.csrs[vl] + 7) / 8);
+  auto const result =
+      VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), 1,
+                         cpu->state.read_reg(rs1), 1);
   return finish_access(cpu, result, Dir);
 }
 
@@ -386,7 +392,7 @@ inline auto access_whole(CPU *cpu, reg_t const vd, reg_t const rs1,
   auto const evl = (nr * vlen_bytes) / eew_bytes;
   auto const result =
       VLSU::strided<Dir>(memory, make_access(cpu, evl, 1, vd, 1, 1), eew_bytes,
-                         cpu->read_reg(rs1), eew_bytes);
+                         cpu->state.read_reg(rs1), eew_bytes);
   return finish_access(cpu, result, Dir);
 }
 

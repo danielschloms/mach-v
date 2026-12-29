@@ -66,7 +66,7 @@ JITParent::JITParent(CPU &cpu, EntryTable &table, int const level)
 
   // CSRs
   csrs_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      context, types.reg_ptr_type, cpu.csrs.data());
+      context, types.reg_ptr_type, cpu.state.csrs.data());
 
   // Instruction counter
   auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
@@ -76,11 +76,11 @@ JITParent::JITParent(CPU &cpu, EntryTable &table, int const level)
   // LR/SC reservation
   reservation_valid_lval = gcc_jit_rvalue_dereference(
       gcc_jit_context_new_rvalue_from_ptr(context, types.bool_ptr_type,
-                                          &cpu.reservation_valid),
+                                          &cpu.state.reservation_valid),
       nullptr);
   reservation_address_lval = gcc_jit_rvalue_dereference(
       gcc_jit_context_new_rvalue_from_ptr(context, types.reg_ptr_type,
-                                          &cpu.reservation_address),
+                                          &cpu.state.reservation_address),
       nullptr);
 
   // Constants

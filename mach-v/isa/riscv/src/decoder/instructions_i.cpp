@@ -319,7 +319,8 @@ auto insn_ebreak(CPU &cpu, Translator &jit) -> void {
       MMU::fetch(cpu.pc + pc_increment, exit_nop) &&
       exit_nop == semihosting_exit_nop) {
     // a0: operation number and result, a1: parameter
-    cpu.write_reg(a0, semihosting::call(cpu.registers[a0], cpu.registers[a1]));
+    cpu.state.write_reg(a0, semihosting::call(cpu.state.registers[a0],
+                                              cpu.state.registers[a1]));
     cpu.write_pc_rel(pc_increment);
   } else {
     take_instruction_trap(&cpu, m_breakpoint, cpu.pc);
@@ -342,10 +343,11 @@ auto insn_ecall(CPU &cpu, Translator &jit) -> void {
 auto insn_mret(CPU &cpu, Translator &jit) -> void {
   // MIE = MPIE, MPIE = 1, MPP = M (the only privilege level). translate_mret()
   // does the same.
-  auto const status = cpu.csrs[mstatus];
+  auto const status = cpu.state.csrs[mstatus];
   auto const mie_bit =
       (status >> (mstatus_mpie - mstatus_mie)) & mstatus_mie_mask;
-  cpu.csrs[mstatus] = (status & ~mstatus_mie_mask) | mie_bit | mstatus_mret_set;
+  cpu.state.csrs[mstatus] =
+      (status & ~mstatus_mie_mask) | mie_bit | mstatus_mret_set;
 #ifdef PRINT_ASM
   cpu.asm_string += "    mret";
 #endif
@@ -354,7 +356,7 @@ auto insn_mret(CPU &cpu, Translator &jit) -> void {
     jit.translate_mret(cpu);
   }
   // Jump to mepc
-  cpu.write_pc_abs(cpu.csrs[mepc]);
+  cpu.write_pc_abs(cpu.state.csrs[mepc]);
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 

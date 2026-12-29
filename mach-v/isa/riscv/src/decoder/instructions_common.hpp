@@ -64,7 +64,8 @@ template <Op O, reg_t Len = 4>
 op_rr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
   static_assert(Len == 4 || !is_mul_div(O), "M has no compressed instructions");
-  cpu.write_reg(rd, eval(O, cpu.read_reg(rs1), cpu.read_reg(rs2)));
+  cpu.state.write_reg(
+      rd, eval(O, cpu.state.read_reg(rs1), cpu.state.read_reg(rs2)));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), abi(rs2));
 #endif
@@ -84,7 +85,7 @@ template <Op O, reg_t Len = 4>
 op_ri(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rd, reg_t const rs1, reg_t const imm) -> void {
   static_assert(has_imm_form(O), "No immediate form");
-  cpu.write_reg(rd, eval(O, cpu.read_reg(rs1), imm));
+  cpu.state.write_reg(rd, eval(O, cpu.state.read_reg(rs1), imm));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), as_signed(imm));
 #endif
@@ -104,7 +105,8 @@ template <Cmp C>
 set_rr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
        reg_t const rd, reg_t const rs1, reg_t const rs2) -> void {
   constexpr reg_t len = 4;
-  cpu.write_reg(rd, eval(C, cpu.read_reg(rs1), cpu.read_reg(rs2)) ? 1 : 0);
+  cpu.state.write_reg(
+      rd, eval(C, cpu.state.read_reg(rs1), cpu.state.read_reg(rs2)) ? 1 : 0);
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), abi(rs2));
 #endif
@@ -124,7 +126,7 @@ template <Cmp C>
 set_ri(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
        reg_t const rd, reg_t const rs1, reg_t const imm) -> void {
   constexpr reg_t len = 4;
-  cpu.write_reg(rd, eval(C, cpu.read_reg(rs1), imm) ? 1 : 0);
+  cpu.state.write_reg(rd, eval(C, cpu.state.read_reg(rs1), imm) ? 1 : 0);
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}, {}", name, abi(rd), abi(rs1), as_signed(imm));
 #endif
@@ -144,7 +146,7 @@ template <reg_t Len = 4>
 assign(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
        reg_t const rd, reg_t const value, [[maybe_unused]] reg_t const imm)
     -> void {
-  cpu.write_reg(rd, value);
+  cpu.state.write_reg(rd, value);
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}", name, abi(rd), as_signed(imm));
 #endif
@@ -163,9 +165,9 @@ template <unsigned Bytes, bool Signed, reg_t Len = 4>
 [[gnu::always_inline]] inline auto
 load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
      reg_t const rd, reg_t const rs1, reg_t const offset) -> void {
-  auto const address = cpu.read_reg(rs1) + offset;
+  auto const address = cpu.state.read_reg(rs1) + offset;
   auto const success = MMU::load<Bytes, Signed>(
-      address, rd != zero ? cpu.reg_ptr(rd) : &discard_register);
+      address, rd != zero ? cpu.state.reg_ptr(rd) : &discard_register);
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rd), as_signed(offset), abi(rs1));
 #endif
@@ -176,7 +178,7 @@ load(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     return;
   }
 #ifdef PRINT_RW
-  cpu.trace_write(rd);
+  cpu.state.trace_write(rd);
 #endif
   if (jit.enabled) {
     jit.translate_load(cpu, rd, rs1, offset, Bytes, Len, Signed,
@@ -190,11 +192,11 @@ template <unsigned Bytes, reg_t Len = 4>
 [[gnu::always_inline]] inline auto
 store(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
       reg_t const rs2, reg_t const rs1, reg_t const offset) -> void {
-  auto const address = cpu.read_reg(rs1) + offset;
+  auto const address = cpu.state.read_reg(rs1) + offset;
 #ifdef PRINT_RW
-  cpu.trace_read(rs2);
+  cpu.state.trace_read(rs2);
 #endif
-  auto const success = MMU::store<Bytes>(address, cpu.reg_ptr(rs2));
+  auto const success = MMU::store<Bytes>(address, cpu.state.reg_ptr(rs2));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rs2), as_signed(offset), abi(rs1));
 #endif
@@ -216,7 +218,7 @@ template <Cmp C, reg_t Len = 4>
 [[gnu::always_inline]] inline auto
 branch(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
        reg_t const rs1, reg_t const rs2, reg_t const offset) -> void {
-  auto const taken = eval(C, cpu.read_reg(rs1), cpu.read_reg(rs2));
+  auto const taken = eval(C, cpu.state.read_reg(rs1), cpu.state.read_reg(rs2));
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {} <0x{:x}>", name, abi(rs1), abi(rs2), cpu.pc + offset);
 #endif
@@ -243,7 +245,7 @@ template <reg_t Len = 4>
     // where we never break out of JIT execution, which are rarely useful
     jit.translate_jal(cpu, rd, offset, Len);
   }
-  cpu.write_reg(rd, cpu.pc + Len);
+  cpu.state.write_reg(rd, cpu.pc + Len);
   cpu.write_pc_rel(offset);
 }
 
@@ -253,7 +255,7 @@ template <reg_t Len = 4>
 jalr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
      reg_t const rd, reg_t const rs1, reg_t const offset) -> void {
   // The target is read before rd is written, as rd may be rs1
-  auto const target = (cpu.read_reg(rs1) + offset) & ~reg_t{1};
+  auto const target = (cpu.state.read_reg(rs1) + offset) & ~reg_t{1};
   auto const link = cpu.pc + Len;
 #ifdef PRINT_ASM
   trace(cpu, "{} {}, {}({})", name, abi(rd), as_signed(offset), abi(rs1));
@@ -263,7 +265,7 @@ jalr(CPU &cpu, Translator &jit, [[maybe_unused]] char const *name,
     jit.translate_jalr(cpu, rd, rs1, offset, Len);
   }
   cpu.write_pc_abs(target);
-  cpu.write_reg(rd, link);
+  cpu.state.write_reg(rd, link);
 }
 
 /// No operation

@@ -33,7 +33,7 @@ inline constexpr reg_t c_pc_increment = 2; ///< Of compressed instructions
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 /// The dynamic rounding mode (frm)
 inline auto read_frm(CPU const *cpu) -> reg_t {
-  return (cpu->csrs[fcsr] >> frm_shift) & frm_mask;
+  return (cpu->state.csrs[fcsr] >> frm_shift) & frm_mask;
 }
 
 /// Whether frm is reserved. Instructions that use it are illegal then.
@@ -55,7 +55,7 @@ inline auto set_rounding_mode(CPU const *cpu, reg_t const rm) -> void {
 
 /// Accrue the softfloat exception flags (same layout) into fflags
 inline auto accrue_flags(CPU *cpu) -> void {
-  cpu->csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
+  cpu->state.csrs[fcsr] |= softfloat_exceptionFlags & fflags_mask;
   softfloat_exceptionFlags = 0;
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
@@ -136,14 +136,14 @@ private:
 /// The value of an operand: of f register @a reg
 template <typename T> auto read_operand(CPU &cpu, FReg const reg) -> T {
   if constexpr (std::is_same_v<T, float32_t>) {
-    return cpu.read_freg_f32(reg.n);
+    return cpu.state.read_freg_f32(reg.n);
   } else {
-    return cpu.read_freg_f64(reg.n);
+    return cpu.state.read_freg_f64(reg.n);
   }
 }
 /// Of x register @a reg
 template <typename T> auto read_operand(CPU &cpu, XReg const reg) -> T {
-  return cpu.read_reg(reg.n);
+  return cpu.state.read_reg(reg.n);
 }
 /// An immediate
 template <typename T> auto read_operand(CPU & /*cpu*/, reg_t const value) -> T {
@@ -152,16 +152,16 @@ template <typename T> auto read_operand(CPU & /*cpu*/, reg_t const value) -> T {
 /// Write a result to its register
 inline auto write_result(CPU &cpu, FReg const reg, float32_t const value)
     -> void {
-  cpu.write_freg_f32(reg.n, value);
+  cpu.state.write_freg_f32(reg.n, value);
 }
 /// Write a result to its register
 inline auto write_result(CPU &cpu, FReg const reg, float64_t const value)
     -> void {
-  cpu.write_freg_f64(reg.n, value);
+  cpu.state.write_freg_f64(reg.n, value);
 }
 /// Write a result to its register
 inline auto write_result(CPU &cpu, XReg const reg, reg_t const value) -> void {
-  cpu.write_reg(reg.n, value);
+  cpu.state.write_reg(reg.n, value);
 }
 
 /// rd = F(&cpu, operands...)
@@ -219,7 +219,7 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
 [[gnu::always_inline]] inline auto load_fp(CPU &cpu, Translator &jit,
                                            reg_t const rd, reg_t const rs1,
                                            reg_t const offset) -> void {
-  auto const address = cpu.read_reg(rs1) + offset;
+  auto const address = cpu.state.read_reg(rs1) + offset;
   if (!Access(&cpu, rd, address)) [[unlikely]] {
     // Not translated: the block ends here, the trap handler is not part of it
     jit.end_block();
@@ -238,7 +238,7 @@ template <FpAccess Access, unsigned Bytes, reg_t Increment = pc_increment>
 [[gnu::always_inline]] inline auto store_fp(CPU &cpu, Translator &jit,
                                             reg_t const rs2, reg_t const rs1,
                                             reg_t const offset) -> void {
-  auto const address = cpu.read_reg(rs1) + offset;
+  auto const address = cpu.state.read_reg(rs1) + offset;
   if (!Access(&cpu, rs2, address)) [[unlikely]] {
     // Not translated: the block ends here, the trap handler is not part of it
     jit.end_block();

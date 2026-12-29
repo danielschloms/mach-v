@@ -1,6 +1,7 @@
 # CPU and memory
 
-{cpp:class}`CPU` holds the state of the hart. Guest memory is one host array
+{cpp:class}`CPU` is the hart: the PC and the instruction count, which every ISA
+has, and the state that the ISA defines ({cpp:struct}`isa::State`). Guest memory is one host array
 behind the `MMU` namespace, which checks access rights per memory region and
 routes accesses above `machine::mmio_low_address` to the devices. ELF programs
 are loaded with `load_elf()`.
