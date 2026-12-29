@@ -6,7 +6,8 @@ For every instruction, both have to print the same registers and memory accesses
 with the same values. mach-v runs with -s -t 1, so every re-entered block is compiled, and the
 trace comes from compiled code. In addition, a register or byte in memory has to be
 read with the value that the trace wrote last: this also finds a write that both
-leave out.
+leave out. The encoding of an instruction has to have 4 digits if it is compressed,
+else 8.
 
 Usage:
   scripts/build/tvbuild.sh -pp -B build-trace  # RV64: --xlen 64
@@ -44,6 +45,8 @@ STATISTICS = ("[Main]", "-----")
 REGISTER = re.compile(r"(Read|Write) ([\w/]+) (?:->|<-) \[ (0x[0-9a-f]+) ")
 # Up to 8 bytes as a number with all its digits, more as single bytes
 MEMORY = re.compile(r"(Read|Write) M\[(0x[0-9a-f]+)\] (?:->|<-) \[ (?:0x([0-9a-f]+) \||((?:[0-9a-f]{2} )+)\])")
+# PC, encoding, disassembly. Output of the program may be before it in the line.
+INSTRUCTION = re.compile(r"[0-9a-f]{8,16}    ([0-9a-f]+)(?:    |$)")
 COMPILED = re.compile(r"Total compiled blocks executed: (\d+)")
 
 
@@ -120,6 +123,15 @@ def wrong_read(instructions: list[list[str]]) -> str | None:
     return None
 
 
+def wrong_encoding(instructions: list[list[str]]) -> str | None:
+    """The first instruction without an encoding, or with one that does not have its length"""
+    for index, lines in enumerate(instructions):
+        encodings = [match.group(1) for line in lines if (match := INSTRUCTION.search(line)) is not None]
+        if len(encodings) != 1 or len(encodings[0]) != (8 if int(encodings[0], 16) & 3 == 3 else 4):
+            return f"instruction {index}: wrong encoding\n  " + "\n  ".join(lines)
+    return None
+
+
 def check(program: pathlib.Path, args: argparse.Namespace) -> Result:
     binaries = args.build / "src"
     jit = run([str(binaries / "mach-v"), "-s", "-t", "1", str(program)], args.limit, args.timeout)
@@ -135,7 +147,8 @@ def check(program: pathlib.Path, args: argparse.Namespace) -> Result:
         if len(interpreted.instructions) != len(jit.instructions):
             failure = (f"mach-v-interpreted executed {len(interpreted.instructions)} instructions, "
                        f"mach-v {len(jit.instructions)}")
-    return Result(program, failure or wrong_read(interpreted.instructions), jit.compiled)
+    failure = failure or wrong_read(interpreted.instructions) or wrong_encoding(interpreted.instructions)
+    return Result(program, failure, jit.compiled)
 
 
 def find_programs(directory: pathlib.Path, name_filter: str) -> list[pathlib.Path]:
