@@ -424,9 +424,10 @@ protected:
   [[nodiscard]] auto check_alignment(MemoryAccess const &access,
                                      size_t n_bytes) const -> MemoryAccess;
 
-  // Start a load or store at rs1 + offset, up to the choice of the path
-  auto begin_memory_access(std::string const &name, uint32_t rs1, reg_t offset)
-      -> MemoryAccess;
+  // Start a load or store at base + offset in block (from prelude()), up to the
+  // choice of the path
+  auto begin_memory_access(gcc_jit_block *block, std::string const &name,
+                           gcc_jit_rvalue *base, reg_t offset) -> MemoryAccess;
   // End access.block with that choice. Returns the block of the fast path,
   // nullptr if there is none (no such memory).
   auto direct_read_block(MemoryAccess const &access, size_t n_bytes) const

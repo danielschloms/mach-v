@@ -21,7 +21,9 @@ auto BlockTranslator::translate_load(CPU &cpu, uint32_t const rd, uint32_t rs1,
     -> void {
 
   auto const &types = parent->types;
-  auto const access = begin_memory_access("load", rs1, offset);
+  auto *const jit_block = prelude("load");
+  auto const access =
+      begin_memory_access(jit_block, "load", reg_rval(rs1), offset);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1}, rd);
 #endif
@@ -79,7 +81,9 @@ auto BlockTranslator::translate_store(CPU &cpu, uint32_t const rs2,
                                       bool const direct) -> void {
 
   auto const &types = parent->types;
-  auto const access = begin_memory_access("store", rs1, offset);
+  auto *const jit_block = prelude("store");
+  auto const access =
+      begin_memory_access(jit_block, "store", reg_rval(rs1), offset);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1, rs2}, zero);
 #endif
