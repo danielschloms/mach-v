@@ -1,22 +1,21 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Translation of CSR instructions, and access to the f registers.
+ * @brief Translation of CSR instructions (Zicsr extension).
  */
 
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
-#include <jit/gccjit/gccjit.hpp>
+#include <isa/block_translator.hpp>
 #include <libgccjit.h>
 
-namespace gccjit {
+namespace isa {
 
-// --- Public function definitions ---
-
-auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
-                           reg_t const csr, uint32_t const rd) -> void {
+auto BlockTranslator::translate_csr(CPU &cpu, reg_t const op_bits,
+                                    reg_t const src, reg_t const csr,
+                                    uint32_t const rd) -> void {
   auto const &types = parent->types;
   auto const is_imm = (op_bits & csr_op_imm) != 0;
   auto const kind = op_bits & ~csr_op_imm;
@@ -60,15 +59,4 @@ auto GCCJIT::translate_csr(CPU &cpu, reg_t const op_bits, reg_t const src,
   postlude_rel(cpu, jit_block, 4);
 }
 
-auto GCCJIT::freg_lval(unsigned const reg) -> gcc_jit_lvalue * {
-  return state_cache.local(cpu_->state.freg_ptr(reg), parent->types.double_type,
-                           parent->types.double_ptr_type, true);
-}
-
-auto GCCJIT::freg_rval(unsigned const reg) -> gcc_jit_rvalue * {
-  return gcc_jit_lvalue_as_rvalue(
-      state_cache.local(cpu_->state.freg_ptr(reg), parent->types.double_type,
-                        parent->types.double_ptr_type, false));
-}
-
-} // namespace gccjit
+} // namespace isa

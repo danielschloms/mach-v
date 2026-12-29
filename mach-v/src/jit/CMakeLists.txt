@@ -2,7 +2,6 @@ find_package(Threads REQUIRED)
 
 add_library(jit STATIC
     gccjit/gccjit.cpp
-    gccjit/translations.cpp
     gccjit/memory_access.cpp
     gccjit/parent.cpp
     gccjit/helpers.cpp

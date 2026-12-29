@@ -7,7 +7,6 @@
 
 #pragma once
 
-#include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
@@ -351,8 +350,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
-      -> void;
   /// A call of F(&cpu, args...) through a constant function pointer
   /// (wrapper.hpp), which uses @a registers. If F returns false, the
   /// instruction traps (see PointerCall).
