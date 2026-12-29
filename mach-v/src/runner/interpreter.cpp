@@ -9,6 +9,7 @@
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <decoder/decoder.hpp>
+#include <isa/traits.hpp>
 #include <mmu/mmu.hpp>
 #include <runner/interpreter.hpp>
 
@@ -25,7 +26,7 @@ auto Interpreter::run() -> void {
       continue;
     }
 #endif
-    Instruction instruction = 0;
+    isa::Insn instruction = 0;
     if (!MMU::fetch(cpu.pc, instruction)) {
       take_instruction_access_fault(cpu);
       continue;

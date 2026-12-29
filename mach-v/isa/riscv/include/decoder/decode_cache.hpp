@@ -16,7 +16,7 @@ class CPU;
 
 /// Handler of a decoded instruction: extracts the operands from @a insn and
 /// executes (and translates) it
-using DecodeHandler = auto (*)(CPU &cpu, Instruction insn) -> void;
+using DecodeHandler = auto (*)(CPU &cpu, isa::Insn insn) -> void;
 
 /**
  * @brief Decoded instructions, indexed by PC / isa::insn_alignment.
@@ -29,7 +29,7 @@ struct DecodeCache {
   /// A decoded instruction
   struct Entry {
     DecodeHandler handler = nullptr; ///< nullptr: not decoded yet
-    Instruction insn = 0;            ///< The instruction word
+    isa::Insn insn = 0;              ///< The instruction word
   };
 
   /// PCs below limit have an entry

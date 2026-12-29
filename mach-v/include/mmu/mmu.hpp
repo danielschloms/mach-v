@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <elfloader/elfloader.hpp>
+#include <isa/traits.hpp>
 #include <machine/config.hpp>
 #include <machine/machine.hpp>
 #include <mmu/memory.hpp>
@@ -75,7 +76,7 @@ auto guest_span(reg_t address, reg_t n_bytes, AccessFlags access_flags)
 
 /// Fetch the instruction at @a pc into @a out. The upper 16 bits of a
 /// compressed instruction are undefined. False (out untouched): access fault.
-auto fetch(reg_t pc, Instruction &out) -> bool;
+auto fetch(reg_t pc, isa::Insn &out) -> bool;
 
 /// The address that caused the instruction access fault of a failed fetch() at
 /// @a pc: @a pc, or @a pc + 2 if only the upper half of the instruction is not

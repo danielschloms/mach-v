@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <isa/traits.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <perf/emitter.hpp>
@@ -24,7 +25,7 @@ namespace {
 
 // GCCJIT::InstructionHook: context is the instruction's EmitFn
 auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
-                      gcc_jit_block *const block, Instruction const insn,
+                      gcc_jit_block *const block, isa::Insn const insn,
                       reg_t const pc) -> gcc_jit_block * {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto const emit = reinterpret_cast<EmitFn>(context);
@@ -39,7 +40,7 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
 
 } // namespace
 
-auto arm_jit(gccjit::GCCJIT &jit, EmitFn const emit, Instruction const insn,
+auto arm_jit(gccjit::GCCJIT &jit, EmitFn const emit, isa::Insn const insn,
              reg_t const pc) -> void {
   jit.arm_instruction_hook(
       &emit_instruction,
