@@ -29,8 +29,8 @@ constexpr auto writes_csr(reg_t const op_bits, reg_t const src) -> bool {
 // itself.
 //
 // Compiled code must not run with a reserved frm
-// (GCCJIT::require_legal_frm()): an instruction that would lead to one has no
-// effect there and returns false, and the interpreter repeats it.
+// (Translator::require_legal_frm()): an instruction that would lead to one has
+// no effect there and returns false, and the interpreter repeats it.
 template <reg_t OpBits, bool Compiled>
 auto access_csr(CPU *cpu, reg_t const rd, reg_t const src, reg_t const csr)
     -> bool {

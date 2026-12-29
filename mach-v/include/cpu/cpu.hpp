@@ -16,9 +16,9 @@
 #include <unordered_map>
 #include <vector>
 
-namespace gccjit {
-class GCCJIT;
-} // namespace gccjit
+namespace isa {
+class BlockTranslator;
+} // namespace isa
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic,
 // cppcoreguidelines-pro-bounds-constant-array-index,
@@ -91,7 +91,7 @@ public:
 #ifndef INTERPRETED
   /// The translator the instruction handlers record into (or a disabled one),
   /// set by the DBT before it runs them
-  gccjit::GCCJIT *jit = nullptr;
+  isa::BlockTranslator *jit = nullptr;
 #endif
   /// Traps end the simulation (--stop-on-trap)
   bool stop_on_trap = false;

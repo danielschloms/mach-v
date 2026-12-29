@@ -13,7 +13,7 @@
  * instructions that access a device). translate_counter_call<F>() is the same
  * for an F that reads CPU::instruction_count.
  *
- * Translator is gccjit::GCCJIT in the DBT build and NullTranslator in the
+ * Translator is isa::BlockTranslator in the DBT build and NullTranslator in the
  * interpreter build. The instruction files use only Translator.
  */
 
@@ -27,7 +27,7 @@
 #include <jit/guest_registers.hpp>
 #include <type_traits>
 #ifndef INTERPRETED
-#include <jit/gccjit/gccjit.hpp>
+#include <isa/block_translator.hpp>
 #include <jit/gccjit/wrapper.hpp>
 #endif
 
@@ -188,6 +188,6 @@ static_assert(TranslatorBackend<NullTranslator>);
 #ifdef INTERPRETED
 using Translator = NullTranslator;
 #else
-using Translator = gccjit::GCCJIT;
+using Translator = isa::BlockTranslator;
 static_assert(TranslatorBackend<Translator>);
 #endif

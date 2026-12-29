@@ -86,11 +86,12 @@ private:
   gcc_jit_block *leave_block_ = nullptr;
   gcc_jit_lvalue *leave_pc_ = nullptr;
 
-  // See require_legal_frm()
-  bool requires_legal_frm_ = false;
-  // The PC to enter the block function at, or one without an entry if frm is
-  // reserved but has to be legal, or a required state is off
-  [[nodiscard]] auto entry_pc() const -> gcc_jit_rvalue *;
+  // See leave_block()
+  bool leaves_ = false;
+  // The PC to enter the block function at, or one without an entry if one of
+  // refusals is true
+  [[nodiscard]] auto entry_pc(std::span<gcc_jit_rvalue *const> refusals) const
+      -> gcc_jit_rvalue *;
 
   // Exit to pc (cpu.pc and the cached state stored): call the function in its
   // entry table slot if there is one, else return. All such exits share one
@@ -193,11 +194,12 @@ public:
    * blocks and to @a targets of the same batch.
    *
    * The function can be entered at @a entries only (PCs of its instructions);
-   * at any other PC it returns at once. Reads the PC target map, so it runs on
+   * at any other PC, or if one of the conditions @a refusals is true, it
+   * returns at once. Reads the PC target map, so it runs on
    * the execution thread.
    */
-  auto finalize(BatchTargets const &targets, std::span<reg_t const> entries)
-      -> void;
+  auto finalize(BatchTargets const &targets, std::span<reg_t const> entries,
+                std::span<gcc_jit_rvalue *const> refusals) -> void;
 
   /// Export the finalized block as name, a wrapper of the internal function.
   /// Blocks without a wrapper are unreferenced and GCC does not compile them.
@@ -354,18 +356,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  /// The block contains an instruction that is illegal while one of @a states
-  /// (mstatus_fs_mask, mstatus_vs_mask) is off. It is then interpreted: the
-  /// block function checks mstatus once, when it is entered. Instructions that
-  /// write mstatus leave the block.
-  auto require_states(reg_t const states) -> void {
-    required_states_ |= static_cast<uint32_t>(states);
-  }
-  /// The block contains an instruction that is illegal if frm is reserved. It
-  /// is then interpreted: the block function checks frm once, when it is
-  /// entered, and compiled code never writes a reserved frm
-  /// (access_csr()).
-  auto require_legal_frm() -> void { requires_legal_frm_ = true; }
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
   auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
                     reg_t pc_increment) -> void;
@@ -516,15 +506,11 @@ private:
   isa::Insn hook_insn_ = 0;
   reg_t hook_pc_ = 0;
   bool instrumented_ = false; // Instructions have hooks
-  // See leave_block()
-  bool leaves_ = false;
 #ifdef PRINT_RW
   bool traced_call_ = false; // See trace_call()
   // The current instruction may access memory
   bool traces_memory_ = false;
 #endif
-  // See require_states(). The masks fit into 32 bits.
-  uint32_t required_states_ = 0;
   // Entry block of the instruction being translated if its hook code ended in
   // another block, which prelude() returned (see head_of())
   gcc_jit_block *head_ = nullptr;
