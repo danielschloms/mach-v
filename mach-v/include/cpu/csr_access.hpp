@@ -29,6 +29,7 @@ constexpr auto is_plain_csr(reg_t const number) -> bool {
   case vcsr:
   case misa:
   case mstatus:
+  case mepc:
   case time_csr:
   case timeh:
     return false;
@@ -202,6 +203,10 @@ inline auto csr_write(CPU &cpu, reg_t const number, reg_t const value) -> void {
     break;
   case mstatus:
     csrs[mstatus] = legal_mstatus(value);
+    break;
+  case mepc:
+    // Bit 0 is always 0, as no instruction starts at an odd address
+    csrs[mepc] = value & ~reg_t{1};
     break;
   default:
     // No effect: misa (extensions can not be turned off) and is_zero_csr()
