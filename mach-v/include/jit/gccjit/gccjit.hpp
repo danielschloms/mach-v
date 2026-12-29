@@ -356,17 +356,6 @@ public:
     done = true;
     leaves_ = true;
   }
-  auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
-  auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                    reg_t pc_increment) -> void;
-  auto translate_op_imm(CPU &cpu, Op op, uint32_t rs1, reg_t imm, uint32_t rd,
-                        reg_t pc_increment) -> void;
-  auto translate_set(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                     reg_t pc_increment) -> void;
-  auto translate_set_imm(CPU &cpu, Cmp cmp, uint32_t rs1, reg_t imm,
-                         uint32_t rd, reg_t pc_increment) -> void;
-  auto translate_assign(CPU &cpu, uint32_t rd, reg_t value, reg_t pc_increment)
-      -> void;
   auto translate_load(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t offset,
                       size_t n_bytes, reg_t pc_increment, bool is_signed,
                       bool direct) -> void;
@@ -404,16 +393,6 @@ public:
   auto translate_fp_sign(CPU &cpu, SignOp op, uint32_t rd, uint32_t rs1,
                          uint32_t rs2, size_t n_bytes, reg_t pc_increment)
       -> void;
-  auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
-                        reg_t taken_offset, reg_t not_taken_offset,
-                        bool recorded_taken) -> void;
-  auto translate_jal(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
-      -> void;
-  auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
-                      reg_t pc_increment) -> void;
-  /// An instruction that always traps: a call of take_instruction_trap()
-  auto translate_trap(CPU &cpu, reg_t cause, reg_t tval) -> void;
-  auto translate_mret(CPU &cpu) -> void;
   auto translate_csr(CPU &cpu, reg_t op_bits, reg_t src, reg_t csr, uint32_t rd)
       -> void;
   /// A call of F(&cpu, args...) through a constant function pointer
@@ -575,18 +554,6 @@ private:
   // The slow path of an FP load or store at pc: call slow_path, then join
   auto call_fp_access(MemoryAccess const &access, reg_t pc, FpAccess slow_path,
                       uint32_t freg, bool is_load) -> void;
-
-  // Parts of translate_op()
-  auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                        Op op, reg_t pc_increment) -> void;
-  // word: on the low 32 bits, sign extended result (RV64 *w)
-  auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                     gcc_jit_binary_op op, bool is_signed, bool word) -> void;
-  // Word operations (RV64 *w): of rs1 and rs2, or with use_imm of rs1 and imm
-  auto translate_word(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, reg_t imm,
-                      bool use_imm, uint32_t rd, reg_t pc_increment) -> void;
-  auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
-                      bool signed_rs1, bool signed_rs2) -> void;
 };
 #endif
 } // namespace gccjit

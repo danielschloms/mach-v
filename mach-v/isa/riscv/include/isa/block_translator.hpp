@@ -9,7 +9,9 @@
 
 #ifndef INTERPRETED
 
+#include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
+#include <cpu/cpu.hpp>
 #include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
@@ -39,7 +41,46 @@ public:
   /// legal
   [[nodiscard]] auto refusals() const -> std::vector<gcc_jit_rvalue *>;
 
+  /// @name Instruction translation
+  /// The TranslatorBackend interface (jit/translator.hpp): each translate_*()
+  /// records one instruction. Call them only if enabled is true.
+  ///@{
+  auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;
+  auto translate_op(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                    reg_t pc_increment) -> void;
+  auto translate_op_imm(CPU &cpu, Op op, uint32_t rs1, reg_t imm, uint32_t rd,
+                        reg_t pc_increment) -> void;
+  auto translate_set(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                     reg_t pc_increment) -> void;
+  auto translate_set_imm(CPU &cpu, Cmp cmp, uint32_t rs1, reg_t imm,
+                         uint32_t rd, reg_t pc_increment) -> void;
+  auto translate_assign(CPU &cpu, uint32_t rd, reg_t value, reg_t pc_increment)
+      -> void;
+  auto translate_branch(CPU &cpu, Cmp cmp, uint32_t rs1, uint32_t rs2,
+                        reg_t taken_offset, reg_t not_taken_offset,
+                        bool recorded_taken) -> void;
+  auto translate_jal(CPU &cpu, uint32_t rd, reg_t simm, reg_t pc_increment)
+      -> void;
+  auto translate_jalr(CPU &cpu, uint32_t rd, uint32_t rs1, reg_t simm,
+                      reg_t pc_increment) -> void;
+  /// An instruction that always traps: a call of take_instruction_trap()
+  auto translate_trap(CPU &cpu, reg_t cause, reg_t tval) -> void;
+  auto translate_mret(CPU &cpu) -> void;
+  ///@}
+
 private:
+  // Parts of translate_op()
+  auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                        Op op, reg_t pc_increment) -> void;
+  // Word operations (RV64 *w): of rs1 and rs2, or with use_imm of rs1 and imm
+  auto translate_word(CPU &cpu, Op op, uint32_t rs1, uint32_t rs2, reg_t imm,
+                      bool use_imm, uint32_t rd, reg_t pc_increment) -> void;
+  // word: on the low 32 bits, sign extended result (RV64 *w)
+  auto translate_div(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                     gcc_jit_binary_op op, bool is_signed, bool word) -> void;
+  auto translate_mulh(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
+                      bool signed_rs1, bool signed_rs2) -> void;
+
   // See require_states(). The masks fit into 32 bits.
   uint32_t required_states_ = 0;
   bool requires_legal_frm_ = false; // See require_legal_frm()
