@@ -9,6 +9,7 @@
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <decoder/decoder.hpp>
+#include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
 #include <runner/interpreter.hpp>
@@ -32,7 +33,10 @@ auto Interpreter::run() -> void {
       continue;
     }
     cpu.instruction_count++;
-    decode(cpu, instruction);
+#ifdef PRINT_ASM
+    start_trace(cpu, instruction);
+#endif
+    isa::decode(instruction)(cpu, instruction);
 #ifdef PRINT_ASM
     print_trace(cpu);
 #endif

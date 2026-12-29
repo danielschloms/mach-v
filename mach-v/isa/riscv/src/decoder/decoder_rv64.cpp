@@ -16,15 +16,12 @@
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
+#include <isa/decode.hpp>
 #include <jit/translator.hpp>
 #include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>
-#ifdef PRINT_ASM
-#include <format>
-#include <string>
-#endif
 
 // --- Decode cache & threaded dispatch ---
 
@@ -10677,7 +10674,7 @@ auto handler_c_sw(CPU &cpu, [[maybe_unused]] Instruction const insn) -> void {
 
 // A generated decision tree
 // NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
-auto decode_lookup(Instruction const insn) -> DecodeHandler {
+auto isa::decode(Instruction const insn) -> DecodeHandler {
 
   switch (extract_bits(insn, 0, 2)) {
   case 0x3:
@@ -13617,17 +13614,4 @@ auto decode_lookup(Instruction const insn) -> DecodeHandler {
     // Illegal instruction
     return &handler_illegal;
   }
-}
-
-auto decode(CPU &cpu, Instruction const insn) -> void {
-
-#ifdef PRINT_ASM
-  auto const compressed = (insn & 3) != 3;
-  if (compressed) {
-    cpu.asm_string = std::format("{:08x}    {:04x}", cpu.pc, insn);
-  } else {
-    cpu.asm_string = std::format("{:08x}    {:08x}", cpu.pc, insn);
-  }
-#endif
-  decode_lookup(insn)(cpu, insn);
 }

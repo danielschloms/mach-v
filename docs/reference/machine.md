@@ -12,6 +12,7 @@ numbers, interrupt and exception causes.
 - {doc}`machine/device_map.hpp <../api/file_mach-v_include_machine_device_map.hpp>`: {cpp:class}`machine::DeviceMap`, finds the device at an address
 - {doc}`machine/clock.hpp <../api/file_mach-v_include_machine_clock.hpp>`: the real-time clock (`read_clock()`), read by the CSR `time`
 - {doc}`isa/traits.hpp <../api/file_mach-v_isa_riscv_include_isa_traits.hpp>`: what the rest of the simulator has to know about the ISA (namespace `isa`)
+- {doc}`isa/decode.hpp <../api/file_mach-v_isa_riscv_include_isa_decode.hpp>`: the handler of an instruction (`isa::decode()`)
 - {doc}`isa/fetch.hpp <../api/file_mach-v_isa_riscv_include_isa_fetch.hpp>`: fetching an instruction (`isa::fetch()`)
 - {doc}`isa/state.hpp <../api/file_mach-v_isa_riscv_include_isa_state.hpp>`: {cpp:struct}`isa::State`, the registers, CSRs and the LR/SC reservation
 - {doc}`architecture/riscv.hpp <../api/file_mach-v_isa_riscv_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
