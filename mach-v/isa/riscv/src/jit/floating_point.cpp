@@ -117,7 +117,9 @@ auto BlockTranslator::translate_fp_load(CPU &cpu, uint32_t const rd,
                                         reg_t const pc_increment,
                                         FpAccess const slow_path,
                                         bool const direct) -> void {
-  auto const access = begin_memory_access("fp_load", rs1, offset);
+  auto *const jit_block = prelude("fp_load");
+  auto const access =
+      begin_memory_access(jit_block, "fp_load", reg_rval(rs1), offset);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1}, zero);
 #endif
@@ -140,7 +142,9 @@ auto BlockTranslator::translate_fp_store(CPU &cpu, uint32_t const rs2,
                                          reg_t const pc_increment,
                                          FpAccess const slow_path,
                                          bool const direct) -> void {
-  auto const access = begin_memory_access("fp_store", rs1, offset);
+  auto *const jit_block = prelude("fp_store");
+  auto const access =
+      begin_memory_access(jit_block, "fp_store", reg_rval(rs1), offset);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1}, zero);
 #endif

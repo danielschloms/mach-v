@@ -94,7 +94,8 @@ auto BlockTranslator::translate_amo(CPU &cpu, AmoOp const op, uint32_t const rd,
   if (is_instrumented()) {
     return false;
   }
-  auto const access = begin_memory_access("amo", rs1, 0);
+  auto *const jit_block = prelude("amo");
+  auto const access = begin_memory_access(jit_block, "amo", reg_rval(rs1), 0);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1, rs2}, rd);
 #endif
@@ -140,7 +141,8 @@ auto BlockTranslator::translate_lr(CPU &cpu, uint32_t const rd,
   if (is_instrumented()) {
     return false;
   }
-  auto const access = begin_memory_access("lr", rs1, 0);
+  auto *const jit_block = prelude("lr");
+  auto const access = begin_memory_access(jit_block, "lr", reg_rval(rs1), 0);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1}, rd);
 #endif
@@ -174,7 +176,8 @@ auto BlockTranslator::translate_sc(CPU &cpu, uint32_t const rd,
   if (is_instrumented()) {
     return false;
   }
-  auto const access = begin_memory_access("sc", rs1, 0);
+  auto *const jit_block = prelude("sc");
+  auto const access = begin_memory_access(jit_block, "sc", reg_rval(rs1), 0);
 #ifdef PRINT_RW
   trace_registers(access.block, {rs1, rs2}, rd);
 #endif

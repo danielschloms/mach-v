@@ -7,16 +7,18 @@
 
 #include <architecture/riscv.hpp>
 #include <cstddef>
-#include <cstdint>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <string>
 
 namespace gccjit {
 
-auto GCCJIT::begin_memory_access(std::string const &name, uint32_t const rs1,
-                                 reg_t const offset) -> MemoryAccess {
-  auto *const block = prelude(name.c_str());
+// Not const with PRINT_RW
+// NOLINTNEXTLINE(readability-make-member-function-const)
+auto GCCJIT::begin_memory_access(gcc_jit_block *const block,
+                                 std::string const &name,
+                                 gcc_jit_rvalue *const base, reg_t const offset)
+    -> MemoryAccess {
 #ifdef PRINT_RW
   traces_memory_ = true;
 #endif
@@ -25,13 +27,14 @@ auto GCCJIT::begin_memory_access(std::string const &name, uint32_t const rs1,
   auto *const join =
       gcc_jit_function_new_block(function, (name + "_join").c_str());
 
-  // The address is computed up front, as rd may be the same register as rs1
+  // The address is computed up front, as the instruction may write the register
+  // of the base
   auto *const address = gcc_jit_function_new_local(
       function, nullptr, parent->types.reg_type, (name + "_address").c_str());
   gcc_jit_block_add_assignment(
       block, nullptr, address,
       gcc_jit_context_new_binary_op(context, nullptr, GCC_JIT_BINARY_OP_PLUS,
-                                    parent->types.reg_type, reg_rval(rs1),
+                                    parent->types.reg_type, base,
                                     imm_rval(offset, false)));
 
   return {.block = block,
