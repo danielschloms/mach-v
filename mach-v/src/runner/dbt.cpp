@@ -12,6 +12,7 @@
 #include <cpu/trap.hpp>
 #include <cstdio>
 #include <decoder/decoder.hpp>
+#include <isa/traits.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/batch.hpp>
 #include <jit/gccjit/gccjit.hpp>
@@ -195,7 +196,7 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
     return;
   }
 #endif
-  Instruction instruction = 0;
+  isa::Insn instruction = 0;
   if (!MMU::fetch(cpu.pc, instruction)) {
     // The trap handler does not belong to the recorded block
     jit.end_block();

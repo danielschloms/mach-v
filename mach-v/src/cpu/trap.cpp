@@ -9,6 +9,7 @@
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <cstdio>
+#include <isa/traits.hpp>
 #include <mmu/mmu.hpp>
 #include <print>
 #include <runner/exit.hpp>
@@ -57,7 +58,7 @@ auto take_instruction_access_fault(CPU &cpu) -> void {
 
 auto take_illegal_instruction(CPU &cpu) -> void {
   // mtval is the instruction
-  Instruction instruction = 0;
+  isa::Insn instruction = 0;
   MMU::fetch(cpu.pc, instruction);
   take_instruction_trap(&cpu, m_illegal_instruction, instruction);
 }

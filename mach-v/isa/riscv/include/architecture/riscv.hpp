@@ -8,13 +8,14 @@
 
 #include <array>
 #include <cstdint>
+#include <isa/traits.hpp>
 #include <libgccjit.h>
 #include <machine/config.hpp>
 #include <string>
 #include <type_traits>
 
-/// An encoded instruction (compressed ones in the low 16 bits)
-using Instruction = uint32_t;
+/// Short name of isa::Insn for the RISC-V code
+using Instruction = isa::Insn;
 
 /// Integer register, XLEN bits (machine/config.hpp)
 using reg_t = machine::xlen_uint;

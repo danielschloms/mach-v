@@ -13,6 +13,7 @@
 #include <cstring>
 #include <elfloader/elfloader.hpp>
 #include <format>
+#include <isa/traits.hpp>
 #include <machine/config.hpp>
 #include <machine/machine.hpp>
 #include <mmu/memory.hpp>
@@ -65,7 +66,7 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
 
 // fetch() of an instruction at the end of an executable region, or outside of
 // all of them
-[[gnu::noinline, gnu::cold]] auto fetch_halves(reg_t pc, Instruction &out)
+[[gnu::noinline, gnu::cold]] auto fetch_halves(reg_t pc, isa::Insn &out)
     -> bool;
 
 // MMIO accesses are rare, so they are kept out of line to keep the (inlined)
@@ -245,7 +246,7 @@ auto guest_span(reg_t const address, reg_t const n_bytes,
   return std::span{main_memory}.subspan(address, n_bytes);
 }
 
-auto fetch(reg_t const pc, Instruction &out) -> bool {
+auto fetch(reg_t const pc, isa::Insn &out) -> bool {
   if (!check_memory_access(pc, x_access_flag, sizeof(out))) [[unlikely]] {
     return fetch_halves(pc, out);
   }
@@ -255,7 +256,7 @@ auto fetch(reg_t const pc, Instruction &out) -> bool {
   return true;
 }
 
-auto fetch_halves(reg_t const pc, Instruction &out) -> bool {
+auto fetch_halves(reg_t const pc, isa::Insn &out) -> bool {
   // A compressed instruction may be the last one of a region, with nothing
   // executable after it
   if (!check_memory_access(pc, x_access_flag, 2)) {
@@ -273,7 +274,7 @@ auto fetch_halves(reg_t const pc, Instruction &out) -> bool {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     std::memcpy(&high, main_memory.data() + pc + 2, sizeof(high));
   }
-  out = low | (static_cast<Instruction>(high) << 16U);
+  out = low | (static_cast<isa::Insn>(high) << 16U);
   return true;
 }
 

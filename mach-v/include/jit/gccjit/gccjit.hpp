@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
+#include <isa/traits.hpp>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 #include <jit/gccjit/state_cache.hpp>
@@ -152,13 +153,13 @@ public:
    * (block if it created none). block stays the instruction's jump target.
    */
   using InstructionHook = auto (*)(void *context, GCCJIT &jit, CPU &cpu,
-                                   gcc_jit_block *block, Instruction insn,
+                                   gcc_jit_block *block, isa::Insn insn,
                                    reg_t pc) -> gcc_jit_block *;
 
   /// Run hook in prelude() of the next translated instruction. Call it while
   /// executing that instruction, before its translate_*() call.
   auto arm_instruction_hook(InstructionHook const hook,
-                            void *const hook_context, Instruction const insn,
+                            void *const hook_context, isa::Insn const insn,
                             reg_t const pc) -> void {
     hook_ = hook;
     hook_context_ = hook_context;
@@ -510,7 +511,7 @@ private:
   // Armed instruction hook (arm_instruction_hook()), nullptr: none
   InstructionHook hook_ = nullptr;
   void *hook_context_ = nullptr;
-  Instruction hook_insn_ = 0;
+  isa::Insn hook_insn_ = 0;
   reg_t hook_pc_ = 0;
   bool instrumented_ = false; // Instructions have hooks
   // See leave_block()

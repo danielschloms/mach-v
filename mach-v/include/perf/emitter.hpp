@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <isa/traits.hpp>
 #include <libgccjit.h>
 
 class CPU;
@@ -34,12 +35,12 @@ struct Touches {
 };
 
 /// Emits the scheduling function of an instruction (generated emit_<F>())
-using EmitFn = void (*)(Emitter &, CPU &, Instruction, reg_t);
+using EmitFn = void (*)(Emitter &, CPU &, isa::Insn, reg_t);
 
 /// Make the JIT emit @a emit into the instruction it translates next
 /// (GCCJIT::arm_instruction_hook()). Called by the generated perf::on<>().
 
-auto arm_jit(gccjit::GCCJIT &jit, EmitFn emit, Instruction insn, reg_t pc)
+auto arm_jit(gccjit::GCCJIT &jit, EmitFn emit, isa::Insn insn, reg_t pc)
     -> void;
 
 /**
