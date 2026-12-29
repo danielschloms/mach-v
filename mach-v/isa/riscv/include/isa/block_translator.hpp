@@ -42,6 +42,12 @@ public:
   /// legal
   [[nodiscard]] auto refusals() const -> std::vector<gcc_jit_rvalue *>;
 
+  /// Value of @a csr. It is not cached: every use reads it from memory.
+  [[nodiscard]] constexpr auto csr_rval(unsigned const csr) const
+      -> gcc_jit_rvalue * {
+    return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
+  }
+
   /// @name Instruction translation
   /// The TranslatorBackend interface (jit/translator.hpp): each translate_*()
   /// records one instruction. Call them only if enabled is true.
@@ -109,6 +115,15 @@ public:
   ///@}
 
 private:
+  // A CSR, in memory
+  [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
+      -> gcc_jit_lvalue * {
+    auto *index_rval = gcc_jit_context_new_rvalue_from_long(
+        context, parent->types.reg_type, csr);
+    return gcc_jit_context_new_array_access(context, nullptr,
+                                            parent->csrs_ptr_rval, index_rval);
+  }
+
   // Parts of translate_op()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
                         Op op, reg_t pc_increment) -> void;

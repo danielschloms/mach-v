@@ -250,21 +250,8 @@ public:
   auto get_leave_exit(reg_t pc) -> gcc_jit_block *;
 
   /// @name Expression helpers
-  /// CSR access, casts between the register types and constants.
+  /// Casts between the register types and constants.
   ///@{
-  [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
-      -> gcc_jit_lvalue * {
-    auto *index_rval = gcc_jit_context_new_rvalue_from_long(
-        context, parent->types.reg_type, csr);
-    return gcc_jit_context_new_array_access(context, nullptr,
-                                            parent->csrs_ptr_rval, index_rval);
-  }
-
-  [[nodiscard]] constexpr auto csr_rval(unsigned const csr) const
-      -> gcc_jit_rvalue * {
-    return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
-  }
-
   [[nodiscard]] auto cond_signed_reg_rval(unsigned const reg,
                                           bool const is_signed)
       -> gcc_jit_rvalue * {

@@ -19,8 +19,8 @@
 
 class CPU;
 
-namespace gccjit {
-class GCCJIT;
+namespace isa {
+class BlockTranslator;
 }
 
 namespace perf {
@@ -40,7 +40,7 @@ using EmitFn = void (*)(Emitter &, CPU &, isa::Insn, reg_t);
 /// Make the JIT emit @a emit into the instruction it translates next
 /// (GCCJIT::arm_instruction_hook()). Called by the generated perf::on<>().
 
-auto arm_jit(gccjit::GCCJIT &jit, EmitFn emit, isa::Insn insn, reg_t pc)
+auto arm_jit(isa::BlockTranslator &jit, EmitFn emit, isa::Insn insn, reg_t pc)
     -> void;
 
 /**
@@ -60,7 +60,7 @@ public:
   using Rv = gcc_jit_rvalue *; ///< A value (uint64_t)
 
   /// Emit into @a block of @a jit
-  Emitter(gccjit::GCCJIT &jit, gcc_jit_block *block);
+  Emitter(isa::BlockTranslator &jit, gcc_jit_block *block);
 
   /// Block the next statement goes to
   [[nodiscard]] auto block() const -> gcc_jit_block * { return block_; }
@@ -115,7 +115,7 @@ public:
   }
 
 private:
-  gccjit::GCCJIT &jit_;
+  isa::BlockTranslator &jit_;
   gcc_jit_context *context_;
   gcc_jit_block *block_;
   gcc_jit_type *u64_;

@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <isa/block_translator.hpp>
 #include <isa/traits.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
@@ -29,7 +30,8 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
                       reg_t const pc) -> gcc_jit_block * {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto const emit = reinterpret_cast<EmitFn>(context);
-  auto emitter = Emitter(jit, block);
+  // arm_jit() armed it, for a BlockTranslator
+  auto emitter = Emitter(static_cast<isa::BlockTranslator &>(jit), block);
   emit(emitter, cpu, insn, pc);
 #ifdef MACHV_PERF_TRACE
   emitter.call_void(&trace_instruction, {emitter.constant(pc)},
@@ -40,7 +42,7 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
 
 } // namespace
 
-auto arm_jit(gccjit::GCCJIT &jit, EmitFn const emit, isa::Insn const insn,
+auto arm_jit(isa::BlockTranslator &jit, EmitFn const emit, isa::Insn const insn,
              reg_t const pc) -> void {
   jit.arm_instruction_hook(
       &emit_instruction,
@@ -48,7 +50,7 @@ auto arm_jit(gccjit::GCCJIT &jit, EmitFn const emit, isa::Insn const insn,
       reinterpret_cast<void *>(emit), insn, pc);
 }
 
-Emitter::Emitter(gccjit::GCCJIT &jit, gcc_jit_block *block)
+Emitter::Emitter(isa::BlockTranslator &jit, gcc_jit_block *block)
     : jit_(jit), context_(jit.context), block_(block),
       u64_(jit.parent->types.u64_type), void_(jit.parent->types.void_type) {}
 
