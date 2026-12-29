@@ -14,8 +14,7 @@ The generated decoder consists of:
     the interpreter.
   - One handler_<insn> per instruction, which extracts the operand fields and
     calls insn_<insn>, then (interpreter only) dispatches the next instruction.
-  - decode_lookup(), a decision tree mapping an instruction to its handler.
-  - decode(), which looks up and executes the handler of an instruction.
+  - isa::decode(), a decision tree mapping an instruction to its handler.
 
 Usage: gen-decoder.py [--dict-dir PATH] [--out-dir-cpp PATH] [--out-hpp PATH]
                       [--no-format]
@@ -226,7 +225,7 @@ class Node:
 
 
 class DecoderWriter:
-    """Writes decode_lookup() and collects the handlers in order of use."""
+    """Writes isa::decode() and collects the handlers in order of use."""
 
     def __init__(self, instr_dict: dict):
         self.instr_dict_ = instr_dict
@@ -368,15 +367,12 @@ DECODER_PREAMBLE = f"""\
 #include <cstdlib>
 #include <decoder/decoder_util.hpp>
 #include <decoder/instructions.hpp>
+#include <isa/decode.hpp>
 #include <jit/translator.hpp>
 #include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>
-#ifdef PRINT_ASM
-#include <format>
-#include <string>
-#endif
 
 // --- Decode cache & threaded dispatch ---
 
@@ -457,21 +453,6 @@ auto {ILLEGAL_HANDLER}(CPU &cpu, Instruction const insn) -> void {{
 
 """
 
-DECODER_POSTAMBLE = f"""\
-auto decode(CPU &cpu, Instruction const insn) -> void {{
-
-#ifdef PRINT_ASM
-  auto const compressed = (insn & 3) != 3;
-  if (compressed) {{
-    cpu.asm_string = std::format("{{:08x}}    {{:04x}}", cpu.pc, insn);
-  }} else {{
-    cpu.asm_string = std::format("{{:08x}}    {{:08x}}", cpu.pc, insn);
-  }}
-#endif
-  decode_lookup(insn)(cpu, insn);
-}}
-"""
-
 
 def doxygen_header(brief: str) -> str:
     """File header of a generated file, like the hand-written ones."""
@@ -496,10 +477,9 @@ def gen_decoder(
     out.write("} // namespace\n\n")
     out.write("// A generated decision tree\n")
     out.write("// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)\n")
-    out.write("auto decode_lookup(Instruction const insn) -> DecodeHandler {\n\n")
+    out.write("auto isa::decode(Instruction const insn) -> DecodeHandler {\n\n")
     out.write(writer.lookup_body())
-    out.write("}\n\n")
-    out.write(DECODER_POSTAMBLE)
+    out.write("}\n")
     return out.getvalue()
 
 

@@ -12,6 +12,7 @@
 #include <cpu/trap.hpp>
 #include <cstdio>
 #include <decoder/decoder.hpp>
+#include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
 #include <jit/gccjit/background_compiler.hpp>
@@ -189,7 +190,8 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
   auto &cpu = cpu_;
   cpu.jit = &jit;
 #ifndef PRINT_ASM
-  // With PRINT_ASM, decode() also starts the trace line, so it is always used
+  // With PRINT_ASM, every instruction is decoded again below, which also starts
+  // its trace line
   if (auto *const entry = cached_entry(cpu.pc); entry != nullptr) [[likely]] {
     cpu.instruction_count++;
     entry->handler(cpu, entry->insn);
@@ -211,7 +213,10 @@ auto Dbt::step(gccjit::GCCJIT &jit) -> void {
   cpu.state.reads.clear();
   cpu.state.writes.clear();
 #endif
-  decode(cpu, instruction);
+#ifdef PRINT_ASM
+  start_trace(cpu, instruction);
+#endif
+  isa::decode(instruction)(cpu, instruction);
 #ifdef PRINT_ASM
   // Without the decode cache path, exactly one instruction was executed, both
   // when recording and when interpreting a known block

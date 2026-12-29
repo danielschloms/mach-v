@@ -24,4 +24,9 @@ using addr_t = machine::xlen_uint;
 /// with compressed instructions.
 inline constexpr unsigned insn_alignment = 2;
 
+/// Size of @a insn in bytes
+constexpr auto insn_size(Insn const insn) -> unsigned {
+  return (insn & 3U) == 3U ? 4 : 2;
+}
+
 } // namespace isa

@@ -9,8 +9,17 @@
 #ifdef PRINT_ASM
 
 #include <cpu/cpu.hpp>
+#include <format>
+#include <isa/traits.hpp>
 #include <mmu/mmu.hpp>
 #include <print>
+
+/// Starts the trace line of @a insn at cpu.pc: address and encoding. The
+/// handler adds the disassembly.
+inline auto start_trace(CPU &cpu, isa::Insn const insn) -> void {
+  auto const n_digits = 2 * isa::insn_size(insn);
+  cpu.asm_string = std::format("{:08x}    {:0{}x}", cpu.pc, insn, n_digits);
+}
 
 /// Prints the trace of the last executed instruction
 inline auto print_trace(CPU &cpu) -> void {

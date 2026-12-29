@@ -1,8 +1,7 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief The decoder: instruction handlers, access to the decode cache and
- * jit_of().
+ * @brief The decoder: access to the decode cache and jit_of().
  */
 
 #pragma once
@@ -10,13 +9,11 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/decode_cache.hpp>
+#include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
 #include <jit/translator.hpp>
 #include <machine/machine.hpp>
-
-/// Decode and execute one instruction (and translate it, if recording)
-auto decode(CPU &cpu, Instruction insn) -> void;
 
 #ifdef INTERPRETED
 /// The translator of the interpreter (records nothing)
@@ -35,10 +32,6 @@ inline NullTranslator no_jit;
   return *cpu.jit;
 #endif
 }
-
-/// The handler of @a insn, without executing it. Depends only on @a insn, so
-/// it can be cached per PC while the code does not change.
-auto decode_lookup(Instruction insn) -> DecodeHandler;
 
 /// Set up the decode cache for the immutable code, after the memory regions
 /// are registered
@@ -62,7 +55,7 @@ auto decode_cache_init() -> void;
     if (!isa::fetch(pc, entry.insn)) {
       return nullptr;
     }
-    entry.handler = decode_lookup(entry.insn);
+    entry.handler = isa::decode(entry.insn);
   }
   return &entry;
 }
