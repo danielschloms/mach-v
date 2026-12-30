@@ -7,6 +7,7 @@
 #include <architecture/riscv.hpp>
 #include <bit>
 #include <cstdint>
+#include <initializer_list>
 #include <isa/block_translator.hpp>
 #include <jit/guest_registers.hpp>
 #include <libgccjit.h>
@@ -73,5 +74,20 @@ auto BlockTranslator::add_call_with_registers(gcc_jit_block *const block,
                                  gcc_jit_lvalue_as_rvalue(f_memory(reg)));
   });
 }
+
+#ifdef PRINT_RW
+auto BlockTranslator::trace_registers(
+    gcc_jit_block *const block, std::initializer_list<reg_t> const sources,
+    reg_t const rd) -> void {
+  for (auto const reg : sources) {
+    if (reg != zero) {
+      trace_read(block, abi_name_table.at(reg), reg_rval(reg));
+    }
+  }
+  if (rd != zero) {
+    trace_write(abi_name_table.at(rd), reg_rval(rd));
+  }
+}
+#endif
 
 } // namespace isa
