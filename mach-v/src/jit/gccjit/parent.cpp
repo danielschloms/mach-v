@@ -61,27 +61,10 @@ JITParent::JITParent(CPU &cpu, EntryTable &table, int const level)
   mem_base_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u8_ptr_type, MMU::get_memory_pointer());
 
-  // Registers are cached in locals of each block function (StateCache), the
-  // child contexts create their pointers
-
-  // CSRs
-  csrs_ptr_rval = gcc_jit_context_new_rvalue_from_ptr(
-      context, types.reg_ptr_type, cpu.state.csrs.data());
-
   // Instruction counter
   auto *jit_instruction_count_ptr = gcc_jit_context_new_rvalue_from_ptr(
       context, types.u64_ptr_type, &cpu.instruction_count);
   icount_lval = gcc_jit_rvalue_dereference(jit_instruction_count_ptr, nullptr);
-
-  // LR/SC reservation
-  reservation_valid_lval = gcc_jit_rvalue_dereference(
-      gcc_jit_context_new_rvalue_from_ptr(context, types.bool_ptr_type,
-                                          &cpu.state.reservation_valid),
-      nullptr);
-  reservation_address_lval = gcc_jit_rvalue_dereference(
-      gcc_jit_context_new_rvalue_from_ptr(context, types.reg_ptr_type,
-                                          &cpu.state.reservation_address),
-      nullptr);
 
   // Constants
   const_1_rval =

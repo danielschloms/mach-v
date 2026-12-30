@@ -150,12 +150,11 @@ auto BlockTranslator::translate_lr(CPU &cpu, uint32_t const rd,
   if (auto *const fast_block =
           direct_read_block(check_alignment(access, n_bytes), n_bytes);
       fast_block != nullptr) {
-    gcc_jit_block_add_assignment(fast_block, nullptr,
-                                 parent->reservation_valid_lval,
+    gcc_jit_block_add_assignment(fast_block, nullptr, reservation_valid_lval(),
                                  gcc_jit_context_new_rvalue_from_int(
                                      context, parent->types.bool_type, 1));
-    gcc_jit_block_add_assignment(
-        fast_block, nullptr, parent->reservation_address_lval, access.address);
+    gcc_jit_block_add_assignment(fast_block, nullptr,
+                                 reservation_address_lval(), access.address);
     assign_sign_extended(fast_block, rd,
                          gcc_jit_lvalue_as_rvalue(
                              direct_mem_lval(access.address, n_bytes, false)),
@@ -186,7 +185,7 @@ auto BlockTranslator::translate_sc(CPU &cpu, uint32_t const rd,
   // interpreter repeats the instruction, and needs the reservation.
   auto const finish = [&](gcc_jit_block *const block,
                           reg_t const result) -> void {
-    gcc_jit_block_add_assignment(block, nullptr, parent->reservation_valid_lval,
+    gcc_jit_block_add_assignment(block, nullptr, reservation_valid_lval(),
                                  gcc_jit_context_new_rvalue_from_int(
                                      context, parent->types.bool_type, 0));
     if (rd != zero) {
@@ -204,10 +203,10 @@ auto BlockTranslator::translate_sc(CPU &cpu, uint32_t const rd,
       gcc_jit_context_new_binary_op(
           context, nullptr, GCC_JIT_BINARY_OP_LOGICAL_AND,
           parent->types.bool_type,
-          gcc_jit_lvalue_as_rvalue(parent->reservation_valid_lval),
+          gcc_jit_lvalue_as_rvalue(reservation_valid_lval()),
           gcc_jit_context_new_comparison(
               context, nullptr, GCC_JIT_COMPARISON_EQ,
-              gcc_jit_lvalue_as_rvalue(parent->reservation_address_lval),
+              gcc_jit_lvalue_as_rvalue(reservation_address_lval()),
               access.address)),
       reserved, failed);
   finish(failed, 1);

@@ -89,8 +89,7 @@ public:
                                gcc_jit_lvalue *result = nullptr) -> void;
 
   /// Value of @a csr. It is not cached: every use reads it from memory.
-  [[nodiscard]] constexpr auto csr_rval(unsigned const csr) const
-      -> gcc_jit_rvalue * {
+  [[nodiscard]] auto csr_rval(unsigned const csr) const -> gcc_jit_rvalue * {
     return gcc_jit_lvalue_as_rvalue(csr_lval(csr));
   }
 
@@ -184,14 +183,14 @@ private:
                        std::initializer_list<reg_t> sources, reg_t rd) -> void;
 #endif
 
+  // Guest state at address, in memory
+  [[nodiscard]] auto state_lval(gcc_jit_type *ptr_type, void *address) const
+      -> gcc_jit_lvalue *;
   // A CSR, in memory
-  [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
-      -> gcc_jit_lvalue * {
-    auto *index_rval = gcc_jit_context_new_rvalue_from_long(
-        context, parent->types.reg_type, csr);
-    return gcc_jit_context_new_array_access(context, nullptr,
-                                            parent->csrs_ptr_rval, index_rval);
-  }
+  [[nodiscard]] auto csr_lval(unsigned csr) const -> gcc_jit_lvalue *;
+  // The LR/SC reservation, in memory
+  [[nodiscard]] auto reservation_valid_lval() const -> gcc_jit_lvalue *;
+  [[nodiscard]] auto reservation_address_lval() const -> gcc_jit_lvalue *;
 
   // Parts of translate_op()
   auto translate_binary(CPU &cpu, uint32_t rs1, uint32_t rs2, uint32_t rd,
