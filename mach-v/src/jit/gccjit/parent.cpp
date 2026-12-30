@@ -5,13 +5,23 @@
  * functions.
  */
 
-#include <architecture/riscv.hpp>
+#include <cstddef>
+#include <isa/traits.hpp>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
+#include <libgccjit.h>
+#include <utility>
 
 namespace gccjit {
 
 // --- Private function declarations ---
+
+/// The type of an unsigned integer with @a n_bytes. Not
+/// gcc_jit_context_get_int_type(): with 8 bytes, that is unsigned long long,
+/// which GCC assumes never to alias uint64_t (unsigned long).
+consteval auto unsigned_type(size_t n_bytes) -> gcc_jit_types;
+/// The same for a signed integer
+consteval auto signed_type(size_t n_bytes) -> gcc_jit_types;
 
 auto register_types(gcc_jit_context *context) -> JITTypes;
 
@@ -79,10 +89,38 @@ JITParent::JITParent(CPU &cpu, EntryTable &table, int const level)
 
 // --- Private function definitions ---
 
+consteval auto unsigned_type(size_t const n_bytes) -> gcc_jit_types {
+  switch (n_bytes) {
+  case 4:
+    return GCC_JIT_TYPE_UINT32_T;
+  case 8:
+    return GCC_JIT_TYPE_UINT64_T;
+  case 16:
+    return GCC_JIT_TYPE_UINT128_T;
+  default:
+    std::unreachable();
+  }
+}
+
+consteval auto signed_type(size_t const n_bytes) -> gcc_jit_types {
+  switch (n_bytes) {
+  case 4:
+    return GCC_JIT_TYPE_INT32_T;
+  case 8:
+    return GCC_JIT_TYPE_INT64_T;
+  case 16:
+    return GCC_JIT_TYPE_INT128_T;
+  default:
+    std::unreachable();
+  }
+}
+
 auto register_types(gcc_jit_context *context) -> JITTypes {
+  constexpr auto reg_bytes = sizeof(isa::reg_t);
   auto *const void_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_VOID);
   auto *const bool_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_BOOL);
-  auto *const reg_type = gcc_jit_context_get_type(context, jit_reg_type);
+  auto *const reg_type =
+      gcc_jit_context_get_type(context, unsigned_type(reg_bytes));
   auto *const u8_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT8_T);
   auto *const u16_type =
       gcc_jit_context_get_type(context, GCC_JIT_TYPE_UINT16_T);
@@ -114,10 +152,12 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .uintptr_type =
           gcc_jit_context_get_int_type(context, sizeof(uintptr_t), 0),
       .reg_type = reg_type,
-      .signed_reg_type = gcc_jit_context_get_type(context, jit_signed_reg_type),
-      .wide_reg_type = gcc_jit_context_get_type(context, jit_wide_reg_type),
+      .signed_reg_type =
+          gcc_jit_context_get_type(context, signed_type(reg_bytes)),
+      .wide_reg_type =
+          gcc_jit_context_get_type(context, unsigned_type(2 * reg_bytes)),
       .wide_signed_reg_type =
-          gcc_jit_context_get_type(context, jit_wide_signed_reg_type),
+          gcc_jit_context_get_type(context, signed_type(2 * reg_bytes)),
       .double_type = double_type,
       .long_type = gcc_jit_context_get_type(context, GCC_JIT_TYPE_LONG),
       // Pointer types

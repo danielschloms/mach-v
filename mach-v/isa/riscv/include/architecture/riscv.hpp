@@ -9,7 +9,6 @@
 #include <array>
 #include <cstdint>
 #include <isa/traits.hpp>
-#include <libgccjit.h>
 #include <string>
 #include <type_traits>
 
@@ -30,21 +29,6 @@ using wide_reg_t = __uint128_t;
 using wide_reg_t = uint64_t;
 #endif
 using wide_signed_reg_t = std::make_signed_t<wide_reg_t>;
-///@}
-
-/// @name libgccjit types of the register types
-///@{
-#if MACHV_XLEN == 64
-inline constexpr auto jit_reg_type = GCC_JIT_TYPE_UINT64_T;
-inline constexpr auto jit_signed_reg_type = GCC_JIT_TYPE_INT64_T;
-inline constexpr auto jit_wide_reg_type = GCC_JIT_TYPE_UINT128_T;
-inline constexpr auto jit_wide_signed_reg_type = GCC_JIT_TYPE_INT128_T;
-#else
-inline constexpr auto jit_reg_type = GCC_JIT_TYPE_UINT32_T;
-inline constexpr auto jit_signed_reg_type = GCC_JIT_TYPE_INT32_T;
-inline constexpr auto jit_wide_reg_type = GCC_JIT_TYPE_UINT64_T;
-inline constexpr auto jit_wide_signed_reg_type = GCC_JIT_TYPE_INT64_T;
-#endif
 ///@}
 
 /// @name Integer register numbers by ABI name
