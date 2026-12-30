@@ -7,8 +7,8 @@
 
 #include "instructions_common.hpp"
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
 #include <isa/translator.hpp>
 #include <utility/utility.hpp>

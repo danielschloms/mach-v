@@ -6,8 +6,8 @@
  */
 
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <cstdio>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>

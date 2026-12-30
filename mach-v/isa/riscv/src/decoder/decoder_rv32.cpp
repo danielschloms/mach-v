@@ -9,8 +9,8 @@
 // rv_m, rv_system, rv_v, rv_zicsr, rv_zifencei
 
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <decoder/decoder.hpp>
 #include <decoder/decoder_util.hpp>
 #include <decoder/dispatch.hpp>

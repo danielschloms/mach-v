@@ -20,8 +20,8 @@ extern "C" {
 #include "softvector.h"
 #include "vector_constraints.hpp"
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <isa/translator.hpp>

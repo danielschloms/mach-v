@@ -8,8 +8,8 @@
 #include "instructions_common.hpp"
 #include <architecture/csr.hpp>
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
 #include <isa/fetch.hpp>
 #include <isa/translator.hpp>

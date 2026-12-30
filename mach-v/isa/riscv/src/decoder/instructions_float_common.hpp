@@ -13,8 +13,8 @@ extern "C" {
 #include <architecture/float.hpp>
 #include <architecture/guest_registers.hpp>
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <cstdint>
 #include <isa/translator.hpp>
 #include <mmu/mmu.hpp>

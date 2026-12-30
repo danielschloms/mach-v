@@ -8,9 +8,9 @@
 #include <architecture/csr.hpp>
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <cstdint>
 #include <isa/block_translator.hpp>
 #include <libgccjit.h>

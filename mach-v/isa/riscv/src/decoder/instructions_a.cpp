@@ -18,9 +18,9 @@
 
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <concepts>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
 #include <isa/translator.hpp>
