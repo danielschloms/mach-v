@@ -11,6 +11,7 @@ set(DECODER_SOURCES
     instructions_v.cpp
     instructions_zicsr.cpp
     instructions_zifencei.cpp
+    ../architecture/trap.cpp
 )
 
 # Decoder & instructions for the JIT simulator, which also translate

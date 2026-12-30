@@ -19,8 +19,8 @@
 
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <isa/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>

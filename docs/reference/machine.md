@@ -18,3 +18,5 @@ numbers, interrupt and exception causes.
 - {doc}`architecture/riscv.hpp <../api/file_mach-v_isa_riscv_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
 - {doc}`architecture/float.hpp <../api/file_mach-v_isa_riscv_include_architecture_float.hpp>`: floating-point register type, rounding modes, canonical NaNs
 - {doc}`architecture/operations.hpp <../api/file_mach-v_isa_riscv_include_architecture_operations.hpp>`: integer operations and comparisons (`Op`, `Cmp`) shared by the interpreter and the translator
+- {doc}`architecture/csr_access.hpp <../api/file_mach-v_isa_riscv_include_architecture_csr_access.hpp>`: reading and writing CSRs (`csr_read()`, `csr_write()`)
+- {doc}`architecture/trap.hpp <../api/file_mach-v_isa_riscv_include_architecture_trap.hpp>`: taking a trap (`take_trap()`)

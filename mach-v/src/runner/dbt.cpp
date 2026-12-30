@@ -7,9 +7,9 @@
 #include "trace.hpp"
 #include <algorithm>
 #include <architecture/riscv.hpp>
+#include <architecture/trap.hpp>
 #include <chrono>
 #include <cpu/cpu.hpp>
-#include <cpu/trap.hpp>
 #include <cstdio>
 #include <decoder/decoder.hpp>
 #include <isa/block_translator.hpp>
