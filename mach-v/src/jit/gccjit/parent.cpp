@@ -149,8 +149,6 @@ auto register_types(gcc_jit_context *context) -> JITTypes {
       .i16_type = i16_type,
       .i32_type = i32_type,
       .i64_type = i64_type,
-      .uintptr_type =
-          gcc_jit_context_get_int_type(context, sizeof(uintptr_t), 0),
       .reg_type = reg_type,
       .signed_reg_type =
           gcc_jit_context_get_type(context, signed_type(reg_bytes)),

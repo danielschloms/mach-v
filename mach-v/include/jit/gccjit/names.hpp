@@ -106,7 +106,6 @@ struct JITTypes {
   gcc_jit_type *i16_type = nullptr;
   gcc_jit_type *i32_type = nullptr;
   gcc_jit_type *i64_type = nullptr;
-  gcc_jit_type *uintptr_type = nullptr;
   gcc_jit_type *reg_type = nullptr;
   gcc_jit_type *signed_reg_type = nullptr;
   gcc_jit_type *wide_reg_type = nullptr;
