@@ -5,7 +5,6 @@
  */
 
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -270,7 +269,7 @@ auto mmu_read(isa::addr_t const address, void *dest, uint32_t const n_bytes)
   return mmio_read(address, dest, n_bytes);
 }
 
-auto mmu_read_to_reg(isa::addr_t const address, reg_t *dest,
+auto mmu_read_to_reg(isa::addr_t const address, isa::reg_t *dest,
                      uint32_t const n_bytes, bool const is_signed) -> bool {
   if ((address & mmio_low_address) == 0U) {
     // Regular memory access
@@ -308,17 +307,17 @@ auto mmu_read_to_reg(isa::addr_t const address, reg_t *dest,
     default:
       return false;
     }
-    if (is_signed && n_bytes < sizeof(reg_t)) {
+    if (is_signed && n_bytes < sizeof(isa::reg_t)) {
       *dest = sign_extend(*dest, n_bytes << 3U);
     }
     return true;
   }
   // Devices read the low n_bytes, the rest is extended like from memory
-  reg_t value = 0;
+  isa::reg_t value = 0;
   if (!mmio_read(address, &value, n_bytes)) {
     return false;
   }
-  *dest = is_signed && n_bytes < sizeof(reg_t)
+  *dest = is_signed && n_bytes < sizeof(isa::reg_t)
               ? sign_extend(value, n_bytes << 3U)
               : value;
   return true;

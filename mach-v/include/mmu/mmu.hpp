@@ -7,7 +7,6 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -19,6 +18,9 @@
 #include <optional>
 #include <span>
 #include <type_traits>
+#ifdef PRINT_RW
+#include <string>
+#endif
 
 namespace MMU {
 
@@ -83,7 +85,7 @@ auto mmu_read(isa::addr_t address, void *dest, uint32_t n_bytes) -> bool;
 
 /// mmu_read() into a register, sign extended if @a is_signed, else zero
 /// extended
-auto mmu_read_to_reg(isa::addr_t address, reg_t *dest, uint32_t n_bytes,
+auto mmu_read_to_reg(isa::addr_t address, isa::reg_t *dest, uint32_t n_bytes,
                      bool is_signed) -> bool;
 
 /// Guest write of @a n_bytes from @a src at @a address. False: access fault.
@@ -120,7 +122,7 @@ auto trace_memory_write(isa::addr_t address, uint32_t n_bytes) -> void;
 /// loads)
 template <unsigned Bytes, bool Signed>
 [[gnu::always_inline]] inline auto load(isa::addr_t const address,
-                                        reg_t *const dest) -> bool {
+                                        isa::reg_t *const dest) -> bool {
 #ifndef PRINT_RW // traced by mmu_read_to_reg()
   if (is_direct_read(address, Bytes)) [[likely]] {
     using Value = std::conditional_t<
@@ -130,11 +132,11 @@ template <unsigned Bytes, bool Signed>
     Value value = 0;
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     std::memcpy(&value, machine::instance.memory.bytes.data() + address, Bytes);
-    if constexpr (Signed && Bytes < sizeof(reg_t)) {
-      *dest = static_cast<reg_t>(static_cast<signed_reg_t>(
+    if constexpr (Signed && Bytes < sizeof(isa::reg_t)) {
+      *dest = static_cast<isa::reg_t>(static_cast<isa::signed_reg_t>(
           static_cast<std::make_signed_t<Value>>(value)));
     } else {
-      *dest = static_cast<reg_t>(value);
+      *dest = static_cast<isa::reg_t>(value);
     }
     return true;
   }
