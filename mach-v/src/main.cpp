@@ -6,7 +6,6 @@
  * statistics.
  */
 
-#include <architecture/riscv.hpp>
 #include <array>
 #include <charconv>
 #include <chrono>

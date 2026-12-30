@@ -6,7 +6,6 @@
 
 #include "trace.hpp"
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <chrono>
 #include <cpu/cpu.hpp>
 #include <cstdio>

@@ -5,7 +5,6 @@
  */
 
 #include "trace.hpp"
-#include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/decoder.hpp>
 #include <isa/decode.hpp>
