@@ -7,7 +7,6 @@
 #include "trace.hpp"
 #include <algorithm>
 #include <architecture/riscv.hpp>
-#include <architecture/trap.hpp>
 #include <chrono>
 #include <cpu/cpu.hpp>
 #include <cstdio>
@@ -16,6 +15,7 @@
 #include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
+#include <isa/trap.hpp>
 #include <jit/gccjit/background_compiler.hpp>
 #include <jit/gccjit/batch.hpp>
 #include <libgccjit.h>
@@ -202,7 +202,7 @@ auto Dbt::step(isa::BlockTranslator &jit) -> void {
   if (!isa::fetch(cpu.pc, instruction)) {
     // The trap handler does not belong to the recorded block
     jit.end_block();
-    take_instruction_access_fault(cpu);
+    isa::take_instruction_access_fault(cpu);
     return;
   }
   cpu.instruction_count++;

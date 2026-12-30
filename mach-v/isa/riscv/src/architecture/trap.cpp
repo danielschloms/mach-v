@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
+#include <isa/trap.hpp>
 #include <mmu/mmu.hpp>
 #include <print>
 #include <runner/exit.hpp>
@@ -52,9 +53,9 @@ auto stop_at_trap(reg_t const pc, reg_t const cause, reg_t const tval) -> void {
   machine::request_exit(machine::exit_code_trap);
 }
 
-auto take_instruction_access_fault(CPU &cpu) -> void {
+auto isa::take_instruction_access_fault(CPU &cpu) -> void {
   take_trap(&cpu, m_instruction_access_fault,
-            isa::instruction_access_fault_address(cpu.pc));
+            instruction_access_fault_address(cpu.pc));
 }
 
 auto take_illegal_instruction(CPU &cpu) -> void {

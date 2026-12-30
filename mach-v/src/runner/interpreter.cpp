@@ -6,12 +6,12 @@
 
 #include "trace.hpp"
 #include <architecture/riscv.hpp>
-#include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/decoder.hpp>
 #include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
+#include <isa/trap.hpp>
 #include <runner/interpreter.hpp>
 
 auto Interpreter::run() -> void {
@@ -29,7 +29,7 @@ auto Interpreter::run() -> void {
 #endif
     isa::Insn instruction = 0;
     if (!isa::fetch(cpu.pc, instruction)) {
-      take_instruction_access_fault(cpu);
+      isa::take_instruction_access_fault(cpu);
       continue;
     }
     cpu.instruction_count++;
