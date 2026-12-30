@@ -12,7 +12,7 @@
 #include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
 #include <isa/fetch.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <semihosting/semihosting.hpp>
 #include <utility/utility.hpp>
 

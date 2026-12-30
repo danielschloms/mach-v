@@ -5,7 +5,7 @@
  * their semantics.
  *
  * The instruction semantics (instructions_common.hpp) execute them with eval(),
- * translators (jit/translator.hpp) receive them as they are and map them to
+ * translators (isa/translator.hpp) receive them as they are and map them to
  * their own representation.
  */
 

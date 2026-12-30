@@ -11,12 +11,12 @@ extern "C" {
 #include "softfloat.h"
 }
 #include <architecture/float.hpp>
+#include <architecture/guest_registers.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <cstdint>
-#include <jit/guest_registers.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <type_traits>
 #ifdef PRINT_ASM

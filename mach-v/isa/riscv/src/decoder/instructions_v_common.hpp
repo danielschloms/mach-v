@@ -24,7 +24,7 @@ extern "C" {
 #include <cpu/trap.hpp>
 #include <cstddef>
 #include <cstdint>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <type_traits>
 #ifdef PRINT_ASM

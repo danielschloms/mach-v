@@ -14,7 +14,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 
 // NOLINTNEXTLINE(performance-enum-size)
 enum class InsnId : uint16_t {

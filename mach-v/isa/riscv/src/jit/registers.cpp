@@ -5,12 +5,12 @@
  * LR/SC reservation.
  */
 
+#include <architecture/guest_registers.hpp>
 #include <architecture/riscv.hpp>
 #include <bit>
 #include <cstdint>
 #include <initializer_list>
 #include <isa/block_translator.hpp>
-#include <jit/guest_registers.hpp>
 #include <libgccjit.h>
 
 namespace isa {

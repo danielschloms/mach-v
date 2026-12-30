@@ -10,7 +10,7 @@
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <utility/utility.hpp>
 
 // Opcodes

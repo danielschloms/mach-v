@@ -8,7 +8,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 
 // Opcodes
 // https://docs.riscv.org/reference/isa/unpriv/rv-32-64g.html

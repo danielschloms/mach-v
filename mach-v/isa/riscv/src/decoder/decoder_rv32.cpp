@@ -16,7 +16,7 @@
 #include <decoder/dispatch.hpp>
 #include <decoder/instructions.hpp>
 #include <isa/decode.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>
 

@@ -27,7 +27,7 @@
 #include <unordered_map>
 #include <vector>
 #ifdef INTERPRETED
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #endif
 
 namespace gccjit {
