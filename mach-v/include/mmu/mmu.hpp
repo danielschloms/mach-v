@@ -7,7 +7,6 @@
 
 #pragma once
 
-#include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -86,10 +85,6 @@ auto mmu_read(isa::addr_t address, void *dest, uint32_t n_bytes) -> bool;
 /// extended
 auto mmu_read_to_reg(isa::addr_t address, reg_t *dest, uint32_t n_bytes,
                      bool is_signed) -> bool;
-
-/// mmu_read() into a floating-point register, zero extended
-auto mmu_read_to_freg(isa::addr_t address, freg_t *dest, uint32_t n_bytes)
-    -> bool;
 
 /// Guest write of @a n_bytes from @a src at @a address. False: access fault.
 auto mmu_write(isa::addr_t address, void const *src, uint32_t n_bytes) -> bool;
