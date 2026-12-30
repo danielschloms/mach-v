@@ -5,13 +5,13 @@
  */
 
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <array>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <isa/traits.hpp>
 #include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
@@ -51,7 +51,7 @@ constexpr auto sys_write = 0x05;
 constexpr auto sys_writec = 0x03;
 constexpr auto sys_write0 = 0x04;
 
-constexpr auto sh_string(reg_t const op_number) -> char const * {
+constexpr auto sh_string(isa::reg_t const op_number) -> char const * {
   switch (op_number) {
   case sys_clock:
     return "SYS_CLOCK";
@@ -139,7 +139,7 @@ constexpr uint8_t SHFB_EXT_EXIT_EXTENDED = 0b1;
 constexpr uint8_t SHFB_EXT_STDOUT_STDERR = 0b10;
 // NOLINTEND(readability-identifier-naming)
 
-constexpr auto exit_reason_string(reg_t const reason) {
+constexpr auto exit_reason_string(isa::reg_t const reason) {
   switch (reason) {
   case ADP_Stopped_BranchThroughZero:
     return "ADP_Stopped_BranchThroughZero";
@@ -188,7 +188,7 @@ constexpr auto feature_bytes = std::to_array(
     {SHFB_MAGIC_0, SHFB_MAGIC_1, SHFB_MAGIC_2, SHFB_MAGIC_3, feature_byte_0});
 
 /// Return value of an operation that failed (-1)
-constexpr auto sh_failed = ~reg_t{0};
+constexpr auto sh_failed = ~isa::reg_t{0};
 constexpr char const *sh_tty_path = ":tt";
 constexpr char const *sh_feature_bits_path = ":semihosting-features";
 
@@ -218,40 +218,41 @@ auto find_lowest_available_fd() -> int;
  * @brief The @a n_bytes of guest memory at @a address, for the operation @a
  * name. nullopt (and errno EFAULT, with a warning): not accessible.
  */
-auto guest_buffer(char const *name, reg_t address, reg_t n_bytes,
+auto guest_buffer(char const *name, isa::addr_t address, isa::reg_t n_bytes,
                   AccessFlags access_flags)
     -> std::optional<std::span<uint8_t>>;
 
 /// The parameter block at @a param of the operation @a name. nullopt: see
 /// guest_buffer().
 template <size_t n_fields>
-auto read_fields(char const *name, reg_t param)
-    -> std::optional<std::array<reg_t, n_fields>>;
+auto read_fields(char const *name, isa::reg_t param)
+    -> std::optional<std::array<isa::reg_t, n_fields>>;
 
 // NOLINTBEGIN(readability-identifier-naming)
-auto handle_SYS_CLOSE(reg_t param) -> reg_t;
-[[noreturn]] auto handle_SYS_EXIT(reg_t param) -> void;
-[[noreturn]] auto handle_SYS_EXIT_EXTENDED(reg_t param) -> void;
-auto handle_SYS_FLEN(reg_t param) -> reg_t;
-auto handle_SYS_ISTTY(reg_t param) -> reg_t;
-auto handle_SYS_OPEN(reg_t param) -> reg_t;
-auto handle_SYS_READ(reg_t param) -> reg_t;
-auto handle_SYS_SEEK(reg_t param) -> reg_t;
-auto handle_SYS_WRITE(reg_t param) -> reg_t;
-auto handle_SYS_WRITEC(reg_t param) -> reg_t;
-auto handle_SYS_WRITE0(reg_t param) -> reg_t;
+auto handle_SYS_CLOSE(isa::reg_t param) -> isa::reg_t;
+[[noreturn]] auto handle_SYS_EXIT(isa::reg_t param) -> void;
+[[noreturn]] auto handle_SYS_EXIT_EXTENDED(isa::reg_t param) -> void;
+auto handle_SYS_FLEN(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_ISTTY(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_OPEN(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_READ(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_SEEK(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_WRITE(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_WRITEC(isa::reg_t param) -> isa::reg_t;
+auto handle_SYS_WRITE0(isa::reg_t param) -> isa::reg_t;
 // NOLINTEND(readability-identifier-naming)
 
 // --- Public function definitions ---
 
-auto semihosting::call(reg_t const op_number, reg_t const param) -> reg_t {
-  reg_t retval = -1;
+auto semihosting::call(isa::reg_t const op_number, isa::reg_t const param)
+    -> isa::reg_t {
+  isa::reg_t retval = -1;
   switch (op_number) {
   case sys_close:
     retval = handle_SYS_CLOSE(param);
     break;
   case sys_errno:
-    retval = static_cast<reg_t>(sh_errno);
+    retval = static_cast<isa::reg_t>(sh_errno);
     break;
   case sys_exit:
     handle_SYS_EXIT(param);
@@ -270,7 +271,7 @@ auto semihosting::call(reg_t const op_number, reg_t const param) -> reg_t {
     retval = handle_SYS_READ(param);
     break;
   case sys_readc:
-    retval = static_cast<reg_t>(std::getchar());
+    retval = static_cast<isa::reg_t>(std::getchar());
     break;
   case sys_seek:
     retval = handle_SYS_SEEK(param);
@@ -321,8 +322,8 @@ auto find_lowest_available_fd() -> int {
              : static_cast<int>(std::distance(file_map.cbegin(), file));
 }
 
-auto guest_buffer(char const *const name, reg_t const address,
-                  reg_t const n_bytes, AccessFlags const access_flags)
+auto guest_buffer(char const *const name, isa::addr_t const address,
+                  isa::reg_t const n_bytes, AccessFlags const access_flags)
     -> std::optional<std::span<uint8_t>> {
   auto const buffer = MMU::guest_span(address, n_bytes, access_flags);
   if (!buffer) {
@@ -336,9 +337,9 @@ auto guest_buffer(char const *const name, reg_t const address,
 }
 
 template <size_t n_fields>
-auto read_fields(char const *const name, reg_t const param)
-    -> std::optional<std::array<reg_t, n_fields>> {
-  auto fields = std::array<reg_t, n_fields>{0};
+auto read_fields(char const *const name, isa::reg_t const param)
+    -> std::optional<std::array<isa::reg_t, n_fields>> {
+  auto fields = std::array<isa::reg_t, n_fields>{0};
   auto const block = guest_buffer(name, param, sizeof(fields), r_access_flag);
   if (!block) {
     return std::nullopt;
@@ -349,7 +350,7 @@ auto read_fields(char const *const name, reg_t const param)
 
 // SH call handlers
 
-auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
+auto handle_SYS_CLOSE(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
   auto const block = read_fields<1>("SYS_CLOSE", param);
@@ -390,7 +391,7 @@ auto handle_SYS_CLOSE(reg_t const param) -> reg_t {
   return 0;
 }
 
-auto handle_SYS_EXIT(reg_t const param) -> void {
+auto handle_SYS_EXIT(isa::reg_t const param) -> void {
 #if MACHV_XLEN == 64
   // param: pointer to 2 fields
   // Field 1: exit reason
@@ -401,7 +402,7 @@ auto handle_SYS_EXIT(reg_t const param) -> void {
   }
   auto const &fields = *block;
   auto const reason = fields[0];
-  auto const subcode = static_cast<signed_reg_t>(fields[1]);
+  auto const subcode = static_cast<isa::signed_reg_t>(fields[1]);
   std::println("[Semihosting- SYS_EXIT] {}, subcode {}\n",
                exit_reason_string(reason), subcode);
   // Exit with subcode for ADP_Stopped_ApplicationExit, otherwise 1
@@ -417,7 +418,7 @@ auto handle_SYS_EXIT(reg_t const param) -> void {
 #endif
 }
 
-auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
+auto handle_SYS_EXIT_EXTENDED(isa::reg_t const param) -> void {
   // param: pointer to 2 fields
   // Field 1: exit reason
   // Field 2: exit code
@@ -427,7 +428,7 @@ auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
   }
   auto const &fields = *block;
   auto const reason = fields[0];
-  auto const subcode = static_cast<signed_reg_t>(fields[1]);
+  auto const subcode = static_cast<isa::signed_reg_t>(fields[1]);
   std::println("[Semihosting - SYS_EXIT_EXTENDED] {}, subcode {}",
                exit_reason_string(reason), subcode);
   // Exit with subcode for ADP_Stopped_ApplicationExit, otherwise 1
@@ -435,7 +436,7 @@ auto handle_SYS_EXIT_EXTENDED(reg_t const param) -> void {
   machine::request_exit(exit_code);
 }
 
-auto handle_SYS_FLEN(reg_t const param) -> reg_t {
+auto handle_SYS_FLEN(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
   auto const block = read_fields<1>("SYS_FLEN", param);
@@ -461,7 +462,7 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   }
 
   if (file_map[fd].is_features) {
-    return static_cast<reg_t>(sizeof(feature_bytes));
+    return static_cast<isa::reg_t>(sizeof(feature_bytes));
   }
 
   auto *host_stream = file_map[fd].host_stream;
@@ -469,10 +470,10 @@ auto handle_SYS_FLEN(reg_t const param) -> reg_t {
   std::fseek(host_stream, 0, SEEK_END);
   auto const flen = std::ftell(host_stream);
   std::fseek(host_stream, saved_position, SEEK_SET);
-  return static_cast<reg_t>(flen);
+  return static_cast<isa::reg_t>(flen);
 }
 
-auto handle_SYS_ISTTY(reg_t const param) -> reg_t {
+auto handle_SYS_ISTTY(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
   auto const block = read_fields<1>("SYS_ISTTY", param);
@@ -497,10 +498,10 @@ auto handle_SYS_ISTTY(reg_t const param) -> reg_t {
     return sh_failed;
   }
 
-  return static_cast<reg_t>(file_map[fd].is_tty);
+  return static_cast<isa::reg_t>(file_map[fd].is_tty);
 }
 
-auto handle_SYS_OPEN(reg_t const param) -> reg_t {
+auto handle_SYS_OPEN(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to 3 fields
   // Field 1: File/device name string pointer
   // Field 2: Opening mode
@@ -590,7 +591,7 @@ auto handle_SYS_OPEN(reg_t const param) -> reg_t {
   return fd;
 }
 
-auto handle_SYS_READ(reg_t const param) -> reg_t {
+auto handle_SYS_READ(isa::reg_t const param) -> isa::reg_t {
   auto const block = read_fields<3>("SYS_READ", param);
   if (!block) {
     return sh_failed;
@@ -636,7 +637,7 @@ auto handle_SYS_READ(reg_t const param) -> reg_t {
   return n_bytes - n_read;
 }
 
-auto handle_SYS_SEEK(reg_t const param) -> reg_t {
+auto handle_SYS_SEEK(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to 1 field
   // Field 1: file handle
   auto const block = read_fields<2>("SYS_SEEK", param);
@@ -677,7 +678,7 @@ auto handle_SYS_SEEK(reg_t const param) -> reg_t {
   return 0;
 }
 
-auto handle_SYS_WRITE(reg_t const param) -> reg_t {
+auto handle_SYS_WRITE(isa::reg_t const param) -> isa::reg_t {
   auto const block = read_fields<3>("SYS_WRITE", param);
   if (!block) {
     return sh_failed;
@@ -719,7 +720,7 @@ auto handle_SYS_WRITE(reg_t const param) -> reg_t {
   return n_bytes - n_written;
 }
 
-auto handle_SYS_WRITEC(reg_t const param) -> reg_t {
+auto handle_SYS_WRITEC(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to the character
   auto const character = guest_buffer("SYS_WRITEC", param, 1, r_access_flag);
   if (!character) {
@@ -729,7 +730,7 @@ auto handle_SYS_WRITEC(reg_t const param) -> reg_t {
   return 0;
 }
 
-auto handle_SYS_WRITE0(reg_t const param) -> reg_t {
+auto handle_SYS_WRITE0(isa::reg_t const param) -> isa::reg_t {
   // param: pointer to the null-terminated string. Its length is not known, so
   // every character is checked.
   auto text = std::string{};

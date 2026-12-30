@@ -8,7 +8,6 @@
 #pragma once
 
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -38,16 +37,16 @@ public:
 
   auto write(isa::addr_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
-    if (n_bytes > sizeof(signed_reg_t)) {
+    if (n_bytes > sizeof(isa::signed_reg_t)) {
       std::println(stderr,
                    "[ToHostExit] Warning, ToHostExit only supports writes up "
                    "to {} bytes, ignoring everything beyond",
-                   sizeof(signed_reg_t));
+                   sizeof(isa::signed_reg_t));
     }
     (void)offset;
-    signed_reg_t value = 0;
+    isa::signed_reg_t value = 0;
     std::memcpy(&value, src, std::min(n_bytes, sizeof(value)));
-    auto const lsb = static_cast<reg_t>(value) & 1U;
+    auto const lsb = static_cast<isa::reg_t>(value) & 1U;
     // NOLINTNEXTLINE(bugprone-signed-bitwise): the code is signed
     auto const code = value >> 1;
     if (lsb != 1) {

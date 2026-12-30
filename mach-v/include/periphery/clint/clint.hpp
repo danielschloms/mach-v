@@ -27,8 +27,8 @@ private:
   std::chrono::steady_clock::time_point start_time_ =
       std::chrono::steady_clock::now();
   std::array<uint64_t, nHarts> mtimecmp_{0};
-  std::array<reg_t *, nHarts> mie_ptr_;
-  std::array<reg_t *, nHarts> mip_ptr_;
+  std::array<isa::reg_t *, nHarts> mie_ptr_;
+  std::array<isa::reg_t *, nHarts> mip_ptr_;
 
 public:
   /// A CLINT for @a cpus
@@ -54,13 +54,13 @@ public:
       if (interrupt) {
         // std::printf("Interrupt\n");
       }
-      *mip_ptr_[i] |= static_cast<reg_t>(interrupt) << mti;
+      *mip_ptr_[i] |= static_cast<isa::reg_t>(interrupt) << mti;
     }
   }
 
   auto read(isa::addr_t const offset, void *dest, size_t const n_bytes)
       -> bool override {
-    if ((offset % sizeof(reg_t)) != 0U) {
+    if ((offset % sizeof(isa::reg_t)) != 0U) {
       return false;
     }
     auto const reg = offset / sizeof(uint64_t);
@@ -78,7 +78,7 @@ public:
               .count());
       if (half == 0U) {
         // Read lower bytes, or all on RV64
-        std::memcpy(dest, &mtime, std::min(n_bytes, sizeof(reg_t)));
+        std::memcpy(dest, &mtime, std::min(n_bytes, sizeof(isa::reg_t)));
       } else {
         // Read upper bytes
         auto const mtime_upper = mtime >> 32;
@@ -88,7 +88,7 @@ public:
       if (half == 0U) {
         // Read lower bytes, or all on RV64
         std::memcpy(dest, &mtimecmp_[reg - 1],
-                    std::min(n_bytes, sizeof(reg_t)));
+                    std::min(n_bytes, sizeof(isa::reg_t)));
       } else {
         // Read upper bytes
         auto const mtimecmp_upper = mtimecmp_[reg - 1] >> 32;
@@ -101,7 +101,7 @@ public:
 
   auto write(isa::addr_t const offset, void const *src, size_t const n_bytes)
       -> bool override {
-    if ((offset % sizeof(reg_t)) != 0U) {
+    if ((offset % sizeof(isa::reg_t)) != 0U) {
       return false;
     }
     auto const reg = offset / sizeof(uint64_t);
@@ -118,7 +118,7 @@ public:
     if (half == 0U) {
       // Write lower bytes, or all on RV64
       uint64_t val = 0;
-      std::memcpy(&val, src, std::min(n_bytes, sizeof(reg_t)));
+      std::memcpy(&val, src, std::min(n_bytes, sizeof(isa::reg_t)));
       if (n_bytes > 4UL) {
         mtimecmp_[reg - 1] = 0;
       } else {
