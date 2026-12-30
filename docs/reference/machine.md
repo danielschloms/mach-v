@@ -13,6 +13,7 @@ RISC-V: register names, interrupt and exception causes.
 - {doc}`machine/clock.hpp <../api/file_mach-v_include_machine_clock.hpp>`: the real-time clock (`read_clock()`), read by the CSR `time`
 - {doc}`isa/traits.hpp <../api/file_mach-v_isa_riscv_include_isa_traits.hpp>`: what the rest of the simulator has to know about the ISA (namespace `isa`)
 - {doc}`isa/decode.hpp <../api/file_mach-v_isa_riscv_include_isa_decode.hpp>`: the handler of an instruction (`isa::decode()`)
+- {doc}`isa/elf.hpp <../api/file_mach-v_isa_riscv_include_isa_elf.hpp>`: which ELF files are programs for the ISA (`isa::elf_machine`, `isa::elf_class`)
 - {doc}`isa/fetch.hpp <../api/file_mach-v_isa_riscv_include_isa_fetch.hpp>`: fetching an instruction (`isa::fetch()`)
 - {doc}`isa/interrupt.hpp <../api/file_mach-v_isa_riscv_include_isa_interrupt.hpp>`: interrupts that devices report (`isa::set_timer_interrupt()`)
 - {doc}`isa/trap.hpp <../api/file_mach-v_isa_riscv_include_isa_trap.hpp>`: traps that the run loops take (`isa::take_instruction_access_fault()`)

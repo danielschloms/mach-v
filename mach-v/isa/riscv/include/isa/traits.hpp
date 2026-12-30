@@ -9,9 +9,13 @@
 
 #include <cstdint>
 #include <machine/config.hpp>
+#include <string_view>
 #include <type_traits>
 
 namespace isa {
+
+/// Name of the ISA in messages
+inline constexpr std::string_view name = machine::xlen == 64 ? "RV64" : "RV32";
 
 /// An encoded instruction (compressed ones in the low 16 bits)
 using Insn = uint32_t;
