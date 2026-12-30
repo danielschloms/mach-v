@@ -12,7 +12,7 @@
 #include <isa/decode.hpp>
 #include <isa/fetch.hpp>
 #include <isa/traits.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <machine/machine.hpp>
 #include <mmu/mmu.hpp>
 

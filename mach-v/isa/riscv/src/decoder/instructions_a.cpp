@@ -23,7 +23,7 @@
 #include <cpu/trap.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <mmu/mmu.hpp>
 #ifdef PRINT_ASM
 #include <format>

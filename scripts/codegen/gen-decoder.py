@@ -366,7 +366,7 @@ DECODER_PREAMBLE = f"""\
 #include <decoder/dispatch.hpp>
 #include <decoder/instructions.hpp>
 #include <isa/decode.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <perf/perf.hpp>
 #include <utility/utility.hpp>
 
@@ -425,7 +425,7 @@ def gen_insn_decls(sorted_dict: dict, unique_exts: list[str]) -> str:
     out.write("#include <architecture/riscv.hpp>\n")
     out.write("#include <cpu/cpu.hpp>\n")
     out.write("#include <cstdint>\n")
-    out.write("#include <jit/translator.hpp>\n")
+    out.write("#include <isa/translator.hpp>\n")
     # Compile-time instruction id, e.g. for the performance model hook
     # (include/perf/perf.hpp). Prefixed, as some names are C++ keywords.
     out.write("\n// NOLINTNEXTLINE(performance-enum-size)\n")

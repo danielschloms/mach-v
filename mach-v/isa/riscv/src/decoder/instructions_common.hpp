@@ -12,7 +12,7 @@
  *
  * The integer operations and comparisons are described by Op and Cmp
  * (architecture/operations.hpp): eval() executes them, the translator
- * (jit/translator.hpp) receives them as they are.
+ * (isa/translator.hpp) receives them as they are.
  */
 
 #pragma once
@@ -21,7 +21,7 @@
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cpu/trap.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM

@@ -24,7 +24,7 @@ extern "C" {
 #include <cstdint>
 #include <decoder/instructions.hpp>
 #include <functional>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>

@@ -9,6 +9,7 @@
 
 #ifndef INTERPRETED
 
+#include <architecture/guest_registers.hpp>
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
@@ -18,7 +19,6 @@
 #include <initializer_list>
 #include <jit/gccjit/gccjit.hpp>
 #include <jit/gccjit/wrapper.hpp>
-#include <jit/guest_registers.hpp>
 #include <libgccjit.h>
 #include <vector>
 
@@ -94,7 +94,7 @@ public:
   }
 
   /// @name Instruction translation
-  /// The TranslatorBackend interface (jit/translator.hpp): each translate_*()
+  /// The TranslatorBackend interface (isa/translator.hpp): each translate_*()
   /// records one instruction. Call them only if enabled is true.
   ///@{
   auto translate_nop(CPU &cpu, reg_t pc_increment) -> void;

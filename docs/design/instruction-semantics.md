@@ -27,7 +27,7 @@ cpu.write_pc_rel(Len);
 ```
 
 The operation itself (`Op::add`) is a constant, so `eval()` turns into a single host instruction after inlining, and the translator maps the same constant to the corresponding `libgccjit` operation.
-The handlers only see the `TranslatorBackend` interface (`include/jit/translator.hpp`).
+The handlers only see the `TranslatorBackend` interface (`isa/riscv/include/isa/translator.hpp`).
 In `mach-v`, the translator is the `libgccjit` backend, while `mach-v-interpreted` uses a `NullTranslator`, whose `enabled` is a compile time constant `false`.
 The host compiler then removes the translation completely, so the interpreter pays nothing for sharing the handlers with the DBT.
 

@@ -383,7 +383,7 @@ def main():
         "#include <cpu/cpu.hpp>\n",
         "#include <cstdint>\n",
         "#include <decoder/instructions.hpp>\n",
-        "#include <jit/translator.hpp>\n\n",
+        "#include <isa/translator.hpp>\n\n",
         "// NOLINTBEGIN(readability-function-cognitive-complexity)\n\n",
         "namespace {\n\n",
     ]

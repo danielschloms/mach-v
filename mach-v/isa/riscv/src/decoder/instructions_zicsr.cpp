@@ -6,14 +6,14 @@
 
 #include "instructions_common.hpp"
 #include "instructions_float_common.hpp"
+#include <architecture/guest_registers.hpp>
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cpu/csr_access.hpp>
 #include <cpu/trap.hpp>
 #include <decoder/instructions.hpp>
-#include <jit/guest_registers.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 
 // --- Private function definitions ---
 

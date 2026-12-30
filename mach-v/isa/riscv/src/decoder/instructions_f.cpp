@@ -20,7 +20,7 @@ extern "C" {
 #include <cstdint>
 #include <decoder/instructions.hpp>
 #include <functional>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM

@@ -11,8 +11,8 @@ and entered through the {cpp:struct}`gccjit::EntryTable`.
 
 ## Headers
 
-- {doc}`jit/translator.hpp <../api/file_mach-v_include_jit_translator.hpp>`: the translator interface and `Translator`
-- {doc}`jit/guest_registers.hpp <../api/file_mach-v_include_jit_guest_registers.hpp>`: the guest registers that a called function uses
+- {doc}`isa/translator.hpp <../api/file_mach-v_isa_riscv_include_isa_translator.hpp>`: the translator interface and `Translator`
+- {doc}`architecture/guest_registers.hpp <../api/file_mach-v_isa_riscv_include_architecture_guest_registers.hpp>`: the guest registers that a called function uses
 - {doc}`isa/block_translator.hpp <../api/file_mach-v_isa_riscv_include_isa_block_translator.hpp>`: {cpp:class}`isa::BlockTranslator`, the translator of RISC-V instructions
 - {doc}`jit/gccjit/gccjit.hpp <../api/file_mach-v_include_jit_gccjit_gccjit.hpp>`: {cpp:class}`gccjit::GCCJIT`, the libgccjit translator
 - {doc}`jit/gccjit/parent.hpp <../api/file_mach-v_include_jit_gccjit_parent.hpp>`: the parent context

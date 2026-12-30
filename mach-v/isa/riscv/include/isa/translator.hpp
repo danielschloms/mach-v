@@ -2,7 +2,8 @@
  * @file
  * @author Daniel Schloms
  * @brief The interface between the instruction semantics and a translator
- * (JIT backend): the TranslatorBackend concept and Translator.
+ * (JIT backend): the TranslatorBackend concept and Translator. Every ISA has
+ * this header, and defines NullTranslator and Translator.
  *
  * Every instruction executes its semantics and then, if the translator is
  * enabled, describes itself to it: operations as Op and Cmp, registers and
@@ -19,12 +20,12 @@
 
 #pragma once
 
+#include <architecture/guest_registers.hpp>
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <concepts>
 #include <cpu/cpu.hpp>
 #include <cstddef>
-#include <jit/guest_registers.hpp>
 #include <type_traits>
 #ifndef INTERPRETED
 #include <isa/block_translator.hpp>

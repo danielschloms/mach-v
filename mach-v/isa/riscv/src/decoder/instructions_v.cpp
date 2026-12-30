@@ -14,7 +14,7 @@
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <decoder/instructions.hpp>
-#include <jit/translator.hpp>
+#include <isa/translator.hpp>
 
 // NOLINTBEGIN(readability-function-cognitive-complexity)
 
