@@ -6,7 +6,6 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <isa/state.hpp>
@@ -86,7 +85,7 @@ private:
 /// pending stores, which made vector loops up to 7 % slower.
 class alignas(4096) CPU {
 public:
-  reg_t pc = 0;                   ///< Program counter
+  isa::addr_t pc = 0;             ///< Program counter
   uint64_t instruction_count = 0; ///< Retired instructions
 #ifndef INTERPRETED
   /// The translator the instruction handlers record into (or a disabled one),
@@ -108,12 +107,13 @@ public:
 #endif
 
   /// A CPU that starts at @a entry
-  explicit CPU(reg_t const entry) : pc(entry) {}
+  explicit CPU(isa::addr_t const entry) : pc(entry) {}
   CPU() = default;
 
-  auto write_pc_abs(reg_t const value) -> void { pc = value; } ///< pc = value
+  /// pc = value
+  auto write_pc_abs(isa::addr_t const value) -> void { pc = value; }
   /// pc += offset
-  auto write_pc_rel(reg_t const offset) -> void { pc += offset; }
+  auto write_pc_rel(isa::addr_t const offset) -> void { pc += offset; }
 };
 
 // offsetof is optional for types like CPU (not standard-layout, because of
@@ -125,7 +125,8 @@ static_assert(offsetof(CPU, state) == 64);
 
 /// Loads or stores f register @a freg at @a address, through the MMU. False:
 /// access fault.
-using FpAccess = auto (*)(CPU *cpu, reg_t freg, reg_t address) -> bool;
+using FpAccess = auto (*)(CPU *cpu, isa::reg_t freg, isa::addr_t address)
+    -> bool;
 
 // NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic,
 // cppcoreguidelines-pro-bounds-constant-array-index,
