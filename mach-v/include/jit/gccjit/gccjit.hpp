@@ -9,7 +9,6 @@
 
 #ifndef INTERPRETED
 
-#include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
 #include <cpu/cpu.hpp>
@@ -36,7 +35,7 @@ static constexpr auto block_vector_reserve = 20;
 
 /// Entry PC -> block function, of the blocks compiled in the batch being
 /// finalized. Exits to them become direct tail calls.
-using BatchTargets = std::unordered_map<reg_t, gcc_jit_function *>;
+using BatchTargets = std::unordered_map<isa::addr_t, gcc_jit_function *>;
 
 /**
  * @brief Records one translation block: the guest instructions executed from
@@ -68,9 +67,9 @@ private:
   // Exit to pc: stores it to cpu.pc, writes back the cached state, then calls
   // the block function that has an entry at pc (compiled, in the same batch,
   // or later through the entry table), else returns
-  auto get_exit_block(reg_t pc) -> gcc_jit_block *;
+  auto get_exit_block(isa::addr_t pc) -> gcc_jit_block *;
   // The part of get_exit_block() after the stores: call or return
-  auto exit_target(reg_t pc) -> gcc_jit_block *;
+  auto exit_target(isa::addr_t pc) -> gcc_jit_block *;
 
   // All exits of get_leave_exit() share leave_block_ and differ only in
   // leave_pc_
@@ -96,7 +95,7 @@ private:
   gcc_jit_type *block_fn_type_ = nullptr;
 
   // Jump to the instruction at pc if it is in this function, else exit to it
-  auto get_jump_target(reg_t pc) -> gcc_jit_block *;
+  auto get_jump_target(isa::addr_t pc) -> gcc_jit_block *;
 
   // End a branch: jump to the taken or the not taken target
   auto end_branch(BlockInfo const &block_info) -> void;
@@ -118,7 +117,7 @@ public:
   bool done = false;         ///< end_block() was called
   /// The last instruction continues at a known PC (last_rel_next_pc)
   bool last_rel = false;
-  reg_t last_rel_next_pc = 0; ///< See last_rel
+  isa::addr_t last_rel_next_pc = 0; ///< See last_rel
 
   JITParent const *parent; ///< Shared types, functions and globals
   std::string name; ///< Exported entry of the compiled block (make_wrapper())
@@ -147,13 +146,13 @@ public:
    */
   using InstructionHook = auto (*)(void *context, GCCJIT &jit, CPU &cpu,
                                    gcc_jit_block *block, isa::Insn insn,
-                                   reg_t pc) -> gcc_jit_block *;
+                                   isa::addr_t pc) -> gcc_jit_block *;
 
   /// Run hook in prelude() of the next translated instruction. Call it while
   /// executing that instruction, before its translate_*() call.
   auto arm_instruction_hook(InstructionHook const hook,
                             void *const hook_context, isa::Insn const insn,
-                            reg_t const pc) -> void {
+                            isa::addr_t const pc) -> void {
     hook_ = hook;
     hook_context_ = hook_context;
     hook_insn_ = insn;
@@ -189,7 +188,8 @@ public:
    * returns at once. Reads the PC target map, so it runs on
    * the execution thread.
    */
-  auto finalize(BatchTargets const &targets, std::span<reg_t const> entries,
+  auto finalize(BatchTargets const &targets,
+                std::span<isa::addr_t const> entries,
                 std::span<gcc_jit_rvalue *const> refusals) -> void;
 
   /// Export the finalized block as name, a wrapper of the internal function.
@@ -205,7 +205,7 @@ public:
 
   /// Exit to the run loop before the instruction at @a pc, which the
   /// interpreter then executes
-  auto get_leave_exit(reg_t pc) -> gcc_jit_block *;
+  auto get_leave_exit(isa::addr_t pc) -> gcc_jit_block *;
 
   /// @name Expression helpers
   /// Casts between the register types and constants.
@@ -268,7 +268,7 @@ public:
   /// A constant with the type of a guest register, like most values in
   /// translated code. libgccjit does not mix types, so an operand of another
   /// type is an error there and needs its own constant.
-  [[nodiscard]] constexpr auto imm_rval(reg_t const imm,
+  [[nodiscard]] constexpr auto imm_rval(isa::reg_t const imm,
                                         bool const is_signed) const
       -> gcc_jit_rvalue * {
     auto *rval = gcc_jit_context_new_rvalue_from_long(
@@ -296,14 +296,14 @@ public:
   /// @a indirect_target, see BlockInfo); branch: at @a pc_taken if @a taken,
   /// else at @a pc_not_taken.
   ///@{
-  auto postlude_rel(CPU &cpu, gcc_jit_block *block, reg_t pc_increment,
+  auto postlude_rel(CPU &cpu, gcc_jit_block *block, isa::addr_t pc_increment,
                     gcc_jit_block *exit_block = nullptr) -> void;
 
   auto postlude_abs(CPU &cpu, gcc_jit_block *block,
                     gcc_jit_rvalue *indirect_target = nullptr) -> void;
 
   auto postlude_branch(CPU &cpu, gcc_jit_block *block, gcc_jit_rvalue *taken,
-                       reg_t pc_taken, reg_t pc_not_taken) -> void;
+                       isa::addr_t pc_taken, isa::addr_t pc_not_taken) -> void;
   ///@}
 
   /// Integer type of an @a n_bytes memory access
@@ -371,7 +371,8 @@ protected:
   // Start a load or store at base + offset in block (from prelude()), up to the
   // choice of the path
   auto begin_memory_access(gcc_jit_block *block, std::string const &name,
-                           gcc_jit_rvalue *base, reg_t offset) -> MemoryAccess;
+                           gcc_jit_rvalue *base, isa::addr_t offset)
+      -> MemoryAccess;
   // End access.block with that choice. Returns the block of the fast path,
   // nullptr if there is none (no such memory).
   auto direct_read_block(MemoryAccess const &access, size_t n_bytes) const
@@ -382,12 +383,12 @@ protected:
   // The slow path of a load or store at pc that accessed plain memory when it
   // was recorded (direct): leave the block, instead of a call of the MMU, which
   // costs compile time and host registers. False: not possible.
-  auto leave_in_slow_path(MemoryAccess const &access, reg_t pc, bool direct)
-      -> bool;
+  auto leave_in_slow_path(MemoryAccess const &access, isa::addr_t pc,
+                          bool direct) -> bool;
   // End the slow path of a load or store at pc with success, the result of the
   // MMU: if false, leave the block, and the interpreter repeats the access and
   // takes the trap. Returns the block after a successful access.
-  auto end_slow_path(MemoryAccess const &access, reg_t pc,
+  auto end_slow_path(MemoryAccess const &access, isa::addr_t pc,
                      gcc_jit_rvalue *success) -> gcc_jit_block *;
 
 private:
@@ -410,7 +411,7 @@ private:
   InstructionHook hook_ = nullptr;
   void *hook_context_ = nullptr;
   isa::Insn hook_insn_ = 0;
-  reg_t hook_pc_ = 0;
+  isa::addr_t hook_pc_ = 0;
   bool instrumented_ = false; // Instructions have hooks
 #ifdef PRINT_RW
   bool traced_call_ = false; // See trace_call()

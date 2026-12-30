@@ -5,8 +5,8 @@
  * the choice between direct access and slow path, and the end of the latter.
  */
 
-#include <architecture/riscv.hpp>
 #include <cstddef>
+#include <isa/traits.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <string>
@@ -17,8 +17,8 @@ namespace gccjit {
 // NOLINTNEXTLINE(readability-make-member-function-const)
 auto GCCJIT::begin_memory_access(gcc_jit_block *const block,
                                  std::string const &name,
-                                 gcc_jit_rvalue *const base, reg_t const offset)
-    -> MemoryAccess {
+                                 gcc_jit_rvalue *const base,
+                                 isa::addr_t const offset) -> MemoryAccess {
 #ifdef PRINT_RW
   traces_memory_ = true;
 #endif
@@ -86,8 +86,9 @@ auto GCCJIT::direct_write_block(MemoryAccess const &access,
   return fast;
 }
 
-auto GCCJIT::leave_in_slow_path(MemoryAccess const &access, reg_t const pc,
-                                bool const direct) -> bool {
+auto GCCJIT::leave_in_slow_path(MemoryAccess const &access,
+                                isa::addr_t const pc, bool const direct)
+    -> bool {
   // The interpreter would run the code of the hook again
   if (!direct || instrumented_) {
     return false;
@@ -96,7 +97,7 @@ auto GCCJIT::leave_in_slow_path(MemoryAccess const &access, reg_t const pc,
   return true;
 }
 
-auto GCCJIT::end_slow_path(MemoryAccess const &access, reg_t const pc,
+auto GCCJIT::end_slow_path(MemoryAccess const &access, isa::addr_t const pc,
                            gcc_jit_rvalue *const success) -> gcc_jit_block * {
   auto *const done = gcc_jit_function_new_block(function, "slow_done");
   gcc_jit_block_end_with_conditional(access.slow, nullptr, success, done,

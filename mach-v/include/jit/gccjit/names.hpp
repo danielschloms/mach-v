@@ -8,7 +8,6 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
 #include <isa/traits.hpp>
@@ -19,7 +18,7 @@
 namespace gccjit {
 
 /// A compiled block, entered at the given PC
-using BlockFunction = void (*)(reg_t const);
+using BlockFunction = void (*)(isa::addr_t const);
 
 /**
  * @brief The compiled block function to enter at a PC
@@ -30,12 +29,12 @@ using BlockFunction = void (*)(reg_t const);
  */
 struct EntryTable {
   /// PCs below limit have an entry
-  static constexpr reg_t limit = machine::memory_size;
+  static constexpr isa::addr_t limit = machine::memory_size;
   std::array<BlockFunction, limit / isa::insn_alignment>
       functions{}; ///< By PC / isa::insn_alignment
 
   /// Set the entry of @a pc (ignored above limit)
-  auto set(reg_t const pc, BlockFunction const function) -> void {
+  auto set(isa::addr_t const pc, BlockFunction const function) -> void {
     if (pc < limit) {
       // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,cppcoreguidelines-pro-bounds-constant-array-index)
       functions[pc / isa::insn_alignment] = function;
@@ -65,7 +64,7 @@ struct alignas(64) InstructionBlock {
 
 /// One translated instruction of a GCCJIT block
 struct BlockInfo {
-  reg_t target_pc = 0; ///< PC of the instruction
+  isa::addr_t target_pc = 0; ///< PC of the instruction
   /// Entry block of the instruction (jump/switch target)
   gcc_jit_block *block = nullptr;
   /// Block the instruction ends in, if its translation has control flow
@@ -74,8 +73,8 @@ struct BlockInfo {
   bool branch_block = false; ///< A conditional branch
   /// Branch condition (a local), evaluated at the end of the exit block
   gcc_jit_rvalue *taken = nullptr;
-  reg_t taken_target = 0;     ///< Branch target
-  reg_t not_taken_target = 0; ///< Fall through PC of a branch
+  isa::addr_t taken_target = 0;     ///< Branch target
+  isa::addr_t not_taken_target = 0; ///< Fall through PC of a branch
   /// jalr: the computed target (a local), chained through the entry table
   gcc_jit_rvalue *indirect_target = nullptr;
 };

@@ -5,7 +5,6 @@
  * required for all instructions.
  */
 
-#include <architecture/riscv.hpp>
 #include <array>
 #include <bit>
 #include <cpu/cpu.hpp>
@@ -48,7 +47,7 @@ auto GCCJIT::make_call_block(gcc_jit_rvalue *const call) -> gcc_jit_block * {
 // once, so callers must not add it themselves (tb_end_block()). Each exit
 // writes the cached state back first (the target, or the run loop, reads it
 // from memory): only what may have changed before it.
-auto GCCJIT::get_exit_block(reg_t const pc) -> gcc_jit_block * {
+auto GCCJIT::get_exit_block(isa::addr_t const pc) -> gcc_jit_block * {
   auto *const exit = gcc_jit_function_new_block(function, "exit");
   gcc_jit_block_add_assignment(exit, nullptr, parent->pc_lval,
                                imm_rval(pc, false));
@@ -57,7 +56,7 @@ auto GCCJIT::get_exit_block(reg_t const pc) -> gcc_jit_block * {
   return exit;
 }
 
-auto GCCJIT::get_leave_exit(reg_t const pc) -> gcc_jit_block * {
+auto GCCJIT::get_leave_exit(isa::addr_t const pc) -> gcc_jit_block * {
   if (leave_block_ == nullptr) {
     leave_pc_ = gcc_jit_function_new_local(function, nullptr,
                                            parent->types.reg_type, "leave_pc");
@@ -74,7 +73,7 @@ auto GCCJIT::get_leave_exit(reg_t const pc) -> gcc_jit_block * {
   return exit;
 }
 
-auto GCCJIT::exit_target(reg_t const pc) -> gcc_jit_block * {
+auto GCCJIT::exit_target(isa::addr_t const pc) -> gcc_jit_block * {
   // An entry of a block in the same batch, which is compiled with this block:
   // direct call
   if (batch_targets_ != nullptr) {
@@ -289,8 +288,8 @@ auto GCCJIT::record_instruction(CPU &cpu, BlockInfo info) -> void {
 }
 
 auto GCCJIT::postlude_rel(CPU &cpu, gcc_jit_block *block,
-                          reg_t const pc_increment, gcc_jit_block *exit_block)
-    -> void {
+                          isa::addr_t const pc_increment,
+                          gcc_jit_block *exit_block) -> void {
   last_rel = true;
   last_rel_next_pc = cpu.pc + pc_increment;
   // Statements are appended to the block the instruction ends in
@@ -312,8 +311,9 @@ auto GCCJIT::postlude_abs(CPU &cpu, gcc_jit_block *block,
 }
 
 auto GCCJIT::postlude_branch(CPU &cpu, gcc_jit_block *block,
-                             gcc_jit_rvalue *const taken, reg_t const pc_taken,
-                             reg_t const pc_not_taken) -> void {
+                             gcc_jit_rvalue *const taken,
+                             isa::addr_t const pc_taken,
+                             isa::addr_t const pc_not_taken) -> void {
   last_rel = false;
   record_instruction(cpu, BlockInfo{
                               .block = head_of(block),
