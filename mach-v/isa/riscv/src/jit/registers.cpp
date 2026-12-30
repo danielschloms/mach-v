@@ -1,7 +1,8 @@
 /**
  * @file
  * @author Daniel Schloms
- * @brief Access of translated code to the guest registers.
+ * @brief Access of translated code to the guest state: registers, CSRs and the
+ * LR/SC reservation.
  */
 
 #include <architecture/riscv.hpp>
@@ -13,6 +14,32 @@
 #include <libgccjit.h>
 
 namespace isa {
+
+auto BlockTranslator::state_lval(gcc_jit_type *const ptr_type,
+                                 void *const address) const
+    -> gcc_jit_lvalue * {
+  return gcc_jit_rvalue_dereference(
+      gcc_jit_context_new_rvalue_from_ptr(context, ptr_type, address), nullptr);
+}
+
+auto BlockTranslator::csr_lval(unsigned const csr) const -> gcc_jit_lvalue * {
+  auto *const csrs = gcc_jit_context_new_rvalue_from_ptr(
+      context, parent->types.reg_ptr_type, guest_state().csrs.data());
+  return gcc_jit_context_new_array_access(
+      context, nullptr, csrs,
+      gcc_jit_context_new_rvalue_from_long(context, parent->types.reg_type,
+                                           csr));
+}
+
+auto BlockTranslator::reservation_valid_lval() const -> gcc_jit_lvalue * {
+  return state_lval(parent->types.bool_ptr_type,
+                    &guest_state().reservation_valid);
+}
+
+auto BlockTranslator::reservation_address_lval() const -> gcc_jit_lvalue * {
+  return state_lval(parent->types.reg_ptr_type,
+                    &guest_state().reservation_address);
+}
 
 auto BlockTranslator::freg_lval(unsigned const reg) -> gcc_jit_lvalue * {
   return state_cache.local(guest_state().freg_ptr(reg),
@@ -36,17 +63,12 @@ auto BlockTranslator::add_call_with_registers(gcc_jit_block *const block,
       action(static_cast<unsigned>(std::countr_zero(registers)));
     }
   };
-  auto const memory = [&](gcc_jit_type *const ptr_type,
-                          void *const address) -> gcc_jit_lvalue * {
-    return gcc_jit_rvalue_dereference(
-        gcc_jit_context_new_rvalue_from_ptr(context, ptr_type, address),
-        nullptr);
-  };
   auto const x_memory = [&](unsigned const reg) -> gcc_jit_lvalue * {
-    return memory(parent->types.reg_ptr_type, guest_state().reg_ptr(reg));
+    return state_lval(parent->types.reg_ptr_type, guest_state().reg_ptr(reg));
   };
   auto const f_memory = [&](unsigned const reg) -> gcc_jit_lvalue * {
-    return memory(parent->types.double_ptr_type, guest_state().freg_ptr(reg));
+    return state_lval(parent->types.double_ptr_type,
+                      guest_state().freg_ptr(reg));
   };
   auto constexpr x0 = uint32_t{1} << zero;
 

@@ -34,13 +34,11 @@ public:
   gcc_jit_result *result = nullptr;   ///< Its compiled result
 
   /// @name Simulator state, as constant addresses
+  /// Child contexts create those of the guest state (registers, CSRs).
   ///@{
   gcc_jit_lvalue *pc_lval = nullptr;
   gcc_jit_lvalue *icount_lval = nullptr;
-  gcc_jit_lvalue *reservation_valid_lval = nullptr;
-  gcc_jit_lvalue *reservation_address_lval = nullptr;
   gcc_jit_rvalue *mem_base_ptr_rval = nullptr;
-  gcc_jit_rvalue *csrs_ptr_rval = nullptr;
   ///@}
 
   /// Memory that translated code may access directly
