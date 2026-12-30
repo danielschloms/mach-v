@@ -7,12 +7,12 @@
 
 #pragma once
 
-#include <architecture/riscv.hpp>
+#include <isa/traits.hpp>
 
 namespace semihosting {
 
 /// Execute the operation @a op_number with @a param, its argument or the
 /// address of its parameter block. Returns the result for the guest.
-auto call(reg_t op_number, reg_t param) -> reg_t;
+auto call(isa::reg_t op_number, isa::reg_t param) -> isa::reg_t;
 
 } // namespace semihosting
