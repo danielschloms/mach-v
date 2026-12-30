@@ -25,6 +25,10 @@ using reg_t = machine::xlen_uint;
 /// The value of an integer register, signed
 using signed_reg_t = std::make_signed_t<reg_t>;
 
+/// Size of a vector register in bytes: the MMU is optimized for accesses of
+/// this size
+inline constexpr unsigned vector_register_bytes = machine::vlen / 8;
+
 /// A guest address, also of a device, or an offset between two. As wide as a
 /// register for RISC-V, but an address and not the value of a register.
 using addr_t = machine::xlen_uint;
