@@ -1,9 +1,9 @@
 # Machine and architecture
 
 The simulated machine is fixed at build time: XLEN, VLEN, the memory layout and
-the devices are in `machine/config.hpp`. `architecture/riscv.hpp` derives the
-register types from it and defines the ISA constants: register names, CSR
-numbers, interrupt and exception causes.
+the devices are in `machine/config.hpp`. `isa/traits.hpp` derives the register
+and address types from it. `architecture/riscv.hpp` defines the constants of
+RISC-V: register names, interrupt and exception causes.
 
 ## Headers
 
@@ -16,7 +16,7 @@ numbers, interrupt and exception causes.
 - {doc}`isa/fetch.hpp <../api/file_mach-v_isa_riscv_include_isa_fetch.hpp>`: fetching an instruction (`isa::fetch()`)
 - {doc}`isa/trap.hpp <../api/file_mach-v_isa_riscv_include_isa_trap.hpp>`: traps that the run loops take (`isa::take_instruction_access_fault()`)
 - {doc}`isa/state.hpp <../api/file_mach-v_isa_riscv_include_isa_state.hpp>`: {cpp:struct}`isa::State`, the registers, CSRs and the LR/SC reservation
-- {doc}`architecture/riscv.hpp <../api/file_mach-v_isa_riscv_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
+- {doc}`architecture/riscv.hpp <../api/file_mach-v_isa_riscv_include_architecture_riscv.hpp>`: short names of the register types, ABI names, mcause values
 - {doc}`architecture/float.hpp <../api/file_mach-v_isa_riscv_include_architecture_float.hpp>`: floating-point register type, rounding modes, canonical NaNs
 - {doc}`architecture/operations.hpp <../api/file_mach-v_isa_riscv_include_architecture_operations.hpp>`: integer operations and comparisons (`Op`, `Cmp`) shared by the interpreter and the translator
 - {doc}`architecture/csr_access.hpp <../api/file_mach-v_isa_riscv_include_architecture_csr_access.hpp>`: reading and writing CSRs (`csr_read()`, `csr_write()`)

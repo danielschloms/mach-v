@@ -10,17 +10,17 @@
 #include <cstdint>
 #include <isa/traits.hpp>
 #include <libgccjit.h>
-#include <machine/config.hpp>
 #include <string>
 #include <type_traits>
 
 /// Short name of isa::Insn for the RISC-V code
 using Instruction = isa::Insn;
 
-/// Integer register, XLEN bits (machine/config.hpp)
-using reg_t = machine::xlen_uint;
-/// Integer register, as signed value
-using signed_reg_t = std::make_signed_t<reg_t>;
+/// @name Short names of the register types for the RISC-V code
+///@{
+using reg_t = isa::reg_t;
+using signed_reg_t = isa::signed_reg_t;
+///@}
 
 /// @name Twice as wide as a register, for the high half of products
 ///@{
