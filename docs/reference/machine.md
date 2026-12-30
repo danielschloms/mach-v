@@ -14,6 +14,7 @@ numbers, interrupt and exception causes.
 - {doc}`isa/traits.hpp <../api/file_mach-v_isa_riscv_include_isa_traits.hpp>`: what the rest of the simulator has to know about the ISA (namespace `isa`)
 - {doc}`isa/decode.hpp <../api/file_mach-v_isa_riscv_include_isa_decode.hpp>`: the handler of an instruction (`isa::decode()`)
 - {doc}`isa/fetch.hpp <../api/file_mach-v_isa_riscv_include_isa_fetch.hpp>`: fetching an instruction (`isa::fetch()`)
+- {doc}`isa/trap.hpp <../api/file_mach-v_isa_riscv_include_isa_trap.hpp>`: traps that the run loops take (`isa::take_instruction_access_fault()`)
 - {doc}`isa/state.hpp <../api/file_mach-v_isa_riscv_include_isa_state.hpp>`: {cpp:struct}`isa::State`, the registers, CSRs and the LR/SC reservation
 - {doc}`architecture/riscv.hpp <../api/file_mach-v_isa_riscv_include_architecture_riscv.hpp>`: register types, ABI names, CSR numbers, mcause values
 - {doc}`architecture/float.hpp <../api/file_mach-v_isa_riscv_include_architecture_float.hpp>`: floating-point register type, rounding modes, canonical NaNs
