@@ -7,7 +7,6 @@
  */
 
 #ifdef PRINT_RW
-#include <architecture/riscv.hpp>
 #include <array>
 #include <cpu/cpu.hpp>
 #include <cstddef>
