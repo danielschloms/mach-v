@@ -10,6 +10,8 @@
 #include <array>
 #include <cpu/cpu.hpp>
 #include <cstddef>
+#include <cstdint>
+#include <isa/traits.hpp>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
@@ -20,13 +22,13 @@ namespace gccjit {
 
 namespace {
 // printf formats: register name and value (hexadecimal, unsigned, signed)
-#if MACHV_XLEN == 64
-constexpr auto const *read_format = "Read %s -> [ 0x%lx | %lu | %li ]\n";
-constexpr auto const *write_format = "Write %s <- [ 0x%lx | %lu | %li ]\n";
-#else
-constexpr auto const *read_format = "Read %s -> [ 0x%x | %u | %i ]\n";
-constexpr auto const *write_format = "Write %s <- [ 0x%x | %u | %i ]\n";
-#endif
+constexpr bool is_64_bit = sizeof(isa::reg_t) == sizeof(uint64_t);
+constexpr auto const *read_format = is_64_bit
+                                        ? "Read %s -> [ 0x%lx | %lu | %li ]\n"
+                                        : "Read %s -> [ 0x%x | %u | %i ]\n";
+constexpr auto const *write_format = is_64_bit
+                                         ? "Write %s <- [ 0x%lx | %lu | %li ]\n"
+                                         : "Write %s <- [ 0x%x | %u | %i ]\n";
 
 /// Called by compiled code
 auto print_and_clear(std::string *const trace) -> void {

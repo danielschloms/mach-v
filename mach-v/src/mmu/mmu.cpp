@@ -71,13 +71,13 @@ auto compute_direct_access_ranges() -> DirectAccessRanges;
                                              void const *src, uint32_t n_bytes)
     -> bool;
 
-// memcpy(), but inline for a whole vector register at VLEN, a usual size
+// memcpy(), but inline for a whole vector register, a usual size
 // of a vector load or store. With a size only known at run time, the compiler
 // calls the library function. Not a switch over more sizes: its jump table
 // costs more than it saves.
 [[gnu::always_inline]] inline auto copy(void *const dest, void const *const src,
                                         uint32_t const n_bytes) -> void {
-  constexpr uint32_t register_bytes = machine::vlen >> 3;
+  constexpr auto register_bytes = isa::vector_register_bytes;
   if (n_bytes == register_bytes) {
     std::memcpy(dest, src, register_bytes);
   } else {

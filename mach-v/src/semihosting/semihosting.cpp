@@ -392,30 +392,31 @@ auto handle_SYS_CLOSE(isa::reg_t const param) -> isa::reg_t {
 }
 
 auto handle_SYS_EXIT(isa::reg_t const param) -> void {
-#if MACHV_XLEN == 64
-  // param: pointer to 2 fields
-  // Field 1: exit reason
-  // Field 2: exit code
-  auto const block = read_fields<2>("SYS_EXIT", param);
-  if (!block) {
-    machine::request_exit(1);
+  // The parameter depends on the width of the registers
+  if constexpr (sizeof(isa::reg_t) == sizeof(uint64_t)) {
+    // param: pointer to 2 fields
+    // Field 1: exit reason
+    // Field 2: exit code
+    auto const block = read_fields<2>("SYS_EXIT", param);
+    if (!block) {
+      machine::request_exit(1);
+    }
+    auto const &fields = *block;
+    auto const reason = fields[0];
+    auto const subcode = static_cast<isa::signed_reg_t>(fields[1]);
+    std::println("[Semihosting- SYS_EXIT] {}, subcode {}\n",
+                 exit_reason_string(reason), subcode);
+    // Exit with subcode for ADP_Stopped_ApplicationExit, otherwise 1
+    auto const exit_code = reason == ADP_Stopped_ApplicationExit ? subcode : 1;
+    machine::request_exit(exit_code);
+  } else {
+    // param: exit reason
+    std::println("[Semihosting- SYS_EXIT] {}", exit_reason_string(param));
+    // Exit with 0 for ADP_Stopped_ApplicationExit, otherwise 1
+    auto const exit_code =
+        static_cast<int64_t>(param != ADP_Stopped_ApplicationExit);
+    machine::request_exit(exit_code);
   }
-  auto const &fields = *block;
-  auto const reason = fields[0];
-  auto const subcode = static_cast<isa::signed_reg_t>(fields[1]);
-  std::println("[Semihosting- SYS_EXIT] {}, subcode {}\n",
-               exit_reason_string(reason), subcode);
-  // Exit with subcode for ADP_Stopped_ApplicationExit, otherwise 1
-  auto const exit_code = reason == ADP_Stopped_ApplicationExit ? subcode : 1;
-  machine::request_exit(exit_code);
-#else // RV32
-  // param: exit reason
-  std::println("[Semihosting- SYS_EXIT] {}", exit_reason_string(param));
-  // Exit with 0 for ADP_Stopped_ApplicationExit, otherwise 1
-  auto const exit_code =
-      static_cast<int64_t>(param != ADP_Stopped_ApplicationExit);
-  machine::request_exit(exit_code);
-#endif
 }
 
 auto handle_SYS_EXIT_EXTENDED(isa::reg_t const param) -> void {
