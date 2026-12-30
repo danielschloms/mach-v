@@ -46,6 +46,35 @@ public:
   /// legal
   [[nodiscard]] auto refusals() const -> std::vector<gcc_jit_rvalue *>;
 
+  /// Guest register x@a reg (a cached local). Writes to x0 are discarded.
+  [[nodiscard]] auto reg_lval(unsigned const reg) -> gcc_jit_lvalue * {
+    if (reg == zero) {
+      return gcc_jit_function_new_temp(function, nullptr,
+                                       parent->types.reg_type);
+    }
+    return state_cache.local(&guest_state().registers[reg],
+                             parent->types.reg_type, parent->types.reg_ptr_type,
+                             true);
+  }
+
+  /// Value of guest register x@a reg; x0 is the constant 0
+  [[nodiscard]] auto reg_rval(unsigned const reg) -> gcc_jit_rvalue * {
+    if (reg == zero) {
+      return imm_rval(0, false);
+    }
+    return gcc_jit_lvalue_as_rvalue(
+        state_cache.local(&guest_state().registers[reg], parent->types.reg_type,
+                          parent->types.reg_ptr_type, false));
+  }
+
+  /// The same, as signed integer if @a is_signed
+  [[nodiscard]] auto cond_signed_reg_rval(unsigned const reg,
+                                          bool const is_signed)
+      -> gcc_jit_rvalue * {
+    auto *rval = reg_rval(reg);
+    return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
+  }
+
   /// Guest register f@a reg (a cached local). It is a double, whatever the
   /// register contains, so that it stays in the FP registers of the host.
   [[nodiscard]] auto freg_lval(unsigned reg) -> gcc_jit_lvalue *;

@@ -207,27 +207,6 @@ public:
   /// Move a JIT that has not recorded anything yet to another batch
   auto rebind(gcc_jit_context *batch_context) -> void;
 
-  /// Guest register @a reg (a cached local). Writes to x0 are discarded.
-  [[nodiscard]] auto reg_lval(unsigned const reg) -> gcc_jit_lvalue * {
-    if (reg == zero) {
-      return gcc_jit_function_new_temp(function, nullptr,
-                                       parent->types.reg_type);
-    }
-    return state_cache.local(&cpu_->state.registers[reg],
-                             parent->types.reg_type, parent->types.reg_ptr_type,
-                             true);
-  }
-
-  /// Value of guest register @a reg; x0 is the constant 0
-  [[nodiscard]] auto reg_rval(unsigned const reg) -> gcc_jit_rvalue * {
-    if (reg == zero) {
-      return imm_rval(0, false);
-    }
-    return gcc_jit_lvalue_as_rvalue(
-        state_cache.local(&cpu_->state.registers[reg], parent->types.reg_type,
-                          parent->types.reg_ptr_type, false));
-  }
-
   /// Bring CPU::instruction_count up to date for an instruction that reads it,
   /// at the end of @a block. Otherwise, only the exits of a block do so.
   auto publish_instruction_count(gcc_jit_block *block) -> void;
@@ -239,13 +218,6 @@ public:
   /// @name Expression helpers
   /// Casts between the register types and constants.
   ///@{
-  [[nodiscard]] auto cond_signed_reg_rval(unsigned const reg,
-                                          bool const is_signed)
-      -> gcc_jit_rvalue * {
-    auto *rval = reg_rval(reg);
-    return is_signed ? to_signed_reg_t_bitcast(rval) : rval;
-  }
-
   [[nodiscard]] constexpr auto to_64_t(gcc_jit_rvalue *rval,
                                        bool const is_signed) const
       -> gcc_jit_rvalue * {
