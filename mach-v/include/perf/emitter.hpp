@@ -10,7 +10,6 @@
 
 #ifndef INTERPRETED
 
-#include <architecture/riscv.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -35,13 +34,13 @@ struct Touches {
 };
 
 /// Emits the scheduling function of an instruction (generated emit_<F>())
-using EmitFn = void (*)(Emitter &, CPU &, isa::Insn, reg_t);
+using EmitFn = void (*)(Emitter &, CPU &, isa::Insn, isa::addr_t);
 
 /// Make the JIT emit @a emit into the instruction it translates next
 /// (GCCJIT::arm_instruction_hook()). Called by the generated perf::on<>().
 
-auto arm_jit(isa::BlockTranslator &jit, EmitFn emit, isa::Insn insn, reg_t pc)
-    -> void;
+auto arm_jit(isa::BlockTranslator &jit, EmitFn emit, isa::Insn insn,
+             isa::addr_t pc) -> void;
 
 /**
  * @brief Builds the model code of one instruction.

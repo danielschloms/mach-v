@@ -5,6 +5,7 @@
  * functions.
  */
 
+#include <architecture/riscv.hpp>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 

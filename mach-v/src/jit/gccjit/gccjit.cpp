@@ -6,7 +6,6 @@
  */
 
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <cstdint>
 #include <cstdlib>
 #include <isa/traits.hpp>
@@ -81,7 +80,7 @@ auto GCCJIT::make_wrapper() const -> void {
   gcc_jit_block_end_with_void_return(block, nullptr);
 }
 
-auto GCCJIT::get_jump_target(reg_t const pc) -> gcc_jit_block * {
+auto GCCJIT::get_jump_target(isa::addr_t const pc) -> gcc_jit_block * {
   auto const it = std::ranges::find(block_vector, pc, &BlockInfo::target_pc);
   return it != block_vector.end() ? it->block : get_exit_block(pc);
 }
@@ -109,7 +108,7 @@ auto GCCJIT::entry_pc(std::span<gcc_jit_rvalue *const> const refusals) const
 }
 
 auto GCCJIT::finalize(BatchTargets const &targets,
-                      std::span<reg_t const> const entries,
+                      std::span<isa::addr_t const> const entries,
                       std::span<gcc_jit_rvalue *const> const refusals) -> void {
   batch_targets_ = &targets;
   if (block_vector.empty()) {
@@ -144,7 +143,8 @@ auto GCCJIT::finalize(BatchTargets const &targets,
   // Control flow between the instructions, for the state cache
   auto const n_instructions = block_vector.size();
   auto successors = std::vector<std::vector<size_t>>(n_instructions);
-  auto const add_successor = [&](size_t const from, reg_t const pc) -> void {
+  auto const add_successor = [&](size_t const from,
+                                 isa::addr_t const pc) -> void {
     auto const it = std::ranges::find(block_vector, pc, &BlockInfo::target_pc);
     if (it != block_vector.end()) {
       successors.at(from).push_back(

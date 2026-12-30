@@ -27,7 +27,7 @@ namespace {
 // GCCJIT::InstructionHook: context is the instruction's EmitFn
 auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
                       gcc_jit_block *const block, isa::Insn const insn,
-                      reg_t const pc) -> gcc_jit_block * {
+                      isa::addr_t const pc) -> gcc_jit_block * {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto const emit = reinterpret_cast<EmitFn>(context);
   // arm_jit() armed it, for a BlockTranslator
@@ -43,7 +43,7 @@ auto emit_instruction(void *const context, gccjit::GCCJIT &jit, CPU &cpu,
 } // namespace
 
 auto arm_jit(isa::BlockTranslator &jit, EmitFn const emit, isa::Insn const insn,
-             reg_t const pc) -> void {
+             isa::addr_t const pc) -> void {
   jit.arm_instruction_hook(
       &emit_instruction,
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
