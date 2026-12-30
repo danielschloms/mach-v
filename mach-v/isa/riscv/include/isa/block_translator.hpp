@@ -45,6 +45,19 @@ public:
   /// legal
   [[nodiscard]] auto refusals() const -> std::vector<gcc_jit_rvalue *>;
 
+  /// Guest register f@a reg (a cached local). It is a double, whatever the
+  /// register contains, so that it stays in the FP registers of the host.
+  [[nodiscard]] auto freg_lval(unsigned reg) -> gcc_jit_lvalue *;
+  /// Value of guest register f@a reg, as double
+  [[nodiscard]] auto freg_rval(unsigned reg) -> gcc_jit_rvalue *;
+
+  /// Call @a call, which accesses @a used of the guest registers in memory, at
+  /// the end of @a block: they are written back before and reloaded after it.
+  /// Its result is assigned to @a result, if there is one.
+  auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call,
+                               GuestRegisters used,
+                               gcc_jit_lvalue *result = nullptr) -> void;
+
   /// Value of @a csr. It is not cached: every use reads it from memory.
   [[nodiscard]] constexpr auto csr_rval(unsigned const csr) const
       -> gcc_jit_rvalue * {
