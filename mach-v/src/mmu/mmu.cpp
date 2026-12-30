@@ -5,7 +5,6 @@
  */
 
 #include <algorithm>
-#include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <array>
 #include <cstddef>
@@ -323,49 +322,6 @@ auto mmu_read_to_reg(isa::addr_t const address, reg_t *dest,
               ? sign_extend(value, n_bytes << 3U)
               : value;
   return true;
-}
-
-auto mmu_read_to_freg(isa::addr_t const address, freg_t *dest,
-                      uint32_t const n_bytes) -> bool {
-  if ((address & mmio_low_address) == 0U) {
-    // Regular memory access
-    if (!is_direct_read(address, n_bytes) &&
-        !check_memory_access(address, r_access_flag, n_bytes)) {
-      return memory_access_fault(address, n_bytes, r_access_flag);
-    }
-#ifdef PRINT_RW
-    trace_memory_read(address, n_bytes);
-#endif
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-    auto const *src = main_memory.data() + address;
-    switch (n_bytes) {
-    case 1:
-      *dest = *src;
-      break;
-    case 2: {
-      uint16_t val = 0;
-      std::memcpy(&val, src, 2);
-      *dest = val;
-      break;
-    }
-    case 4: {
-      uint32_t val = 0;
-      std::memcpy(&val, src, 4);
-      *dest = val;
-      break;
-    }
-    case 8: {
-      uint64_t val = 0;
-      std::memcpy(&val, src, 8);
-      *dest = val;
-      break;
-    }
-    default:
-      return false;
-    }
-    return true;
-  }
-  return mmio_read(address, dest, n_bytes);
 }
 
 auto mmu_write(isa::addr_t const address, void const *src,
