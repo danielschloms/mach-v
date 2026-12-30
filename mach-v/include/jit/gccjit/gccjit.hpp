@@ -15,11 +15,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
+#include <isa/state.hpp>
 #include <isa/traits.hpp>
 #include <jit/gccjit/names.hpp>
 #include <jit/gccjit/parent.hpp>
 #include <jit/gccjit/state_cache.hpp>
-#include <jit/guest_registers.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
 #include <print>
@@ -229,22 +229,9 @@ public:
                           parent->types.reg_ptr_type, false));
   }
 
-  /// Guest register f@a reg (a cached local). It is a double, whatever the
-  /// register contains, so that it stays in the FP registers of the host.
-  [[nodiscard]] auto freg_lval(unsigned reg) -> gcc_jit_lvalue *;
-  /// Value of guest register f@a reg, as double
-  [[nodiscard]] auto freg_rval(unsigned reg) -> gcc_jit_rvalue *;
-
   /// Bring CPU::instruction_count up to date for an instruction that reads it,
   /// at the end of @a block. Otherwise, only the exits of a block do so.
   auto publish_instruction_count(gcc_jit_block *block) -> void;
-
-  /// Call @a call, which accesses @a used of the guest registers in memory, at
-  /// the end of @a block: they are written back before and reloaded after it.
-  /// Its result is assigned to @a result, if there is one.
-  auto add_call_with_registers(gcc_jit_block *block, gcc_jit_rvalue *call,
-                               GuestRegisters used,
-                               gcc_jit_lvalue *result = nullptr) -> void;
 
   /// Exit to the run loop before the instruction at @a pc, which the
   /// interpreter then executes
@@ -389,6 +376,9 @@ public:
 #endif
 
 protected:
+  // The guest state that translated code accesses
+  [[nodiscard]] auto guest_state() const -> isa::State & { return cpu_->state; }
+
   // Instructions have hooks (arm_instruction_hook()). An instruction that
   // leaves the block runs its hook again in the interpreter.
   [[nodiscard]] auto is_instrumented() const -> bool { return instrumented_; }
