@@ -7,6 +7,8 @@
 
 #pragma once
 
+#ifndef INTERPRETED
+
 #include <array>
 #include <cpu/cpu.hpp>
 #include <jit/gccjit/names.hpp>
@@ -15,13 +17,6 @@
 
 namespace gccjit {
 
-#ifdef INTERPRETED
-class JITParent {
-public:
-  explicit JITParent([[maybe_unused]] CPU &cpu,
-                     [[maybe_unused]] int opt_level = 2) {}
-};
-#else
 /**
  * @brief The parent libgccjit context. Batch contexts are its children and use
  * its types, functions and constants.
@@ -58,5 +53,6 @@ public:
   /// long as translated code runs.
   JITParent(CPU &cpu, EntryTable &table, int opt_level = 2);
 };
-#endif
 } // namespace gccjit
+
+#endif

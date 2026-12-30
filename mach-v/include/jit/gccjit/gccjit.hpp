@@ -7,6 +7,8 @@
 
 #pragma once
 
+#ifndef INTERPRETED
+
 #include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
@@ -26,26 +28,16 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-#ifdef INTERPRETED
-#include <isa/translator.hpp>
-#endif
 
 namespace gccjit {
 
 /// Initial capacity of GCCJIT::block_vector
 static constexpr auto block_vector_reserve = 20;
 
-#ifndef INTERPRETED
 /// Entry PC -> block function, of the blocks compiled in the batch being
 /// finalized. Exits to them become direct tail calls.
 using BatchTargets = std::unordered_map<reg_t, gcc_jit_function *>;
-#endif
 
-#ifdef INTERPRETED
-/// The interpreter build has no translator. The name stays for the generated
-/// performance model hook (perf::on).
-using GCCJIT = NullTranslator;
-#else
 /**
  * @brief Records one translation block: the guest instructions executed from
  * its first PC become one libgccjit function of a batch context.
@@ -437,5 +429,6 @@ private:
   // at the end of info.exit_block, and info.block as the block of cpu.pc
   auto record_instruction(CPU &cpu, BlockInfo info) -> void;
 };
-#endif
 } // namespace gccjit
+
+#endif
