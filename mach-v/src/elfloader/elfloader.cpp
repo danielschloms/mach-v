@@ -10,6 +10,7 @@
 #include <elfio/elfio_dump.hpp>
 #include <elfloader/elfloader.hpp>
 #include <filesystem>
+#include <isa/elf.hpp>
 #include <isa/traits.hpp>
 #include <mmu/mmu.hpp>
 #include <optional>
@@ -27,20 +28,16 @@ auto load_elf(std::filesystem::path const &elf_path)
                  elf_path.c_str());
     return {};
   }
-  if (reader.get_machine() != ELFIO::EM_RISCV) {
-    std::println(
-        stderr,
-        "[ELF Loader] Error, {} is not a RISC-V program (ELF machine {})",
-        elf_path.c_str(), reader.get_machine());
+  if (reader.get_machine() != isa::elf_machine) {
+    std::println(stderr,
+                 "[ELF Loader] Error, {} is not a program for {} (ELF machine "
+                 "{})",
+                 elf_path.c_str(), isa::name, reader.get_machine());
     return {};
   }
-  // RV32 programs are ELF32, RV64 programs ELF64
-  auto const elf_class =
-      machine::xlen == 64 ? ELFIO::ELFCLASS64 : ELFIO::ELFCLASS32;
-  if (reader.get_class() != elf_class) {
-    std::println(stderr,
-                 "[ELF Loader] Error, {} is not a program for RV{} ({})",
-                 elf_path.c_str(), machine::xlen,
+  if (reader.get_class() != isa::elf_class) {
+    std::println(stderr, "[ELF Loader] Error, {} is not a program for {} ({})",
+                 elf_path.c_str(), isa::name,
                  reader.get_class() == ELFIO::ELFCLASS64 ? "ELF64" : "ELF32");
     return {};
   }

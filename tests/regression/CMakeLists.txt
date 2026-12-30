@@ -128,7 +128,7 @@ foreach(MODE jit int)
         FAIL_REGULAR_EXPRESSION "Writing to host")
     add_test(NAME elf_machine_regression_${MODE} COMMAND ${SIMULATOR} ${SIMULATOR})
     set_tests_properties(elf_machine_regression_${MODE} PROPERTIES
-        TIMEOUT 10 PASS_REGULAR_EXPRESSION "is not a RISC-V program")
+        TIMEOUT 10 PASS_REGULAR_EXPRESSION "is not a program for RV[0-9]+ \\(ELF machine")
     # Ends at the first trap, although the program has a handler
     add_test(NAME stop_on_trap_regression_${MODE}
         COMMAND ${SIMULATOR} --stop-on-trap $<TARGET_FILE:ebreak_regression>)
