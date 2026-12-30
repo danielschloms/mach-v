@@ -11,6 +11,7 @@ set(DECODER_SOURCES
     instructions_v.cpp
     instructions_zicsr.cpp
     instructions_zifencei.cpp
+    ../architecture/interrupt.cpp
     ../architecture/trap.cpp
 )
 

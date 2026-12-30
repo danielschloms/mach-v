@@ -8,13 +8,13 @@
 #pragma once
 
 #include <algorithm>
-#include <architecture/riscv.hpp>
 #include <array>
 #include <chrono>
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <isa/interrupt.hpp>
 #include <isa/traits.hpp>
 #include <periphery/memory_mapped_device.hpp>
 
@@ -27,34 +27,23 @@ private:
   std::chrono::steady_clock::time_point start_time_ =
       std::chrono::steady_clock::now();
   std::array<uint64_t, nHarts> mtimecmp_{0};
-  std::array<isa::reg_t *, nHarts> mie_ptr_;
-  std::array<isa::reg_t *, nHarts> mip_ptr_;
+  std::array<CPU *, nHarts> cpus_;
 
 public:
   /// A CLINT for @a cpus
   Clint(isa::addr_t const base_address, char const *name,
-        std::array<CPU *, nHarts> &cpus)
-      : MemoryMappedDevice(base_address, sizeof(uint64_t) * (nHarts + 1),
-                           name) {
-    for (size_t i = 0; i < nHarts; ++i) {
-      mie_ptr_[i] = &cpus[i]->state.csrs[mie];
-      mip_ptr_[i] = &cpus[i]->state.csrs[mip];
-    }
-  }
+        std::array<CPU *, nHarts> const &cpus)
+      : MemoryMappedDevice(base_address, sizeof(uint64_t) * (nHarts + 1), name),
+        cpus_(cpus) {}
 
-  /// Set mip.MTI of the harts whose mtimecmp has passed (if mie.MTIE)
+  /// The timer interrupt of a hart is pending while its mtimecmp has passed
   auto update() {
     auto const mtime = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - start_time_)
             .count());
     for (size_t i = 0; i < nHarts; ++i) {
-      auto const mtie = ((*mie_ptr_[i]) & (1U << mti)) > 0;
-      auto const interrupt = (mtime >= mtimecmp_[i]) && mtie;
-      if (interrupt) {
-        // std::printf("Interrupt\n");
-      }
-      *mip_ptr_[i] |= static_cast<isa::reg_t>(interrupt) << mti;
+      isa::set_timer_interrupt(*cpus_[i], mtime >= mtimecmp_[i]);
     }
   }
 
