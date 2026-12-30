@@ -3,7 +3,7 @@
  * @author Daniel Schloms
  * @brief This file emits the register and memory trace of translated code
  * (PRINT_RW, built with -pp), in the format of the interpreter
- * (CPU::trace_read(), CPU::trace_write() and print_trace()).
+ * (isa::State::trace_read(), isa::State::trace_write() and print_trace()).
  */
 
 #ifdef PRINT_RW
@@ -11,7 +11,6 @@
 #include <array>
 #include <cpu/cpu.hpp>
 #include <cstddef>
-#include <initializer_list>
 #include <jit/gccjit/gccjit.hpp>
 #include <libgccjit.h>
 #include <mmu/mmu.hpp>
@@ -37,19 +36,13 @@ auto print_and_clear(std::string *const trace) -> void {
 }
 } // namespace
 
-auto GCCJIT::trace_registers(gcc_jit_block *const block,
-                             std::initializer_list<reg_t> const sources,
-                             reg_t const rd) -> void {
-  for (auto const reg : sources) {
-    if (reg == zero) {
-      continue;
-    }
-    auto *const value =
-        gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
-    gcc_jit_block_add_assignment(block, nullptr, value, reg_rval(reg));
-    traced_reads_.push_back({.reg = reg, .value = value});
-  }
-  traced_rd_ = rd;
+auto GCCJIT::trace_read(gcc_jit_block *const block, char const *const name,
+                        gcc_jit_rvalue *const value) -> void {
+  auto *const saved =
+      gcc_jit_function_new_temp(function, nullptr, parent->types.reg_type);
+  gcc_jit_block_add_assignment(block, nullptr, saved, value);
+  traced_reads_.push_back(
+      {.name = name, .value = gcc_jit_lvalue_as_rvalue(saved)});
 }
 
 auto GCCJIT::trace_memory(gcc_jit_block *const block, gcc_jit_rvalue *address,
@@ -74,14 +67,14 @@ auto GCCJIT::trace_memory(gcc_jit_block *const block, gcc_jit_rvalue *address,
 }
 
 auto GCCJIT::print_register(gcc_jit_block *const block,
-                            char const *const format, reg_t const reg,
-                            gcc_jit_rvalue *const value) const -> void {
+                            char const *const format,
+                            TracedRegister const &reg) const -> void {
   auto args = std::to_array({
       gcc_jit_context_new_string_literal(context, format),
-      gcc_jit_context_new_string_literal(context, abi_name_table.at(reg)),
-      value,
-      value,
-      value,
+      gcc_jit_context_new_string_literal(context, reg.name),
+      reg.value,
+      reg.value,
+      reg.value,
   });
   gcc_jit_block_add_eval(block, nullptr,
                          gcc_jit_context_new_call(context, nullptr,
@@ -109,8 +102,8 @@ auto GCCJIT::print_reads(gcc_jit_block *const block) -> void {
   if (traced_call_) {
     print_recorded(block, cpu_->state.reads);
   }
-  for (auto const &[reg, value] : traced_reads_) {
-    print_register(block, read_format, reg, gcc_jit_lvalue_as_rvalue(value));
+  for (auto const &reg : traced_reads_) {
+    print_register(block, read_format, reg);
   }
   traced_reads_.clear();
   if (traces_memory_) {
@@ -123,10 +116,10 @@ auto GCCJIT::print_write(gcc_jit_block *const block) -> void {
     print_recorded(block, cpu_->state.writes);
   }
   traced_call_ = false;
-  if (traced_rd_ != zero) {
-    print_register(block, write_format, traced_rd_, reg_rval(traced_rd_));
+  if (traced_write_.name != nullptr) {
+    print_register(block, write_format, traced_write_);
   }
-  traced_rd_ = zero;
+  traced_write_ = {};
   if (traces_memory_) {
     print_recorded(block, MMU::traced_writes);
   }

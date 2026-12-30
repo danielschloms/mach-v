@@ -15,6 +15,7 @@
 #include <cpu/cpu.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <jit/gccjit/gccjit.hpp>
 #include <jit/gccjit/wrapper.hpp>
 #include <jit/guest_registers.hpp>
@@ -147,6 +148,13 @@ public:
   ///@}
 
 private:
+#ifdef PRINT_RW
+  // Trace that the instruction that starts with block reads the x registers
+  // sources, and writes rd. x0 stands for no register.
+  auto trace_registers(gcc_jit_block *block,
+                       std::initializer_list<reg_t> sources, reg_t rd) -> void;
+#endif
+
   // A CSR, in memory
   [[nodiscard]] constexpr auto csr_lval(unsigned const csr) const
       -> gcc_jit_lvalue * {

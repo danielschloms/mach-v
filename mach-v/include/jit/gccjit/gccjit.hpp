@@ -14,7 +14,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
-#include <initializer_list>
 #include <isa/state.hpp>
 #include <isa/traits.hpp>
 #include <jit/gccjit/names.hpp>
@@ -356,14 +355,9 @@ public:
                                      bool is_signed) const -> gcc_jit_lvalue *;
 
 #ifdef PRINT_RW
-  /// Trace the instruction that starts with @a block: it reads @a sources,
-  /// whose values are saved here, and writes @a rd. x0 stands for no register.
-  /// record_instruction() prints it, i.e. only if the instruction is completed.
-  auto trace_registers(gcc_jit_block *block,
-                       std::initializer_list<reg_t> sources, reg_t rd) -> void;
-
   /// Trace the current instruction with what the function it calls adds to
-  /// isa::State::reads and isa::State::writes, instead of trace_registers()
+  /// isa::State::reads and isa::State::writes, instead of trace_read() and
+  /// trace_write()
   auto trace_call() -> void {
     traced_call_ = true;
     traces_memory_ = true;
@@ -378,6 +372,19 @@ public:
 protected:
   // The guest state that translated code accesses
   [[nodiscard]] auto guest_state() const -> isa::State & { return cpu_->state; }
+
+#ifdef PRINT_RW
+  // Trace that the current instruction reads a register with this name. The
+  // value is saved at the end of block, as the instruction may overwrite it.
+  // record_instruction() prints it, i.e. only if the instruction is completed.
+  auto trace_read(gcc_jit_block *block, char const *name, gcc_jit_rvalue *value)
+      -> void;
+  // The same for the register it writes. value is evaluated when it is printed,
+  // after the instruction.
+  auto trace_write(char const *name, gcc_jit_rvalue *value) -> void {
+    traced_write_ = {.name = name, .value = value};
+  }
+#endif
 
   // Instructions have hooks (arm_instruction_hook()). An instruction that
   // leaves the block runs its hook again in the interpreter.
@@ -422,15 +429,15 @@ protected:
 private:
 #ifdef PRINT_RW
   // The register trace of the current instruction (print_rw.cpp)
-  struct TracedRead {
-    reg_t reg;
-    gcc_jit_lvalue *value;
+  struct TracedRegister {
+    char const *name = nullptr;
+    gcc_jit_rvalue *value = nullptr;
   };
-  std::vector<TracedRead> traced_reads_;
-  reg_t traced_rd_ = zero;
+  std::vector<TracedRegister> traced_reads_;
+  TracedRegister traced_write_; // No name: none
   auto print_recorded(gcc_jit_block *block, std::string &trace) const -> void;
-  auto print_register(gcc_jit_block *block, char const *format, reg_t reg,
-                      gcc_jit_rvalue *value) const -> void;
+  auto print_register(gcc_jit_block *block, char const *format,
+                      TracedRegister const &reg) const -> void;
   auto print_reads(gcc_jit_block *block) -> void;
   auto print_write(gcc_jit_block *block) -> void;
 #endif
