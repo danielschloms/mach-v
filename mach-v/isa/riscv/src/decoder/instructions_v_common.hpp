@@ -19,6 +19,7 @@ extern "C" {
 #include "lsu/lsu.hpp"
 #include "softvector.h"
 #include "vector_constraints.hpp"
+#include <architecture/config.hpp>
 #include <architecture/riscv.hpp>
 #include <architecture/trap.hpp>
 #include <cpu/cpu.hpp>
@@ -36,9 +37,9 @@ namespace vext {
 
 inline constexpr auto pc_increment = 4; ///< All V instructions are 32 bits
 /// vtype.vill
-inline constexpr reg_t vill_bit = reg_t{1} << (machine::xlen - 1);
+inline constexpr reg_t vill_bit = reg_t{1} << (isa::xlen - 1);
 inline constexpr unsigned elen = 64;             ///< ELEN in bits
-inline constexpr unsigned flen = machine::flen;  ///< FLEN in bits
+inline constexpr unsigned flen = isa::flen;      ///< FLEN in bits
 inline constexpr unsigned vlen_bytes = vlen / 8; ///< VLEN in bytes
 
 /// How an instruction ended: 0 if it was executed, otherwise its exception
@@ -349,7 +350,7 @@ inline auto access_indexed(CPU *cpu, reg_t const vd, reg_t const rs1,
   constexpr auto constraints = indexed_constraints(Dir, index_eew, nf);
   auto const vtype_value = cpu->state.csrs[vtype];
   // Indices with more bits than an address are reserved
-  if (index_eew > machine::xlen || !legal(cpu) ||
+  if (index_eew > isa::xlen || !legal(cpu) ||
       !vector_constraints::is_legal<constraints>(vtype_value, vm, vd, vs2)) {
     return Outcome::IllegalInstruction;
   }

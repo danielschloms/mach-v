@@ -8,6 +8,7 @@
 #pragma once
 
 #include "softfloat_types.h"
+#include <architecture/config.hpp>
 #include <architecture/csr.hpp>
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
@@ -15,15 +16,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <machine/config.hpp>
 #include <string>
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic,
 // cppcoreguidelines-pro-bounds-constant-array-index,
 // cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
-/// VLEN in bits (machine::vlen), also used unqualified by the V extension
-inline constexpr unsigned vlen = machine::vlen;
+/// VLEN in bits (isa::vlen), also used unqualified by the V extension
+inline constexpr unsigned vlen = isa::vlen;
 
 constexpr auto n_registers = 32; ///< Integer and floating-point registers
 constexpr auto n_csrs = 4096;    ///< The CSR address space
@@ -42,11 +42,11 @@ constexpr auto misa_value() -> reg_t {
   constexpr auto bit = [](char const extension) -> reg_t {
     return reg_t{1} << static_cast<unsigned>(extension - 'A');
   };
-  constexpr auto mxl = reg_t{machine::xlen == 64 ? 2 : 1};
+  constexpr auto mxl = reg_t{isa::xlen == 64 ? 2 : 1};
   // Below 128 bits, only the smaller Zve* extensions are supported
   constexpr auto v = vlen >= 128 ? bit('V') : reg_t{0};
-  return (mxl << (machine::xlen - 2)) | bit('A') | bit('C') | bit('D') |
-         bit('F') | bit('I') | bit('M') | v;
+  return (mxl << (isa::xlen - 2)) | bit('A') | bit('C') | bit('D') | bit('F') |
+         bit('I') | bit('M') | v;
 }
 
 namespace isa {
@@ -58,7 +58,7 @@ inline auto initial_csrs() -> CSRFile {
   csrs[mstatus] = mstatus_mpp_m;
   csrs[vlenb] = vlen / 8;
   // Until the first vsetvl, vtype is illegal
-  csrs[vtype] = reg_t{1} << (machine::xlen - 1);
+  csrs[vtype] = reg_t{1} << (isa::xlen - 1);
   return csrs;
 }
 

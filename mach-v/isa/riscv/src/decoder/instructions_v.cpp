@@ -47,7 +47,7 @@ auto v_vaadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vaadd_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen,
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen,
              vext::vxrm_of(cpu));
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -80,7 +80,7 @@ auto v_vaaddu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vaaddu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen,
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen,
               vext::vxrm_of(cpu));
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -126,7 +126,7 @@ auto v_vadc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vadc_vxm(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vd, vs2,
-             rs1, state.vstart, vlen, state.vl, machine::xlen);
+             rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -174,7 +174,7 @@ auto v_vadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vadd_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -222,7 +222,7 @@ auto v_vand_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vand_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -254,7 +254,7 @@ auto v_vasub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vasub_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen,
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen,
              vext::vxrm_of(cpu));
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -287,7 +287,7 @@ auto v_vasubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vasubu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen,
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen,
               vext::vxrm_of(cpu));
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -316,7 +316,7 @@ auto v_vcpop_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vcpop_m(vext::field(cpu), vext::xregs(cpu), state.vtype, vm, rd, vs2,
-            state.vstart, vlen, state.vl, machine::xlen);
+            state.vstart, vlen, state.vl, isa::xlen);
   vext::end_x_result(cpu, rd);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -349,7 +349,7 @@ auto v_vdiv_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vdiv_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -381,7 +381,7 @@ auto v_vdivu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vdivu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -587,7 +587,7 @@ auto v_vfirst_m(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vfirst_m(vext::field(cpu), vext::xregs(cpu), state.vtype, vm, rd, vs2,
-             state.vstart, vlen, state.vl, machine::xlen);
+             state.vstart, vlen, state.vl, isa::xlen);
   vext::end_x_result(cpu, rd);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -3467,7 +3467,7 @@ auto v_vmacc_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmacc_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3542,7 +3542,7 @@ auto v_vmadc_vx(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmadc_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, 1, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3557,7 +3557,7 @@ auto v_vmadc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmadc_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, 0, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3589,7 +3589,7 @@ auto v_vmadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmadd_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3647,7 +3647,7 @@ auto v_vmax_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmax_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3679,7 +3679,7 @@ auto v_vmaxu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmaxu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3724,7 +3724,7 @@ auto v_vmerge_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmerge_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vd, vs2,
-              rs1, state.vstart, vlen, state.vl, machine::xlen);
+              rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3946,7 +3946,7 @@ auto v_vmin_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmin_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -3978,7 +3978,7 @@ auto v_vminu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vminu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4075,7 +4075,7 @@ auto v_vmsbc_vx(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsbc_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, 1, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4090,7 +4090,7 @@ auto v_vmsbc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsbc_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, 0, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4153,7 +4153,7 @@ auto v_vmseq_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmseq_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4185,7 +4185,7 @@ auto v_vmsgt_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsgt_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4217,7 +4217,7 @@ auto v_vmsgtu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsgtu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4280,7 +4280,7 @@ auto v_vmsle_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsle_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4328,7 +4328,7 @@ auto v_vmsleu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsleu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4360,7 +4360,7 @@ auto v_vmslt_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmslt_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4392,7 +4392,7 @@ auto v_vmsltu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsltu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4440,7 +4440,7 @@ auto v_vmsne_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmsne_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4487,7 +4487,7 @@ auto v_vmul_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmul_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4519,7 +4519,7 @@ auto v_vmulh_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmulh_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4551,7 +4551,7 @@ auto v_vmulhsu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmulhsu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-               vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+               vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4583,7 +4583,7 @@ auto v_vmulhu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmulhu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4643,7 +4643,7 @@ auto v_vmv_s_x(CPU *cpu, [[maybe_unused]] reg_t const rs1,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmv_sx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vd, rs1,
-           state.vstart, vlen, state.vl, machine::xlen);
+           state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4685,7 +4685,7 @@ auto v_vmv_v_x(CPU *cpu, [[maybe_unused]] reg_t const rs1,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmv_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vd, rs1,
-           state.vstart, vlen, state.vl, machine::xlen);
+           state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4697,7 +4697,7 @@ auto v_vmv_x_s(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vmv_xs(vext::field(cpu), vext::xregs(cpu), state.vtype, rd, vs2, vlen,
-           state.vl, machine::xlen);
+           state.vl, isa::xlen);
   vext::end_x_result(cpu, rd);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -4777,7 +4777,7 @@ auto v_vnclip_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated = ::vnclip_wx(
       vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd, vs2, rs1,
-      state.vstart, vlen, state.vl, machine::xlen, vext::vxrm_of(cpu));
+      state.vstart, vlen, state.vl, isa::xlen, vext::vxrm_of(cpu));
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -4831,7 +4831,7 @@ auto v_vnclipu_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated = ::vnclipu_wx(
       vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd, vs2, rs1,
-      state.vstart, vlen, state.vl, machine::xlen, vext::vxrm_of(cpu));
+      state.vstart, vlen, state.vl, isa::xlen, vext::vxrm_of(cpu));
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -4864,7 +4864,7 @@ auto v_vnmsac_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vnmsac_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4896,7 +4896,7 @@ auto v_vnmsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vnmsub_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4944,7 +4944,7 @@ auto v_vnsra_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vnsra_wx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -4992,7 +4992,7 @@ auto v_vnsrl_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vnsrl_wx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5040,7 +5040,7 @@ auto v_vor_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vor_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd, vs2,
-           rs1, state.vstart, vlen, state.vl, machine::xlen);
+           rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5200,7 +5200,7 @@ auto v_vrem_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vrem_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5232,7 +5232,7 @@ auto v_vremu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vremu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5280,7 +5280,7 @@ auto v_vrgather_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vrgather_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-                vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5328,7 +5328,7 @@ auto v_vrsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vrsub_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5399,7 +5399,7 @@ auto v_vsadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated =
       ::vsadd_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                 vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                 vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -5451,7 +5451,7 @@ auto v_vsaddu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated =
       ::vsaddu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                  vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                  vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -5482,7 +5482,7 @@ auto v_vsbc_vxm(CPU *cpu, [[maybe_unused]] reg_t const vs2,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vsbc_vxm(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vd, vs2,
-             rs1, state.vstart, vlen, state.vl, machine::xlen);
+             rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5593,7 +5593,7 @@ auto v_vslide1down_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vslide1down_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                   vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                   vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5609,7 +5609,7 @@ auto v_vslide1up_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vslide1up_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                 vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                 vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5641,7 +5641,7 @@ auto v_vslidedown_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vslidedown_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                  vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                  vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5673,7 +5673,7 @@ auto v_vslideup_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vslideup_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-                vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5721,7 +5721,7 @@ auto v_vsll_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vsll_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -5761,7 +5761,7 @@ auto v_vsmul_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated = ::vsmul_vx(
       vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd, vs2, rs1,
-      state.vstart, vlen, state.vl, machine::xlen, vext::vxrm_of(cpu));
+      state.vstart, vlen, state.vl, isa::xlen, vext::vxrm_of(cpu));
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -6066,7 +6066,7 @@ auto v_vsra_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vsra_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -6114,7 +6114,7 @@ auto v_vsrl_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vsrl_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -6398,7 +6398,7 @@ auto v_vssra_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vssra_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen,
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen,
              vext::vxrm_of(cpu));
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -6447,7 +6447,7 @@ auto v_vssrl_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vssrl_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen,
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen,
              vext::vxrm_of(cpu));
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -6762,7 +6762,7 @@ auto v_vssub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated =
       ::vssub_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                 vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                 vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -6797,7 +6797,7 @@ auto v_vssubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   [[maybe_unused]] auto const state = vext::state(cpu);
   auto const saturated =
       ::vssubu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm,
-                  vd, vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                  vd, vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::saturate(cpu, saturated);
   vext::finish(cpu);
   return vext::Outcome::Completed;
@@ -6830,7 +6830,7 @@ auto v_vsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vsub_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7118,7 +7118,7 @@ auto v_vwadd_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwadd_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7150,7 +7150,7 @@ auto v_vwadd_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwadd_w_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-               vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+               vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7182,7 +7182,7 @@ auto v_vwaddu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwaddu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7214,7 +7214,7 @@ auto v_vwaddu_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwaddu_w_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-                vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7246,7 +7246,7 @@ auto v_vwmacc_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmacc_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7278,7 +7278,7 @@ auto v_vwmaccsu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmaccsu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-                vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7310,7 +7310,7 @@ auto v_vwmaccu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmaccu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-               vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+               vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7326,7 +7326,7 @@ auto v_vwmaccus_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmaccus_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-                vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7358,7 +7358,7 @@ auto v_vwmul_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmul_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7390,7 +7390,7 @@ auto v_vwmulsu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmulsu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-               vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+               vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7422,7 +7422,7 @@ auto v_vwmulu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwmulu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7486,7 +7486,7 @@ auto v_vwsub_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwsub_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-             vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+             vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7518,7 +7518,7 @@ auto v_vwsub_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwsub_w_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-               vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+               vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7550,7 +7550,7 @@ auto v_vwsubu_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwsubu_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-              vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+              vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7582,7 +7582,7 @@ auto v_vwsubu_wx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vwsubu_w_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-                vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+                vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }
@@ -7630,7 +7630,7 @@ auto v_vxor_vx(CPU *cpu, [[maybe_unused]] reg_t const vm,
   }
   [[maybe_unused]] auto const state = vext::state(cpu);
   ::vxor_vx(vext::field(cpu), vext::x_source(cpu, rs1), state.vtype, vm, vd,
-            vs2, rs1, state.vstart, vlen, state.vl, machine::xlen);
+            vs2, rs1, state.vstart, vlen, state.vl, isa::xlen);
   vext::finish(cpu);
   return vext::Outcome::Completed;
 }

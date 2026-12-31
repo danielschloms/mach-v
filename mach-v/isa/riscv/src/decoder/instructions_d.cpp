@@ -18,6 +18,7 @@ extern "C" {
 }
 #include "host_float.hpp"
 #include "instructions_float_common.hpp"
+#include <architecture/config.hpp>
 #include <architecture/float.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
@@ -25,14 +26,13 @@ extern "C" {
 #include <decoder/instructions.hpp>
 #include <functional>
 #include <isa/translator.hpp>
-#include <machine/config.hpp>
 #include <mmu/mmu.hpp>
 #include <utility/utility.hpp>
 #ifdef PRINT_ASM
 #include <format>
 #endif
 
-static_assert(machine::flen == 64, "D needs FLEN 64");
+static_assert(isa::flen == 64, "D needs FLEN 64");
 
 // --- Inner D instructions, used in interpreted & JIT mode ---
 
