@@ -8,7 +8,7 @@ Both execution modes are built from the same source tree as 2 separate binaries.
 `mach-v` uses DBT with `libgccjit`, while `mach-v-interpreted` is built with `-DINTERPRETED` and only interprets.
 Apart from the run loop, both binaries share all of their code, including the decoder, the instruction semantics, the memory, and the devices, so a fix or a new instruction applies to both at once.
 
-Some parameters of the simulated machine are fixed at build time, namely the register widths XLEN, FLEN, and VLEN, as well as the memory layout and the devices (`include/machine/config.hpp`).
+Some parameters of the simulated machine are fixed at build time, namely the register widths XLEN, FLEN, and VLEN (`isa/riscv/include/architecture/config.hpp`), as well as the memory layout and the devices (`include/machine/config.hpp`).
 As constants, they allow the host compiler to specialize the simulator for them, e.g. integer registers are plain 32 or 64 bit integers instead of a type chosen at runtime.
 As a consequence, a simulator only runs programs of its own XLEN, and RV64 programs need a separate build (`scripts/build/tvbuild.sh --xlen 64`).
 

@@ -6,13 +6,13 @@
  */
 
 #include "comparison.hpp"
+#include <architecture/config.hpp>
 #include <architecture/operations.hpp>
 #include <architecture/riscv.hpp>
 #include <cpu/cpu.hpp>
 #include <cstdint>
 #include <isa/block_translator.hpp>
 #include <libgccjit.h>
-#include <machine/config.hpp>
 #include <utility>
 
 namespace isa {
@@ -111,7 +111,7 @@ auto BlockTranslator::translate_binary(CPU &cpu, uint32_t const rs1,
   if (op == GCC_JIT_BINARY_OP_LSHIFT || op == GCC_JIT_BINARY_OP_RSHIFT) {
     rs2_rval = gcc_jit_context_new_binary_op(
         context, nullptr, GCC_JIT_BINARY_OP_BITWISE_AND, parent->types.reg_type,
-        rs2_rval, imm_rval(machine::xlen - 1, false));
+        rs2_rval, imm_rval(isa::xlen - 1, false));
   }
   // An arithmetic shift shifts rs1 as a signed value: the operands have to
   // have the type of the operation
@@ -280,7 +280,7 @@ auto BlockTranslator::translate_div(CPU &cpu, uint32_t const rs1,
     // case divide by -1 + 2 = 1 instead.
     auto const min_value = word ? static_cast<long>(INT32_MIN)
                                 : static_cast<long>(static_cast<signed_reg_t>(
-                                      reg_t{1} << (machine::xlen - 1)));
+                                      reg_t{1} << (isa::xlen - 1)));
     auto *min_dividend =
         gcc_jit_context_new_comparison(context, nullptr, GCC_JIT_COMPARISON_EQ,
                                        operand(rs1), constant(min_value));
@@ -362,7 +362,7 @@ auto BlockTranslator::translate_mulh(CPU &cpu, uint32_t const rs1,
   // The high XLEN bits
   auto *shifted_result = gcc_jit_context_new_binary_op(
       context, nullptr, GCC_JIT_BINARY_OP_RSHIFT, wide_type, wide_result,
-      gcc_jit_context_new_rvalue_from_int(context, wide_type, machine::xlen));
+      gcc_jit_context_new_rvalue_from_int(context, wide_type, isa::xlen));
   gcc_jit_block_add_assignment(jit_block, nullptr, reg_lval(rd),
                                to_reg_t(shifted_result));
 

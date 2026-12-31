@@ -7,8 +7,8 @@
 #pragma once
 
 #include "softfloat_types.h"
+#include <architecture/config.hpp>
 #include <cstdint>
-#include <machine/config.hpp>
 
 /// @name Rounding modes (rm field and frm)
 ///@{

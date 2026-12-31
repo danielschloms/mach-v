@@ -180,7 +180,7 @@ def sv_argument(param: str, name: str, sv_name: str, fields: list[str]) -> str:
         # Whole register moves don't depend on vl
         return "UINT32_MAX" if WHOLE_MOVE.match(name) else "state.vl"
     if param == "xlen":
-        return "machine::xlen"
+        return "isa::xlen"
     if param == "flen":
         return "vext::flen"
     if param in ("rounding_mode", "pRm"):
